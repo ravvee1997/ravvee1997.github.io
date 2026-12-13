@@ -2,143 +2,175 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ravvee1997 | Beaded Flowers</title>
-  <meta name="description" content="ดอกไม้ลูกปัดทำมือจากร้าน ravvee1997">
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background: #faf8f5;
-      color: #514943;
-      font-family: Arial, sans-serif;
-    }
-
-    header {
-      padding: 22px 20px;
-      text-align: center;
-      background: #fffdfb;
-      border-bottom: 1px solid #eee8e1;
-    }
-
-    .logo {
-      font-family: Georgia, serif;
-      font-size: 27px;
-      letter-spacing: 3px;
-      color: #78675e;
-    }
-
-    .subtitle {
-      margin-top: 7px;
-      font-size: 11px;
-      letter-spacing: 3px;
-      color: #ad9b90;
-    }
-
-    .hero {
-      min-height: 460px;
-      padding: 90px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      background: #f1eae3;
-    }
-
-    .hero small {
-      letter-spacing: 3px;
-      color: #9b8176;
-    }
-
-    h1 {
-      margin: 22px 0 12px;
-      font-family: Georgia, serif;
-      font-size: 38px;
-      font-weight: normal;
-      line-height: 1.3;
-      color: #69564d;
-    }
-
-    .hero p {
-      font-size: 14px;
-      line-height: 2;
-      color: #8b7c73;
-    }
-
-    .button {
-      display: inline-block;
-      margin-top: 25px;
-      padding: 13px 32px;
-      border: 1px solid #a99183;
-      color: #79665c;
-      text-decoration: none;
-      font-size: 13px;
-      letter-spacing: 1px;
-    }
-
-    .intro {
-      padding: 65px 24px;
-      text-align: center;
-    }
-
-    .intro h2 {
-      font-family: Georgia, serif;
-      font-size: 25px;
-      font-weight: normal;
-      color: #78675e;
-    }
-
-    .intro p {
-      font-size: 14px;
-      line-height: 2;
-      color: #968980;
-    }
-
-    footer {
-      padding: 25px;
-      text-align: center;
-      background: #fffdfb;
-      color: #aa9a90;
-      font-size: 11px;
-      letter-spacing: 1px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ravvee1997 | Beaded Flowers</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8f5;color:#554b45;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px 15px;background:#fffdfb;border-bottom:1px solid #eee7df}
+.logo{font:28px Georgia,serif;letter-spacing:3px;color:#806d62}
+.sub{font-size:10px;letter-spacing:3px;color:#ad9b90;margin-top:8px}
+.hero{text-align:center;padding:65px 20px;background:#f0e8e0}
+.hero small{letter-spacing:3px;color:#9a8175}
+h1{font:normal 38px/1.3 Georgia,serif;color:#705c51;margin:18px 0}
+.hero p{font-size:14px;line-height:1.9;color:#8b7c73}
+main{max-width:720px;margin:auto;padding:30px 18px}
+h2{text-align:center;font:normal 25px Georgia,serif;color:#806d62;margin:15px 0}
+.note{text-align:center;font-size:13px;color:#9b8c82;line-height:1.8}
+.panel{background:#fffdfb;border:1px solid #eee7df;border-radius:14px;padding:18px;margin:20px 0}
+label{display:block;font-size:14px;margin:13px 0 7px}
+select,input{width:100%;padding:13px;border:1px solid #ded4ca;border-radius:8px;background:#fff;color:#554b45;font-size:15px}
+button{border:0;border-radius:8px;padding:13px 18px;background:#8b7669;color:white;font-size:14px;cursor:pointer}
+button.secondary{background:#e9dfd6;color:#67564c}
+.row{display:flex;gap:10px;align-items:end}
+.row>div{flex:1}
+.price{font-size:14px;color:#98877c;margin-top:8px}
+.total{font-size:25px;color:#806d62;text-align:right;margin:15px 0}
+.cart-item{padding:12px 0;border-bottom:1px solid #eee7df;font-size:14px;line-height:1.7}
+.cart-item button{padding:5px 10px;margin-left:8px}
+footer{text-align:center;padding:25px;background:#fffdfb;color:#a39288;font-size:11px;letter-spacing:1px}
+@media(max-width:420px){h1{font-size:32px}.row{gap:8px}}
+</style>
 </head>
-
 <body>
-  <header>
-    <div class="logo">ravvee1997</div>
-    <div class="subtitle">HANDMADE BEADED FLOWERS</div>
-  </header>
+<header>
+  <div class="logo">ravvee1997</div>
+  <div class="sub">HANDMADE BEADED FLOWERS</div>
+</header>
 
-  <main>
-    <section class="hero">
-      <small>FLOWERS THAT LAST FOREVER</small>
-      <h1>Little Flowers,<br>Made with Love.</h1>
-      <p>
-        ดอกไม้ลูกปัดทำมือ<br>
-        ตั้งใจถักทอในทุกกลีบ เพื่อส่งต่อความรู้สึกดี ๆ
-      </p>
-      <a class="button" href="#about">DISCOVER MORE</a>
-    </section>
+<section class="hero">
+  <small>FLOWERS THAT LAST FOREVER</small>
+  <h1>Little Flowers,<br>Made with Love.</h1>
+  <p>ดอกไม้ลูกปัดทำมือ<br>ตั้งใจถักทอในทุกกลีบ เพื่อส่งต่อความรู้สึกดี ๆ</p>
+</section>
 
-    <section class="intro" id="about">
-      <h2>Welcome to ravvee1997</h2>
-      <p>
-        ยินดีต้อนรับสู่ร้านดอกไม้ลูกปัดของเรา<br>
-        ดอกไม้ทุกชิ้นทำด้วยมือและความตั้งใจ<br>
-        เพื่อเป็นของขวัญชิ้นพิเศษสำหรับคุณ
-      </p>
-    </section>
-  </main>
+<main>
+  <h2>Flower Collection</h2>
+  <p class="note">เลือกดอกไม้ที่ชอบ แล้วจัดช่อในแบบของคุณ</p>
 
-  <footer>
-    © 2026 ravvee1997 · HANDMADE WITH LOVE
-  </footer>
+  <section class="panel">
+    <label for="flower">เลือกดอกไม้ / ขนาด</label>
+    <select id="flower">
+      <option value="210">ดอกบัว — 1 ดอก · 210 บาท</option>
+      <option value="75">ใบบัว — 1 ใบ · 75 บาท</option>
+      <option value="149">อะมาแรนทัส L · 149 บาท</option>
+      <option value="129">อะมาแรนทัส M · 129 บาท</option>
+      <option value="109">อะมาแรนทัส S · 109 บาท</option>
+      <option value="179">ดอกชบา — 1 ดอก · 179 บาท</option>
+      <option value="179">ดอกลิลลี่ — 1 ดอก · 179 บาท</option>
+      <option value="99">ลาเวนเดอร์ — 1 สี · 99 บาท</option>
+      <option value="119">ลาเวนเดอร์ — 2 สี · 119 บาท</option>
+      <option value="119">ดอกเดซี่ L · 119 บาท</option>
+      <option value="89">ดอกเดซี่ M · 89 บาท</option>
+      <option value="50">ดอกเดซี่ S · 50 บาท</option>
+      <option value="119">ดอกคอสมอส L · 119 บาท</option>
+      <option value="89">ดอกคอสมอส M · 89 บาท</option>
+      <option value="50">ดอกคอสมอส S · 50 บาท</option>
+      <option value="200">ดอกกุหลาบ — 1 ดอก · 200 บาท</option>
+      <option value="189">ดอกเบญจมาศ — 1 ดอก · 189 บาท</option>
+      <option value="159">ไฮเดรนเยีย — 1 สี · 159 บาท</option>
+      <option value="169">ไฮเดรนเยีย — 2–3 สี · 169 บาท</option>
+    </select>
+
+    <div class="row">
+      <div>
+        <label for="qty">จำนวน</label>
+        <input id="qty" type="number" min="1" value="1">
+      </div>
+      <div>
+        <button onclick="addFlower()">เพิ่มลงในรายการ</button>
+      </div>
+    </div>
+    <div class="price" id="unitPrice">ราคาต่อชิ้น 210 บาท</div>
+  </section>
+
+  <section class="panel">
+    <h2>Wrapping Options</h2>
+    <p class="note">เลือกรูปแบบการห่อที่คุณชอบ</p>
+    <label for="wrap">รูปแบบการห่อ</label>
+    <select id="wrap">
+      <option value="0">ไม่เลือก / ยังไม่ห่อ · ฟรี</option>
+      <option value="15">ช่อเปล่า + โบผ้าแก้ว · +15 บาท</option>
+      <option value="7">ช่อเปล่า + โบซาติน · +7 บาท</option>
+      <option value="3">กระดาษคราฟท์ · +3 บาท</option>
+      <option value="8">กระดาษคราฟท์ + โบซาติน · +8 บาท</option>
+      <option value="16">กระดาษคราฟท์ + โบผ้าแก้ว · +16 บาท</option>
+      <option value="15">กระดาษปั๊มนูน · +15 บาท</option>
+      <option value="20">กระดาษปั๊มนูน + โบซาติน · +20 บาท</option>
+      <option value="28">กระดาษปั๊มนูน + โบผ้าแก้ว · +28 บาท</option>
+      <option value="10">พลาสติกใสโฮโลแกรม · +10 บาท</option>
+    </select>
+  </section>
+
+  <section class="panel">
+    <h2>Your Bouquet</h2>
+    <div id="cart"><p class="note">ยังไม่มีดอกไม้ในรายการ</p></div>
+    <div class="total">รวมดอกไม้ <span id="flowerTotal">0</span> บาท</div>
+    <div class="total">ค่าห่อ <span id="wrapTotal">0</span> บาท</div>
+    <div class="total">ยอดรวม <span id="grandTotal">0</span> บาท</div>
+    <button class="secondary" onclick="clearCart()">ล้างรายการ</button>
+  </section>
+
+  <p class="note">ราคานี้เป็นราคาสินค้าและค่าห่อ ยังไม่รวมค่าจัดส่ง<br>สอบถามรายละเอียดเพิ่มเติมกับร้าน ravvee1997</p>
+</main>
+
+<footer>© 2026 ravvee1997 · HANDMADE WITH LOVE</footer>
+
+<script>
+const cart = [];
+const flower = document.getElementById('flower');
+const qty = document.getElementById('qty');
+const wrap = document.getElementById('wrap');
+
+flower.addEventListener('change', () => {
+  document.getElementById('unitPrice').textContent =
+    'ราคาต่อชิ้น ' + Number(flower.value).toLocaleString('th-TH') + ' บาท';
+});
+
+function addFlower(){
+  const amount = Math.max(1, Math.floor(Number(qty.value) || 1));
+  cart.push({
+    name: flower.options[flower.selectedIndex].text,
+    price: Number(flower.value),
+    qty: amount
+  });
+  renderCart();
+}
+
+function renderCart(){
+  const area = document.getElementById('cart');
+  if(cart.length === 0){
+    area.innerHTML = '<p class="note">ยังไม่มีดอกไม้ในรายการ</p>';
+  }else{
+    area.innerHTML = cart.map((item,index) =>
+      '<div class="cart-item">' + item.name +
+      '<br>' + item.qty + ' ชิ้น × ' + item.price +
+      ' บาท = ' + (item.qty * item.price) + ' บาท ' +
+      '<button onclick="removeFlower(' + index + ')">ลบ</button></div>'
+    ).join('');
+  }
+  updateTotal();
+}
+
+function removeFlower(index){
+  cart.splice(index,1);
+  renderCart();
+}
+
+function updateTotal(){
+  const flowerSum = cart.reduce((sum,item)=>sum + item.price * item.qty,0);
+  const wrapSum = cart.length ? Number(wrap.value) : 0;
+  document.getElementById('flowerTotal').textContent = flowerSum.toLocaleString('th-TH');
+  document.getElementById('wrapTotal').textContent = wrapSum.toLocaleString('th-TH');
+  document.getElementById('grandTotal').textContent = (flowerSum + wrapSum).toLocaleString('th-TH');
+}
+wrap.addEventListener('change',updateTotal);
+
+function clearCart(){
+  cart.length = 0;
+  renderCart();
+}
+</script>
 </body>
 </html>
