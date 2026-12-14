@@ -5,7 +5,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ravvee1997 | Beaded Flowers</title>
-<style>
+/* ===== PAGE NAVIGATION ===== */
+
+#flower-page,
+#wrapping-page {
+  width: 100%;
+}
+
+#wrapping-page[hidden],
+#flower-page[hidden] {
+  display: none !important;
+}
+
+.page-button {
+  max-width: 720px;
+  margin: 25px auto;
+}
+
+#wrapping-page .shop-layout {
+  margin-top: 25px;
+}
+  <style>
 *{box-sizing:border-box}
 body{margin:0;background:#faf8f5;color:#554b45;font-family:Arial,sans-serif}
 header{text-align:center;padding:25px 15px;background:#fffdfb;border-bottom:1px solid #eee7df}
@@ -177,6 +197,7 @@ main{
 </section>
 
 <main>
+  <div id="flower-page">
   <div class="shop-layout">
   <section class="gallery-panel">
     <h2>Flower Gallery</h2>
@@ -254,7 +275,86 @@ main{
   </section>
 </aside>
 </div>
+  </div>
+<div class="page-button">
+  <button type="button" onclick="showWrappingPage()">
+    เลือกวัสดุห่อดอกไม้ →
+  </button>
+</div>
+  <div id="wrapping-page" hidden>
 
+    <h2>Wrapping Collection</h2>
+
+    <p class="note">
+      เลือกวัสดุห่อที่คุณชอบ
+      และจัดรูปแบบการห่อในแบบของคุณ
+    </p>
+
+    <div class="shop-layout">
+
+      <section class="gallery-panel">
+        <h2>Wrapping Gallery</h2>
+        <p class="note">Our wrapping collection</p>
+
+        <div class="gallery-list" id="wrappingGallery">
+          <p class="note">กำลังโหลดรูปวัสดุห่อ...</p>
+        </div>
+      </section>
+
+      <section class="product-panel">
+        <h2>Wrapping Details</h2>
+        <p class="note">เลือกวัสดุเพื่อดูรายละเอียด</p>
+
+        <img
+          id="mainWrappingImage"
+          src=""
+          alt="Wrapping material preview"
+          style="width:100%;max-height:420px;object-fit:contain;border-radius:12px;"
+        >
+
+        <h2 id="selectedWrappingName">เลือกวัสดุจากภาพด้านซ้าย</h2>
+
+        <p id="selectedWrappingDescription" class="note"></p>
+
+        <label for="wrappingQty">จำนวนวัสดุ</label>
+        <input id="wrappingQty" type="number" min="1" value="1">
+
+        <label for="wrappingNote">หมายเหตุเพิ่มเติม</label>
+        <textarea
+          id="wrappingNote"
+          rows="4"
+          placeholder="ระบุรายละเอียด เช่น กระดาษ 2 ชิ้น สำหรับช่อที่ 1 และ 2"
+          style="width:100%;padding:13px;border:1px solid #ded4ca;border-radius:8px;"
+        ></textarea>
+
+        <p id="wrappingPrice" class="price"></p>
+
+        <button type="button" onclick="addWrapping()">
+          เพิ่มวัสดุลงรายการ
+        </button>
+      </section>
+
+      <aside class="cart-summary">
+        <section class="panel">
+          <h2>Your Bouquet</h2>
+          <p class="note">
+            รายการดอกไม้และวัสดุห่อของคุณ
+          </p>
+          <div id="wrappingCart"></div>
+        </section>
+      </aside>
+
+    </div>
+
+    <div class="page-button">
+      <button class="secondary" onclick="showFlowerPage()">
+        ← กลับไปเลือกดอกไม้
+      </button>
+    </div>
+
+  </div>
+
+</main>
 </main>
 <p class="note">ราคานี้เป็นราคาสินค้าและค่าห่อ ยังไม่รวมค่าจัดส่ง<br>สอบถามรายละเอียดเพิ่มเติมกับร้าน ravvee1997</p>
 <section class="panel" id="owner-panel">
@@ -373,6 +473,21 @@ main{
 
 <script>
 const cart = [];
+  // ===== PAGE NAVIGATION =====
+
+function showWrappingPage() {
+  document.getElementById('flower-page').hidden = true;
+  document.getElementById('wrapping-page').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function showFlowerPage() {
+  document.getElementById('wrapping-page').hidden = true;
+  document.getElementById('flower-page').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+// ===== END PAGE NAVIGATION =====
 const qty = document.getElementById('qty');
 const wrap = document.getElementById('wrap');
 function addFlower(){
