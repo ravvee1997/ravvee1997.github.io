@@ -650,11 +650,80 @@ async function loadManageImages() {
     name.style.cssText = 'font-size:11px;word-break:break-all;';
 
     card.appendChild(img);
-    card.appendChild(name);
-    list.appendChild(card);
+   card.appendChild(name);
+
+// ปุ่มกำหนดเป็นภาพหลัก
+const mainButton = document.createElement('button');
+mainButton.type = 'button';
+mainButton.textContent = 'กำหนดเป็นภาพหลัก';
+mainButton.style.cssText = 'width:100%;margin:4px 0;padding:8px;background:#554638;color:white;border:0;border-radius:8px;cursor:pointer;';
+mainButton.onclick = () => setManageImageRole(file.name, 'main');
+card.appendChild(mainButton);
+
+// ปุ่มกำหนดเป็นภาพเพิ่มเติม
+const detailButton = document.createElement('button');
+detailButton.type = 'button';
+detailButton.textContent = 'กำหนดเป็นภาพเพิ่มเติม';
+detailButton.style.cssText = 'width:100%;margin:4px 0;padding:8px;background:#e8dfd2;color:#40372f;border:0;border-radius:8px;cursor:pointer;';
+detailButton.onclick = () => setManageImageRole(file.name, 'detail');
+card.appendChild(detailButton);
+
+list.appendChild(card);
   });
 }
+async function setManageImageRole(filename, role) {
+  const flowerCode =
+    document.getElementById('manage-flower-code').value.trim().toLowerCase();
 
+  const flowerColor =
+    document.getElementById('manage-flower-color').value.trim().toLowerCase();
+
+  const status = document.getElementById('manage-image-status');
+
+  try {
+    const { data: sessionData } =
+      await supabaseClient.auth.getSession();
+
+    const user = sessionData.session?.user;
+
+    if (!user || user.id !== OWNER_UID) {
+      throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
+    }
+
+    // หากกำหนดภาพหลัก ให้เปลี่ยนภาพหลักเดิมเป็นภาพเพิ่มเติมก่อน
+    if (role === 'main') {
+      const { error: updateError } = await supabaseClient
+        .from('flower_image_settings')
+        .update({ image_role: 'detail' })
+        .eq('flower_slug', flowerCode)
+        .eq('color_slug', flowerColor)
+        .eq('image_role', 'main');
+
+      if (updateError) throw updateError;
+    }
+
+    const { error } = await supabaseClient
+      .from('flower_image_settings')
+      .upsert({
+        flower_slug: flowerCode,
+        color_slug: flowerColor,
+        image_filename: filename,
+        image_role: role
+      }, {
+        onConflict: 'flower_slug,image_filename'
+      });
+
+    if (error) throw error;
+
+    status.textContent =
+      role === 'main'
+        ? 'กำหนดภาพหลักเรียบร้อยแล้ว'
+        : 'กำหนดภาพเพิ่มเติมเรียบร้อยแล้ว';
+
+  } catch (err) {
+    status.textContent = err.message || 'บันทึกไม่สำเร็จ';
+  }
+}
 // ===== LOAD FLOWER PRODUCT DATA =====
 let flowerProducts = {};
   let selectedFlowerColor = '';
