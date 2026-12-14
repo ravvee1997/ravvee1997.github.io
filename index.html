@@ -291,7 +291,41 @@ main{
   <input id="flower-image" type="file" accept="image/jpeg,image/png,image/webp">
 
   <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
-  <p id="upload-status" class="note"></p>
+<p id="upload-status" class="note"></p>
+
+<hr>
+<h3>จัดการรูปภาพดอกไม้</h3>
+<p class="note">
+  เลือกดอกไม้และสี แล้วกำหนดรูปภาพหลักหรือรูปภาพเพิ่มเติมได้เอง
+</p>
+
+<label for="manage-flower-code">ชื่อดอกไม้</label>
+<select id="manage-flower-code">
+  <option value="">เลือกดอกไม้</option>
+  <option value="hibiscus">Hibiscus</option>
+  <option value="lotus">Lotus</option>
+  <option value="lotusleaf">Lotus Leaf</option>
+</select>
+
+<label for="manage-flower-color">สี</label>
+<input
+  id="manage-flower-color"
+  type="text"
+  placeholder="เช่น red, pink, yellow, mix"
+>
+
+<button type="button" onclick="loadManageImages()">
+  แสดงรูปภาพ
+</button>
+
+<div id="manage-image-list" style="
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:12px;
+  margin-top:20px;
+"></div>
+
+<p id="manage-image-status" class="note"></p>
 </div>
 </section>
 
@@ -300,18 +334,11 @@ main{
 
 <script>
 const cart = [];
-const flower = document.getElementById('flower');
 const qty = document.getElementById('qty');
 const wrap = document.getElementById('wrap');
-
-flower.addEventListener('change', () => {
-  document.getElementById('unitPrice').textContent =
-    'ราคาต่อชิ้น ' + Number(flower.value).toLocaleString('th-TH') + ' บาท';
-});
-
 function addFlower(){
   if (!selectedFlowerSize) {
-    alert('กรุณาเลือกดอกไม้และขนาดก่อนค่ะ');
+    alert('กรุณาเลือกดอกไม้และขนาด');
     return;
   }
 
@@ -332,12 +359,20 @@ function addFlower(){
     itemName += ' · ' + colorName;
   }
 
+ const existingItem = cart.find(item =>
+  item.name === itemName &&
+  item.price === Number(selectedFlowerSize.price)
+);
+
+if (existingItem) {
+  existingItem.qty += amount;
+} else {
   cart.push({
     name: itemName,
     price: Number(selectedFlowerSize.price),
     qty: amount
   });
-
+}
   renderCart();
 }
 
