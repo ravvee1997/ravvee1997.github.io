@@ -202,15 +202,21 @@ async function ownerLogin() {
 
   status.textContent = 'กำลังเข้าสู่ระบบ...';
 
-  const { data, error } =
-    await supabaseClient.auth.signInWithPassword({
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
       email,
       password
     });
 
-  if (error) {
-    status.textContent = 'เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน';
-    return;
+    if (error) {
+      status.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message;
+      return;
+    }
+
+    status.textContent = 'เข้าสู่ระบบสำเร็จค่ะ';
+  } catch (err) {
+    status.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาตรวจสอบ URL และ Key';
+    console.error(err);
   }
 
   status.textContent = 'เข้าสู่ระบบสำเร็จค่ะ';
