@@ -635,19 +635,21 @@ if (product?.colors?.length) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = color;
-    button.style.cssText =
-      'margin:4px;padding:8px 16px;border:1px solid #d8cfc3;border-radius:20px;background:white;cursor:pointer;';
-
+    button.setAttribute('aria-label', 'เลือกสี ' + color);
+   button.style.cssText =
+  'margin:5px;padding:9px 18px;border:1.5px solid #9b8b78;border-radius:20px;background:#e8dfd2;color:#40372f;font-size:14px;font-weight:600;cursor:pointer;';
     button.onclick = () => {
       selectedFlowerColor = color;
 
       colorArea.querySelectorAll('button').forEach(item => {
-        item.style.background = 'white';
-        item.style.borderColor = '#d8cfc3';
+       item.style.background = '#e8dfd2';
+item.style.color = '#40372f';
+item.style.borderColor = '#9b8b78';
       });
 
-      button.style.background = '#eee7dc';
-      button.style.borderColor = '#8c7b68';
+     button.style.background = '#554638';
+button.style.color = '#ffffff';
+button.style.borderColor = '#554638';
     };
 
     colorArea.appendChild(button);
