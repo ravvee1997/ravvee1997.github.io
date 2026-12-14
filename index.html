@@ -435,6 +435,13 @@ main{
     <label>รายละเอียด / หน่วย</label>
     <input id="admin-wrapping-description" type="text" placeholder="เช่น 1 แผ่น">
 
+<label>สีของวัสดุ (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
+<input
+  id="admin-wrapping-colors"
+  type="text"
+  placeholder="เช่น ขาว, ชมพู, ฟ้า, น้ำตาล"
+>
+
     <label>ราคา (บาท)</label>
     <input id="admin-wrapping-price" type="number" min="0" step="0.01" required placeholder="เช่น 3">
 
@@ -1726,7 +1733,8 @@ function editWrappingMaterial(material) {
   document.getElementById('edit-wrapping-id').value = material.id;
   document.getElementById('admin-wrapping-name').value =
     material.name || '';
-
+document.getElementById('admin-wrapping-colors').value =
+  (material.colors || []).join(', ');
   document.getElementById('admin-wrapping-description').value =
     material.description || '';
 
@@ -1787,7 +1795,13 @@ wrappingForm.addEventListener('submit', async event => {
     const description = document
       .getElementById('admin-wrapping-description')
       .value.trim();
-
+const colors = document
+  .getElementById('admin-wrapping-colors')
+  .value
+  .split(',')
+  .map(color => color.trim())
+  .filter(color => color !== '');
+    
     const price = Number(
       document.getElementById('admin-wrapping-price').value
     );
@@ -1842,10 +1856,11 @@ wrappingForm.addEventListener('submit', async event => {
     }
 
     const material = {
-      name,
-      description,
-      price
-    };
+  name,
+  description,
+  price,
+  colors
+};
 
     if (imageUrl) {
       material.image_url = imageUrl;
