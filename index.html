@@ -267,25 +267,6 @@ main{
     <div class="price" id="unitPrice">ราคาต่อชิ้น 210 บาท</div>
   </section>
 
-  <section class="panel">
-    <h2>Wrapping Options</h2>
-    <p class="note">เลือกรูปแบบการห่อที่คุณชอบ</p>
-    <label for="wrap">รูปแบบการห่อ</label>
-    <select id="wrap">
-      <option value="0">ไม่ห่อ · ฟรี</option>
-      <option value="15">โบว์ผ้าแก้ว · +15 บาท</option>
-      <option value="7">โบว์ซาติน · +7 บาท</option>
-      <option value="3">กระดาษคราฟท์ · +3 บาท</option>
-      <option value="8">กระดาษคราฟท์ + โบว์ซาติน · +8 บาท</option>
-      <option value="16">กระดาษคราฟท์ + โบว์ผ้าแก้ว · +16 บาท</option>
-      <option value="15">กระดาษปั๊มนูน · +15 บาท</option>
-      <option value="20">กระดาษปั๊มนูน + โบว์ซาติน · +20 บาท</option>
-      <option value="28">กระดาษปั๊มนูน + โบว์ผ้าแก้ว · +28 บาท</option>
-      <option value="10">พลาสติกใสโฮโลแกรม · +10 บาท</option>
-    </select>
-  </section>
-</section>
-
 <aside class="cart-summary">
   <section class="panel">
     <h2>Your Bouquet</h2>
@@ -310,11 +291,15 @@ main{
 
     <div class="shop-layout">
 
-      <section class="gallery-panel">
+   <section class="gallery-panel">
 
-  
+  <div class="page-button">
+    <button class="secondary" type="button" onclick="showFlowerPage()">
+      ← กลับไปเลือกดอกไม้
+    </button>
   </div>
-        <h2>Wrapping Gallery</h2>
+
+  <h2>Wrapping Gallery</h2>
         <p class="note">Our wrapping collection</p>
 
         <div class="gallery-list" id="wrappingGallery">
@@ -353,7 +338,24 @@ main{
         <button type="button" onclick="addWrapping()">
           เพิ่มวัสดุลงรายการ
         </button>
-      </section>
+          <section class="panel">
+    <h2>Wrapping Options</h2>
+    <p class="note">เลือกรูปแบบการห่อที่คุณชอบ</p>
+    <label for="wrap">รูปแบบการห่อ</label>
+    <select id="wrap">
+      <option value="0">ไม่ห่อ · ฟรี</option>
+      <option value="15">โบว์ผ้าแก้ว · +15 บาท</option>
+      <option value="7">โบว์ซาติน · +7 บาท</option>
+      <option value="3">กระดาษคราฟท์ · +3 บาท</option>
+      <option value="8">กระดาษคราฟท์ + โบว์ซาติน · +8 บาท</option>
+      <option value="16">กระดาษคราฟท์ + โบว์ผ้าแก้ว · +16 บาท</option>
+      <option value="15">กระดาษปั๊มนูน · +15 บาท</option>
+      <option value="20">กระดาษปั๊มนูน + โบว์ซาติน · +20 บาท</option>
+      <option value="28">กระดาษปั๊มนูน + โบว์ผ้าแก้ว · +28 บาท</option>
+      <option value="10">พลาสติกใสโฮโลแกรม · +10 บาท</option>
+    </select>
+  </section>
+</section>
 
       <aside class="cart-summary">
         <section class="panel">
@@ -366,13 +368,6 @@ main{
       </aside>
 
     </div>
-
-    <div class="page-button">
-      <button class="secondary" onclick="showFlowerPage()">
-        ← กลับไปเลือกดอกไม้
-      </button>
-    </div>
-
   </div>
 
 </main>
