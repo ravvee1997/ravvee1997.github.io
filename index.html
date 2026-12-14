@@ -158,6 +158,23 @@ main{
   <section class="product-panel">
   <h2>Flower Collection</h2>
   <p class="note">เลือกดอกไม้ที่ชอบ แล้วจัดช่อในแบบของคุณ</p>
+    <div class="product-image-area">
+  <img
+    id="mainFlowerImage"
+    src=""
+    alt="Flower preview"
+    style="width:100%; max-height:420px; object-fit:contain; border-radius:12px;"
+  >
+
+  <div
+    id="flowerThumbnails"
+    style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;"
+  ></div>
+</div>
+
+<h2 id="selectedFlowerName">เลือกดอกไม้จากภาพด้านซ้าย</h2>
+<p id="selectedFlowerMeaning" class="note"></p>
+<div id="selectedFlowerColors"></div>
 
   <section class="panel">
     <label for="flower">เลือกดอกไม้ / ขนาด</label>
@@ -241,14 +258,31 @@ main{
   <button type="button" onclick="ownerLogin()">เข้าสู่ระบบ</button>
   <p id="owner-status" class="note"></p>
 
-  <div id="upload-area" hidden>
-    <hr>
-    <h2>Upload Flower Images</h2>
-    <label for="flower-image">เลือกรูปดอกไม้</label>
-    <input id="flower-image" type="file" accept="image/jpeg,image/png,image/webp">
-    <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
-    <p id="upload-status" class="note"></p>
-  </div>
+  
+<div id="upload-area" hidden>
+  <hr>
+  <h2>Upload Flower Images</h2>
+
+  <label for="flower-code">ชื่อดอกไม้ (ภาษาอังกฤษ)</label>
+  <input id="flower-code" type="text" placeholder="เช่น hibiscus">
+
+  <label for="flower-color">สี (ภาษาอังกฤษ)</label>
+  <input id="flower-color" type="text" placeholder="เช่น pink, red, mix">
+
+  <label for="image-role">ประเภทภาพ</label>
+  <select id="image-role">
+    <option value="gallery">รูปแกลเลอรีด้านซ้าย (เลข 0)</option>
+    <option value="detail">รูปเพิ่มเติมตรงกลาง (เลขถัดไปอัตโนมัติ)</option>
+  </select>
+
+  <label for="flower-image">เลือกรูปดอกไม้</label>
+  <input id="flower-image" type="file" accept="image/jpeg,image/png,image/webp">
+
+  <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
+  <p id="upload-status" class="note"></p>
+</div>
+</section>
+
 </section>
 <footer>© 2026 ravvee1997</footer>
 
@@ -350,9 +384,19 @@ async function ownerLogin() {
   }
 }
 
+
+
 async function uploadFlowerImage() {
   const status = document.getElementById('upload-status');
   const file = document.getElementById('flower-image').files[0];
+
+  const flowerCode = document.getElementById('flower-code').value
+    .trim().toLowerCase();
+
+  const flowerColor = document.getElementById('flower-color').value
+    .trim().toLowerCase();
+
+  const imageRole = document.getElementById('image-role').value;
 
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
@@ -362,7 +406,17 @@ async function uploadFlowerImage() {
       throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
     }
 
-    if (!file) throw new Error('กรุณาเลือกรูปก่อนค่ะ');
+    if (!/^[a-z0-9-]+$/.test(flowerCode)) {
+      throw new Error('กรุณาใส่ชื่อดอกไม้ภาษาอังกฤษ เช่น hibiscus');
+    }
+
+    if (!/^[a-z0-9-]+$/.test(flowerColor)) {
+      throw new Error('กรุณาใส่สีภาษาอังกฤษ เช่น pink, red หรือ mix');
+    }
+
+    if (!file) {
+      throw new Error('กรุณาเลือกรูปก่อนค่ะ');
+    }
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
@@ -372,10 +426,44 @@ async function uploadFlowerImage() {
       throw new Error('รูปต้องมีขนาดไม่เกิน 5 MB');
     }
 
-    status.textContent = 'กำลังอัปโหลด...';
+    status.textContent = 'กำลังตรวจสอบและอัปโหลด...';
+
+    const { data: files, error: listError } = await supabaseClient.storage
+      .from('flower-images')
+      .list('', { limit: 1000 });
+
+    if (listError) throw listError;
 
     const extension = file.name.split('.').pop().toLowerCase();
-    const filename = crypto.randomUUID() + '.' + extension;
+    const prefix = `${flowerCode}-`;
+    const flowerFiles = files.filter(item => item.name.startsWith(prefix));
+
+    let imageNumber;
+
+    if (imageRole === 'gallery') {
+      const hasGallery = flowerFiles.some(item =>
+        /-0\.(jpg|jpeg|png|webp)$/i.test(item.name)
+      );
+
+      if (hasGallery) {
+        throw new Error('ดอกไม้นี้มีรูปแกลเลอรีเลข 0 แล้วค่ะ');
+      }
+
+      imageNumber = 0;
+    } else {
+      const existingNumbers = flowerFiles.map(item => {
+        const match = item.name.match(/-(\d+)\.[^.]+$/);
+        return match ? Number(match[1]) : 0;
+      });
+
+      imageNumber = Math.max(0, ...existingNumbers) + 1;
+    }
+
+    const filename = `${flowerCode}-${flowerColor}-${imageNumber}.${extension}`;
+
+    if (files.some(item => item.name === filename)) {
+      throw new Error('มีชื่อไฟล์นี้อยู่แล้ว กรุณาตรวจสอบอีกครั้งค่ะ');
+    }
 
     const { error } = await supabaseClient.storage
       .from('flower-images')
@@ -383,12 +471,123 @@ async function uploadFlowerImage() {
 
     if (error) throw error;
 
-    status.textContent = 'อัปโหลดรูปสำเร็จแล้วค่ะ 🌷';
+    status.textContent = `อัปโหลดสำเร็จค่ะ 🌷 ชื่อไฟล์: ${filename}`;
+
+    document.getElementById('flower-image').value = '';
+
+    await loadFlowerImages();
 
   } catch (err) {
     status.textContent = err.message || 'อัปโหลดไม่สำเร็จ';
   }
 }
+
+
+
+async function loadFlowerImages() {
+  const gallery = document.getElementById('flowerGallery');
+
+  try {
+    const { data: files, error } = await supabaseClient.storage
+      .from('flower-images')
+      .list('', { limit: 1000 });
+
+    if (error) throw error;
+
+    const imageFiles = files
+      .filter(item =>
+        /^[a-z0-9-]+-[a-z0-9-]+-\d+\.(jpg|jpeg|png|webp)$/i.test(item.name)
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const imageUrl = name => {
+      const { data } = supabaseClient.storage
+        .from('flower-images')
+        .getPublicUrl(name);
+
+      return data.publicUrl;
+    };
+
+    gallery.innerHTML = '';
+
+    const flowerGroups = {};
+
+    imageFiles.forEach(file => {
+      const match = file.name.match(/^(.+)-([a-z0-9-]+)-(\d+)\./i);
+
+      if (!match) return;
+
+      const flowerCode = match[1];
+      const imageNumber = Number(match[3]);
+
+      if (!flowerGroups[flowerCode]) {
+        flowerGroups[flowerCode] = [];
+      }
+
+      flowerGroups[flowerCode].push({
+        name: file.name,
+        number: imageNumber,
+        url: imageUrl(file.name)
+      });
+    });
+
+    Object.entries(flowerGroups).forEach(([flowerCode, images]) => {
+      const galleryImage = images.find(image => image.number === 0);
+
+      if (!galleryImage) return;
+
+      const image = document.createElement('img');
+      image.src = galleryImage.url;
+      image.alt = flowerCode;
+      image.className = 'gallery-item';
+      image.style.cursor = 'pointer';
+
+      image.onclick = () => {
+        const mainImage = document.getElementById('mainFlowerImage');
+        const thumbnails = document.getElementById('flowerThumbnails');
+
+        mainImage.src = galleryImage.url;
+        document.getElementById('selectedFlowerName').textContent =
+          flowerCode;
+
+        document.getElementById('selectedFlowerMeaning').textContent = '';
+        document.getElementById('selectedFlowerColors').textContent = '';
+
+        thumbnails.innerHTML = '';
+
+        images
+          .filter(item => item.number !== 0)
+          .sort((a, b) => a.number - b.number)
+          .forEach(item => {
+            const thumb = document.createElement('img');
+            thumb.src = item.url;
+            thumb.alt = `${flowerCode} image ${item.number}`;
+            thumb.style.cssText =
+              'width:75px;height:75px;object-fit:cover;border-radius:8px;cursor:pointer;';
+
+            thumb.onclick = () => {
+              mainImage.src = item.url;
+            };
+
+            thumbnails.appendChild(thumb);
+          });
+      };
+
+      gallery.appendChild(image);
+    });
+
+    if (gallery.children.length === 0) {
+      gallery.textContent = 'ยังไม่มีรูปแกลเลอรีดอกไม้ค่ะ';
+    }
+
+  } catch (err) {
+    gallery.textContent = 'โหลดรูปไม่สำเร็จ: ' + err.message;
+  }
+}
+
+loadFlowerImages();
+
+
 </script>
 </body>
 </html>
