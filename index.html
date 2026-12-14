@@ -177,28 +177,9 @@ main{
 <div id="selectedFlowerColors"></div>
 
   <section class="panel">
-    <label for="flower">เลือกดอกไม้ / ขนาด</label>
-    <select id="flower">
-      <option value="210">ดอกบัว</option>
-      <option value="75">ใบบัว</option>
-      <option value="149">อะมาแรนทัส L</option>
-      <option value="129">อะมาแรนทัส M</option>
-      <option value="109">อะมาแรนทัส S</option>
-      <option value="179">ดอกชบา</option>
-      <option value="179">ดอกลิลลี่</option>
-      <option value="99">ลาเวนเดอร์ 1 สี</option>
-      <option value="119">ลาเวนเดอร์ 2 สี</option>
-      <option value="119">ดอกเดซี่ L</option>
-      <option value="89">ดอกเดซี่ M</option>
-      <option value="50">ดอกเดซี่ S</option>
-      <option value="119">ดอกคอสมอส L</option>
-      <option value="89">ดอกคอสมอส M</option>
-      <option value="50">ดอกคอสมอส S</option>
-      <option value="200">ดอกกุหลาบ</option>
-      <option value="189">ดอกเบญจมาศ</option>
-      <option value="159">ไฮเดรนเยีย</option>
-      <option value="169">ไฮเดรนเยียมิกโทน</option>
-    </select>
+  <div id="selectedFlowerSizes">
+  <p class="note">เลือกดอกไม้จากภาพด้านซ้าย</p>
+</div>
 
     <div class="row">
       <div>
@@ -298,12 +279,34 @@ flower.addEventListener('change', () => {
 });
 
 function addFlower(){
-  const amount = Math.max(1, Math.floor(Number(qty.value) || 1));
+  if (!selectedFlowerSize) {
+    alert('กรุณาเลือกดอกไม้และขนาดก่อนค่ะ');
+    return;
+  }
+
+  const amount = Math.max(
+    1,
+    Math.floor(Number(document.getElementById('qty').value) || 1)
+  );
+
+  const flowerName =
+    document.getElementById('selectedFlowerName').textContent;
+
+  const sizeName = selectedFlowerSize.name;
+  const colorName = selectedFlowerColor;
+
+  let itemName = flowerName + ' · ' + sizeName;
+
+  if (colorName) {
+    itemName += ' · ' + colorName;
+  }
+
   cart.push({
-    name: flower.options[flower.selectedIndex].text,
-    price: Number(flower.value),
+    name: itemName,
+    price: Number(selectedFlowerSize.price),
     qty: amount
   });
+
   renderCart();
 }
 
@@ -524,6 +527,7 @@ async function uploadFlowerImage() {
 // ===== LOAD FLOWER PRODUCT DATA =====
 let flowerProducts = {};
   let selectedFlowerColor = '';
+  let selectedFlowerSize = null;
 
 async function loadFlowerProducts() {
   const { data, error } = await supabaseClient
@@ -543,6 +547,83 @@ async function loadFlowerProducts() {
   });
 }
 // ===== END LOAD FLOWER PRODUCT DATA =====
+  // ===== SHOW FLOWER SIZES =====
+function showFlowerSizes(product) {
+  const sizeArea = document.getElementById('selectedFlowerSizes');
+
+  sizeArea.innerHTML = '';
+  selectedFlowerSize = null;
+
+  const sizes = product?.sizes || [];
+
+  if (sizes.length === 0) {
+    sizeArea.textContent = 'ยังไม่มีข้อมูลขนาดและราคา';
+    return;
+  }
+
+  const heading = document.createElement('p');
+  heading.textContent = 'เลือกขนาด';
+  sizeArea.appendChild(heading);
+
+  // มีขนาดเดียว: เลือกให้อัตโนมัติ
+  if (sizes.length === 1) {
+    selectedFlowerSize = sizes[0];
+
+    const info = document.createElement('p');
+    info.textContent =
+      `${sizes[0].name} · ${Number(sizes[0].price).toLocaleString('th-TH')} บาท`;
+
+    sizeArea.appendChild(info);
+    updateUnitPrice();
+    return;
+  }
+
+  // มีหลายขนาด: ให้ลูกค้าเลือก
+  sizes.forEach(size => {
+    const button = document.createElement('button');
+    button.type = 'button';
+
+    button.textContent =
+      `${size.name} · ${Number(size.price).toLocaleString('th-TH')} บาท`;
+
+    button.style.cssText =
+      'margin:5px;padding:9px 18px;border:1.5px solid #9b8b78;border-radius:20px;background:#e8dfd2;color:#40372f;font-size:14px;font-weight:600;cursor:pointer;';
+
+    button.onclick = () => {
+      selectedFlowerSize = size;
+
+      sizeArea.querySelectorAll('button').forEach(item => {
+        item.style.background = '#e8dfd2';
+        item.style.color = '#40372f';
+        item.style.borderColor = '#9b8b78';
+      });
+
+      button.style.background = '#554638';
+      button.style.color = '#ffffff';
+      button.style.borderColor = '#554638';
+
+      updateUnitPrice();
+    };
+
+    sizeArea.appendChild(button);
+  });
+
+  document.getElementById('unitPrice').textContent =
+    'กรุณาเลือกขนาด';
+}
+
+// ===== UPDATE UNIT PRICE =====
+function updateUnitPrice() {
+  const priceArea = document.getElementById('unitPrice');
+
+  if (!selectedFlowerSize) {
+    priceArea.textContent = 'กรุณาเลือกขนาด';
+    return;
+  }
+
+  priceArea.textContent =
+    `ราคาต่อชิ้น ${Number(selectedFlowerSize.price).toLocaleString('th-TH')} บาท`;
+}
 async function loadFlowerImages() {
   const gallery = document.getElementById('flowerGallery');
 
@@ -620,6 +701,7 @@ image.onclick = async () => {
 
   document.getElementById('selectedFlowerMeaning').textContent =
     product?.meaning || '';
+  showFlowerSizes(product);
 
  
 const colorArea = document.getElementById('selectedFlowerColors');
