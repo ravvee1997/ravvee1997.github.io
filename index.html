@@ -523,6 +523,7 @@ async function uploadFlowerImage() {
 
 // ===== LOAD FLOWER PRODUCT DATA =====
 let flowerProducts = {};
+  let selectedFlowerColor = '';
 
 async function loadFlowerProducts() {
   const { data, error } = await supabaseClient
@@ -620,10 +621,39 @@ image.onclick = async () => {
   document.getElementById('selectedFlowerMeaning').textContent =
     product?.meaning || '';
 
-  document.getElementById('selectedFlowerColors').textContent =
-    product?.colors?.length
-      ? product.colors.map(color => '#' + color).join('  ')
-      : '';
+ 
+const colorArea = document.getElementById('selectedFlowerColors');
+colorArea.innerHTML = '';
+selectedFlowerColor = '';
+
+if (product?.colors?.length) {
+  const heading = document.createElement('p');
+  heading.textContent = 'เลือกสี';
+  colorArea.appendChild(heading);
+
+  product.colors.forEach(color => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = color;
+    button.style.cssText =
+      'margin:4px;padding:8px 16px;border:1px solid #d8cfc3;border-radius:20px;background:white;cursor:pointer;';
+
+    button.onclick = () => {
+      selectedFlowerColor = color;
+
+      colorArea.querySelectorAll('button').forEach(item => {
+        item.style.background = 'white';
+        item.style.borderColor = '#d8cfc3';
+      });
+
+      button.style.background = '#eee7dc';
+      button.style.borderColor = '#8c7b68';
+    };
+
+    colorArea.appendChild(button);
+  });
+}
+
 
   thumbnails.innerHTML = '';
 
