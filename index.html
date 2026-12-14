@@ -31,6 +31,106 @@ button.secondary{background:#e9dfd6;color:#67564c}
 .cart-item button{padding:5px 10px;margin-left:8px}
 footer{text-align:center;padding:25px;background:#fffdfb;color:#a39288;font-size:11px;letter-spacing:1px}
 @media(max-width:420px){h1{font-size:32px}.row{gap:8px}}
+
+/* ===== 3 COLUMN SHOP LAYOUT ===== */
+
+main{
+  max-width:1500px;
+  margin:auto;
+  padding:30px 24px;
+}
+
+.shop-layout{
+  display:grid;
+  grid-template-columns:minmax(260px,1.1fr) minmax(300px,1fr) minmax(300px,0.9fr);
+  gap:22px;
+  align-items:start;
+}
+
+.gallery-panel,
+.product-panel,
+.cart-summary{
+  background:#fffdfb;
+  border:1px solid #eee7df;
+  border-radius:14px;
+  padding:20px;
+  min-width:0;
+}
+
+.gallery-panel{
+  position:sticky;
+  top:20px;
+}
+
+.gallery-list{
+  max-height:720px;
+  overflow-y:auto;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.gallery-item{
+  width:100%;
+  aspect-ratio:1/1;
+  object-fit:cover;
+  border-radius:10px;
+  background:#f0e8e0;
+}
+
+.cart-summary{
+  position:sticky;
+  top:20px;
+}
+
+.cart-summary .total{
+  font-size:18px;
+}
+
+.wrap-page[hidden]{
+  display:none;
+}
+
+.page-button{
+  display:flex;
+  gap:10px;
+  margin-top:20px;
+}
+
+.page-button button{
+  flex:1;
+}
+
+@media(max-width:1000px){
+  .shop-layout{
+    grid-template-columns:1fr 1fr;
+  }
+
+  .cart-summary{
+    grid-column:1/-1;
+    position:static;
+  }
+}
+
+@media(max-width:650px){
+  main{
+    padding:18px 12px;
+  }
+
+  .shop-layout{
+    grid-template-columns:1fr;
+  }
+
+  .gallery-panel,
+  .cart-summary{
+    position:static;
+  }
+
+  .gallery-list{
+    max-height:400px;
+  }
+}
+  
 </style>
 </head>
 <body>
@@ -136,7 +236,7 @@ footer{text-align:center;padding:25px;background:#fffdfb;color:#a39288;font-size
     <p id="upload-status" class="note"></p>
   </div>
 </section>
-<footer>© 2026 ravvee1997 · HANDMADE WITH LOVE</footer>
+<footer>© 2026 ravvee1997</footer>
 
 <script>
 const cart = [];
