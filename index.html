@@ -269,17 +269,22 @@ main{
 
   <button type="button" onclick="ownerLogin()">เข้าสู่ระบบ</button>
   <p id="owner-status" class="note"></p>
-
+</section>
+<footer>© 2026 ravvee1997</footer>
   
 <div id="upload-area" hidden>
   <hr>
   <h2>Upload Flower Images</h2>
 
-  <label for="flower-code">ชื่อดอกไม้ (ภาษาอังกฤษ)</label>
-  <input id="flower-code" type="text" placeholder="เช่น hibiscus">
+ <label for="flower-code">ชื่อดอกไม้</label>
+<select id="flower-code">
+  <option value="">เลือกดอกไม้</option>
+</select>
 
-  <label for="flower-color">สี (ภาษาอังกฤษ)</label>
-  <input id="flower-color" type="text" placeholder="เช่น pink, red, mix">
+ <label for="flower-color">สี</label>
+<select id="flower-color">
+  <option value="">เลือกสีก่อน</option>
+</select>
 
   <label for="image-role">ประเภทภาพ</label>
   <select id="image-role">
@@ -292,6 +297,45 @@ main{
 
   <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
 <p id="upload-status" class="note"></p>
+  <!-- OWNER PRODUCT MANAGEMENT -->
+<section id="flower-admin" style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
+  <h2>จัดการข้อมูลดอกไม้</h2>
+  <p>เพิ่ม แก้ไข และจัดการข้อมูลสินค้า ravvee1997</p>
+
+  <form id="flower-form">
+    <input type="hidden" id="edit-flower-id">
+
+    <label>ชื่อดอกไม้ (ภาษาไทย)</label>
+    <input id="admin-name-th" type="text" required placeholder="เช่น ดอกชบา">
+
+    <label>ชื่อดอกไม้ (ภาษาอังกฤษ)</label>
+    <input id="admin-name-en" type="text" placeholder="เช่น Hibiscus">
+
+    <label>ชื่อสำหรับระบบ (ภาษาอังกฤษ ไม่มีเว้นวรรค)</label>
+    <input id="admin-slug" type="text" required placeholder="เช่น hibiscus">
+
+    <label>ความหมายของดอกไม้</label>
+    <textarea id="admin-meaning" rows="3" placeholder="ความหมายของดอกไม้"></textarea>
+
+    <label>สีที่มี (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
+    <input id="admin-colors" type="text" placeholder="เช่น pink, red, yellow">
+
+    <hr>
+    <h3>ขนาดและราคา</h3>
+    <p>กรอกหนึ่งขนาดต่อหนึ่งบรรทัด รูปแบบ: ชื่อขนาด | ประเภทการวัด | ตัวเลข | หน่วย | ราคา</p>
+    <p>ประเภทการวัดใช้ diameter, length, height หรือ none</p>
+    <textarea id="admin-sizes" rows="6" placeholder="L | diameter | 9 | cm | 119&#10;M | diameter | 7 | cm | 89&#10;S | diameter | 4 | cm | 50"></textarea>
+
+    <button type="submit">บันทึกข้อมูลสินค้า</button>
+    <button type="button" id="cancel-edit-flower">ยกเลิกการแก้ไข</button>
+    <p id="admin-flower-status"></p>
+  </form>
+
+  <hr>
+  <h3>รายการดอกไม้ในระบบ</h3>
+  <div id="admin-flower-list"></div>
+</section>
+<!-- END OWNER PRODUCT MANAGEMENT -->
 
 <hr>
 <h3>จัดการรูปภาพดอกไม้</h3>
@@ -308,11 +352,9 @@ main{
 </select>
 
 <label for="manage-flower-color">สี</label>
-<input
-  id="manage-flower-color"
-  type="text"
-  placeholder="เช่น red, pink, yellow, mix"
->
+<select id="manage-flower-color">
+  <option value="">เลือกสีก่อน</option>
+</select>
 
 <button type="button" onclick="loadManageImages()">
   แสดงรูปภาพ
@@ -328,9 +370,6 @@ main{
 <p id="manage-image-status" class="note"></p>
 </div>
 </section>
-
-</section>
-<footer>© 2026 ravvee1997</footer>
 
 <script>
 const cart = [];
@@ -411,45 +450,7 @@ function clearCart(){
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- OWNER PRODUCT MANAGEMENT -->
-<section id="flower-admin" hidden style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
-  <h2>จัดการข้อมูลดอกไม้</h2>
-  <p>เพิ่ม แก้ไข และจัดการข้อมูลสินค้า ravvee1997</p>
 
-  <form id="flower-form">
-    <input type="hidden" id="edit-flower-id">
-
-    <label>ชื่อดอกไม้ (ภาษาไทย)</label>
-    <input id="admin-name-th" type="text" required placeholder="เช่น ดอกชบา">
-
-    <label>ชื่อดอกไม้ (ภาษาอังกฤษ)</label>
-    <input id="admin-name-en" type="text" placeholder="เช่น Hibiscus">
-
-    <label>ชื่อสำหรับระบบ (ภาษาอังกฤษ ไม่มีเว้นวรรค)</label>
-    <input id="admin-slug" type="text" required placeholder="เช่น hibiscus">
-
-    <label>ความหมายของดอกไม้</label>
-    <textarea id="admin-meaning" rows="3" placeholder="ความหมายของดอกไม้"></textarea>
-
-    <label>สีที่มี (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
-    <input id="admin-colors" type="text" placeholder="เช่น pink, red, yellow">
-
-    <hr>
-    <h3>ขนาดและราคา</h3>
-    <p>กรอกหนึ่งขนาดต่อหนึ่งบรรทัด รูปแบบ: ชื่อขนาด | ประเภทการวัด | ตัวเลข | หน่วย | ราคา</p>
-    <p>ประเภทการวัดใช้ diameter, length, height หรือ none</p>
-    <textarea id="admin-sizes" rows="6" placeholder="L | diameter | 9 | cm | 119&#10;M | diameter | 7 | cm | 89&#10;S | diameter | 4 | cm | 50"></textarea>
-
-    <button type="submit">บันทึกข้อมูลสินค้า</button>
-    <button type="button" id="cancel-edit-flower">ยกเลิกการแก้ไข</button>
-    <p id="admin-flower-status"></p>
-  </form>
-
-  <hr>
-  <h3>รายการดอกไม้ในระบบ</h3>
-  <div id="admin-flower-list"></div>
-</section>
-<!-- END OWNER PRODUCT MANAGEMENT -->
 <script>
 const SUPABASE_URL = 'https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
@@ -724,10 +725,52 @@ async function setManageImageRole(filename, role) {
     status.textContent = err.message || 'บันทึกไม่สำเร็จ';
   }
 }
+
 // ===== LOAD FLOWER PRODUCT DATA =====
 let flowerProducts = {};
-  let selectedFlowerColor = '';
-  let selectedFlowerSize = null;
+let selectedFlowerColor = '';
+let selectedFlowerSize = null;
+
+// เติมรายชื่อดอกไม้ลงใน Dropdown
+function fillFlowerSelect(selectId) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+
+  const oldValue = select.value;
+  select.innerHTML = '<option value="">เลือกดอกไม้</option>';
+
+  Object.values(flowerProducts).forEach(flower => {
+    const option = document.createElement('option');
+    option.value = flower.slug;
+    option.textContent = flower.name_en || flower.name_th;
+    select.appendChild(option);
+  });
+
+  if (oldValue && flowerProducts[oldValue]) {
+    select.value = oldValue;
+  }
+}
+
+// เติมสีตามดอกไม้ที่เลือก
+function fillColorSelect(flowerSelectId, colorSelectId) {
+  const flowerSelect = document.getElementById(flowerSelectId);
+  const colorSelect = document.getElementById(colorSelectId);
+
+  if (!flowerSelect || !colorSelect) return;
+
+  const flower = flowerProducts[flowerSelect.value];
+
+  colorSelect.innerHTML = '<option value="">เลือกสี</option>';
+
+  if (!flower || !Array.isArray(flower.colors)) return;
+
+  flower.colors.forEach(color => {
+    const option = document.createElement('option');
+    option.value = color;
+    option.textContent = color;
+    colorSelect.appendChild(option);
+  });
+}
 
 async function loadFlowerProducts() {
   const { data, error } = await supabaseClient
@@ -745,8 +788,25 @@ async function loadFlowerProducts() {
   data.forEach(flower => {
     flowerProducts[flower.slug] = flower;
   });
+
+  // เติมรายชื่อดอกไม้ทั้งสองส่วน
+  fillFlowerSelect('flower-code');
+  fillFlowerSelect('manage-flower-code');
+
+  // เปลี่ยนสีตามดอกไม้ที่เลือก
+  fillColorSelect('flower-code', 'flower-color');
+  fillColorSelect('manage-flower-code', 'manage-flower-color');
+
+  document.getElementById('flower-code').onchange = () => {
+    fillColorSelect('flower-code', 'flower-color');
+  };
+
+  document.getElementById('manage-flower-code').onchange = () => {
+    fillColorSelect('manage-flower-code', 'manage-flower-color');
+  };
 }
 // ===== END LOAD FLOWER PRODUCT DATA =====
+
   // ===== SHOW FLOWER SIZES =====
 function showFlowerSizes(product) {
   const sizeArea = document.getElementById('selectedFlowerSizes');
@@ -973,6 +1033,7 @@ button.style.borderColor = '#554638';
 }
 
 loadFlowerImages();
+loadFlowerProducts();
 
 // ===== FLOWER ADMIN SYSTEM =====
 
