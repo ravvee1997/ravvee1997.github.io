@@ -52,25 +52,25 @@ footer{text-align:center;padding:25px;background:#fffdfb;color:#a39288;font-size
   <section class="panel">
     <label for="flower">เลือกดอกไม้ / ขนาด</label>
     <select id="flower">
-      <option value="210">ดอกบัว — 1 ดอก · 210 บาท</option>
-      <option value="75">ใบบัว — 1 ใบ · 75 บาท</option>
+      <option value="210">ดอกบัว · 210 บาท</option>
+      <option value="75">ใบบัว · 75 บาท</option>
       <option value="149">อะมาแรนทัส L · 149 บาท</option>
       <option value="129">อะมาแรนทัส M · 129 บาท</option>
       <option value="109">อะมาแรนทัส S · 109 บาท</option>
-      <option value="179">ดอกชบา — 1 ดอก · 179 บาท</option>
-      <option value="179">ดอกลิลลี่ — 1 ดอก · 179 บาท</option>
-      <option value="99">ลาเวนเดอร์ — 1 สี · 99 บาท</option>
-      <option value="119">ลาเวนเดอร์ — 2 สี · 119 บาท</option>
+      <option value="179">ดอกชบา · 179 บาท</option>
+      <option value="179">ดอกลิลลี่ · 179 บาท</option>
+      <option value="99">ลาเวนเดอร์ 1 สี · 99 บาท</option>
+      <option value="119">ลาเวนเดอร์ 2 สี · 119 บาท</option>
       <option value="119">ดอกเดซี่ L · 119 บาท</option>
       <option value="89">ดอกเดซี่ M · 89 บาท</option>
       <option value="50">ดอกเดซี่ S · 50 บาท</option>
       <option value="119">ดอกคอสมอส L · 119 บาท</option>
       <option value="89">ดอกคอสมอส M · 89 บาท</option>
       <option value="50">ดอกคอสมอส S · 50 บาท</option>
-      <option value="200">ดอกกุหลาบ — 1 ดอก · 200 บาท</option>
-      <option value="189">ดอกเบญจมาศ — 1 ดอก · 189 บาท</option>
-      <option value="159">ไฮเดรนเยีย — 1 สี · 159 บาท</option>
-      <option value="169">ไฮเดรนเยีย — 2–3 สี · 169 บาท</option>
+      <option value="200">ดอกกุหลาบ · 200 บาท</option>
+      <option value="189">ดอกเบญจมาศ · 189 บาท</option>
+      <option value="159">ไฮเดรนเยีย · 159 บาท</option>
+      <option value="169">ไฮเดรนเยียมิกโทน · 169 บาท</option>
     </select>
 
     <div class="row">
@@ -90,15 +90,15 @@ footer{text-align:center;padding:25px;background:#fffdfb;color:#a39288;font-size
     <p class="note">เลือกรูปแบบการห่อที่คุณชอบ</p>
     <label for="wrap">รูปแบบการห่อ</label>
     <select id="wrap">
-      <option value="0">ไม่เลือก / ยังไม่ห่อ · ฟรี</option>
-      <option value="15">ช่อเปล่า + โบผ้าแก้ว · +15 บาท</option>
-      <option value="7">ช่อเปล่า + โบซาติน · +7 บาท</option>
+      <option value="0">ไม่ห่อ · ฟรี</option>
+      <option value="15">โบว์ผ้าแก้ว · +15 บาท</option>
+      <option value="7">โบว์ซาติน · +7 บาท</option>
       <option value="3">กระดาษคราฟท์ · +3 บาท</option>
-      <option value="8">กระดาษคราฟท์ + โบซาติน · +8 บาท</option>
-      <option value="16">กระดาษคราฟท์ + โบผ้าแก้ว · +16 บาท</option>
+      <option value="8">กระดาษคราฟท์ + โบว์ซาติน · +8 บาท</option>
+      <option value="16">กระดาษคราฟท์ + โบว์ผ้าแก้ว · +16 บาท</option>
       <option value="15">กระดาษปั๊มนูน · +15 บาท</option>
-      <option value="20">กระดาษปั๊มนูน + โบซาติน · +20 บาท</option>
-      <option value="28">กระดาษปั๊มนูน + โบผ้าแก้ว · +28 บาท</option>
+      <option value="20">กระดาษปั๊มนูน + โบว์ซาติน · +20 บาท</option>
+      <option value="28">กระดาษปั๊มนูน + โบว์ผ้าแก้ว · +28 บาท</option>
       <option value="10">พลาสติกใสโฮโลแกรม · +10 บาท</option>
     </select>
   </section>
@@ -114,7 +114,19 @@ footer{text-align:center;padding:25px;background:#fffdfb;color:#a39288;font-size
 
   <p class="note">ราคานี้เป็นราคาสินค้าและค่าห่อ ยังไม่รวมค่าจัดส่ง<br>สอบถามรายละเอียดเพิ่มเติมกับร้าน ravvee1997</p>
 </main>
+<section class="panel" id="owner-panel">
+  <h2>Owner Admin</h2>
+  <p class="note">ระบบจัดการรูปดอกไม้สำหรับเจ้าของร้าน</p>
 
+  <label for="owner-email">อีเมล</label>
+  <input id="owner-email" type="email" placeholder="อีเมลเจ้าของร้าน">
+
+  <label for="owner-password">รหัสผ่าน</label>
+  <input id="owner-password" type="password" placeholder="รหัสผ่าน">
+
+  <button type="button" onclick="ownerLogin()">เข้าสู่ระบบ</button>
+  <p id="owner-status" class="note"></p>
+</section>
 <footer>© 2026 ravvee1997 · HANDMADE WITH LOVE</footer>
 
 <script>
@@ -170,6 +182,38 @@ wrap.addEventListener('change',updateTotal);
 function clearCart(){
   cart.length = 0;
   renderCart();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = 'baahpqngdxapttwbdvwt';
+const SUPABASE_KEY = 'sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function ownerLogin() {
+  const email = document.getElementById('owner-email').value.trim();
+  const password = document.getElementById('owner-password').value;
+  const status = document.getElementById('owner-status');
+
+  status.textContent = 'กำลังเข้าสู่ระบบ...';
+
+  const { data, error } =
+    await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+  if (error) {
+    status.textContent = 'เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน';
+    return;
+  }
+
+  status.textContent = 'เข้าสู่ระบบสำเร็จค่ะ';
 }
 </script>
 </body>
