@@ -167,13 +167,14 @@ main{
   }
 }
   /* ===== PAGE NAVIGATION ===== */
+
 #flower-page,
 #wrapping-page {
-  width: 100%;
+  display: contents;
 }
 
-#wrapping-page[hidden],
-#flower-page[hidden] {
+#flower-page[hidden],
+#wrapping-page[hidden] {
   display: none !important;
 }
 
@@ -199,8 +200,8 @@ main{
 </section>
 
 <main>
-  <div id="flower-page">
   <div class="shop-layout">
+  <div id="flower-page">
   <section class="gallery-panel">
     <div class="page-button">
   <button type="button" onclick="showWrappingPage()">
@@ -253,81 +254,77 @@ main{
   </section>
   </section>
     
+</div>
+
+
+<div id="wrapping-page" hidden>
+
+  <section class="gallery-panel">
+    <div class="page-button">
+      <button class="secondary" type="button" onclick="showFlowerPage()">
+        ← กลับไปเลือกดอกไม้
+      </button>
+    </div>
+
+    <h2>Wrapping Options</h2>
+    <p class="note">เลือกรูปแบบการห่อที่คุณชอบ</p>
+
+    <div class="gallery-list" id="wrappingGallery">
+      <p class="note">กำลังโหลดรูปวัสดุห่อ...</p>
+    </div>
+  </section>
+
+  <section class="product-panel">
+    <h2>Wrapping Details</h2>
+    <p class="note">เลือกวัสดุเพื่อดูรายละเอียด</p>
+
+    <img
+      id="mainWrappingImage"
+      src=""
+      alt="Wrapping material preview"
+      style="width:100%;max-height:420px;object-fit:contain;border-radius:12px;"
+    >
+
+    <h2 id="selectedWrappingName">เลือกวัสดุจากภาพด้านซ้าย</h2>
+    <p id="selectedWrappingDescription" class="note"></p>
+
+    <label for="wrappingQty">จำนวนวัสดุ</label>
+    <input id="wrappingQty" type="number" min="1" value="1">
+
+    <button type="button" onclick="addWrapping()">
+      เพิ่มวัสดุลงรายการ
+    </button>
+  </section>
+
+</div>
+
 <aside class="cart-summary">
   <section class="panel">
     <h2>Your Bouquet</h2>
-    <div id="cart"><p class="note">ยังไม่มีดอกไม้ในรายการ</p></div>
+
+    <div id="cart">
+      <p class="note">ยังไม่มีดอกไม้ในรายการ</p>
+    </div>
+
+    <div id="wrappingCart"></div>
+
     <div class="total">รวมดอกไม้ <span id="flowerTotal">0</span> บาท</div>
     <div class="total">ค่าห่อ <span id="wrapTotal">0</span> บาท</div>
     <div class="total">ยอดรวม <span id="grandTotal">0</span> บาท</div>
+
+    <label for="orderNote">หมายเหตุเพิ่มเติม</label>
+    <textarea
+      id="orderNote"
+      rows="4"
+      placeholder="ระบุรายละเอียดการจัดช่อหรือการห่อ"
+      style="width:100%;padding:13px;border:1px solid #ded4ca;border-radius:8px;"
+    ></textarea>
+
     <button class="secondary" onclick="clearCart()">ล้างรายการ</button>
   </section>
 </aside>
+
 </div>
-  </div>
-
-  <div id="wrapping-page" hidden>
-
-<div class="shop-layout">
-
-   <section class="gallery-panel">
-
-  <div class="page-button">
-    <button class="secondary" type="button" onclick="showFlowerPage()">
-      ← กลับไปเลือกดอกไม้
-    </button>
-  </div>
-
-<h2>Wrapping Options</h2>
-<p class="note">เลือกรูปแบบการห่อที่คุณชอบ</p>
-
-        <div class="gallery-list" id="wrappingGallery">
-          <p class="note">กำลังโหลดรูปวัสดุห่อ...</p>
-        </div>
-      </section>
-
-      <section class="product-panel">
-        <h2>Wrapping Details</h2>
-        <p class="note">เลือกวัสดุเพื่อดูรายละเอียด</p>
-
-        <img
-          id="mainWrappingImage"
-          src=""
-          alt="Wrapping material preview"
-          style="width:100%;max-height:420px;object-fit:contain;border-radius:12px;"
-        >
-
-        <h2 id="selectedWrappingName">เลือกวัสดุจากภาพด้านซ้าย</h2>
-
-        <p id="selectedWrappingDescription" class="note"></p>
-
-        <label for="wrappingQty">จำนวนวัสดุ</label>
-        <input id="wrappingQty" type="number" min="1" value="1">
-
-        <label for="wrappingNote">หมายเหตุเพิ่มเติม</label>
-        <textarea
-          id="wrappingNote"
-          rows="4"
-          placeholder="ระบุรายละเอียด เช่น กระดาษ 2 ชิ้น สำหรับช่อที่ 1 และ 2"
-          style="width:100%;padding:13px;border:1px solid #ded4ca;border-radius:8px;"
-        ></textarea>
-
-            <button type="button" onclick="addWrapping()">
-          เพิ่มวัสดุลงรายการ
-        </button>
-      </section>
-
-      <aside class="cart-summary">
-        <section class="panel">
-          <h2>Your Bouquet</h2>
-          <p class="note">
-            รายการดอกไม้และวัสดุห่อของคุณ
-          </p>
-          <div id="wrappingCart"></div>
-        </section>
-      </aside>
-
-    </div>
   </div>
 
 </main>
@@ -525,12 +522,15 @@ function removeFlower(index){
   renderCart();
 }
 
+
 function updateTotal(){
   const flowerSum = cart.reduce(
-    (sum,item) => sum + item.price * item.qty, 0
+    (sum, item) => sum + item.price * item.qty, 0
   );
 
-  const wrapSum = 0;
+  const wrapSum = wrappingCart.reduce(
+    (sum, item) => sum + item.price * item.qty, 0
+  );
 
   document.getElementById('flowerTotal').textContent =
     flowerSum.toLocaleString('th-TH');
@@ -542,10 +542,19 @@ function updateTotal(){
     (flowerSum + wrapSum).toLocaleString('th-TH');
 }
 
+
+
 function clearCart(){
   cart.length = 0;
+  wrappingCart.length = 0;
+
   renderCart();
+  renderWrappingCart();
+
+  const note = document.getElementById('orderNote');
+  if (note) note.value = '';
 }
+
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -909,6 +918,75 @@ async function loadFlowerProducts() {
 
 let wrappingMaterials = [];
 let selectedWrappingMaterial = null;
+ 
+// รายการวัสดุห่อในตะกร้า
+let wrappingCart = [];
+
+// เพิ่มวัสดุห่อลงตะกร้า
+function addWrapping() {
+  if (!selectedWrappingMaterial) {
+    alert('กรุณาเลือกวัสดุห่อก่อน');
+    return;
+  }
+
+  const amount = Math.max(
+    1,
+    Math.floor(Number(document.getElementById('wrappingQty').value) || 1)
+  );
+
+  const material = selectedWrappingMaterial;
+  const materialName = material.name;
+  const materialPrice = Number(material.price || 0);
+
+  const existingItem = wrappingCart.find(item =>
+    item.name === materialName &&
+    item.price === materialPrice
+  );
+
+  if (existingItem) {
+    existingItem.qty += amount;
+  } else {
+    wrappingCart.push({
+      name: materialName,
+      price: materialPrice,
+      qty: amount
+    });
+  }
+
+  renderWrappingCart();
+}
+
+// แสดงรายการวัสดุห่อ
+function renderWrappingCart() {
+  const area = document.getElementById('wrappingCart');
+
+  if (!area) return;
+
+  if (wrappingCart.length === 0) {
+    area.innerHTML = '<p class="note">ยังไม่มีวัสดุห่อในรายการ</p>';
+  } else {
+    area.innerHTML = wrappingCart.map((item, index) =>
+      '<div class="cart-item">' +
+      item.name +
+      '<br>' + item.qty + ' ชิ้น × ' +
+      item.price.toLocaleString('th-TH') +
+      ' บาท = ' +
+      (item.qty * item.price).toLocaleString('th-TH') +
+      ' บาท ' +
+      '<button onclick="removeWrapping(' + index + ')">ลบ</button>' +
+      '</div>'
+    ).join('');
+  }
+
+  updateTotal();
+}
+
+// ลบวัสดุห่อ
+function removeWrapping(index) {
+  wrappingCart.splice(index, 1);
+  renderWrappingCart();
+}
+ 
 
 // โหลดข้อมูลวัสดุห่อจาก Supabase
 async function loadWrappingMaterials() {
