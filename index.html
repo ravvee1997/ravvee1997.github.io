@@ -521,7 +521,27 @@ async function uploadFlowerImage() {
 }
 
 
+// ===== LOAD FLOWER PRODUCT DATA =====
+let flowerProducts = {};
 
+async function loadFlowerProducts() {
+  const { data, error } = await supabaseClient
+    .from('flowers')
+    .select('*')
+    .eq('is_active', true);
+
+  if (error) {
+    console.error('โหลดข้อมูลดอกไม้ไม่สำเร็จ:', error);
+    return;
+  }
+
+  flowerProducts = {};
+
+  data.forEach(flower => {
+    flowerProducts[flower.slug] = flower;
+  });
+}
+// ===== END LOAD FLOWER PRODUCT DATA =====
 async function loadFlowerImages() {
   const gallery = document.getElementById('flowerGallery');
 
@@ -580,36 +600,51 @@ async function loadFlowerImages() {
       image.className = 'gallery-item';
       image.style.cursor = 'pointer';
 
-      image.onclick = () => {
-        const mainImage = document.getElementById('mainFlowerImage');
-        const thumbnails = document.getElementById('flowerThumbnails');
+      
+image.onclick = async () => {
+  const mainImage = document.getElementById('mainFlowerImage');
+  const thumbnails = document.getElementById('flowerThumbnails');
 
-        mainImage.src = galleryImage.url;
-        document.getElementById('selectedFlowerName').textContent =
-          flowerCode;
+  mainImage.src = galleryImage.url;
 
-        document.getElementById('selectedFlowerMeaning').textContent = '';
-        document.getElementById('selectedFlowerColors').textContent = '';
+  // โหลดข้อมูลสินค้า หากยังไม่มีข้อมูลในหน่วยความจำ
+  if (!flowerProducts[flowerCode]) {
+    await loadFlowerProducts();
+  }
 
-        thumbnails.innerHTML = '';
+  const product = flowerProducts[flowerCode];
 
-        images
-          .filter(item => item.number !== 0)
-          .sort((a, b) => a.number - b.number)
-          .forEach(item => {
-            const thumb = document.createElement('img');
-            thumb.src = item.url;
-            thumb.alt = `${flowerCode} image ${item.number}`;
-            thumb.style.cssText =
-              'width:75px;height:75px;object-fit:cover;border-radius:8px;cursor:pointer;';
+  document.getElementById('selectedFlowerName').textContent =
+    product ? product.name_th : flowerCode;
 
-            thumb.onclick = () => {
-              mainImage.src = item.url;
-            };
+  document.getElementById('selectedFlowerMeaning').textContent =
+    product?.meaning || '';
 
-            thumbnails.appendChild(thumb);
-          });
+  document.getElementById('selectedFlowerColors').textContent =
+    product?.colors?.length
+      ? product.colors.map(color => '#' + color).join('  ')
+      : '';
+
+  thumbnails.innerHTML = '';
+
+  images
+    .filter(item => item.number !== 0)
+    .sort((a, b) => a.number - b.number)
+    .forEach(item => {
+      const thumb = document.createElement('img');
+      thumb.src = item.url;
+      thumb.alt = `${flowerCode} image ${item.number}`;
+      thumb.style.cssText =
+        'width:75px;height:75px;object-fit:cover;border-radius:8px;cursor:pointer;';
+
+      thumb.onclick = () => {
+        mainImage.src = item.url;
       };
+
+      thumbnails.appendChild(thumb);
+    });
+};
+
 
       gallery.appendChild(image);
     });
