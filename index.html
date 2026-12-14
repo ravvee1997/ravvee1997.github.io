@@ -452,6 +452,35 @@ main{
   <h3>รายการวัสดุห่อในระบบ</h3>
   <div id="admin-wrapping-list"></div>
 
+<hr>
+
+<h3>จัดการรูปภาพวัสดุห่อ</h3>
+
+<label>เลือกวัสดุห่อ</label>
+<select id="manage-wrapping-material">
+  <option value="">เลือกวัสดุห่อ</option>
+</select>
+
+<label>เลือกรูปภาพ (เลือกได้หลายรูป)</label>
+<input
+  type="file"
+  id="manage-wrapping-images"
+  accept="image/jpeg,image/png,image/webp"
+  multiple
+>
+
+<button type="button" onclick="uploadWrappingImages()">
+  อัปโหลดรูปภาพ
+</button>
+
+<p id="manage-wrapping-image-status" class="note"></p>
+
+<h3>รูปภาพของวัสดุที่เลือก</h3>
+<div
+  id="manage-wrapping-image-list"
+  style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;"
+></div>
+
 </section>
 <!-- END WRAPPING MATERIAL ADMIN -->
 
@@ -1608,6 +1637,7 @@ const wrappingForm = document.getElementById('wrapping-form');
 const wrappingStatus = document.getElementById('admin-wrapping-status');
 const wrappingList = document.getElementById('admin-wrapping-list');
 
+
 async function loadAdminWrappingMaterials() {
   const { data, error } = await supabaseClient
     .from('wrapping_materials')
@@ -1615,13 +1645,37 @@ async function loadAdminWrappingMaterials() {
     .order('id', { ascending: true });
 
   if (error) {
-    wrappingStatus.textContent = 'โหลดวัสดุไม่สำเร็จ: ' + error.message;
+    wrappingStatus.textContent =
+      'โหลดวัสดุไม่สำเร็จ: ' + error.message;
     return;
   }
 
   wrappingList.innerHTML = '';
 
-  if (!data.length) {
+  // เติมรายชื่อวัสดุลง Dropdown
+  const select = document.getElementById(
+    'manage-wrapping-material'
+  );
+
+  if (select) {
+    const oldValue = select.value;
+
+    select.innerHTML =
+      '<option value="">เลือกวัสดุห่อ</option>';
+
+    (data || []).forEach(material => {
+      const option = document.createElement('option');
+      option.value = material.id;
+      option.textContent = material.name;
+      select.appendChild(option);
+    });
+
+    if (oldValue) {
+      select.value = oldValue;
+    }
+  }
+
+  if (!data || data.length === 0) {
     wrappingList.textContent = 'ยังไม่มีข้อมูลวัสดุห่อ';
     return;
   }
@@ -1636,7 +1690,8 @@ async function loadAdminWrappingMaterials() {
 
     const info = document.createElement('p');
     info.textContent =
-      (material.description || '') + ' | ราคา ' + material.price + ' บาท';
+      (material.description || '') +
+      ' | ราคา ' + material.price + ' บาท';
 
     item.append(title, info);
 
@@ -1658,7 +1713,8 @@ async function loadAdminWrappingMaterials() {
     deleteButton.type = 'button';
     deleteButton.textContent = 'ลบ';
     deleteButton.style.marginLeft = '8px';
-    deleteButton.onclick = () => deleteWrappingMaterial(material.id);
+    deleteButton.onclick = () =>
+      deleteWrappingMaterial(material.id);
 
     item.append(editButton, deleteButton);
     wrappingList.appendChild(item);
