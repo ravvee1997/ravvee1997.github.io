@@ -126,6 +126,15 @@ footer{text-align:center;padding:25px;background:#fffdfb;color:#a39288;font-size
 
   <button type="button" onclick="ownerLogin()">เข้าสู่ระบบ</button>
   <p id="owner-status" class="note"></p>
+
+  <div id="upload-area" hidden>
+    <hr>
+    <h2>Upload Flower Images</h2>
+    <label for="flower-image">เลือกรูปดอกไม้</label>
+    <input id="flower-image" type="file" accept="image/jpeg,image/png,image/webp">
+    <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
+    <p id="upload-status" class="note"></p>
+  </div>
 </section>
 <footer>© 2026 ravvee1997 · HANDMADE WITH LOVE</footer>
 
@@ -195,12 +204,16 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
+
 async function ownerLogin() {
   const email = document.getElementById('owner-email').value.trim();
   const password = document.getElementById('owner-password').value;
   const status = document.getElementById('owner-status');
+  const uploadArea = document.getElementById('upload-area');
 
   status.textContent = 'กำลังเข้าสู่ระบบ...';
+  uploadArea.hidden = true;
 
   try {
     const { data, error } = await supabaseClient.auth.signInWithPassword({
@@ -208,18 +221,59 @@ async function ownerLogin() {
       password
     });
 
-    if (error) {
-      status.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message;
-      return;
+    if (error) throw error;
+
+    if (data.user.id !== OWNER_UID) {
+      await supabaseClient.auth.signOut();
+      throw new Error('บัญชีนี้ไม่มีสิทธิ์เจ้าของร้าน');
     }
 
-    status.textContent = 'เข้าสู่ระบบสำเร็จค่ะ';
-  } catch (err) {
-    status.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาตรวจสอบ URL และ Key';
-    console.error(err);
-  }
+    status.textContent = 'เข้าสู่ระบบเจ้าของร้านสำเร็จค่ะ';
+    uploadArea.hidden = false;
 
-  status.textContent = 'เข้าสู่ระบบสำเร็จค่ะ';
+  } catch (err) {
+    status.textContent = err.message || 'เกิดข้อผิดพลาด';
+  }
+}
+
+async function uploadFlowerImage() {
+  const status = document.getElementById('upload-status');
+  const file = document.getElementById('flower-image').files[0];
+
+  try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const user = sessionData.session?.user;
+
+    if (!user || user.id !== OWNER_UID) {
+      throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
+    }
+
+    if (!file) throw new Error('กรุณาเลือกรูปก่อนค่ะ');
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('รูปต้องมีขนาดไม่เกิน 5 MB');
+    }
+
+    status.textContent = 'กำลังอัปโหลด...';
+
+    const extension = file.name.split('.').pop().toLowerCase();
+    const filename = crypto.randomUUID() + '.' + extension;
+
+    const { error } = await supabaseClient.storage
+      .from('flower-images')
+      .upload(filename, file);
+
+    if (error) throw error;
+
+    status.textContent = 'อัปโหลดรูปสำเร็จแล้วค่ะ 🌷';
+
+  } catch (err) {
+    status.textContent = err.message || 'อัปโหลดไม่สำเร็จ';
+  }
 }
 </script>
 </body>
