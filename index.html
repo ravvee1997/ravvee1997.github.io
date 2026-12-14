@@ -181,7 +181,24 @@ main{
     overflow-y:auto;
   }
 }
-  
+  /* ===== PAGE NAVIGATION ===== */
+#flower-page,
+#wrapping-page {
+  width: 100%;
+}
+
+#wrapping-page[hidden],
+#flower-page[hidden] {
+  display: none !important;
+}
+
+.page-button {
+  margin: 0 0 20px 0;
+}
+
+#wrapping-page .shop-layout {
+  margin-top: 25px;
+}
 </style>
 </head>
 <body>
@@ -200,6 +217,11 @@ main{
   <div id="flower-page">
   <div class="shop-layout">
   <section class="gallery-panel">
+    <div class="page-button">
+  <button type="button" onclick="showWrappingPage()">
+    เลือกวัสดุห่อดอกไม้ →
+  </button>
+</div>
     <h2>Flower Gallery</h2>
     <p class="note">Our handmade collection</p>
     <div class="gallery-list" id="flowerGallery">
@@ -276,11 +298,7 @@ main{
 </aside>
 </div>
   </div>
-<div class="page-button">
-  <button type="button" onclick="showWrappingPage()">
-    เลือกวัสดุห่อดอกไม้ →
-  </button>
-</div>
+
   <div id="wrapping-page" hidden>
 
     <h2>Wrapping Collection</h2>
@@ -293,6 +311,9 @@ main{
     <div class="shop-layout">
 
       <section class="gallery-panel">
+
+  
+  </div>
         <h2>Wrapping Gallery</h2>
         <p class="note">Our wrapping collection</p>
 
