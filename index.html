@@ -130,6 +130,37 @@ main{
     max-height:400px;
   }
 }
+  /* ===== FIXED PRODUCT & CART COLUMNS ===== */
+
+@media(min-width:1001px){
+
+  .shop-layout{
+    align-items:start;
+  }
+
+  .gallery-panel{
+    position:sticky;
+    top:20px;
+    height:calc(100vh - 40px);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .gallery-list{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+  }
+
+  .product-panel,
+  .cart-summary{
+    position:sticky;
+    top:20px;
+    max-height:calc(100vh - 40px);
+    overflow-y:auto;
+  }
+}
   
 </style>
 </head>
