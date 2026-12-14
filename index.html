@@ -342,7 +342,45 @@ function clearCart(){
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- OWNER PRODUCT MANAGEMENT -->
+<section id="flower-admin" hidden style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
+  <h2>จัดการข้อมูลดอกไม้</h2>
+  <p>เพิ่ม แก้ไข และจัดการข้อมูลสินค้า ravvee1997</p>
 
+  <form id="flower-form">
+    <input type="hidden" id="edit-flower-id">
+
+    <label>ชื่อดอกไม้ (ภาษาไทย)</label>
+    <input id="admin-name-th" type="text" required placeholder="เช่น ดอกชบา">
+
+    <label>ชื่อดอกไม้ (ภาษาอังกฤษ)</label>
+    <input id="admin-name-en" type="text" placeholder="เช่น Hibiscus">
+
+    <label>ชื่อสำหรับระบบ (ภาษาอังกฤษ ไม่มีเว้นวรรค)</label>
+    <input id="admin-slug" type="text" required placeholder="เช่น hibiscus">
+
+    <label>ความหมายของดอกไม้</label>
+    <textarea id="admin-meaning" rows="3" placeholder="ความหมายของดอกไม้"></textarea>
+
+    <label>สีที่มี (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
+    <input id="admin-colors" type="text" placeholder="เช่น pink, red, yellow">
+
+    <hr>
+    <h3>ขนาดและราคา</h3>
+    <p>กรอกหนึ่งขนาดต่อหนึ่งบรรทัด รูปแบบ: ชื่อขนาด | ประเภทการวัด | ตัวเลข | หน่วย | ราคา</p>
+    <p>ประเภทการวัดใช้ diameter, length, height หรือ none</p>
+    <textarea id="admin-sizes" rows="6" placeholder="L | diameter | 9 | cm | 119&#10;M | diameter | 7 | cm | 89&#10;S | diameter | 4 | cm | 50"></textarea>
+
+    <button type="submit">บันทึกข้อมูลสินค้า</button>
+    <button type="button" id="cancel-edit-flower">ยกเลิกการแก้ไข</button>
+    <p id="admin-flower-status"></p>
+  </form>
+
+  <hr>
+  <h3>รายการดอกไม้ในระบบ</h3>
+  <div id="admin-flower-list"></div>
+</section>
+<!-- END OWNER PRODUCT MANAGEMENT -->
 <script>
 const SUPABASE_URL = 'https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
@@ -587,7 +625,219 @@ async function loadFlowerImages() {
 
 loadFlowerImages();
 
+// ===== FLOWER ADMIN SYSTEM =====
+
+const flowerAdmin = document.getElementById('flower-admin');
+const flowerForm = document.getElementById('flower-form');
+const flowerStatus = document.getElementById('admin-flower-status');
+const flowerList = document.getElementById('admin-flower-list');
+
+function resetFlowerForm() {
+  flowerForm.reset();
+  document.getElementById('edit-flower-id').value = '';
+  flowerStatus.textContent = '';
+}
+
+async function loadAdminFlowers() {
+  const { data, error } = await supabaseClient
+    .from('flowers')
+    .select('*')
+    .order('display_order', { ascending: true });
+
+  if (error) {
+    flowerStatus.textContent = 'โหลดสินค้าไม่สำเร็จ: ' + error.message;
+    return;
+  }
+
+  flowerList.innerHTML = '';
+
+  if (!data.length) {
+    flowerList.textContent = 'ยังไม่มีข้อมูลสินค้า';
+    return;
+  }
+
+  data.forEach(flower => {
+    const item = document.createElement('div');
+    item.style.cssText =
+      'padding:14px;margin:10px 0;background:white;border:1px solid #ddd;border-radius:10px;';
+
+    const title = document.createElement('strong');
+    title.textContent = flower.name_th + ' (' + flower.name_en + ')';
+
+    const info = document.createElement('p');
+    info.textContent = 'สี: ' + (flower.colors || []).join(', ');
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.textContent = 'แก้ไข';
+    editButton.onclick = () => editFlower(flower);
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'ลบ';
+    deleteButton.style.marginLeft = '8px';
+    deleteButton.onclick = () => deleteFlower(flower.id);
+
+    item.append(title, info, editButton, deleteButton);
+    flowerList.appendChild(item);
+  });
+}
+
+function editFlower(flower) {
+  document.getElementById('edit-flower-id').value = flower.id;
+  document.getElementById('admin-name-th').value = flower.name_th || '';
+  document.getElementById('admin-name-en').value = flower.name_en || '';
+  document.getElementById('admin-slug').value = flower.slug || '';
+  document.getElementById('admin-meaning').value = flower.meaning || '';
+  document.getElementById('admin-colors').value =
+    (flower.colors || []).join(', ');
+
+  document.getElementById('admin-sizes').value =
+    (flower.sizes || []).map(size =>
+      [
+        size.name,
+        size.measurement_type,
+        size.value ?? '',
+        size.unit ?? '',
+        size.price
+      ].join(' | ')
+    ).join('\n');
+
+  flowerStatus.textContent = 'กำลังแก้ไข: ' + flower.name_th;
+  flowerForm.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function deleteFlower(id) {
+  if (!confirm('ยืนยันลบข้อมูลดอกไม้นี้หรือไม่?')) return;
+
+  const { error } = await supabaseClient
+    .from('flowers')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    flowerStatus.textContent = 'ลบไม่สำเร็จ: ' + error.message;
+    return;
+  }
+
+  flowerStatus.textContent = 'ลบข้อมูลสำเร็จค่ะ';
+  await loadAdminFlowers();
+}
+
+flowerForm.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  try {
+    const id = document.getElementById('edit-flower-id').value;
+
+    const slug = document.getElementById('admin-slug')
+      .value.trim().toLowerCase();
+
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      throw new Error('ชื่อสำหรับระบบต้องเป็นภาษาอังกฤษ ตัวเลข หรือ - เท่านั้น');
+    }
+
+    const colors = document.getElementById('admin-colors')
+      .value.split(',')
+      .map(color => color.trim())
+      .filter(Boolean);
+
+    const sizeLines = document.getElementById('admin-sizes')
+      .value.split('\n')
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    const sizes = sizeLines.map(line => {
+      const parts = line.split('|').map(part => part.trim());
+
+      if (parts.length !== 5) {
+        throw new Error('ข้อมูลขนาดต้องมี 5 ส่วน คั่นด้วย |');
+      }
+
+      const [name, measurement_type, value, unit, price] = parts;
+      const validTypes = ['diameter', 'length', 'height', 'none'];
+
+      if (!name || !validTypes.includes(measurement_type)) {
+        throw new Error('กรุณาตรวจสอบชื่อขนาดและประเภทการวัด');
+      }
+
+      if (measurement_type !== 'none' &&
+          (!value || Number(value) <= 0 || !unit)) {
+        throw new Error('กรุณากรอกตัวเลขและหน่วยของขนาดให้ถูกต้อง');
+      }
+
+      if (!price || !Number.isFinite(Number(price)) || Number(price) < 0) {
+        throw new Error('กรุณากรอกราคาให้ถูกต้อง');
+      }
+
+      return {
+        name,
+        measurement_type,
+        value: measurement_type === 'none' ? null : Number(value),
+        unit: measurement_type === 'none' ? null : unit,
+        price: Number(price)
+      };
+    });
+
+    const product = {
+      slug,
+      name_th: document.getElementById('admin-name-th').value.trim(),
+      name_en: document.getElementById('admin-name-en').value.trim(),
+      meaning: document.getElementById('admin-meaning').value.trim(),
+      colors,
+      sizes
+    };
+
+    if (!product.name_th) {
+      throw new Error('กรุณากรอกชื่อดอกไม้ภาษาไทย');
+    }
+
+    flowerStatus.textContent = 'กำลังบันทึกข้อมูล...';
+
+    let result;
+
+    if (id) {
+      result = await supabaseClient
+        .from('flowers')
+        .update(product)
+        .eq('id', id);
+    } else {
+      result = await supabaseClient
+        .from('flowers')
+        .insert(product);
+    }
+
+    if (result.error) throw result.error;
+
+    flowerStatus.textContent = 'บันทึกข้อมูลสำเร็จค่ะ 🌷';
+    resetFlowerForm();
+    await loadAdminFlowers();
+
+  } catch (error) {
+    flowerStatus.textContent = error.message || 'เกิดข้อผิดพลาด';
+  }
+});
+
+document.getElementById('cancel-edit-flower')
+  .addEventListener('click', resetFlowerForm);
+
+// แสดงหน้าจัดการเฉพาะบัญชีเจ้าของร้าน
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  setTimeout(async () => {
+    const isOwner = session?.user?.id === OWNER_UID;
+
+    flowerAdmin.hidden = !isOwner;
+
+    if (isOwner) {
+      await loadAdminFlowers();
+    }
+  }, 0);
+});
+
+// ===== END FLOWER ADMIN SYSTEM =====
+
 
 </script>
+
 </body>
 </html>
