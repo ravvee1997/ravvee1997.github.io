@@ -522,7 +522,7 @@ async function uploadFlowerImage() {
     }
 
     if (!file) {
-      throw new Error('กรุณาเลือกรูปก่อนค่ะ');
+      throw new Error('กรุณาเลือกรูปก่อน');
     }
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -588,7 +588,72 @@ async function uploadFlowerImage() {
     status.textContent = err.message || 'อัปโหลดไม่สำเร็จ';
   }
 }
+async function loadManageImages() {
+  const flowerCode = document.getElementById('manage-flower-code').value.trim();
+  const flowerColor = document.getElementById('manage-flower-color').value.trim().toLowerCase();
+  const list = document.getElementById('manage-image-list');
+  const status = document.getElementById('manage-image-status');
 
+  list.innerHTML = '';
+
+  if (!flowerCode || !flowerColor) {
+    status.textContent = 'กรุณาเลือกดอกไม้และกรอกสี';
+    return;
+  }
+
+  status.textContent = 'กำลังโหลดรูปภาพ...';
+
+  const { data, error } = await supabaseClient
+    .storage
+    .from('flower-images')
+    .list('', { limit: 1000 });
+
+  if (error) {
+    status.textContent = 'โหลดรูปภาพไม่สำเร็จ: ' + error.message;
+    return;
+  }
+
+  const images = (data || []).filter(file => {
+    const match = file.name.match(/^(.+)-([a-z0-9-]+)-(\d+)\.(jpg|jpeg|png|webp)$/i);
+    return match &&
+      match[1].toLowerCase() === flowerCode.toLowerCase() &&
+      match[2].toLowerCase() === flowerColor;
+  });
+
+  if (images.length === 0) {
+    status.textContent = 'ยังไม่พบรูปภาพของดอกไม้สีนี้';
+    return;
+  }
+
+  status.textContent = 'พบรูปภาพ ' + images.length + ' รูป';
+
+  images.sort((a, b) => a.name.localeCompare(b.name));
+
+  images.forEach(file => {
+    const imageUrl = supabaseClient
+      .storage
+      .from('flower-images')
+      .getPublicUrl(file.name).data.publicUrl;
+
+    const card = document.createElement('div');
+    card.style.cssText =
+      'border:1px solid #e8e1d8;border-radius:12px;padding:10px;background:#fff;';
+
+    const img = document.createElement('img');
+    img.src = imageUrl;
+    img.alt = file.name;
+    img.style.cssText =
+      'width:100%;height:150px;object-fit:contain;border-radius:8px;';
+
+    const name = document.createElement('p');
+    name.textContent = file.name;
+    name.style.cssText = 'font-size:11px;word-break:break-all;';
+
+    card.appendChild(img);
+    card.appendChild(name);
+    list.appendChild(card);
+  });
+}
 
 // ===== LOAD FLOWER PRODUCT DATA =====
 let flowerProducts = {};
