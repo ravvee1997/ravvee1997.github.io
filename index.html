@@ -885,22 +885,23 @@ async function setManageImageRole(filename, role) {
       throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
     }
 
-    // หากกำหนดภาพหลัก ให้เปลี่ยนภาพหลักเดิมเป็นภาพเพิ่มเติมก่อน
     if (role === 'main') {
       const { error: updateError } = await supabaseClient
-        .from('flower_image_settings')
-        .update({ image_role: 'detail' })
-        .eq('flower_slug', flowerCode)
-        .eq('color_slug', flowerColor)
-        .eq('image_role', 'main');
-
+  .from('flower_image_settings')
+  .select('*')
+  .eq('item_type', 'flower')
+  .eq('flower_slug', flowerCode)
+  .eq('color_slug', color.toLowerCase())
+  .order('display_order', { ascending: true });
       if (updateError) throw updateError;
     }
 
     const { error } = await supabaseClient
       .from('flower_image_settings')
       .upsert({
+        item_type: 'flower',
         flower_slug: flowerCode,
+        wrapping_slug: null,
         color_slug: flowerColor,
         image_filename: filename,
         image_role: role
