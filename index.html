@@ -457,11 +457,7 @@ main{
     <label>ราคา (บาท)</label>
     <input id="admin-wrapping-price" type="number" min="0" step="0.01" required placeholder="เช่น 3">
 
-    <label>รูปภาพวัสดุ</label>
-    <input id="admin-wrapping-image" type="file" accept="image/jpeg,image/png,image/webp">
-
-    <button type="submit">บันทึกข้อมูลวัสดุ</button>
-    <button type="button" id="cancel-edit-wrapping">ยกเลิกการแก้ไข</button>
+     <button type="button" id="cancel-edit-wrapping">ยกเลิกการแก้ไข</button>
 
     <p id="admin-wrapping-status" class="note"></p>
   </form>
@@ -2025,8 +2021,6 @@ document.getElementById('admin-wrapping-colors').value =
   document.getElementById('admin-wrapping-price').value =
     material.price ?? 0;
 
-  document.getElementById('admin-wrapping-image').value = '';
-
   wrappingStatus.textContent = 'กำลังแก้ไข: ' + material.name;
   wrappingForm.scrollIntoView({ behavior: 'smooth' });
 }
@@ -2097,67 +2091,7 @@ const colors = document
       document.getElementById('admin-wrapping-price').value
     );
 
-    const imageFile = document
-      .getElementById('admin-wrapping-image').files[0];
-
-    if (!name) {
-      throw new Error('กรุณากรอกชื่อวัสดุ');
-    }
-
-    if (!Number.isFinite(price) || price < 0) {
-      throw new Error('กรุณากรอกราคาให้ถูกต้อง');
-    }
-
-    wrappingStatus.textContent = 'กำลังบันทึกข้อมูล...';
-
-    let imageUrl = null;
-
-    // ถ้าเลือกภาพใหม่ ให้อัปโหลดขึ้น Supabase
-    if (imageFile) {
-      const allowedTypes = [
-        'image/jpeg',
-        'image/png',
-        'image/webp'
-      ];
-
-      if (!allowedTypes.includes(imageFile.type)) {
-        throw new Error('กรุณาใช้รูป JPG, PNG หรือ WEBP');
-      }
-
-      if (imageFile.size > 5 * 1024 * 1024) {
-        throw new Error('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
-      }
-
-      const extension = imageFile.name.split('.').pop().toLowerCase();
-      const filePath = 'wrapping-' + Date.now() + '.' + extension;
-
-      const { error: uploadError } = await supabaseClient
-        .storage
-        .from('flower-images')
-        .upload(filePath, imageFile);
-
-      if (uploadError) throw uploadError;
-
-      const { data: publicData } = supabaseClient
-        .storage
-        .from('flower-images')
-        .getPublicUrl(filePath);
-
-      imageUrl = publicData.publicUrl;
-    }
-
-const material = {
-  name,
-  slug,
-  description,
-  price,
-  colors
-};
-    if (imageUrl) {
-      material.image_url = imageUrl;
-    }
-
-    let result;
+let result;
 
     if (id) {
       result = await supabaseClient
