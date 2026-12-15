@@ -307,12 +307,28 @@ main{
   id="wrappingDetailGallery"
   style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"
 ></div>
+    
+<p id="selectedWrappingDescription" class="note"></p>
 
-    <h2 id="selectedWrappingName">เลือกวัสดุจากภาพด้านซ้าย</h2>
-    <p id="selectedWrappingDescription" class="note"></p>
+   <p style="margin-top:20px;font-weight:600;">
+  เลือกจำนวนชุดห่อให้ตรงกับจำนวนช่อดอกไม้
+</p>
 
-    <label for="wrappingQty">จำนวนวัสดุ</label>
-    <input id="wrappingQty" type="number" min="1" value="1">
+<p class="note">
+  เลือก 1 ชุดห่อต่อ 1 ช่อดอกไม้ที่ต้องการห่อ ♡
+</p>
+
+<ul class="note" style="padding-left:20px;">
+  <li>ดอกไม้ 1 ช่อ → เลือกชุดห่อ 1 ชุด</li>
+  <li>ดอกไม้ 5 ช่อ → เลือกชุดห่อ 5 ชุด</li>
+</ul>
+
+<p class="note">
+  หากมีรายละเอียดการห่อเพิ่มเติม สามารถระบุไว้ในหมายเหตุในส่วน Your Bouquet ได้เลยนะครับ ♡
+</p>
+
+<label for="wrappingQty">จำนวนชุดห่อ</label>
+<input id="wrappingQty" type="number" min="1" value="1">
 
     <button type="button" onclick="addWrapping()">
       เพิ่มวัสดุลงรายการ
@@ -2205,6 +2221,80 @@ info.textContent =
     wrappingList.appendChild(item);
   });
 }
+
+// โหลดสีของวัสดุที่เลือกในระบบจัดการรูปภาพ
+async function loadManageWrappingColors(materialId) {
+  const colorSelect = document.getElementById(
+    'manage-wrapping-color'
+  );
+
+  const imageList = document.getElementById(
+    'manage-wrapping-image-list'
+  );
+
+  if (!colorSelect) return;
+
+  colorSelect.innerHTML =
+    '<option value="">กำลังโหลดสี...</option>';
+
+  if (imageList) {
+    imageList.innerHTML = '';
+  }
+
+  if (!materialId) {
+    colorSelect.innerHTML =
+      '<option value="">เลือกสี</option>';
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('wrapping_materials')
+      .select('colors')
+      .eq('id', Number(materialId))
+      .single();
+
+    if (error) throw error;
+
+    const colors = Array.isArray(data.colors)
+      ? data.colors
+      : [];
+
+    colorSelect.innerHTML =
+      '<option value="">เลือกสี</option>';
+
+    if (colors.length === 0) {
+      colorSelect.innerHTML =
+        '<option value="">วัสดุนี้ยังไม่มีสี</option>';
+      return;
+    }
+
+    colors.forEach(color => {
+      const option = document.createElement('option');
+      option.value = color;
+      option.textContent = color;
+      colorSelect.appendChild(option);
+    });
+
+  } catch (error) {
+    console.error('โหลดสีวัสดุไม่สำเร็จ:', error);
+
+    colorSelect.innerHTML =
+      '<option value="">โหลดสีไม่สำเร็จ</option>';
+  }
+}
+
+// เมื่อเลือกวัสดุ ให้โหลดสีของวัสดุนั้น
+document.getElementById('manage-wrapping-material')
+  .addEventListener('change', event => {
+    loadManageWrappingColors(event.target.value);
+  });
+
+// เมื่อเลือกสี ให้โหลดรายการรูปภาพของสีนั้น
+document.getElementById('manage-wrapping-color')
+  .addEventListener('change', () => {
+    loadManageWrappingImages();
+  });
 
 // แก้ไขข้อมูลวัสดุ
 function editWrappingMaterial(material) {
