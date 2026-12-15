@@ -336,7 +336,6 @@ main{
 </aside>
 
 </div>
-  </div>
 
 </main>
 <p class="note">ราคานี้เป็นราคาสินค้าและค่าห่อ ยังไม่รวมค่าจัดส่ง<br>สอบถามรายละเอียดเพิ่มเติมกับร้าน ravvee1997</p>
@@ -428,8 +427,15 @@ main{
 
   <form id="wrapping-form">
     <input type="hidden" id="edit-wrapping-id">
+<label for="admin-wrapping-name">ชื่อวัสดุห่อ</label>
+<input
+  id="admin-wrapping-name"
+  type="text"
+  required
+  placeholder="เช่น กระดาษคราฟต์"
+>
 
-  <label>ชื่อสำหรับระบบ (Slug)</label>
+<label>ชื่อสำหรับระบบ (Slug)</label>
 <input
   id="admin-wrapping-slug"
   type="text"
@@ -538,7 +544,6 @@ main{
 
 <p id="manage-image-status" class="note"></p>
 </div>
-</section>
 
 <script>
 const cart = [];
@@ -709,6 +714,8 @@ async function uploadFlowerImage() {
     .trim().toLowerCase();
 
   const imageRole = document.getElementById('image-role').value;
+  if (imageRole === 'main' && files.length > 1) {
+  throw new Error('กรุณาเลือกภาพหลักเพียง 1 รูป');
 
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
@@ -895,17 +902,19 @@ async function setManageImageRole(filename, role) {
       throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
     }
 
-    if (role === 'main') {
-      const { error: updateError } = await supabaseClient
-  .from('flower_image_settings')
-  .select('*')
-  .eq('item_type', 'flower')
-  .eq('flower_slug', flowerCode)
-  .eq('color_slug', color.toLowerCase())
-  .order('display_order', { ascending: true });
-      if (updateError) throw updateError;
-    }
+if (role === 'main') {
+  // เปลี่ยนภาพหลักเดิมของดอกไม้สีเดียวกัน
+  // ให้กลายเป็นภาพเพิ่มเติมก่อน
+  const { error: updateError } = await supabaseClient
+    .from('flower_image_settings')
+    .update({ image_role: 'detail' })
+    .eq('item_type', 'flower')
+    .eq('flower_slug', flowerCode)
+    .eq('color_slug', flowerColor)
+    .eq('image_role', 'main');
 
+  if (updateError) throw updateError;
+}
     const { error } = await supabaseClient
       .from('flower_image_settings')
       .upsert({
@@ -1236,7 +1245,18 @@ async function uploadWrappingImages() {
     ) {
       throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่อัปโหลดได้');
     }
+    
+// ถ้ากำลังตั้งภาพหลัก ให้เปลี่ยนภาพหลักเดิมเป็นภาพเพิ่มเติม
+if (imageRole === 'main') {
+  const { error: updateError } = await supabaseClient
+    .from('wrapping_image_settings')
+    .update({ image_role: 'detail' })
+    .eq('material_id', Number(materialId))
+    .eq('color', color)
+    .eq('image_role', 'main');
 
+  if (updateError) throw updateError;
+}
     const records = [];
 
     for (let i = 0; i < files.length; i++) {
@@ -1264,14 +1284,13 @@ async function uploadWrappingImages() {
 
       if (uploadError) throw uploadError;
 
-      records.push({
-        material_id: Number(materialId),
-        color: color,
-        image_filename: filename,
-        image_role: 'detail',
-        display_order: i
-      });
-    }
+    records.push({
+  material_id: Number(materialId),
+  color: color,
+  image_filename: filename,
+  image_role: imageRole,
+  display_order: i
+});
 
     const { error: insertError } = await supabaseClient
       .from('wrapping_image_settings')
@@ -1885,22 +1904,7 @@ async function loadAdminWrappingMaterials() {
   }
 
   wrappingList.innerHTML = '';
-// เติมรายการวัสดุในเมนูจัดการรูปภาพ
-const materialSelect = document.getElementById(
-  'manage-wrapping-material'
-);
 
-if (materialSelect) {
-  materialSelect.innerHTML =
-    '<option value="">เลือกวัสดุห่อ</option>';
-
-  data.forEach(material => {
-    const option = document.createElement('option');
-    option.value = material.id;
-    option.textContent = material.name;
-    materialSelect.appendChild(option);
-  });
-}
   // เติมรายชื่อวัสดุลง Dropdown
   const select = document.getElementById(
     'manage-wrapping-material'
