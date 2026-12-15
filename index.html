@@ -703,9 +703,12 @@ async function ownerLogin() {
 
 
 
+
 async function uploadFlowerImage() {
   const status = document.getElementById('upload-status');
-  const file = document.getElementById('flower-image').files[0];
+  const fileInput = document.getElementById('flower-image');
+  const selectedFiles = fileInput.files;
+  const file = selectedFiles[0];
 
   const flowerCode = document.getElementById('flower-code').value
     .trim().toLowerCase();
@@ -714,11 +717,16 @@ async function uploadFlowerImage() {
     .trim().toLowerCase();
 
   const imageRole = document.getElementById('image-role').value;
-  if (imageRole === 'main' && files.length > 1) {
-  throw new Error('กรุณาเลือกภาพหลักเพียง 1 รูป');
 
   try {
-    const { data: sessionData } = await supabaseClient.auth.getSession();
+    // ภาพหลักเลือกได้เพียง 1 รูป
+    if (imageRole === 'main' && selectedFiles.length > 1) {
+      throw new Error('กรุณาเลือกภาพหลักเพียง 1 รูป');
+    }
+
+    const { data: sessionData } =
+      await supabaseClient.auth.getSession();
+
     const user = sessionData.session?.user;
 
     if (!user || user.id !== OWNER_UID) {
@@ -747,15 +755,19 @@ async function uploadFlowerImage() {
 
     status.textContent = 'กำลังตรวจสอบและอัปโหลด...';
 
-    const { data: files, error: listError } = await supabaseClient.storage
-      .from('flower-images')
-      .list('', { limit: 1000 });
+    const { data: storageFiles, error: listError } =
+      await supabaseClient.storage
+        .from('flower-images')
+        .list('', { limit: 1000 });
 
     if (listError) throw listError;
 
     const extension = file.name.split('.').pop().toLowerCase();
     const prefix = `${flowerCode}-`;
-    const flowerFiles = files.filter(item => item.name.startsWith(prefix));
+
+    const flowerFiles = storageFiles.filter(item =>
+      item.name.startsWith(prefix)
+    );
 
     let imageNumber;
 
@@ -778,9 +790,10 @@ async function uploadFlowerImage() {
       imageNumber = Math.max(0, ...existingNumbers) + 1;
     }
 
-    const filename = `${flowerCode}-${flowerColor}-${imageNumber}.${extension}`;
+    const filename =
+      `${flowerCode}-${flowerColor}-${imageNumber}.${extension}`;
 
-    if (files.some(item => item.name === filename)) {
+    if (storageFiles.some(item => item.name === filename)) {
       throw new Error('มีชื่อไฟล์นี้อยู่แล้ว กรุณาตรวจสอบอีกครั้งค่ะ');
     }
 
@@ -792,14 +805,16 @@ async function uploadFlowerImage() {
 
     status.textContent = `อัปโหลดสำเร็จค่ะ 🌷 ชื่อไฟล์: ${filename}`;
 
-    document.getElementById('flower-image').value = '';
+    fileInput.value = '';
 
     await loadFlowerImages();
 
   } catch (err) {
+    console.error('อัปโหลดรูปดอกไม้ไม่สำเร็จ:', err);
     status.textContent = err.message || 'อัปโหลดไม่สำเร็จ';
   }
 }
+
 async function loadManageImages() {
   const flowerCode = document.getElementById('manage-flower-code').value.trim();
   const flowerColor = document.getElementById('manage-flower-color').value.trim().toLowerCase();
