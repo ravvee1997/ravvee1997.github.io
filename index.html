@@ -454,13 +454,22 @@ main{
   placeholder="เช่น ขาว, ชมพู, ฟ้า, น้ำตาล"
 >
 
-    <label>ราคา (บาท)</label>
-    <input id="admin-wrapping-price" type="number" min="0" step="0.01" required placeholder="เช่น 3">
 
-     <button type="button" id="cancel-edit-wrapping">ยกเลิกการแก้ไข</button>
+<label>ราคา (บาท)</label>
+<input
+  id="admin-wrapping-price"
+  type="number"
+  min="0"
+  step="0.01"
+  required
+  placeholder="เช่น 3"
+>
 
-    <p id="admin-wrapping-status" class="note"></p>
-  </form>
+<button type="submit">บันทึกข้อมูลวัสดุ</button>
+<button type="button" id="cancel-edit-wrapping">ยกเลิกการแก้ไข</button>
+
+<p id="admin-wrapping-status" class="note"></p>
+
 
   <hr>
 
