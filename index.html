@@ -446,54 +446,11 @@ main{
 <!-- WRAPPING MATERIAL ADMIN -->
 <section id="wrapping-admin" hidden style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
 
-  <h2>จัดการวัสดุห่อดอกไม้</h2>
-  <p>เพิ่ม แก้ไข และจัดการวัสดุห่อของร้าน ravvee1997</p>
 
-  <form id="wrapping-form">
-    <input type="hidden" id="edit-wrapping-id">
-<label for="admin-wrapping-name">ชื่อวัสดุห่อ</label>
-<input
-  id="admin-wrapping-name"
-  type="text"
-  required
-  placeholder="เช่น กระดาษคราฟต์"
->
+<h2>จัดการวัสดุห่อดอกไม้</h2>
+<p>เพิ่ม แก้ไข และจัดการวัสดุห่อของร้าน ravvee1997</p>
 
-<label>ชื่อสำหรับระบบ (Slug)</label>
-<input
-  id="admin-wrapping-slug"
-  type="text"
-  placeholder="เช่น paper-craftpaper"
- pattern="[a-z0-9\-]+"
- title="ใช้ภาษาอังกฤษตัวพิมพ์เล็ก ตัวเลข และเครื่องหมาย - เท่านั้น"
-  required
->
-    <label>รายละเอียด / หน่วย</label>
-    <input id="admin-wrapping-description" type="text" placeholder="เช่น 1 แผ่น">
-
-<label>สีของวัสดุ (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
-<input
-  id="admin-wrapping-colors"
-  type="text"
-  placeholder="เช่น ขาว, ชมพู, ฟ้า, น้ำตาล"
->
-
-
-<label>ราคา (บาท)</label>
-<input
-  id="admin-wrapping-price"
-  type="number"
-  min="0"
-  step="0.01"
-  required
-  placeholder="เช่น 3"
->
-
-<button type="submit">บันทึกข้อมูลวัสดุ</button>
-<button type="button" id="cancel-edit-wrapping">ยกเลิกการแก้ไข</button>
-
-<p id="admin-wrapping-status" class="note"></p>
-
+<!-- ภาพรวมวัสดุห่อ -->
 <hr>
 
 <h4>ภาพรวมวัสดุห่อ</h4>
@@ -517,12 +474,66 @@ main{
 
 <p id="admin-wrapping-overview-status" class="note"></p>
 
+<hr>
+
+<!-- ฟอร์มจัดการวัสดุ -->
+<form id="wrapping-form">
+  <input type="hidden" id="edit-wrapping-id">
+
+  <label for="admin-wrapping-name">ชื่อวัสดุห่อ</label>
+  <input
+    id="admin-wrapping-name"
+    type="text"
+    required
+    placeholder="เช่น กระดาษคราฟต์"
+  >
+
+  <label>ชื่อสำหรับระบบ (Slug)</label>
+  <input
+    id="admin-wrapping-slug"
+    type="text"
+    placeholder="เช่น paper-craftpaper"
+    pattern="[a-z0-9\-]+"
+    title="ใช้ภาษาอังกฤษตัวพิมพ์เล็ก ตัวเลข และเครื่องหมาย - เท่านั้น"
+    required
+  >
+
+  <label>รายละเอียด / หน่วย</label>
+  <input
+    id="admin-wrapping-description"
+    type="text"
+    placeholder="เช่น 1 แผ่น"
+  >
+
+  <label>สีของวัสดุ (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
+  <input
+    id="admin-wrapping-colors"
+    type="text"
+    placeholder="เช่น ขาว, ชมพู, ฟ้า, น้ำตาล"
+  >
+
+  <label>ราคา (บาท)</label>
+  <input
+    id="admin-wrapping-price"
+    type="number"
+    min="0"
+    step="0.01"
+    required
+    placeholder="เช่น 3"
+  >
+
+  <button type="submit">บันทึกข้อมูลวัสดุ</button>
+  <button type="button" id="cancel-edit-wrapping">
+    ยกเลิกการแก้ไข
+  </button>
+
+  <p id="admin-wrapping-status" class="note"></p>
 </form>
 
-  <hr>
+<hr>
 
-  <h3>รายการวัสดุห่อในระบบ</h3>
-  <div id="admin-wrapping-list"></div>
+<h3>รายการวัสดุห่อในระบบ</h3>
+<div id="admin-wrapping-list"></div>
 
 <hr>
 
