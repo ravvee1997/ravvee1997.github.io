@@ -440,8 +440,8 @@ main{
   id="admin-wrapping-slug"
   type="text"
   placeholder="เช่น paper-craftpaper"
-  pattern="[a-z0-9-]pattern="[a-z0-9\-]+"+"
-  title="ใช้ภาษาอังกฤษตัวพิมพ์เล็ก ตัวเลข และเครื่องหมาย - เท่านั้น"
+ pattern="[a-z0-9\-]+"
+ title="ใช้ภาษาอังกฤษตัวพิมพ์เล็ก ตัวเลข และเครื่องหมาย - เท่านั้น"
   required
 >
     <label>รายละเอียด / หน่วย</label>
@@ -469,7 +469,7 @@ main{
 <button type="button" id="cancel-edit-wrapping">ยกเลิกการแก้ไข</button>
 
 <p id="admin-wrapping-status" class="note"></p>
-
+</form>
 
   <hr>
 
@@ -2119,9 +2119,26 @@ const colors = document
   .map(color => color.trim())
   .filter(color => color !== '');
     
-    const price = Number(
-      document.getElementById('admin-wrapping-price').value
-    );
+const price = Number(
+  document.getElementById('admin-wrapping-price').value
+);
+
+if (!name) {
+  throw new Error('กรุณากรอกชื่อวัสดุห่อ');
+}
+
+if (!Number.isFinite(price) || price < 0) {
+  throw new Error('กรุณากรอกราคาให้ถูกต้อง');
+}
+
+// เตรียมข้อมูลวัสดุสำหรับบันทึก
+const material = {
+  name,
+  slug,
+  description,
+  colors,
+  price
+};
 
 let result;
 
