@@ -1279,6 +1279,7 @@ await loadManageWrappingImages();
   }
 }
 
+
 async function loadManageWrappingImages() {
   const materialId = document.getElementById(
     'manage-wrapping-material'
@@ -1327,7 +1328,6 @@ async function loadManageWrappingImages() {
         .getPublicUrl(item.image_filename);
 
       const card = document.createElement('div');
-
       card.style.cssText =
         'border:1px solid #e8e1d8;border-radius:10px;padding:8px;background:white;';
 
@@ -1343,44 +1343,8 @@ async function loadManageWrappingImages() {
 
       label.style.fontWeight = 'bold';
 
-     
-const mainButton = document.createElement('button');
-
-mainButton.type = 'button';
-mainButton.textContent =
-  item.image_role === 'main'
-    ? 'รูปหลักอยู่แล้ว'
-    : 'ตั้งเป็นรูปหลัก';
-
-mainButton.disabled = item.image_role === 'main';
-
-mainButton.onclick = () => {
-  setWrappingImageRole(item);
-};
-
-mainButton.style.cssText =
-  'width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;cursor:pointer;';
-
-const mainButton = document.createElement('button');
-
-mainButton.type = 'button';
-mainButton.textContent =
-  item.image_role === 'main'
-    ? 'รูปหลักอยู่แล้ว'
-    : 'ตั้งเป็นรูปหลัก';
-
-mainButton.disabled = item.image_role === 'main';
-
-mainButton.onclick = () => {
-  setWrappingImageRole(item);
-};
-
-mainButton.style.cssText =
-  'width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;cursor:pointer;';
-
-card.append(image, label, mainButton);
-list.appendChild(card);
-
+      card.append(image, label);
+      list.appendChild(card);
     });
 
   } catch (error) {
