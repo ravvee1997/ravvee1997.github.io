@@ -1227,156 +1227,79 @@ document.getElementById('manage-wrapping-color')
 // ===== UPLOAD WRAPPING IMAGES =====
 
 
-async function uploadWrappingImages() {
-  const materialId = document.getElementById(
-    'manage-wrapping-material'
-  ).value;
 
-  const color = document.getElementById(
-    'manage-wrapping-color'
-  ).value;
+// เลือกวัสดุห่อและโหลดรูปเพิ่มเติม
+async function selectWrappingMaterial(material) {
+  selectedWrappingMaterial = material;
 
-  const imageRole = document.getElementById(
-    'manage-wrapping-image-role'
-  ).value;
+  const mainImage = document.getElementById('mainWrappingImage');
+  const detailGallery = document.getElementById('wrappingDetailGallery');
 
-  const fileInput = document.getElementById(
-    'manage-wrapping-images'
-  );
+  mainImage.src = material.image_url || '';
+  detailGallery.innerHTML = 'กำลังโหลดรูปเพิ่มเติม...';
 
-  const status = document.getElementById(
-    'manage-wrapping-image-status'
-  );
+  document.getElementById('selectedWrappingName').textContent =
+    material.name;
 
-  const files = Array.from(fileInput.files || []);
-
-  if (!materialId) {
-    status.textContent = 'กรุณาเลือกวัสดุห่อ';
-    return;
-  }
-
-  if (!color) {
-    status.textContent = 'กรุณาเลือกสีวัสดุ';
-    return;
-  }
-
-  if (!['main', 'detail'].includes(imageRole)) {
-    status.textContent = 'กรุณาเลือกประเภทภาพ';
-    return;
-  }
-
-  if (imageRole === 'main' && files.length > 1) {
-    status.textContent = 'ภาพหลักเลือกได้ครั้งละ 1 รูป';
-    return;
-  }
-
-  if (files.length === 0) {
-    status.textContent = 'กรุณาเลือกรูปภาพ';
-    return;
-  }
+  document.getElementById('selectedWrappingDescription').textContent =
+    (material.description || '') +
+    ' | ราคา ' +
+    Number(material.price || 0).toLocaleString('th-TH') +
+    ' บาท';
 
   try {
-    status.textContent = 'กำลังตรวจสอบสิทธิ์...';
+    const { data, error } = await supabaseClient
+      .from('wrapping_image_settings')
+      .select('*')
+      .eq('material_id', Number(material.id))
+      .eq('image_role', 'detail')
+      .order('display_order', { ascending: true });
 
-    const { data: authData, error: authError } =
-      await supabaseClient.auth.getUser();
+    if (error) throw error;
 
-    if (authError) throw authError;
+    detailGallery.innerHTML = '';
 
-    if (!authData.user || authData.user.id !== OWNER_UID) {
-      throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่อัปโหลดได้');
+    if (!data || data.length === 0) {
+      detailGallery.textContent = 'ยังไม่มีรูปเพิ่มเติม';
+      return;
     }
 
-    if (imageRole === 'main') {
-      const { error: updateError } = await supabaseClient
-        .from('wrapping_image_settings')
-        .update({ image_role: 'detail' })
-        .eq('material_id', Number(materialId))
-        .eq('color', color)
-        .eq('image_role', 'main');
-
-      if (updateError) throw updateError;
-    }
-
-    const records = [];
-    let mainImageUrl = null;
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-
-      const extension = file.name
-        .split('.')
-        .pop()
-        .toLowerCase();
-
-      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
-        throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
-      }
-
-      if (file.size > 5 * 1024 * 1024) {
-        throw new Error('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
-      }
-
-      const filename =
-        `wrapping-${materialId}-${Date.now()}-${i}.${extension}`;
-
-      status.textContent =
-        `กำลังอัปโหลดรูป ${i + 1}/${files.length}...`;
-
-      const { error: uploadError } = await supabaseClient
+    data.forEach(item => {
+      const { data: imageData } = supabaseClient
         .storage
         .from('flower-images')
-        .upload(filename, file);
+        .getPublicUrl(item.image_filename);
 
-      if (uploadError) throw uploadError;
+      const card = document.createElement('div');
+      card.style.cssText =
+        'cursor:pointer;width:90px;border:1px solid #e8e1d8;border-radius:8px;padding:5px;background:white;';
 
-      if (imageRole === 'main') {
-        const { data: publicData } = supabaseClient
-          .storage
-          .from('flower-images')
-          .getPublicUrl(filename);
+      const image = document.createElement('img');
+      image.src = imageData.publicUrl;
+      image.alt = material.name + ' ' + item.color;
+      image.style.cssText =
+        'width:100%;height:75px;object-fit:contain;border-radius:6px;';
 
-        mainImageUrl = publicData.publicUrl;
-      }
+      const label = document.createElement('p');
+      label.textContent = item.color;
+      label.style.cssText =
+        'font-size:12px;text-align:center;margin:5px 0 0;';
 
-      records.push({
-        material_id: Number(materialId),
-        color: color,
-        image_filename: filename,
-        image_role: imageRole,
-        display_order: i
-      });
-    }
+      card.append(image, label);
 
-    const { error: insertError } = await supabaseClient
-      .from('wrapping_image_settings')
-      .insert(records);
+      card.onclick = () => {
+        mainImage.src = imageData.publicUrl;
+      };
 
-    if (insertError) throw insertError;
-
-    // ถ้าเป็นภาพหลัก ให้นำ URL ไปบันทึกเป็นภาพหน้าปกด้วย
-    if (imageRole === 'main' && mainImageUrl) {
-      const { error: materialError } = await supabaseClient
-        .from('wrapping_materials')
-        .update({ image_url: mainImageUrl })
-        .eq('id', Number(materialId));
-
-      if (materialError) throw materialError;
-    }
-
-    status.textContent = `อัปโหลดสำเร็จ ${files.length} รูป`;
-
-    await loadManageWrappingImages();
-    await loadWrappingMaterials();
-
-    fileInput.value = '';
+      detailGallery.appendChild(card);
+    });
 
   } catch (error) {
-    console.error('อัปโหลดรูปวัสดุห่อไม่สำเร็จ:', error);
-    status.textContent = 'อัปโหลดไม่สำเร็จ: ' + error.message;
+    console.error('โหลดรูปเพิ่มเติมไม่สำเร็จ:', error);
+    detailGallery.textContent =
+      'โหลดรูปเพิ่มเติมไม่สำเร็จ: ' + error.message;
   }
 }
-
 
 async function loadManageWrappingImages() {
   const materialId = document.getElementById(
