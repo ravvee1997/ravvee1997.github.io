@@ -310,38 +310,22 @@ main{
     
 <p id="selectedWrappingDescription" class="note"></p>
 
-   <p style="margin-top:20px;font-weight:600;">
-  เลือกจำนวนชุดห่อให้ตรงกับจำนวนช่อดอกไม้
-</p>
+<div style="display:flex; align-items:flex-end; gap:10px; margin-top:12px;">
+  <div>
+    <label for="wrappingQty">จำนวนชุดห่อ</label>
+    <input
+      id="wrappingQty"
+      type="number"
+      min="1"
+      value="1"
+      style="width:75px; margin:0;"
+    >
+  </div>
 
-<p class="note">
-  เลือก 1 ชุดห่อต่อ 1 ช่อดอกไม้ที่ต้องการห่อ ♡
-</p>
-
-<ul class="note" style="padding-left:20px;">
-  <li>ดอกไม้ 1 ช่อ → เลือกชุดห่อ 1 ชุด</li>
-  <li>ดอกไม้ 5 ช่อ → เลือกชุดห่อ 5 ชุด</li>
-</ul>
-
-<p class="note">
-  หากมีรายละเอียดการห่อเพิ่มเติม สามารถระบุไว้ในหมายเหตุในส่วน Your Bouquet ได้เลยนะครับ ♡
-</p>
-
-<div style="margin-top:16px;">
-  <p style="font-size:14px;font-weight:600;margin-bottom:4px;">
-    เลือกจำนวนชุดห่อให้ตรงกับจำนวนช่อดอกไม้
-  </p>
-  <p class="note" style="font-size:12px;margin:0 0 8px;">
-    เลือก 1 ชุดห่อต่อ 1 ช่อดอกไม้ที่ต้องการห่อ ♡
-  </p>
-
-  <label for="wrappingQty">จำนวนชุดห่อ</label>
-  <input id="wrappingQty" type="number" min="1" value="1">
+  <button type="button" onclick="addWrapping()" style="margin:0;">
+    เพิ่มวัสดุลงรายการ
+  </button>
 </div>
-
-    <button type="button" onclick="addWrapping()">
-      เพิ่มวัสดุลงรายการ
-    </button>
 
 <div id="wrappingAdvice" style="margin-top:20px;">
   <h3 style="font-size:16px;margin-bottom:8px;">คำแนะนำ</h3>
@@ -349,8 +333,6 @@ main{
     กรุณาเลือกวัสดุและจำนวนชุดห่อให้ตรงกับจำนวนช่อดอกไม้ที่ต้องการห่อ
     ♡ หากมีรายละเอียดเพิ่มเติม สามารถแจ้งไว้ในหมายเหตุส่วน Your Bouquet ได้เลยครับ
   </p>
-</div> 
-</section>
 </div>
 
 <aside class="cart-summary">
