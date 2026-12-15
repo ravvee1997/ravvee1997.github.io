@@ -716,13 +716,17 @@ async function uploadFlowerImage() {
   const flowerColor = document.getElementById('flower-color').value
     .trim().toLowerCase();
 
-  const imageRole = document.getElementById('image-role').value;
 
-  try {
-    // ภาพหลักเลือกได้เพียง 1 รูป
-    if (imageRole === 'main' && selectedFiles.length > 1) {
-      throw new Error('กรุณาเลือกภาพหลักเพียง 1 รูป');
-    }
+const imageRole = document.getElementById('image-role').value;
+
+try {
+  if (
+    imageRole === 'main' &&
+    document.getElementById('flower-image').files.length > 1
+  ) {
+    throw new Error('กรุณาเลือกภาพหลักเพียง 1 รูป');
+  }
+
 
     const { data: sessionData } =
       await supabaseClient.auth.getSession();
