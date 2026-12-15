@@ -493,6 +493,30 @@ main{
 <button type="button" id="cancel-edit-wrapping">ยกเลิกการแก้ไข</button>
 
 <p id="admin-wrapping-status" class="note"></p>
+
+<hr>
+
+<h4>ภาพรวมวัสดุห่อ</h4>
+<p class="note">อัปโหลดภาพวัสดุห่อ 1 ภาพ เพื่อแสดงเป็นภาพรวมก่อนลูกค้าเลือกสี</p>
+
+<label for="admin-wrapping-overview-image">
+  เลือกภาพรวมวัสดุ
+</label>
+
+<input
+  type="file"
+  id="admin-wrapping-overview-image"
+  accept="image/jpeg,image/png,image/webp"
+>
+
+<div id="admin-wrapping-overview-preview"></div>
+
+<button type="button" id="upload-wrapping-overview">
+  อัปโหลดภาพรวมวัสดุ
+</button>
+
+<p id="admin-wrapping-overview-status" class="note"></p>
+
 </form>
 
   <hr>
@@ -2421,19 +2445,51 @@ document.getElementById('manage-wrapping-color')
   });
 
 // แก้ไขข้อมูลวัสดุ
+
 function editWrappingMaterial(material) {
   document.getElementById('edit-wrapping-id').value = material.id;
+
   document.getElementById('admin-wrapping-name').value =
     material.name || '';
+
   document.getElementById('admin-wrapping-slug').value =
     material.slug || '';
-document.getElementById('admin-wrapping-colors').value =
-  (material.colors || []).join(', ');
+
+  document.getElementById('admin-wrapping-colors').value =
+    (material.colors || []).join(', ');
+
   document.getElementById('admin-wrapping-description').value =
     material.description || '';
 
   document.getElementById('admin-wrapping-price').value =
     material.price ?? 0;
+
+  // แสดงภาพรวมวัสดุที่เคยอัปโหลดไว้
+  const preview = document.getElementById(
+    'admin-wrapping-overview-preview'
+  );
+
+  if (material.image_url) {
+    preview.innerHTML = '';
+
+    const image = document.createElement('img');
+    image.src = material.image_url;
+    image.alt = 'ภาพรวม ' + material.name;
+    image.style.cssText =
+      'width:120px;height:120px;object-fit:cover;border-radius:8px;margin-top:10px;';
+
+    preview.appendChild(image);
+  } else {
+    preview.textContent = 'ยังไม่มีภาพรวมวัสดุ';
+  }
+
+  document.getElementById(
+    'admin-wrapping-overview-status'
+  ).textContent = '';
+
+  document.getElementById(
+    'admin-wrapping-overview-image'
+  ).value = '';
 
   wrappingStatus.textContent = 'กำลังแก้ไข: ' + material.name;
   wrappingForm.scrollIntoView({ behavior: 'smooth' });
@@ -2442,8 +2498,13 @@ document.getElementById('admin-wrapping-colors').value =
 // ล้างฟอร์มวัสดุ
 function resetWrappingForm() {
   wrappingForm.reset();
+
   document.getElementById('edit-wrapping-id').value = '';
   wrappingStatus.textContent = '';
+
+  document.getElementById('admin-wrapping-overview-preview').innerHTML = '';
+  document.getElementById('admin-wrapping-overview-status').textContent = '';
+  document.getElementById('admin-wrapping-overview-image').value = '';
 }
 
 // ลบข้อมูลวัสดุ
@@ -2549,6 +2610,102 @@ let result;
       error.message || 'เกิดข้อผิดพลาดในการบันทึก';
   }
 });
+
+// ===== WRAPPING OVERVIEW IMAGE UPLOAD =====
+
+document.getElementById('upload-wrapping-overview')
+  .addEventListener('click', async () => {
+
+    const status = document.getElementById(
+      'admin-wrapping-overview-status'
+    );
+
+    const fileInput = document.getElementById(
+      'admin-wrapping-overview-image'
+    );
+
+    try {
+      const { data: authData } =
+        await supabaseClient.auth.getUser();
+
+      if (authData.user?.id !== OWNER_UID) {
+        throw new Error('คุณไม่มีสิทธิ์จัดการวัสดุ');
+      }
+
+      const id = document.getElementById(
+        'edit-wrapping-id'
+      ).value;
+
+      if (!id) {
+        throw new Error(
+          'กรุณาบันทึกวัสดุห่อก่อน แล้วเลือกแก้ไขวัสดุนั้นเพื่ออัปโหลดภาพ'
+        );
+      }
+
+      const file = fileInput.files[0];
+
+      if (!file) {
+        throw new Error('กรุณาเลือกรูปภาพก่อน');
+      }
+
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        throw new Error('รองรับเฉพาะ JPG, PNG และ WebP');
+      }
+
+      status.textContent = 'กำลังอัปโหลดภาพ...';
+
+      const fileExt = file.name.split('.').pop().toLowerCase();
+      const filePath =
+        `wrapping-overview/${id}-${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } =
+        await supabaseClient.storage
+          .from('flower-images')
+          .upload(filePath, file, {
+            upsert: true
+          });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } =
+        supabaseClient.storage
+          .from('flower-images')
+          .getPublicUrl(filePath);
+
+      const imageUrl = publicData.publicUrl;
+
+      const { error: updateError } =
+        await supabaseClient
+          .from('wrapping_materials')
+          .update({ image_url: imageUrl })
+          .eq('id', id);
+
+      if (updateError) throw updateError;
+
+      status.textContent = 'อัปโหลดภาพรวมสำเร็จแล้ว 🌷';
+
+      document.getElementById(
+        'admin-wrapping-overview-preview'
+      ).innerHTML = `
+        <img
+          src="${imageUrl}"
+          alt="ภาพรวมวัสดุห่อ"
+          style="width:120px;height:120px;object-fit:cover;border-radius:8px;margin-top:10px;"
+        >
+      `;
+
+      fileInput.value = '';
+
+      await loadAdminWrappingMaterials();
+      await loadWrappingMaterials();
+
+    } catch (error) {
+      status.textContent =
+        error.message || 'อัปโหลดภาพไม่สำเร็จ';
+    }
+  });
+
+// ===== END WRAPPING OVERVIEW IMAGE UPLOAD =====
 
 // ===== END WRAPPING MATERIAL ADMIN SYSTEM =====
 
