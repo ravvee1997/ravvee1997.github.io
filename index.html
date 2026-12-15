@@ -1225,6 +1225,10 @@ async function uploadWrappingImages() {
     'manage-wrapping-color'
   ).value;
 
+  const imageRole = document.getElementById(
+    'manage-wrapping-image-role'
+  ).value;
+
   const fileInput = document.getElementById(
     'manage-wrapping-images'
   );
@@ -1245,6 +1249,16 @@ async function uploadWrappingImages() {
     return;
   }
 
+  if (!['main', 'detail'].includes(imageRole)) {
+    status.textContent = 'กรุณาเลือกประเภทภาพ';
+    return;
+  }
+
+  if (imageRole === 'main' && files.length > 1) {
+    status.textContent = 'ภาพหลักเลือกได้ครั้งละ 1 รูป';
+    return;
+  }
+
   if (files.length === 0) {
     status.textContent = 'กรุณาเลือกรูปภาพ';
     return;
@@ -1258,80 +1272,76 @@ async function uploadWrappingImages() {
 
     if (authError) throw authError;
 
-    if (
-      !authData.user ||
-      authData.user.id !== OWNER_UID
-    ) {
+    if (!authData.user || authData.user.id !== OWNER_UID) {
       throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่อัปโหลดได้');
     }
-    
 
-// ถ้ากำลังตั้งภาพหลัก ให้เปลี่ยนภาพหลักเดิมเป็นภาพเพิ่มเติม
-if (imageRole === 'main') {
-  const { error: updateError } = await supabaseClient
-    .from('wrapping_image_settings')
-    .update({ image_role: 'detail' })
-    .eq('material_id', Number(materialId))
-    .eq('color', color)
-    .eq('image_role', 'main');
+    if (imageRole === 'main') {
+      const { error: updateError } = await supabaseClient
+        .from('wrapping_image_settings')
+        .update({ image_role: 'detail' })
+        .eq('material_id', Number(materialId))
+        .eq('color', color)
+        .eq('image_role', 'main');
 
-  if (updateError) throw updateError;
-}
+      if (updateError) throw updateError;
+    }
 
-const records = [];
+    const records = [];
 
-for (let i = 0; i < files.length; i++) {
-  const file = files[i];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
 
-  const extension = file.name
-    .split('.')
-    .pop()
-    .toLowerCase();
+      const extension = file.name
+        .split('.')
+        .pop()
+        .toLowerCase();
 
-  if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
-    throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+        throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
+      }
+
+      const filename =
+        `wrapping-${materialId}-${Date.now()}-${i}.${extension}`;
+
+      status.textContent =
+        `กำลังอัปโหลดรูป ${i + 1}/${files.length}...`;
+
+      const { error: uploadError } = await supabaseClient
+        .storage
+        .from('flower-images')
+        .upload(filename, file);
+
+      if (uploadError) throw uploadError;
+
+      records.push({
+        material_id: Number(materialId),
+        color: color,
+        image_filename: filename,
+        image_role: imageRole,
+        display_order: i
+      });
+    }
+
+    const { error: insertError } = await supabaseClient
+      .from('wrapping_image_settings')
+      .insert(records);
+
+    if (insertError) throw insertError;
+
+    status.textContent = `อัปโหลดสำเร็จ ${files.length} รูป`;
+
+    await loadManageWrappingImages();
+    fileInput.value = '';
+
+  } catch (error) {
+    console.error('อัปโหลดรูปวัสดุห่อไม่สำเร็จ:', error);
+    status.textContent = 'อัปโหลดไม่สำเร็จ: ' + error.message;
   }
-
-  const filename =
-    `wrapping-${materialId}-${Date.now()}-${i}.${extension}`;
-
-  status.textContent =
-    `กำลังอัปโหลดรูป ${i + 1}/${files.length}...`;
-
-  const { error: uploadError } = await supabaseClient
-    .storage
-    .from('flower-images')
-    .upload(filename, file);
-
-  if (uploadError) throw uploadError;
-
-  records.push({
-    material_id: Number(materialId),
-    color: color,
-    image_filename: filename,
-    image_role: imageRole,
-    display_order: i
-  });
-}
-
-// บันทึกข้อมูลหลังจากอัปโหลดรูปครบแล้ว
-const { error: insertError } = await supabaseClient
-  .from('wrapping_image_settings')
-  .insert(records);
-
-if (insertError) throw insertError;
-
-status.textContent =
-  `อัปโหลดสำเร็จ ${files.length} รูป`;
-
-await loadManageWrappingImages();
-fileInput.value = '';
-
-} catch (error) {
-  console.error('อัปโหลดรูปวัสดุห่อไม่สำเร็จ:', error);
-  status.textContent =
-    'อัปโหลดไม่สำเร็จ: ' + error.message;
-}
 }
 
 
