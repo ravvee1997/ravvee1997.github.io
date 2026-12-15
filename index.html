@@ -261,7 +261,7 @@ main{
         <button onclick="addFlower()">เพิ่มลงในรายการ</button>
       </div>
     </div>
-    <div class="price" id="unitPrice">ราคาต่อชิ้น 210 บาท</div>
+    <div class="price" id="unitPrice">ราคาต่อชิ้น 0 บาท</div>
   </section>
   </section>
     
@@ -288,11 +288,18 @@ main{
   <section class="product-panel">
     <h2>Wrapping Details</h2>
     <p class="note">เลือกวัสดุเพื่อดูรายละเอียด</p>
+    
+<!-- กล่องปุ่มเลือกสี -->
+<div
+  id="wrappingColorOptions"
+  style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;"
+></div>
 
-   <img
+<!-- รูปหลัก -->
+<img
   id="mainWrappingImage"
-  src=""
-  alt="Wrapping material preview"
+  src="https://raw.githubusercontent.com/ravvee1997/ravvee1997.github.io/main/images/LOGO_ravvee1997_white.jpg"
+  alt="ravvee1997"
   style="width:100%;max-height:420px;object-fit:contain;border-radius:12px;"
 >
 
@@ -1150,20 +1157,18 @@ async function loadWrappingMaterials() {
 
     wrappingMaterials.forEach(material => {
       const card = document.createElement('div');
+
       card.style.cssText =
         'cursor:pointer;border:1px solid #e8e1d8;border-radius:12px;padding:10px;margin:8px;background:white;';
 
       const image = document.createElement('img');
+
       image.src = material.image_url || '';
-      image.alt = material.name;
+      image.alt = 'Wrapping material';
       image.style.cssText =
         'width:100%;height:150px;object-fit:contain;border-radius:8px;';
 
-      const name = document.createElement('p');
-      name.textContent = material.name;
-      name.style.fontWeight = 'bold';
-
-      card.append(image, name);
+      card.appendChild(image);
 
       card.onclick = () => selectWrappingMaterial(material);
 
@@ -1176,116 +1181,163 @@ async function loadWrappingMaterials() {
   }
 }
 
+
 // เลือกวัสดุห่อ
-function selectWrappingMaterial(material) {
-  selectedWrappingMaterial = material;
-
-  document.getElementById('mainWrappingImage').src =
-    material.image_url || '';
-
-  document.getElementById('selectedWrappingName').textContent =
-    material.name;
-
-  document.getElementById('selectedWrappingDescription').textContent =
-    (material.description || '') +
-    ' | ราคา ' +
-    Number(material.price || 0).toLocaleString('th-TH') +
-    ' บาท';
-}
-
-// เปลี่ยนสีตามวัสดุที่เลือกในหน้าจัดการรูปภาพ
-function fillManageWrappingColors() {
-  const materialId = document.getElementById(
-    'manage-wrapping-material'
-  ).value;
-
-  const colorSelect = document.getElementById(
-    'manage-wrapping-color'
-  );
-
-  colorSelect.innerHTML = '<option value="">เลือกสี</option>';
-
-  const material = wrappingMaterials.find(
-    item => String(item.id) === String(materialId)
-  );
-
-  if (!material || !Array.isArray(material.colors)) return;
-
-  material.colors.forEach(color => {
-    const option = document.createElement('option');
-    option.value = color;
-    option.textContent = color;
-    colorSelect.appendChild(option);
-  });
-}
-
-// เมื่อเลือกวัสดุ ให้โหลดสีอัตโนมัติ
-document.getElementById('manage-wrapping-material')
-  .addEventListener('change', fillManageWrappingColors);
-document.getElementById('manage-wrapping-color')
-  .addEventListener('change', loadManageWrappingImages);
-// ===== UPLOAD WRAPPING IMAGES =====
-
-
-
-// เลือกวัสดุห่อและโหลดรูปเพิ่มเติม
 async function selectWrappingMaterial(material) {
   selectedWrappingMaterial = material;
 
   const mainImage = document.getElementById('mainWrappingImage');
   const detailGallery = document.getElementById('wrappingDetailGallery');
+  const colorOptions = document.getElementById('wrappingColorOptions');
 
-  mainImage.src = material.image_url || '';
-  detailGallery.innerHTML = 'กำลังโหลดรูปเพิ่มเติม...';
+  const logoUrl =
+    'https://raw.githubusercontent.com/ravvee1997/ravvee1997.github.io/main/images/LOGO_ravvee1997_white.jpg';
 
-  document.getElementById('selectedWrappingName').textContent =
-    material.name;
+  // ซ่อนชื่อวัสดุ ไม่ให้แสดงใต้รูป
+  const nameElement = document.getElementById('selectedWrappingName');
 
+  if (nameElement) {
+    nameElement.textContent = '';
+    nameElement.style.display = 'none';
+  }
+
+  // แสดงรายละเอียดและราคา
   document.getElementById('selectedWrappingDescription').textContent =
     (material.description || '') +
     ' | ราคา ' +
     Number(material.price || 0).toLocaleString('th-TH') +
     ' บาท';
 
+  // เริ่มต้นด้วยโลโก้ร้าน
+  mainImage.src = logoUrl;
+  mainImage.alt = 'ravvee1997';
+
+  detailGallery.innerHTML = '';
+
+  // สร้างปุ่มเลือกสี
+  colorOptions.innerHTML = '';
+
+  const colors = Array.isArray(material.colors)
+    ? material.colors
+    : [];
+
+  if (colors.length === 0) {
+    colorOptions.textContent = 'วัสดุนี้ไม่มีตัวเลือกสี';
+
+    await loadWrappingMaterialImages(material, null);
+    return;
+  }
+
+  colors.forEach((color, index) => {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.textContent = color;
+
+    button.style.cssText =
+      'padding:8px 16px;border:1px solid #d8cfc5;border-radius:20px;background:white;color:#555;cursor:pointer;';
+
+    button.onclick = async () => {
+      // แสดงสีที่กำลังเลือก
+      Array.from(colorOptions.children).forEach(item => {
+        item.style.background = 'white';
+        item.style.color = '#555';
+        item.style.borderColor = '#d8cfc5';
+      });
+
+      button.style.background = '#e9e1d8';
+      button.style.color = '#333';
+      button.style.borderColor = '#b9aa9a';
+
+      await loadWrappingMaterialImages(material, color);
+    };
+
+    colorOptions.appendChild(button);
+
+    // เลือกสีแรกอัตโนมัติ
+    if (index === 0) {
+      button.click();
+    }
+  });
+}
+
+
+// โหลดรูปภาพตามวัสดุและสีที่เลือก
+async function loadWrappingMaterialImages(material, color) {
+  const mainImage = document.getElementById('mainWrappingImage');
+  const detailGallery = document.getElementById('wrappingDetailGallery');
+
+  const logoUrl =
+    'https://raw.githubusercontent.com/ravvee1997/ravvee1997.github.io/main/images/LOGO_ravvee1997_white.jpg';
+
+  detailGallery.textContent = 'กำลังโหลดรูปภาพ...';
+
   try {
-    const { data, error } = await supabaseClient
+    let query = supabaseClient
       .from('wrapping_image_settings')
       .select('*')
-      .eq('material_id', Number(material.id))
-      .eq('image_role', 'detail')
+      .eq('material_id', Number(material.id));
+
+    if (color !== null) {
+      query = query.eq('color', color);
+    }
+
+    const { data, error } = await query
       .order('display_order', { ascending: true });
 
     if (error) throw error;
 
+    const images = data || [];
+
+    const mainItem = images.find(
+      item => item.image_role === 'main'
+    );
+
+    const detailItems = images.filter(
+      item => item.image_role === 'detail'
+    );
+
+    // แสดงรูปหลักของสีที่เลือก
+    if (mainItem) {
+      const { data: imageData } = supabaseClient
+        .storage
+        .from('flower-images')
+        .getPublicUrl(mainItem.image_filename);
+
+      mainImage.src = imageData.publicUrl;
+    } else {
+      mainImage.src = material.image_url || logoUrl;
+    }
+
+    mainImage.alt = material.name || 'Wrapping material';
+
     detailGallery.innerHTML = '';
 
-    if (!data || data.length === 0) {
+    if (detailItems.length === 0) {
       detailGallery.textContent = 'ยังไม่มีรูปเพิ่มเติม';
       return;
     }
 
-    data.forEach(item => {
+    detailItems.forEach(item => {
       const { data: imageData } = supabaseClient
         .storage
         .from('flower-images')
         .getPublicUrl(item.image_filename);
 
       const card = document.createElement('div');
+
       card.style.cssText =
         'cursor:pointer;width:90px;border:1px solid #e8e1d8;border-radius:8px;padding:5px;background:white;';
 
       const image = document.createElement('img');
+
       image.src = imageData.publicUrl;
-      image.alt = material.name + ' ' + item.color;
+      image.alt = material.name || 'Wrapping material';
+
       image.style.cssText =
         'width:100%;height:75px;object-fit:contain;border-radius:6px;';
 
-      const label = document.createElement('p');
-      label.textContent = item.color;
-      label.style.cssText =
-        'font-size:12px;text-align:center;margin:5px 0 0;';
-
-      card.append(image, label);
+      card.appendChild(image);
 
       card.onclick = () => {
         mainImage.src = imageData.publicUrl;
@@ -1295,9 +1347,12 @@ async function selectWrappingMaterial(material) {
     });
 
   } catch (error) {
-    console.error('โหลดรูปเพิ่มเติมไม่สำเร็จ:', error);
+    console.error('โหลดรูปวัสดุห่อไม่สำเร็จ:', error);
+
+    mainImage.src = material.image_url || logoUrl;
+
     detailGallery.textContent =
-      'โหลดรูปเพิ่มเติมไม่สำเร็จ: ' + error.message;
+      'โหลดรูปภาพไม่สำเร็จ: ' + error.message;
   }
 }
 
