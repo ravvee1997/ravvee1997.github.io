@@ -1301,6 +1301,73 @@ async function selectWrappingMaterial(material) {
   }
 }
 
+
+async function deleteWrappingImage(imageId, filename) {
+  if (!confirm('ยืนยันการลบรูปภาพนี้ใช่ไหม?')) return;
+
+  try {
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (!authData.user || authData.user.id !== OWNER_UID) {
+      throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่ลบรูปได้');
+    }
+
+    // ตรวจสอบข้อมูลรูปก่อนลบ
+    const { data: imageRecord, error: fetchError } =
+      await supabaseClient
+        .from('wrapping_image_settings')
+        .select('*')
+        .eq('id', imageId)
+        .single();
+
+    if (fetchError) throw fetchError;
+
+    // ถ้าเป็นรูปหลัก ให้ล้างภาพหน้าปกด้วย
+    if (imageRecord.image_role === 'main') {
+      const { error: updateError } = await supabaseClient
+        .from('wrapping_materials')
+        .update({ image_url: null })
+        .eq('id', imageRecord.material_id);
+
+      if (updateError) throw updateError;
+    }
+
+    // ลบข้อมูลรูปจากฐานข้อมูล
+    const { error: databaseError } = await supabaseClient
+      .from('wrapping_image_settings')
+      .delete()
+      .eq('id', imageId);
+
+    if (databaseError) throw databaseError;
+
+    // ลบไฟล์รูปจาก Storage
+    const { error: storageError } = await supabaseClient
+      .storage
+      .from('flower-images')
+      .remove([filename]);
+
+    if (storageError) {
+      throw new Error(
+        'ลบข้อมูลรูปแล้ว แต่ลบไฟล์ไม่สำเร็จ: ' + storageError.message
+      );
+    }
+
+    alert('ลบรูปเรียบร้อยแล้ว');
+
+    await loadManageWrappingImages();
+    await loadWrappingMaterials();
+    await loadAdminWrappingMaterials();
+
+  } catch (error) {
+    console.error('ลบรูป Wrapping ไม่สำเร็จ:', error);
+    alert('ลบรูปไม่สำเร็จ: ' + error.message);
+  }
+}
+
+
 async function loadManageWrappingImages() {
   const materialId = document.getElementById(
     'manage-wrapping-material'
@@ -1364,8 +1431,23 @@ async function loadManageWrappingImages() {
 
       label.style.fontWeight = 'bold';
 
-      card.append(image, label);
-      list.appendChild(card);
+   
+card.append(image, label);
+
+// ปุ่มลบรูป
+const deleteButton = document.createElement('button');
+deleteButton.type = 'button';
+deleteButton.textContent = 'ลบรูปภาพ';
+deleteButton.style.cssText =
+  'display:block;margin:8px auto 0;padding:7px 16px;background:#a94442;color:white;border:0;border-radius:6px;cursor:pointer;';
+
+deleteButton.onclick = () => {
+  deleteWrappingImage(item.id, item.image_filename);
+};
+
+card.appendChild(deleteButton);
+list.appendChild(card);
+
     });
 
   } catch (error) {
@@ -1455,6 +1537,49 @@ function updateUnitPrice() {
   priceArea.textContent =
     `ราคาต่อชิ้น ${Number(selectedFlowerSize.price).toLocaleString('th-TH')} บาท`;
 }
+  
+// ลบรูปดอกไม้จาก Storage และข้อมูลที่เชื่อมโยง
+async function deleteFlowerImage(filename) {
+  if (!confirm('ต้องการลบรูปนี้ใช่ไหม? การลบไม่สามารถย้อนกลับได้')) {
+    return;
+  }
+
+  try {
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (!authData.user || authData.user.id !== OWNER_UID) {
+      throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่ลบรูปได้');
+    }
+
+    // ลบไฟล์รูปจาก Storage
+    const { error: storageError } = await supabaseClient
+      .storage
+      .from('flower-images')
+      .remove([filename]);
+
+    if (storageError) throw storageError;
+
+    // ลบข้อมูลรูปที่เชื่อมอยู่ในฐานข้อมูล
+    const { error: databaseError } = await supabaseClient
+      .from('flower_image_settings')
+      .delete()
+      .eq('image_filename', filename);
+
+    if (databaseError) throw databaseError;
+
+    alert('ลบรูปเรียบร้อยแล้ว');
+
+    await loadFlowerImages();
+
+  } catch (error) {
+    console.error('ลบรูปไม่สำเร็จ:', error);
+    alert('ลบรูปไม่สำเร็จ: ' + error.message);
+  }
+}
+
 async function loadFlowerImages() {
   const gallery = document.getElementById('flowerGallery');
 
@@ -1466,10 +1591,11 @@ async function loadFlowerImages() {
     if (error) throw error;
 
     const imageFiles = files
-      .filter(item =>
-        /^[a-z0-9-]+-[a-z0-9-]+-\d+\.(jpg|jpeg|png|webp)$/i.test(item.name)
-      )
-      .sort((a, b) => a.name.localeCompare(b.name));
+  .filter(item =>
+    !/^wrapping-/i.test(item.name) &&
+    /^[a-z0-9-]+-[a-z0-9-]+-\d+\.(jpg|jpeg|png|webp)$/i.test(item.name)
+  )
+  .sort((a, b) => a.name.localeCompare(b.name));
 
     const imageUrl = name => {
       const { data } = supabaseClient.storage
@@ -1592,58 +1718,38 @@ button.onclick = async () => {
 
     thumbnails.innerHTML = '';
 
-    details.forEach(item => {
-      const thumb = document.createElement('img');
+    const thumb = document.createElement('img');
 
-      thumb.src = supabaseClient
-        .storage
-        .from('flower-images')
-        .getPublicUrl(item.image_filename).data.publicUrl;
 
-      thumb.alt = item.image_filename;
-      thumb.style.cssText =
-        'width:75px;height:75px;object-fit:cover;border-radius:8px;cursor:pointer;';
+      gallery.appendChild(i
+const card = document.createElement('div');
+card.style.cssText =
+  'position:relative;display:inline-block;margin:5px;';
 
-      thumb.onclick = () => {
-        mainImage.src = thumb.src;
-      };
+card.appendChild(image);
 
-      thumbnails.appendChild(thumb);
-    });
+// ปุ่มลบ แสดงเฉพาะเจ้าของร้าน
+if (supabaseClient.auth.getUser) {
+  const { data: authData } = await supabaseClient.auth.getUser();
 
-  } catch (err) {
-    console.error('โหลดรูปตามสีไม่สำเร็จ:', err);
+  if (authData.user && authData.user.id === OWNER_UID) {
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'ลบรูป';
+    deleteButton.style.cssText =
+      'display:block;margin:5px auto;padding:5px 12px;background:#a94442;color:white;border:0;border-radius:6px;cursor:pointer;';
+
+    deleteButton.onclick = (event) => {
+      event.stopPropagation();
+      deleteFlowerImage(galleryImage.name);
+    };
+
+    card.appendChild(deleteButton);
   }
-};
-
-
-    colorArea.appendChild(button);
-  });
 }
 
-
-  thumbnails.innerHTML = '';
-
-  images
-    .filter(item => item.number !== 0)
-    .sort((a, b) => a.number - b.number)
-    .forEach(item => {
-      const thumb = document.createElement('img');
-      thumb.src = item.url;
-      thumb.alt = `${flowerCode} image ${item.number}`;
-      thumb.style.cssText =
-        'width:75px;height:75px;object-fit:cover;border-radius:8px;cursor:pointer;';
-
-      thumb.onclick = () => {
-        mainImage.src = item.url;
-      };
-
-      thumbnails.appendChild(thumb);
-    });
-};
-
-
-      gallery.appendChild(image);
+gallery.appendChild(card);
+mage);
     });
 
     if (gallery.children.length === 0) {
