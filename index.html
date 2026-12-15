@@ -1343,8 +1343,44 @@ async function loadManageWrappingImages() {
 
       label.style.fontWeight = 'bold';
 
-      card.append(image, label);
-      list.appendChild(card);
+     
+const mainButton = document.createElement('button');
+
+mainButton.type = 'button';
+mainButton.textContent =
+  item.image_role === 'main'
+    ? 'รูปหลักอยู่แล้ว'
+    : 'ตั้งเป็นรูปหลัก';
+
+mainButton.disabled = item.image_role === 'main';
+
+mainButton.onclick = () => {
+  setWrappingImageRole(item);
+};
+
+mainButton.style.cssText =
+  'width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;cursor:pointer;';
+
+const mainButton = document.createElement('button');
+
+mainButton.type = 'button';
+mainButton.textContent =
+  item.image_role === 'main'
+    ? 'รูปหลักอยู่แล้ว'
+    : 'ตั้งเป็นรูปหลัก';
+
+mainButton.disabled = item.image_role === 'main';
+
+mainButton.onclick = () => {
+  setWrappingImageRole(item);
+};
+
+mainButton.style.cssText =
+  'width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;cursor:pointer;';
+
+card.append(image, label, mainButton);
+list.appendChild(card);
+
     });
 
   } catch (error) {
