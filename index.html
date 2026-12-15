@@ -1212,6 +1212,7 @@ document.getElementById('manage-wrapping-color')
   .addEventListener('change', loadManageWrappingImages);
 // ===== UPLOAD WRAPPING IMAGES =====
 
+
 async function uploadWrappingImages() {
   const materialId = document.getElementById(
     'manage-wrapping-material'
@@ -1284,6 +1285,7 @@ async function uploadWrappingImages() {
     }
 
     const records = [];
+    let mainImageUrl = null;
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -1314,6 +1316,15 @@ async function uploadWrappingImages() {
 
       if (uploadError) throw uploadError;
 
+      if (imageRole === 'main') {
+        const { data: publicData } = supabaseClient
+          .storage
+          .from('flower-images')
+          .getPublicUrl(filename);
+
+        mainImageUrl = publicData.publicUrl;
+      }
+
       records.push({
         material_id: Number(materialId),
         color: color,
@@ -1329,9 +1340,21 @@ async function uploadWrappingImages() {
 
     if (insertError) throw insertError;
 
+    // ถ้าเป็นภาพหลัก ให้นำ URL ไปบันทึกเป็นภาพหน้าปกด้วย
+    if (imageRole === 'main' && mainImageUrl) {
+      const { error: materialError } = await supabaseClient
+        .from('wrapping_materials')
+        .update({ image_url: mainImageUrl })
+        .eq('id', Number(materialId));
+
+      if (materialError) throw materialError;
+    }
+
     status.textContent = `อัปโหลดสำเร็จ ${files.length} รูป`;
 
     await loadManageWrappingImages();
+    await loadWrappingMaterials();
+
     fileInput.value = '';
 
   } catch (error) {
