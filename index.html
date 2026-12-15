@@ -429,9 +429,15 @@ main{
   <form id="wrapping-form">
     <input type="hidden" id="edit-wrapping-id">
 
-    <label>ชื่อวัสดุ</label>
-    <input id="admin-wrapping-name" type="text" required placeholder="เช่น กระดาษคราฟ">
-
+  <label>ชื่อสำหรับระบบ (Slug)</label>
+<input
+  id="admin-wrapping-slug"
+  type="text"
+  placeholder="เช่น paper-craftpaper"
+  pattern="[a-z0-9-]+"
+  title="ใช้ภาษาอังกฤษตัวพิมพ์เล็ก ตัวเลข และเครื่องหมาย - เท่านั้น"
+  required
+>
     <label>รายละเอียด / หน่วย</label>
     <input id="admin-wrapping-description" type="text" placeholder="เช่น 1 แผ่น">
 
@@ -472,7 +478,11 @@ main{
 <select id="manage-wrapping-color">
   <option value="">เลือกสี</option>
 </select>
-
+<label>ประเภทของรูปภาพ</label>
+<select id="manage-wrapping-image-role">
+  <option value="main">ภาพหลัก (รูป -0)</option>
+  <option value="detail">ภาพรายละเอียด (รูป -1 เป็นต้นไป)</option>
+</select>
 <label>เลือกรูปภาพ (เลือกได้หลายรูป)</label>
 <input
   type="file"
@@ -1966,6 +1976,8 @@ function editWrappingMaterial(material) {
   document.getElementById('edit-wrapping-id').value = material.id;
   document.getElementById('admin-wrapping-name').value =
     material.name || '';
+  document.getElementById('admin-wrapping-slug').value =
+    material.slug || '';
 document.getElementById('admin-wrapping-colors').value =
   (material.colors || []).join(', ');
   document.getElementById('admin-wrapping-description').value =
@@ -2024,7 +2036,14 @@ wrappingForm.addEventListener('submit', async event => {
     const id = document.getElementById('edit-wrapping-id').value;
     const name = document.getElementById('admin-wrapping-name')
       .value.trim();
+const slug = document
+  .getElementById('admin-wrapping-slug')
+  .value.trim()
+  .toLowerCase();
 
+if (!/^[a-z0-9-]+$/.test(slug)) {
+  throw new Error('Slug ใช้ได้เฉพาะภาษาอังกฤษตัวเล็ก ตัวเลข และ - เท่านั้น');
+}
     const description = document
       .getElementById('admin-wrapping-description')
       .value.trim();
@@ -2088,13 +2107,13 @@ const colors = document
       imageUrl = publicData.publicUrl;
     }
 
-    const material = {
+const material = {
   name,
+  slug,
   description,
   price,
   colors
 };
-
     if (imageUrl) {
       material.image_url = imageUrl;
     }
