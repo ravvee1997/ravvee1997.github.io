@@ -1580,8 +1580,13 @@ async function deleteFlowerImage(filename) {
   }
 }
 
+
 async function loadFlowerImages() {
   const gallery = document.getElementById('flowerGallery');
+
+  if (!gallery) return;
+
+  gallery.textContent = 'กำลังโหลดรูปดอกไม้...';
 
   try {
     const { data: files, error } = await supabaseClient.storage
@@ -1590,19 +1595,17 @@ async function loadFlowerImages() {
 
     if (error) throw error;
 
-    const imageFiles = files
-  .filter(item =>
-    !/^wrapping-/i.test(item.name) &&
-    /^[a-z0-9-]+-[a-z0-9-]+-\d+\.(jpg|jpeg|png|webp)$/i.test(item.name)
-  )
-  .sort((a, b) => a.name.localeCompare(b.name));
+    const imageFiles = (files || [])
+      .filter(item =>
+        !/^wrapping-/i.test(item.name) &&
+        /^[a-z0-9-]+-[a-z0-9-]+-\d+\.(jpg|jpeg|png|webp)$/i.test(item.name)
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
 
-    const imageUrl = name => {
-      const { data } = supabaseClient.storage
+    const imageUrl = filename => {
+      return supabaseClient.storage
         .from('flower-images')
-        .getPublicUrl(name);
-
-      return data.publicUrl;
+        .getPublicUrl(filename).data.publicUrl;
     };
 
     gallery.innerHTML = '';
@@ -1628,10 +1631,61 @@ async function loadFlowerImages() {
       });
     });
 
-    Object.entries(flowerGroups).forEach(([flowerCode, images]) => {
-      const galleryImage = images.find(image => image.number === 0);
+    // ตรวจสอบสิทธิ์เจ้าของร้านเพียงครั้งเดียว
+    let isOwner = false;
 
-      if (!galleryImage) return;
+    try {
+      const { data: authData } = await supabaseClient.auth.getUser();
+      isOwner = authData.user?.id === OWNER_UID;
+    } catch (authError) {
+      console.error('ตรวจสอบบัญชีไม่สำเร็จ:', authError);
+    }
+
+    // สร้างรูปย่อย
+    function addThumbnail(container, filename, url, isOwner) {
+      const card = document.createElement('div');
+      card.style.cssText =
+        'display:inline-block;width:90px;margin:5px;text-align:center;';
+
+      const thumb = document.createElement('img');
+      thumb.src = url;
+      thumb.alt = filename;
+      thumb.style.cssText =
+        'width:85px;height:85px;object-fit:cover;border-radius:8px;cursor:pointer;';
+
+      thumb.onclick = () => {
+        document.getElementById('mainFlowerImage').src = url;
+      };
+
+      card.appendChild(thumb);
+
+      if (isOwner) {
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'ลบรูป';
+        deleteButton.style.cssText =
+          'margin-top:4px;padding:5px 8px;background:#a94442;color:white;font-size:11px;';
+
+        deleteButton.onclick = event => {
+          event.stopPropagation();
+          deleteFlowerImage(filename);
+        };
+
+        card.appendChild(deleteButton);
+      }
+
+      container.appendChild(card);
+    }
+
+    // แสดงรูปดอกไม้แต่ละชนิด
+    for (const [flowerCode, images] of Object.entries(flowerGroups)) {
+      const galleryImage = images.find(item => item.number === 0);
+
+      if (!galleryImage) continue;
+
+      const card = document.createElement('div');
+      card.style.cssText =
+        'position:relative;display:inline-block;text-align:center;';
 
       const image = document.createElement('img');
       image.src = galleryImage.url;
@@ -1639,125 +1693,150 @@ async function loadFlowerImages() {
       image.className = 'gallery-item';
       image.style.cursor = 'pointer';
 
-      
-image.onclick = async () => {
-  const mainImage = document.getElementById('mainFlowerImage');
-  const thumbnails = document.getElementById('flowerThumbnails');
+      image.onclick = async () => {
+        const mainImage = document.getElementById('mainFlowerImage');
+        const thumbnails = document.getElementById('flowerThumbnails');
 
-  mainImage.src = galleryImage.url;
+        mainImage.src = galleryImage.url;
+        thumbnails.innerHTML = '';
 
-  // โหลดข้อมูลสินค้า หากยังไม่มีข้อมูลในหน่วยความจำ
-  if (!flowerProducts[flowerCode]) {
-    await loadFlowerProducts();
-  }
+        if (!flowerProducts[flowerCode]) {
+          await loadFlowerProducts();
+        }
 
-  const product = flowerProducts[flowerCode];
+        const product = flowerProducts[flowerCode];
 
-  document.getElementById('selectedFlowerName').textContent =
-    product ? product.name_th : flowerCode;
+        document.getElementById('selectedFlowerName').textContent =
+          product ? product.name_th : flowerCode;
 
-  document.getElementById('selectedFlowerMeaning').textContent =
-    product?.meaning || '';
-  showFlowerSizes(product);
+        document.getElementById('selectedFlowerMeaning').textContent =
+          product?.meaning || '';
 
- 
-const colorArea = document.getElementById('selectedFlowerColors');
-colorArea.innerHTML = '';
-selectedFlowerColor = '';
+        showFlowerSizes(product);
 
-if (product?.colors?.length) {
-  const heading = document.createElement('p');
-  heading.textContent = 'เลือกสี';
-  colorArea.appendChild(heading);
+        const colorArea =
+          document.getElementById('selectedFlowerColors');
 
-  product.colors.forEach(color => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = color;
-    button.setAttribute('aria-label', 'เลือกสี ' + color);
-   button.style.cssText =
-  'margin:5px;padding:9px 18px;border:1.5px solid #9b8b78;border-radius:20px;background:#e8dfd2;color:#40372f;font-size:14px;font-weight:600;cursor:pointer;';
-  
-button.onclick = async () => {
-  selectedFlowerColor = color;
+        colorArea.innerHTML = '';
+        selectedFlowerColor = '';
 
-  colorArea.querySelectorAll('button').forEach(item => {
-    item.style.background = '#e8dfd2';
-    item.style.color = '#40372f';
-    item.style.borderColor = '#9b8b78';
-  });
+        // แสดงรูปเพิ่มเติมที่มีอยู่ใน Storage
+        images
+          .filter(item => item.number !== 0)
+          .sort((a, b) => a.number - b.number)
+          .forEach(item => {
+            addThumbnail(
+              thumbnails,
+              item.name,
+              item.url,
+              isOwner
+            );
+          });
 
-  button.style.background = '#554638';
-  button.style.color = '#ffffff';
-  button.style.borderColor = '#554638';
+        // แสดงปุ่มเลือกสี
+        if (product?.colors?.length) {
+          const heading = document.createElement('p');
+          heading.textContent = 'เลือกสี';
+          colorArea.appendChild(heading);
 
-  try {
-    const { data, error } = await supabaseClient
-      .from('flower_image_settings')
-      .select('*')
-      .eq('flower_slug', flowerCode)
-      .eq('color_slug', color.toLowerCase())
-      .order('display_order', { ascending: true });
+          product.colors.forEach(color => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = color;
+            button.style.cssText =
+              'margin:5px;padding:9px 18px;border:1.5px solid #9b8b78;border-radius:20px;background:#e8dfd2;color:#40372f;font-size:14px;font-weight:600;cursor:pointer;';
 
-    if (error) throw error;
+            button.onclick = async () => {
+              selectedFlowerColor = color;
 
-    if (!data || data.length === 0) {
-      console.log('ยังไม่ได้กำหนดรูปภาพสำหรับสีนี้');
-      return;
+              colorArea.querySelectorAll('button').forEach(item => {
+                item.style.background = '#e8dfd2';
+                item.style.color = '#40372f';
+                item.style.borderColor = '#9b8b78';
+              });
+
+              button.style.background = '#554638';
+              button.style.color = '#ffffff';
+              button.style.borderColor = '#554638';
+
+              try {
+                const { data, error } = await supabaseClient
+                  .from('flower_image_settings')
+                  .select('*')
+                  .eq('flower_slug', flowerCode)
+                  .eq('color_slug', color.toLowerCase())
+                  .order('display_order', { ascending: true });
+
+                if (error) throw error;
+
+                thumbnails.innerHTML = '';
+
+                if (!data || data.length === 0) {
+                  thumbnails.textContent = 'ยังไม่มีรูปเพิ่มเติมสำหรับสีนี้';
+                  return;
+                }
+
+                const main = data.find(
+                  item => item.image_role === 'main'
+                );
+
+                const details = data.filter(
+                  item => item.image_role === 'detail'
+                );
+
+                if (main) {
+                  mainImage.src = imageUrl(main.image_filename);
+                }
+
+                details.forEach(item => {
+                  addThumbnail(
+                    thumbnails,
+                    item.image_filename,
+                    imageUrl(item.image_filename),
+                    isOwner
+                  );
+                });
+
+              } catch (error) {
+                console.error('โหลดรูปตามสีไม่สำเร็จ:', error);
+                thumbnails.textContent =
+                  'โหลดรูปไม่สำเร็จ: ' + error.message;
+              }
+            };
+
+            colorArea.appendChild(button);
+          });
+        }
+      };
+
+      card.appendChild(image);
+
+      // ปุ่มลบรูปแกลเลอรี เฉพาะเจ้าของร้าน
+      if (isOwner) {
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'ลบรูป';
+        deleteButton.style.cssText =
+          'display:block;margin:5px auto;padding:5px 12px;background:#a94442;color:white;border:0;border-radius:6px;cursor:pointer;';
+
+        deleteButton.onclick = event => {
+          event.stopPropagation();
+          deleteFlowerImage(galleryImage.name);
+        };
+
+        card.appendChild(deleteButton);
+      }
+
+      gallery.appendChild(card);
     }
-
-    const main = data.find(item => item.image_role === 'main');
-    const details = data.filter(item => item.image_role === 'detail');
-
-    if (main) {
-      mainImage.src = supabaseClient
-        .storage
-        .from('flower-images')
-        .getPublicUrl(main.image_filename).data.publicUrl;
-    }
-
-    thumbnails.innerHTML = '';
-
-    const thumb = document.createElement('img');
-
-
-      gallery.appendChild(i
-const card = document.createElement('div');
-card.style.cssText =
-  'position:relative;display:inline-block;margin:5px;';
-
-card.appendChild(image);
-
-// ปุ่มลบ แสดงเฉพาะเจ้าของร้าน
-if (supabaseClient.auth.getUser) {
-  const { data: authData } = await supabaseClient.auth.getUser();
-
-  if (authData.user && authData.user.id === OWNER_UID) {
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.textContent = 'ลบรูป';
-    deleteButton.style.cssText =
-      'display:block;margin:5px auto;padding:5px 12px;background:#a94442;color:white;border:0;border-radius:6px;cursor:pointer;';
-
-    deleteButton.onclick = (event) => {
-      event.stopPropagation();
-      deleteFlowerImage(galleryImage.name);
-    };
-
-    card.appendChild(deleteButton);
-  }
-}
-
-gallery.appendChild(card);
-mage);
-    });
 
     if (gallery.children.length === 0) {
       gallery.textContent = 'ยังไม่มีรูปแกลเลอรีดอกไม้ค่ะ';
     }
 
-  } catch (err) {
-    gallery.textContent = 'โหลดรูปไม่สำเร็จ: ' + err.message;
+  } catch (error) {
+    console.error('โหลดรูปดอกไม้ไม่สำเร็จ:', error);
+    gallery.textContent = 'โหลดรูปไม่สำเร็จ: ' + error.message;
   }
 }
 
