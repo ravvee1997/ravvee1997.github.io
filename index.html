@@ -241,6 +241,38 @@ button.secondary{background:#e9dfd6;color:#67564c}
 .total{font-size:25px;color:#806d62;text-align:right;margin:15px 0}
 .cart-item{padding:12px 0;border-bottom:1px solid #eee7df;font-size:14px;line-height:1.7}
 .cart-item button{padding:5px 10px;margin-left:8px}
+ .cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.cart-item-controls button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #d8d0c5;
+  border-radius: 50%;
+  background: #fff;
+  color: #5b5148;
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+}
+
+.cart-item-controls button:hover {
+  background: #f1ece5;
+}
+
+.cart-item-controls span {
+  min-width: 48px;
+  text-align: center;
+  font-size: 14px;
+}   
 footer {
   text-align: center;
   padding: 18px 16px 8px;
@@ -1107,21 +1139,34 @@ if (existingItem) {
 
 function renderCart(){
   const area = document.getElementById('cart');
+
   if(cart.length === 0){
     area.innerHTML = '<p class="note">ยังไม่มีดอกไม้ในรายการ</p>';
   }else{
     area.innerHTML = cart.map((item,index) =>
-      '<div class="cart-item">' + item.name +
-      '<br>' + item.qty + ' ชิ้น × ' + item.price +
-      ' บาท = ' + (item.qty * item.price) + ' บาท ' +
-      '<button onclick="removeFlower(' + index + ')">ลบ</button></div>'
+      '<div class="cart-item">' +
+        '<div>' + item.name + '</div>' +
+
+        '<div class="cart-item-controls">' +
+          '<button type="button" onclick="changeFlowerQty(' + index + ',-1)">−</button>' +
+          '<span>' + item.qty + ' ชิ้น</span>' +
+          '<button type="button" onclick="changeFlowerQty(' + index + ',1)">+</button>' +
+        '</div>' +
+
+        '<div>• ' + (item.qty * item.price) + ' บาท</div>' +
+        '<button type="button" onclick="removeFlower(' + index + ')">ลบ</button>' +
+      '</div>'
     ).join('');
   }
+
   updateTotal();
 }
 
-function removeFlower(index){
-  cart.splice(index,1);
+function changeFlowerQty(index, change){
+  if(!cart[index]) return;
+
+  cart[index].qty = Math.max(1, cart[index].qty + change);
+
   renderCart();
 }
 
@@ -1617,33 +1662,40 @@ function addWrapping() {
 
 // แสดงรายการวัสดุห่อ
 function renderWrappingCart() {
-  const area = document.getElementById('wrappingCart');
-
-  if (!area) return;
+  const area = document.getElementById('wrapping-cart');
 
   if (wrappingCart.length === 0) {
-    area.innerHTML = '<p class="note">ยังไม่มีวัสดุห่อในรายการ</p>';
+    area.innerHTML = '<p class="note">ยังไม่มีวัสดุในรายการ</p>';
   } else {
     area.innerHTML = wrappingCart.map((item, index) =>
       '<div class="cart-item">' +
-      item.name +
-      (item.color ? '<br>สี: ' + item.color : '') +
-      '<br>' + item.qty + ' ชิ้น × ' +
-      item.price.toLocaleString('th-TH') +
-      ' บาท = ' +
-      (item.qty * item.price).toLocaleString('th-TH') +
-      ' บาท ' +
-      '<button onclick="removeWrapping(' + index + ')">ลบ</button>' +
+        '<div>' + item.name +
+          (item.color ? ' · ' + item.color : '') +
+        '</div>' +
+
+        '<div class="cart-item-controls">' +
+          '<button type="button" onclick="changeWrappingQty(' + index + ',-1)">−</button>' +
+          '<span>' + item.qty + ' ชิ้น</span>' +
+          '<button type="button" onclick="changeWrappingQty(' + index + ',1)">+</button>' +
+        '</div>' +
+
+        '<div>• ' + (item.qty * item.price) + ' บาท</div>' +
+        '<button type="button" onclick="removeWrapping(' + index + ')">ลบ</button>' +
       '</div>'
     ).join('');
   }
 
   updateTotal();
 }
-  
-// ลบวัสดุห่อ
-function removeWrapping(index) {
-  wrappingCart.splice(index, 1);
+
+function changeWrappingQty(index, change) {
+  if (!wrappingCart[index]) return;
+
+  wrappingCart[index].qty = Math.max(
+    1,
+    wrappingCart[index].qty + change
+  );
+
   renderWrappingCart();
 }
  
