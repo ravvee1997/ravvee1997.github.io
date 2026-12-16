@@ -7,11 +7,35 @@
 <title>ravvee1997 | Beaded Flowers</title>
 
   <style>
+    /* ===== ADMIN WINDOW STANDARD ===== */
+.admin-window {
+  width: min(100% - 32px, 900px);
+  margin: 40px auto;
+  padding: 24px;
+  background: #faf8f4;
+  border: 1px solid #e8e1d8;
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.admin-window h2 {
+  margin-top: 15px;
+}
+
+@media (max-width: 600px) {
+  .admin-window {
+    width: calc(100% - 24px);
+    padding: 16px;
+    margin: 24px auto;
+  }
+}
+    
 /* SHIPPING ADMIN */
 #shipping-admin {
-  max-width: 760px !important;
-  margin: 24px auto !important;
-  padding: 20px !important;
+  width: min(100% - 32px, 900px);
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 24px;
 }
 
 #shipping-admin .panel {
@@ -655,7 +679,7 @@ main{
 <div id="upload-area" hidden>
  
   <!-- OWNER PRODUCT MANAGEMENT -->
-<section id="flower-admin" style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
+<section id="flower-admin" class="admin-window">
   <h2>จัดการข้อมูลดอกไม้</h2>
   <p>เพิ่ม แก้ไข และจัดการข้อมูลสินค้า ravvee1997</p>
 
@@ -695,7 +719,7 @@ main{
 <!-- END OWNER PRODUCT MANAGEMENT -->
 
 <!-- UPLOAD FLOWER IMAGES -->
-<section class="admin-card" id="flower-upload-admin">
+<section class="admin-window" id="flower-upload-admin">
 
   <h2>Upload Flower Images</h2>
   <p class="note">อัปโหลดรูปภาพดอกไม้เข้าสู่ระบบ ravvee1997</p>
@@ -734,7 +758,7 @@ main{
 
 
 <!-- MANAGE FLOWER IMAGES -->
-<section class="admin-card" id="flower-image-manager">
+<section class="admin-window" id="flower-image-manager">
 
   <h2>จัดการรูปภาพดอกไม้</h2>
   <p class="note">
@@ -765,40 +789,9 @@ main{
 </section>
 <!-- END MANAGE FLOWER IMAGES -->
   
-  <hr>
-<h3>จัดการรูปภาพดอกไม้</h3>
-<p class="note">
-  เลือกดอกไม้และสี แล้วกำหนดรูปภาพหลักหรือรูปภาพเพิ่มเติมได้เอง
-</p>
-
-<label for="manage-flower-code">ชื่อดอกไม้</label>
-<select id="manage-flower-code">
-  <option value="">เลือกดอกไม้</option>
-  <option value="hibiscus">Hibiscus</option>
-  <option value="lotus">Lotus</option>
-  <option value="lotusleaf">Lotus Leaf</option>
-</select>
-
-<label for="manage-flower-color">สี</label>
-<select id="manage-flower-color">
-  <option value="">เลือกสีก่อน</option>
-</select>
-
-<button type="button" onclick="loadManageImages()">
-  แสดงรูปภาพ
-</button>
-
-<div id="manage-image-list" style="
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
-  gap:12px;
-  margin-top:20px;
-"></div>
-
-<p id="manage-image-status" class="note"></p>
   
 <!-- WRAPPING MATERIAL ADMIN -->
-<section id="wrapping-admin" hidden style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
+<section id="wrapping-admin" class="admin-window" hidden>
 
 
 <h2>จัดการวัสดุห่อดอกไม้</h2>
@@ -928,8 +921,7 @@ main{
 </section> <!-- END WRAPPING MATERIAL ADMIN -->
   
   <!-- SHIPPING ADMIN -->
-<section id="shipping-admin" hidden
-  style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
+<section id="shipping-admin" class="admin-window" hidden>
 
   <h2>จัดการค่าจัดส่ง</h2>
   <p class="note">ตั้งค่าบริการขนส่งและค่าจัดส่งของร้าน ravvee1997</p>
