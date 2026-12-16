@@ -1169,7 +1169,12 @@ function changeFlowerQty(index, change){
 
   renderCart();
 }
+function removeFlower(index) {
+  if (index < 0 || index >= cart.length) return;
 
+  cart.splice(index, 1);
+  renderCart();
+}
 
 // ===== AUTO SHIPPING BOX SIZE =====
 
@@ -1697,7 +1702,14 @@ function renderWrappingCart() {
 
   updateTotal();
 }
+// ลบวัสดุออกจากตะกร้า
+function removeWrapping(index) {
+  if (index < 0 || index >= wrappingCart.length) return;
 
+  wrappingCart.splice(index, 1);
+  renderWrappingCart();
+}
+  
 function changeWrappingQty(index, change) {
   if (!wrappingCart[index]) return;
 
