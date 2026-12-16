@@ -306,6 +306,79 @@ main{
 #wrapping-page .shop-layout {
   margin-top: 25px;
 }
+
+ /* ================================
+   SHIPPING ADMIN
+================================ */
+
+#shipping-admin .shipping-rate-card {
+  margin: 20px 0;
+  padding: 20px;
+  background: #fffdfb;
+  border: 1px solid #e8e1d8;
+  border-radius: 14px;
+}
+
+#shipping-admin .shipping-rate-card h4 {
+  margin: 0 0 18px;
+  color: #51483f;
+  font-size: 16px;
+}
+
+.shipping-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.shipping-rate-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #756b61;
+}
+
+.shipping-price-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shipping-price-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #e5ddd3;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+.shipping-price-input input:focus {
+  outline: none;
+  border-color: #b9a48d;
+  box-shadow: 0 0 0 2px rgba(185, 164, 141, 0.12);
+}
+
+.shipping-price-input span {
+  font-size: 13px;
+  color: #8b8177;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  .shipping-rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 400px) {
+  .shipping-rate-grid {
+    grid-template-columns: 1fr;
+  }
+}
+    
 </style>
 </head>
 <body>
@@ -587,7 +660,6 @@ main{
 "></div>
 
 <p id="manage-image-status" class="note"></p>
-</div>
   
 <!-- WRAPPING MATERIAL ADMIN -->
 <section id="wrapping-admin" hidden style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
@@ -717,9 +789,134 @@ main{
   style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;"
 ></div>
 
-</section>
-<!-- END WRAPPING MATERIAL ADMIN -->
+</section> <!-- END WRAPPING MATERIAL ADMIN -->
+  
+  <!-- SHIPPING ADMIN -->
+<section id="shipping-admin" hidden
+  style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
 
+  <h2>จัดการค่าจัดส่ง</h2>
+  <p class="note">ตั้งค่าบริการขนส่งและค่าจัดส่งของร้าน ravvee1997</p>
+
+  <hr>
+
+  <h3>บริการขนส่ง</h3>
+
+  <div class="panel">
+    <h4>Flash Express</h4>
+    <p class="note">บริการขนส่งหลัก</p>
+    <label>
+      <input type="checkbox" id="shipping-flash-enabled" checked>
+      เปิดใช้งาน
+    </label>
+  </div>
+
+  <div class="panel">
+    <h4>ไปรษณีย์ไทย (EMS)</h4>
+    <p class="note">บริการขนส่งทางเลือก</p>
+    <label>
+      <input type="checkbox" id="shipping-ems-enabled" checked>
+      เปิดใช้งาน
+    </label>
+  </div>
+
+  <hr>
+
+  <h3>กำหนดค่าจัดส่งตามขนาดกล่อง</h3>
+  <p class="note">กำหนดราคาแยกตามผู้ให้บริการและขนาดกล่อง</p>
+
+ <div id="shipping-rate-list">
+
+  <!-- FLASH EXPRESS -->
+  <div class="panel shipping-rate-card">
+    <h4>Flash Express</h4>
+
+    <div class="shipping-rate-grid">
+      <label>
+        กล่อง S
+        <div class="shipping-price-input">
+          <input type="number" id="flash-rate-s" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label>
+
+      <label>
+        กล่อง M
+        <div class="shipping-price-input">
+          <input type="number" id="flash-rate-m" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label>
+
+      <label>
+        กล่อง L
+        <div class="shipping-price-input">
+          <input type="number" id="flash-rate-l" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label>
+       <label>
+        กล่อง XL
+        <div class="shipping-price-input">
+          <input type="number" id="flash-rate-l" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <!-- THAILAND POST EMS -->
+  <div class="panel shipping-rate-card">
+    <h4>ไปรษณีย์ไทย (EMS)</h4>
+
+    <div class="shipping-rate-grid">
+      <label>
+        กล่อง S
+        <div class="shipping-price-input">
+          <input type="number" id="ems-rate-s" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label>
+
+      <label>
+        กล่อง M
+        <div class="shipping-price-input">
+          <input type="number" id="ems-rate-m" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label>
+
+      <label>
+        กล่อง L
+        <div class="shipping-price-input">
+          <input type="number" id="ems-rate-l" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label>
+
+       <label>
+        กล่อง XL
+        <div class="shipping-price-input">
+          <input type="number" id="ems-rate-l" min="0" placeholder="0">
+          <span>บาท</span>
+        </div>
+      </label
+    </div>
+  </div>
+
+</div>
+
+<button type="button" onclick="saveShippingRates()">
+  บันทึกค่าจัดส่ง
+</button>
+
+  <p id="shipping-admin-status" class="note"></p>
+
+</section>
+<!-- END SHIPPING ADMIN -->
+  
+</div> <!-- END UPLOAD AREA -->
+  
 <script>
 const cart = [];
   // ===== PAGE NAVIGATION =====
@@ -735,8 +932,8 @@ function showFlowerPage() {
   document.getElementById('flower-page').hidden = false;
   window.scrollTo(0, 0);
 }
-
 // ===== END PAGE NAVIGATION =====
+  
 const qty = document.getElementById('qty');
   
 function addFlower(){
@@ -2392,6 +2589,7 @@ document.getElementById('cancel-edit-flower')
 
 // แสดงหน้าจัดการเฉพาะบัญชีเจ้าของร้าน
 const wrappingAdmin = document.getElementById('wrapping-admin');
+const shippingAdmin = document.getElementById('shipping-admin');
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
   setTimeout(async () => {
@@ -2399,6 +2597,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
     flowerAdmin.hidden = !isOwner;
     wrappingAdmin.hidden = !isOwner;
+    shippingAdmin.hidden = !isOwner;
 
     if (isOwner) {
       await loadAdminFlowers();
@@ -2406,7 +2605,6 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     }
   }, 0);
 });
-
 // ===== END FLOWER ADMIN SYSTEM =====
 
 // ===== WRAPPING MATERIAL ADMIN SYSTEM =====
