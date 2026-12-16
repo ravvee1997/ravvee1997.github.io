@@ -456,7 +456,8 @@ main{
   <h2>Owner Admin</h2>
   <p class="note">ระบบจัดการรูปดอกไม้สำหรับเจ้าของร้าน</p>
 
-  <label for="owner-email">อีเมล</label>
+  <label for="owner-email"
+    >อีเมล</label>
   <input id="owner-email" type="email" placeholder="อีเมลเจ้าของร้าน">
 
   <label for="owner-password">รหัสผ่าน</label>
@@ -467,30 +468,7 @@ main{
 </section>  
   
 <div id="upload-area" hidden>
-  <hr>
-  <h2>Upload Flower Images</h2>
-
- <label for="flower-code">ชื่อดอกไม้</label>
-<select id="flower-code">
-  <option value="">เลือกดอกไม้</option>
-</select>
-
- <label for="flower-color">สี</label>
-<select id="flower-color">
-  <option value="">เลือกสีก่อน</option>
-</select>
-
-  <label for="image-role">ประเภทภาพ</label>
-  <select id="image-role">
-    <option value="gallery">รูปแกลเลอรีด้านซ้าย (เลข 0)</option>
-    <option value="detail">รูปเพิ่มเติมตรงกลาง (เลขถัดไปอัตโนมัติ)</option>
-  </select>
-
-  <label for="flower-image">เลือกรูปดอกไม้</label>
-  <input id="flower-image" type="file" accept="image/jpeg,image/png,image/webp">
-
-  <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
-<p id="upload-status" class="note"></p>
+ 
   <!-- OWNER PRODUCT MANAGEMENT -->
 <section id="flower-admin" style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
   <h2>จัดการข้อมูลดอกไม้</h2>
@@ -531,6 +509,31 @@ main{
 </section>
 <!-- END OWNER PRODUCT MANAGEMENT -->
 
+  <hr>
+ <h2>Upload Flower Images</h2>
+
+ <label for="flower-code">ชื่อดอกไม้</label>
+<select id="flower-code">
+  <option value="">เลือกดอกไม้</option>
+</select>
+
+ <label for="flower-color">สี</label>
+<select id="flower-color">
+  <option value="">เลือกสีก่อน</option>
+</select>
+
+  <label for="image-role">ประเภทภาพ</label>
+  <select id="image-role">
+    <option value="gallery">รูปแกลเลอรีด้านซ้าย (เลข 0)</option>
+    <option value="detail">รูปเพิ่มเติมตรงกลาง (เลขถัดไปอัตโนมัติ)</option>
+  </select>
+
+  <label for="flower-image">เลือกรูปดอกไม้</label>
+  <input id="flower-image" type="file" accept="image/jpeg,image/png,image/webp">
+
+  <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
+<p id="upload-status" class="note"></p>
+  
 <!-- WRAPPING MATERIAL ADMIN -->
 <section id="wrapping-admin" hidden style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
 
