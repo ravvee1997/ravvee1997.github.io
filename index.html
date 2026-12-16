@@ -1368,35 +1368,38 @@ if (nameElement) {
   }
 
   colors.forEach((color, index) => {
-    const button = document.createElement('button');
+  const button = document.createElement('button');
 
-    button.type = 'button';
-    button.textContent = color;
+  button.type = 'button';
+  button.textContent = color;
 
-    button.style.cssText =
-      'padding:8px 16px;border:1px solid #d8cfc5;border-radius:20px;background:white;color:#555;cursor:pointer;';
+  button.style.cssText =
+    'padding:8px 16px;border:1px solid #d8cfc5;border-radius:20px;background:white;color:#555;cursor:pointer;';
 
-    button.onclick = async () => {
-      // แสดงสีที่กำลังเลือก
-      Array.from(colorOptions.children).forEach(item => {
-        item.style.background = 'white';
-        item.style.color = '#555';
-        item.style.borderColor = '#d8cfc5';
-      });
+  button.onclick = async () => {
+    // แสดงสีที่กำลังเลือก
+    Array.from(colorOptions.children).forEach(item => {
+      item.style.background = 'white';
+      item.style.color = '#555';
+      item.style.borderColor = '#d8cfc5';
+    });
 
-      button.style.background = '#e9e1d8';
-      button.style.color = '#333';
-     button.style.borderColor = '#b9aa9a';
-      selectedWrappingColor = color;
-      
-await loadWrappingMaterialImages(material, color);
-    colorOptions.appendChild(button);
+    button.style.background = '#e9e1d8';
+    button.style.color = '#333';
+    button.style.borderColor = '#b9aa9a';
 
-    // เลือกสีแรกอัตโนมัติ
-    if (index === 0) {
-      button.click();
-    }
-  });
+    selectedWrappingColor = color;
+
+    await loadWrappingMaterialImages(material, color);
+  };
+
+  colorOptions.appendChild(button);
+
+  // เลือกสีแรกอัตโนมัติ
+  if (index === 0) {
+    button.click();
+  }
+});
 }
 
 
