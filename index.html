@@ -386,6 +386,34 @@ footer {
   letter-spacing: 1px;
 }
 @media(max-width:420px){h1{font-size:32px}.row{gap:8px}}
+ /* ===== FORCE SUMMARY PRICE ALIGNMENT ===== */
+.order-summary .total {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  text-align: left !important;
+  width: 100%;
+}
+
+.order-summary .total .summary-price {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
+.order-summary .total .summary-price > span {
+  display: inline !important;
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+  text-align: right !important;
+}   
 
 /* ===== 3 COLUMN SHOP LAYOUT ===== */
 
