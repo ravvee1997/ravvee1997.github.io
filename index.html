@@ -34,7 +34,7 @@
 
 .shipping-rate-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -61,6 +61,41 @@
   white-space: nowrap;
   color: #777;
 }
+.shipping-provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shipping-provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e8e1d8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.shipping-provider-row > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.shipping-provider-row input {
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .shipping-rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}    
 *{box-sizing:border-box}
 
 body {
@@ -901,28 +936,27 @@ main{
 
   <hr>
 
-  <h3>บริการขนส่ง</h3>
+ <h3>บริการขนส่ง</h3>
 
-  <div class="panel">
-    <h4>Flash Express</h4>
-    <p class="note">บริการขนส่งหลัก</p>
-    <label>
+<div class="shipping-provider-list">
+  <label class="shipping-provider-row">
+    <span>Flash Express</span>
+    <span>
       <input type="checkbox" id="shipping-flash-enabled" checked>
       เปิดใช้งาน
-    </label>
-  </div>
+    </span>
+  </label>
 
-  <div class="panel">
-    <h4>ไปรษณีย์ไทย (EMS)</h4>
-    <p class="note">บริการขนส่งทางเลือก</p>
-    <label>
+  <label class="shipping-provider-row">
+    <span>ไปรษณีย์ไทย (EMS)</span>
+    <span>
       <input type="checkbox" id="shipping-ems-enabled" checked>
       เปิดใช้งาน
-    </label>
-  </div>
+    </span>
+  </label>
+</div>
 
-  <hr>
-
+  
   <h3>กำหนดค่าจัดส่งตามขนาดกล่อง</h3>
   <p class="note">กำหนดราคาแยกตามผู้ให้บริการและขนาดกล่อง</p>
 
@@ -955,6 +989,13 @@ main{
           <span>บาท</span>
         </div>
       </label>
+        <label>
+        กล่อง XL
+        <div class="shipping-price-input">
+          <input type="number" id="flash-rate-xl" min="0" placeholder="ราคา">
+          <span>บาท</span>
+        </div>
+      </label>
     </div>
   </div>
 
@@ -982,6 +1023,14 @@ main{
         กล่อง L
         <div class="shipping-price-input">
           <input type="number" id="ems-rate-l" min="0" placeholder="ราคา">
+          <span>บาท</span>
+        </div>
+      </label>
+      
+      <label>
+        กล่อง XL
+        <div class="shipping-price-input">
+          <input type="number" id="ems-rate-xl" min="0" placeholder="ราคา">
           <span>บาท</span>
         </div>
       </label>
