@@ -239,40 +239,82 @@ button.secondary{background:#e9dfd6;color:#67564c}
 .row>div{flex:1}
 .price{font-size:14px;color:#98877c;margin-top:8px}
 .total{font-size:25px;color:#806d62;text-align:right;margin:15px 0}
-.cart-item{padding:12px 0;border-bottom:1px solid #eee7df;font-size:14px;line-height:1.7}
-.cart-item button{padding:5px 10px;margin-left:8px}
- .cart-item-controls {
+/* ===== CART ITEM ===== */
+.cart-item {
+  padding: 11px 0;
+  border-bottom: 1px solid #eee7df;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* บรรทัดแรก: ชื่อสินค้า + ราคารวม */
+.cart-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.cart-item-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #554b45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cart-item-total {
+  font-size: 15px;
+  font-weight: 700;
+  color: #806d62;
+  white-space: nowrap;
+}
+
+/* บรรทัดที่สอง: ปุ่มควบคุม */
+.cart-item-bottom {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 8px 0;
+}
+
+.cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 
 .cart-item-controls button {
-  width: 28px;
-  height: 28px;
+  width: 23px;
+  height: 23px;
   padding: 0;
   border: 1px solid #d8d0c5;
   border-radius: 50%;
   background: #fff;
   color: #5b5148;
-  font-size: 17px;
-  cursor: pointer;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s ease;
-}
-
-.cart-item-controls button:hover {
-  background: #f1ece5;
 }
 
 .cart-item-controls span {
-  min-width: 48px;
+  min-width: 45px;
   text-align: center;
-  font-size: 14px;
-}   
+  font-size: 12px;
+  color: #67564c;
+}
+
+/* ปุ่มลบ */
+.cart-item .cart-delete {
+  padding: 3px 9px;
+  margin-left: 0;
+  border-radius: 5px;
+  background: #f1ece7;
+  color: #8b7669;
+  font-size: 11px;
+}
 footer {
   text-align: center;
   padding: 18px 16px 8px;
