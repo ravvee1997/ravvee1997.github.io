@@ -78,44 +78,70 @@ h2{text-align:center;font:normal 25px Georgia,serif;color:#806d62;margin:15px 0}
 .note{text-align:center;font-size:13px;color:#9b8c82;line-height:1.8}
 .panel{background:#fffdfb;border:1px solid #eee7df;border-radius:14px;padding:18px;margin:20px 0}
     
-/* ===== OWNER LOGIN PANEL ===== */
+/* ===== OWNER LOGIN BAR ===== */
 #owner-panel {
-  width: min(100% - 32px, 360px);
-  margin: 28px auto;
-  padding: 20px 22px;
+  display: grid;
+  grid-template-columns: auto minmax(160px, 220px) minmax(160px, 220px) auto;
+  align-items: center;
+  gap: 10px;
+
+  width: min(100% - 32px, 760px);
+  margin: 12px auto 24px;
+  padding: 12px 16px;
+
   background: #fffdfb;
   border: 1px solid #eee7df;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 #owner-panel h2 {
-  font-size: 19px;
-  margin: 0 0 6px;
+  font-size: 13px;
+  margin: 0;
+  white-space: nowrap;
 }
 
 #owner-panel .note {
-  font-size: 12px;
-  margin: 5px 0 12px;
+  display: none;
 }
 
 #owner-panel label {
-  font-size: 13px;
-  margin: 10px 0 5px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }
 
 #owner-panel input {
-  padding: 10px 12px;
-  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  font-size: 12px;
 }
 
 #owner-panel button {
-  width: 100%;
-  margin-top: 14px;
-  padding: 11px;
-  font-size: 13px;
+  padding: 9px 14px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
-/* ===== END OWNER LOGIN PANEL ===== */
+#owner-panel #owner-status {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  #owner-panel {
+    grid-template-columns: 1fr;
+  }
+
+  #owner-panel h2 {
+    text-align: center;
+  }
+}
+/* ===== END OWNER LOGIN BAR ===== */
     
 label{display:block;font-size:14px;margin:13px 0 7px}
 select,input{width:100%;padding:13px;border:1px solid #ded4ca;border-radius:8px;background:#fff;color:#554b45;font-size:15px}
@@ -288,6 +314,16 @@ main{
 </header>
 
 <section class="hero">
+  <header>
+  <div class="logo">ravvee1997</div>
+  <div class="sub">HANDMADE BEADED FLOWERS</div>
+</header>
+<section class="hero">
+  <small>FLOWERS THAT LAST FOREVER</small>
+  <h1>Little Flowers,<br>Made with Love.</h1>
+  <p>ดอกไม้ลูกปัดทำมือ<br>ตั้งใจถักทอในทุกกลีบ เพื่อส่งต่อความรู้สึกดี ๆ</p>
+</section>
+
   <small>FLOWERS THAT LAST FOREVER</small>
   <h1>Little Flowers,<br>Made with Love.</h1>
   <p>ดอกไม้ลูกปัดทำมือ<br>ตั้งใจถักทอในทุกกลีบ เพื่อส่งต่อความรู้สึกดี ๆ</p>
@@ -448,6 +484,7 @@ main{
 
 </div>
 </main>
+<footer>© 2026 ravvee1997</footer>
 <section class="panel" id="owner-panel">
   <h2>Owner Admin</h2>
   <p class="note">ระบบจัดการรูปดอกไม้สำหรับเจ้าของร้าน</p>
@@ -460,8 +497,7 @@ main{
 
   <button type="button" onclick="ownerLogin()">เข้าสู่ระบบ</button>
   <p id="owner-status" class="note"></p>
-</section>
-<footer>© 2026 ravvee1997</footer>
+</section>  
   
 <div id="upload-area" hidden>
   <hr>
