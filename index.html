@@ -7,6 +7,60 @@
 <title>ravvee1997 | Beaded Flowers</title>
 
   <style>
+/* SHIPPING ADMIN */
+#shipping-admin {
+  max-width: 760px !important;
+  margin: 24px auto !important;
+  padding: 20px !important;
+}
+
+#shipping-admin .panel {
+  padding: 12px 16px;
+  margin: 10px 0;
+}
+
+.shipping-rate-group {
+  padding: 16px;
+  margin: 12px 0;
+  background: #fff;
+  border: 1px solid #e8e1d8;
+  border-radius: 12px;
+}
+
+.shipping-rate-group h4 {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.shipping-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shipping-rate-grid label {
+  display: block;
+  font-size: 13px;
+}
+
+.shipping-price-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.shipping-price-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+}
+
+.shipping-price-input span {
+  font-size: 13px;
+  white-space: nowrap;
+  color: #777;
+}
 *{box-sizing:border-box}
 
 body {
@@ -605,18 +659,21 @@ main{
 </section>
 <!-- END OWNER PRODUCT MANAGEMENT -->
 
-  <hr>
- <h2>Upload Flower Images</h2>
+<!-- UPLOAD FLOWER IMAGES -->
+<section class="admin-card" id="flower-upload-admin">
 
- <label for="flower-code">ชื่อดอกไม้</label>
-<select id="flower-code">
-  <option value="">เลือกดอกไม้</option>
-</select>
+  <h2>Upload Flower Images</h2>
+  <p class="note">อัปโหลดรูปภาพดอกไม้เข้าสู่ระบบ ravvee1997</p>
 
- <label for="flower-color">สี</label>
-<select id="flower-color">
-  <option value="">เลือกสีก่อน</option>
-</select>
+  <label for="flower-code">ชื่อดอกไม้</label>
+  <select id="flower-code">
+    <option value="">เลือกดอกไม้</option>
+  </select>
+
+  <label for="flower-color">สี</label>
+  <select id="flower-color">
+    <option value="">เลือกสีก่อน</option>
+  </select>
 
   <label for="image-role">ประเภทภาพ</label>
   <select id="image-role">
@@ -625,10 +682,54 @@ main{
   </select>
 
   <label for="flower-image">เลือกรูปดอกไม้</label>
-  <input id="flower-image" type="file" accept="image/jpeg,image/png,image/webp">
+  <input
+    id="flower-image"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+  >
 
-  <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
-<p id="upload-status" class="note"></p>
+  <button type="button" onclick="uploadFlowerImage()">
+    อัปโหลดรูป
+  </button>
+
+  <p id="upload-status" class="note"></p>
+
+</section>
+<!-- END UPLOAD FLOWER IMAGES -->
+
+
+<!-- MANAGE FLOWER IMAGES -->
+<section class="admin-card" id="flower-image-manager">
+
+  <h2>จัดการรูปภาพดอกไม้</h2>
+  <p class="note">
+    เลือกดอกไม้และสี แล้วกำหนดรูปภาพหลักหรือรูปภาพเพิ่มเติมได้เอง
+  </p>
+
+  <label for="manage-flower-code">ชื่อดอกไม้</label>
+  <select id="manage-flower-code">
+    <option value="">เลือกดอกไม้</option>
+  </select>
+
+  <label for="manage-flower-color">สี</label>
+  <select id="manage-flower-color">
+    <option value="">เลือกสีก่อน</option>
+  </select>
+
+  <button type="button" onclick="loadManageImages()">
+    แสดงรูปภาพ
+  </button>
+
+  <div
+    id="manage-image-list"
+    class="admin-image-grid"
+  ></div>
+
+  <p id="manage-image-status" class="note"></p>
+
+</section>
+<!-- END MANAGE FLOWER IMAGES -->
+  
   <hr>
 <h3>จัดการรูปภาพดอกไม้</h3>
 <p class="note">
@@ -825,17 +926,16 @@ main{
   <h3>กำหนดค่าจัดส่งตามขนาดกล่อง</h3>
   <p class="note">กำหนดราคาแยกตามผู้ให้บริการและขนาดกล่อง</p>
 
- <div id="shipping-rate-list">
+<div id="shipping-rate-list">
 
-  <!-- FLASH EXPRESS -->
-  <div class="panel shipping-rate-card">
+  <div class="shipping-rate-group">
     <h4>Flash Express</h4>
 
     <div class="shipping-rate-grid">
       <label>
         กล่อง S
         <div class="shipping-price-input">
-          <input type="number" id="flash-rate-s" min="0" placeholder="0">
+          <input type="number" id="flash-rate-s" min="0" placeholder="ราคา">
           <span>บาท</span>
         </div>
       </label>
@@ -843,7 +943,7 @@ main{
       <label>
         กล่อง M
         <div class="shipping-price-input">
-          <input type="number" id="flash-rate-m" min="0" placeholder="0">
+          <input type="number" id="flash-rate-m" min="0" placeholder="ราคา">
           <span>บาท</span>
         </div>
       </label>
@@ -851,29 +951,21 @@ main{
       <label>
         กล่อง L
         <div class="shipping-price-input">
-          <input type="number" id="flash-rate-l" min="0" placeholder="0">
-          <span>บาท</span>
-        </div>
-      </label>
-       <label>
-        กล่อง XL
-        <div class="shipping-price-input">
-          <input type="number" id="flash-rate-l" min="0" placeholder="0">
+          <input type="number" id="flash-rate-l" min="0" placeholder="ราคา">
           <span>บาท</span>
         </div>
       </label>
     </div>
   </div>
 
-  <!-- THAILAND POST EMS -->
-  <div class="panel shipping-rate-card">
+  <div class="shipping-rate-group">
     <h4>ไปรษณีย์ไทย (EMS)</h4>
 
     <div class="shipping-rate-grid">
       <label>
         กล่อง S
         <div class="shipping-price-input">
-          <input type="number" id="ems-rate-s" min="0" placeholder="0">
+          <input type="number" id="ems-rate-s" min="0" placeholder="ราคา">
           <span>บาท</span>
         </div>
       </label>
@@ -881,7 +973,7 @@ main{
       <label>
         กล่อง M
         <div class="shipping-price-input">
-          <input type="number" id="ems-rate-m" min="0" placeholder="0">
+          <input type="number" id="ems-rate-m" min="0" placeholder="ราคา">
           <span>บาท</span>
         </div>
       </label>
@@ -889,18 +981,10 @@ main{
       <label>
         กล่อง L
         <div class="shipping-price-input">
-          <input type="number" id="ems-rate-l" min="0" placeholder="0">
+          <input type="number" id="ems-rate-l" min="0" placeholder="ราคา">
           <span>บาท</span>
         </div>
       </label>
-
-       <label>
-        กล่อง XL
-        <div class="shipping-price-input">
-          <input type="number" id="ems-rate-l" min="0" placeholder="0">
-          <span>บาท</span>
-        </div>
-      </label
     </div>
   </div>
 
@@ -912,7 +996,7 @@ main{
 
   <p id="shipping-admin-status" class="note"></p>
 
-</section>
+</section> 
 <!-- END SHIPPING ADMIN -->
   
 </div> <!-- END UPLOAD AREA -->
