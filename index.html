@@ -2711,7 +2711,130 @@ flowerForm.addEventListener('submit', async event => {
 document.getElementById('cancel-edit-flower')
   .addEventListener('click', resetFlowerForm);
 
+// ===== SHIPPING SETTINGS =====
 
+async function saveShippingRates() {
+  const status = document.getElementById('shipping-admin-status');
+
+  try {
+    if (supabaseClient.auth.getUser) {
+      const { data: { user }, error: authError } =
+        await supabaseClient.auth.getUser();
+
+      if (authError) throw authError;
+
+      if (!user || user.id !== OWNER_UID) {
+        throw new Error('ไม่มีสิทธิ์บันทึกค่าจัดส่ง');
+      }
+    }
+
+    const getRate = (id) => {
+      const input = document.getElementById(id);
+      if (!input || input.value.trim() === '') {
+        throw new Error('กรุณากรอกราคาจัดส่งให้ครบทุกขนาด');
+      }
+
+      const value = Number(input.value);
+
+      if (!Number.isFinite(value) || value < 0) {
+        throw new Error('กรุณากรอกราคาเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+      }
+
+      return value;
+    };
+
+    const shippingData = [
+      {
+        provider: 'flash',
+        is_enabled: document.getElementById('shipping-flash-enabled').checked,
+        rate_s: getRate('flash-rate-s'),
+        rate_m: getRate('flash-rate-m'),
+        rate_l: getRate('flash-rate-l'),
+        rate_xl: getRate('flash-rate-xl')
+      },
+      {
+        provider: 'ems',
+        is_enabled: document.getElementById('shipping-ems-enabled').checked,
+        rate_s: getRate('ems-rate-s'),
+        rate_m: getRate('ems-rate-m'),
+        rate_l: getRate('ems-rate-l'),
+        rate_xl: getRate('ems-rate-xl')
+      }
+    ];
+
+    status.textContent = 'กำลังบันทึกค่าจัดส่ง...';
+
+    const { error } = await supabaseClient
+      .from('shipping_settings')
+      .upsert(shippingData, { onConflict: 'provider' });
+
+    if (error) throw error;
+
+    status.textContent = 'บันทึกค่าจัดส่งเรียบร้อยแล้วค่ะ';
+
+  } catch (err) {
+    console.error('Save shipping rates error:', err);
+    status.textContent = err.message || 'ไม่สามารถบันทึกค่าจัดส่งได้';
+  }
+}
+// ===== LOAD SHIPPING SETTINGS =====
+
+async function loadAdminShippingSettings() {
+  const status = document.getElementById('shipping-admin-status');
+
+  try {
+    status.textContent = 'กำลังโหลดค่าจัดส่ง...';
+
+    const { data, error } = await supabaseClient
+      .from('shipping_settings')
+      .select('provider, is_enabled, rate_s, rate_m, rate_l, rate_xl');
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      status.textContent = 'ยังไม่มีข้อมูลค่าจัดส่ง';
+      return;
+    }
+
+    data.forEach(item => {
+      const prefix = item.provider;
+
+      if (prefix !== 'flash' && prefix !== 'ems') return;
+
+      const enabledInput = document.getElementById(
+        `shipping-${prefix}-enabled`
+      );
+
+      if (enabledInput) {
+        enabledInput.checked = item.is_enabled;
+      }
+
+      const rates = {
+        s: item.rate_s,
+        m: item.rate_m,
+        l: item.rate_l,
+        xl: item.rate_xl
+      };
+
+      Object.entries(rates).forEach(([size, price]) => {
+        const input = document.getElementById(
+          `${prefix}-rate-${size}`
+        );
+
+        if (input) {
+          input.value = price ?? '';
+        }
+      });
+    });
+
+    status.textContent = 'โหลดค่าจัดส่งเรียบร้อยแล้วค่ะ';
+
+  } catch (err) {
+    console.error('Load shipping settings error:', err);
+    status.textContent = err.message || 'ไม่สามารถโหลดค่าจัดส่งได้';
+  }
+}
+  
 // แสดงหน้าจัดการเฉพาะบัญชีเจ้าของร้าน
 const wrappingAdmin = document.getElementById('wrapping-admin');
 const shippingAdmin = document.getElementById('shipping-admin');
@@ -2727,6 +2850,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     if (isOwner) {
       await loadAdminFlowers();
       await loadAdminWrappingMaterials();
+      await loadAdminShippingSettings();
     }
   }, 0);
 });
