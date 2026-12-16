@@ -1196,7 +1196,8 @@ async function loadFlowerProducts() {
 
 let wrappingMaterials = [];
 let selectedWrappingMaterial = null;
- 
+let selectedWrappingColor = '';
+  
 // รายการวัสดุห่อในตะกร้า
 let wrappingCart = [];
 
@@ -1215,10 +1216,12 @@ function addWrapping() {
   const material = selectedWrappingMaterial;
   const materialName = material.name;
   const materialPrice = Number(material.price || 0);
+  const materialColor = selectedWrappingColor || '';
 
   const existingItem = wrappingCart.find(item =>
     item.name === materialName &&
-    item.price === materialPrice
+    item.price === materialPrice &&
+    item.color === materialColor
   );
 
   if (existingItem) {
@@ -1227,6 +1230,7 @@ function addWrapping() {
     wrappingCart.push({
       name: materialName,
       price: materialPrice,
+      color: materialColor,
       qty: amount
     });
   }
@@ -1246,6 +1250,7 @@ function renderWrappingCart() {
     area.innerHTML = wrappingCart.map((item, index) =>
       '<div class="cart-item">' +
       item.name +
+      (item.color ? '<br>สี: ' + item.color : '') +
       '<br>' + item.qty + ' ชิ้น × ' +
       item.price.toLocaleString('th-TH') +
       ' บาท = ' +
@@ -1258,7 +1263,7 @@ function renderWrappingCart() {
 
   updateTotal();
 }
-
+  
 // ลบวัสดุห่อ
 function removeWrapping(index) {
   wrappingCart.splice(index, 1);
@@ -1320,7 +1325,8 @@ async function loadWrappingMaterials() {
 // เลือกวัสดุห่อ
 async function selectWrappingMaterial(material) {
   selectedWrappingMaterial = material;
-
+  selectedWrappingColor = '';
+  
   const mainImage = document.getElementById('mainWrappingImage');
   const detailGallery = document.getElementById('wrappingDetailGallery');
   const colorOptions = document.getElementById('wrappingColorOptions');
@@ -1380,11 +1386,10 @@ if (nameElement) {
 
       button.style.background = '#e9e1d8';
       button.style.color = '#333';
-      button.style.borderColor = '#b9aa9a';
-
-      await loadWrappingMaterialImages(material, color);
-    };
-
+     button.style.borderColor = '#b9aa9a';
+      selectedWrappingColor = color;
+      
+await loadWrappingMaterialImages(material, color);
     colorOptions.appendChild(button);
 
     // เลือกสีแรกอัตโนมัติ
