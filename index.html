@@ -121,6 +121,33 @@
   }
 }    
 *{box-sizing:border-box}
+/* ===== CUSTOMER ORDER SUMMARY ===== */
+.order-summary .total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.order-summary .total > span:last-child {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.shipping-total-label {
+  text-align: left;
+}
+
+.shipping-total-label #shippingBoxSize {
+  font-size: 12px;
+  color: #a39288;
+}
+
+.shipping-total-price {
+  white-space: nowrap;
+  text-align: right;
+}    
 
 body {
   margin: 0;
@@ -773,10 +800,15 @@ main{
         ค่าห่อ <span id="wrapTotal">0</span> บาท
       </div>
 
-      <div class="total shipping-total">
-        ค่าจัดส่ง · <span id="shippingBoxSize">รอเลือกสินค้า</span>
-        <span><span id="shippingFee">0</span> บาท</span>
-      </div>
+    <div class="total shipping-total">
+  <span class="shipping-total-label">
+    ค่าจัดส่ง · <span id="shippingBoxSize">รอเลือกสินค้า</span>
+  </span>
+
+  <span class="shipping-total-price">
+    <span id="shippingFee">0</span> บาท
+  </span>
+</div>
 
       <div class="total">
         ยอดรวม <span id="grandTotal">0</span> บาท
