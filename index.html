@@ -1662,25 +1662,35 @@ function addWrapping() {
 
 // แสดงรายการวัสดุห่อ
 function renderWrappingCart() {
-  const area = document.getElementById('wrapping-cart');
+  const area = document.getElementById('wrappingCart');
+
+  if (!area) return;
 
   if (wrappingCart.length === 0) {
     area.innerHTML = '<p class="note">ยังไม่มีวัสดุในรายการ</p>';
   } else {
     area.innerHTML = wrappingCart.map((item, index) =>
       '<div class="cart-item">' +
-        '<div>' + item.name +
-          (item.color ? ' · ' + item.color : '') +
+
+        '<div class="cart-item-top">' +
+          '<strong class="cart-item-name">' +
+            item.name +
+            (item.color ? ' · ' + item.color : '') +
+          '</strong>' +
+          '<strong class="cart-item-total">' +
+            (item.qty * item.price) + ' บาท' +
+          '</strong>' +
         '</div>' +
 
-        '<div class="cart-item-controls">' +
-          '<button type="button" onclick="changeWrappingQty(' + index + ',-1)">−</button>' +
-          '<span>' + item.qty + ' ชิ้น</span>' +
-          '<button type="button" onclick="changeWrappingQty(' + index + ',1)">+</button>' +
+        '<div class="cart-item-bottom">' +
+          '<div class="cart-item-controls">' +
+            '<button type="button" onclick="changeWrappingQty(' + index + ',-1)">−</button>' +
+            '<span>' + item.qty + ' ชิ้น</span>' +
+            '<button type="button" onclick="changeWrappingQty(' + index + ',1)">+</button>' +
+          '</div>' +
+          '<button type="button" class="cart-delete" onclick="removeWrapping(' + index + ')">ลบ</button>' +
         '</div>' +
 
-        '<div>• ' + (item.qty * item.price) + ' บาท</div>' +
-        '<button type="button" onclick="removeWrapping(' + index + ')">ลบ</button>' +
       '</div>'
     ).join('');
   }
