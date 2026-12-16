@@ -645,6 +645,10 @@ main{
     <div class="total">รวมดอกไม้ <span id="flowerTotal">0</span> บาท</div>
     <div class="total">ค่าห่อ <span id="wrapTotal">0</span> บาท</div>
     <div class="total">ยอดรวม <span id="grandTotal">0</span> บาท</div>
+    <div class="total">
+  ขนาดกล่องจัดส่ง
+  <span id="shippingBoxSize">รอเลือกสินค้า</span>
+</div>
 
     <label for="orderNote">หมายเหตุเพิ่มเติม</label>
     <textarea
@@ -1122,7 +1126,35 @@ function removeFlower(index){
 }
 
 
+// ===== AUTO SHIPPING BOX SIZE =====
+
+function calculateShippingBoxSize() {
+  // นับจำนวนดอกไม้ทั้งหมดในตะกร้า
+  const totalFlowers = cart.reduce(
+    (sum, item) => sum + item.qty,
+    0
+  );
+
+  if (totalFlowers === 0) return null;
+
+  if (totalFlowers <= 3) return 'S';
+  if (totalFlowers <= 6) return 'M';
+  if (totalFlowers <= 10) return 'L';
+
+  return 'XL';
+}
+
 function updateTotal(){
+    // คำนวณและแสดงขนาดกล่องจัดส่ง
+  const boxSize = calculateShippingBoxSize();
+
+  const boxSizeDisplay = document.getElementById('shippingBoxSize');
+
+  if (boxSizeDisplay) {
+    boxSizeDisplay.textContent = boxSize
+      ? `กล่อง ${boxSize}`
+      : 'รอเลือกสินค้า';
+  }
   const flowerSum = cart.reduce(
     (sum, item) => sum + item.price * item.qty, 0
   );
