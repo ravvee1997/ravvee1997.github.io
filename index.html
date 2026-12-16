@@ -533,6 +533,38 @@ main{
 
   <button type="button" onclick="uploadFlowerImage()">อัปโหลดรูป</button>
 <p id="upload-status" class="note"></p>
+  <hr>
+<h3>จัดการรูปภาพดอกไม้</h3>
+<p class="note">
+  เลือกดอกไม้และสี แล้วกำหนดรูปภาพหลักหรือรูปภาพเพิ่มเติมได้เอง
+</p>
+
+<label for="manage-flower-code">ชื่อดอกไม้</label>
+<select id="manage-flower-code">
+  <option value="">เลือกดอกไม้</option>
+  <option value="hibiscus">Hibiscus</option>
+  <option value="lotus">Lotus</option>
+  <option value="lotusleaf">Lotus Leaf</option>
+</select>
+
+<label for="manage-flower-color">สี</label>
+<select id="manage-flower-color">
+  <option value="">เลือกสีก่อน</option>
+</select>
+
+<button type="button" onclick="loadManageImages()">
+  แสดงรูปภาพ
+</button>
+
+<div id="manage-image-list" style="
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:12px;
+  margin-top:20px;
+"></div>
+
+<p id="manage-image-status" class="note"></p>
+</div>
   
 <!-- WRAPPING MATERIAL ADMIN -->
 <section id="wrapping-admin" hidden style="margin:40px auto;max-width:900px;padding:24px;background:#faf8f4;border:1px solid #e8e1d8;border-radius:16px;">
@@ -589,7 +621,6 @@ main{
   >
 
 <hr>
-
 <h4>ภาพรวมวัสดุห่อ</h4>
 <p class="note">อัปโหลดภาพวัสดุห่อ 1 ภาพ เพื่อแสดงเป็นภาพรวมก่อนลูกค้าเลือกสี</p>
 
@@ -612,7 +643,6 @@ main{
 <p id="admin-wrapping-overview-status" class="note"></p>
 
 <hr>
-
   <button type="submit">บันทึกข้อมูลวัสดุ</button>
   <button type="button" id="cancel-edit-wrapping">
     ยกเลิกการแก้ไข
@@ -666,39 +696,6 @@ main{
 
 </section>
 <!-- END WRAPPING MATERIAL ADMIN -->
-
-<hr>
-<h3>จัดการรูปภาพดอกไม้</h3>
-<p class="note">
-  เลือกดอกไม้และสี แล้วกำหนดรูปภาพหลักหรือรูปภาพเพิ่มเติมได้เอง
-</p>
-
-<label for="manage-flower-code">ชื่อดอกไม้</label>
-<select id="manage-flower-code">
-  <option value="">เลือกดอกไม้</option>
-  <option value="hibiscus">Hibiscus</option>
-  <option value="lotus">Lotus</option>
-  <option value="lotusleaf">Lotus Leaf</option>
-</select>
-
-<label for="manage-flower-color">สี</label>
-<select id="manage-flower-color">
-  <option value="">เลือกสีก่อน</option>
-</select>
-
-<button type="button" onclick="loadManageImages()">
-  แสดงรูปภาพ
-</button>
-
-<div id="manage-image-list" style="
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
-  gap:12px;
-  margin-top:20px;
-"></div>
-
-<p id="manage-image-status" class="note"></p>
-</div>
 
 <script>
 const cart = [];
