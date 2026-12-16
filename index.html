@@ -133,6 +133,36 @@ body {
   font-family: Arial, sans-serif;
 }
 
+    /* ===== SHIPPING SELECTION ===== */
+.shipping-selection {
+  margin: 12px 0;
+}
+
+.shipping-fee-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.shipping-fee-label {
+  font-size: 14px;
+  color: #67564c;
+}
+
+.shipping-fee-label span {
+  font-size: 12px;
+  color: #a39288;
+}
+
+.shipping-fee-price {
+  font-size: 15px;
+  font-weight: 600;
+  color: #806d62;
+  white-space: nowrap;
+}
+    
 /* ===== MODERN MINIMAL HEADER ===== */
 header {
   width: 100%;
@@ -706,6 +736,7 @@ main{
 
 </section> <!-- ปิด product-panel -->
 </div> <!-- ปิด wrapping-page -->
+    
     <aside class="cart-summary">
   <section class="panel">
     <h2>Your Bouquet</h2>
@@ -719,9 +750,44 @@ main{
     <div class="total">รวมดอกไม้ <span id="flowerTotal">0</span> บาท</div>
     <div class="total">ค่าห่อ <span id="wrapTotal">0</span> บาท</div>
     <div class="total">ยอดรวม <span id="grandTotal">0</span> บาท</div>
-    <div class="total">
-  ขนาดกล่องจัดส่ง
-  <span id="shippingBoxSize">รอเลือกสินค้า</span>
+    
+  <!-- SHIPPING SELECTION -->
+<div class="shipping-selection">
+
+  <label for="shippingProvider">เลือกบริษัทขนส่ง</label>
+
+  <select id="shippingProvider" onchange="updateTotal()">
+    <option value="">กรุณาเลือกบริษัทขนส่ง</option>
+    <option value="flash">Flash Express</option>
+    <option value="ems">ไปรษณีย์ไทย EMS</option>
+  </select>
+
+  <div class="shipping-fee-row">
+    <div class="shipping-fee-label">
+      ค่าจัดส่ง ·
+      <span id="shippingBoxSize">รอเลือกสินค้า</span>
+    </div>
+
+    <div class="shipping-fee-price">
+      <span id="shippingFee">0</span> บาท
+    </div>
+  </div>
+
+</div>
+    
+    <!-- SHIPPING PROVIDER -->
+<div class="shipping-selection">
+  <label for="shippingProvider">เลือกบริษัทขนส่ง</label>
+
+  <select id="shippingProvider" onchange="updateTotal()">
+    <option value="">กรุณาเลือกบริษัทขนส่ง</option>
+    <option value="flash">Flash Express</option>
+    <option value="ems">ไปรษณีย์ไทย EMS</option>
+  </select>
+
+  <div class="total">
+    ค่าจัดส่ง <span id="shippingFee">0</span> บาท
+  </div>
 </div>
 
     <label for="orderNote">หมายเหตุเพิ่มเติม</label>
