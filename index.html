@@ -1187,16 +1187,25 @@ function renderCart(){
   }else{
     area.innerHTML = cart.map((item,index) =>
       '<div class="cart-item">' +
-        '<div>' + item.name + '</div>' +
 
-        '<div class="cart-item-controls">' +
-          '<button type="button" onclick="changeFlowerQty(' + index + ',-1)">−</button>' +
-          '<span>' + item.qty + ' ชิ้น</span>' +
-          '<button type="button" onclick="changeFlowerQty(' + index + ',1)">+</button>' +
+        '<div class="cart-item-top">' +
+          '<strong class="cart-item-name">' +
+            item.name +
+          '</strong>' +
+          '<strong class="cart-item-total">' +
+            (item.qty * item.price) + ' บาท' +
+          '</strong>' +
         '</div>' +
 
-        '<div>• ' + (item.qty * item.price) + ' บาท</div>' +
-        '<button type="button" onclick="removeFlower(' + index + ')">ลบ</button>' +
+        '<div class="cart-item-bottom">' +
+          '<div class="cart-item-controls">' +
+            '<button type="button" onclick="changeFlowerQty(' + index + ',-1)">−</button>' +
+            '<span>' + item.qty + ' ชิ้น</span>' +
+            '<button type="button" onclick="changeFlowerQty(' + index + ',1)">+</button>' +
+          '</div>' +
+          '<button type="button" class="cart-delete" onclick="removeFlower(' + index + ')">ลบ</button>' +
+        '</div>' +
+
       '</div>'
     ).join('');
   }
