@@ -1618,7 +1618,49 @@ function calculateShippingSurcharge() {
   }
 }
 
+// ===== LOAD CUSTOMER SHIPPING SETTINGS =====
 
+async function loadCustomerShippingSettings() {
+
+  const { data, error } = await supabaseClient
+    .from('shipping_settings')
+    .select('*');
+
+  if (error) {
+    console.error('โหลดราคาจัดส่งไม่สำเร็จ:', error);
+    return;
+  }
+
+  customerShippingSettings = {};
+
+  (data || []).forEach(item => {
+    const provider = String(item.provider).toLowerCase().trim();
+
+    customerShippingSettings[provider] = item;
+  });
+
+  const providerSelect =
+    document.getElementById('shippingProvider');
+
+  if (providerSelect) {
+
+    Array.from(providerSelect.options).forEach(option => {
+
+      const provider = option.value.toLowerCase().trim();
+
+      const setting = customerShippingSettings[provider];
+
+      if (provider === 'flash' || provider === 'ems') {
+        option.disabled = !setting || !setting.is_enabled;
+      }
+
+    });
+
+  }
+
+  updateTotal();
+}
+  
 // ===== AUTO LOOKUP WHEN ADDRESS CHANGES =====
 
 function scheduleShippingAreaLookup() {
@@ -1676,6 +1718,8 @@ let shippingSurcharge = 0;
 let shippingBaseFee = 0;
 let shippingLookupTimer = null;
   
+// ===== CUSTOMER SHIPPING RATES =====
+let customerShippingSettings = {};  
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
 async function ownerLogin() {
@@ -3048,7 +3092,8 @@ async function loadFlowerImages() {
 loadFlowerImages();
 loadFlowerProducts();
 loadWrappingMaterials();
-
+loadCustomerShippingSettings();
+  
 // ===== FLOWER ADMIN SYSTEM =====
 
 const flowerAdmin = document.getElementById('flower-admin');
