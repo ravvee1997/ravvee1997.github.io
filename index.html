@@ -1457,8 +1457,126 @@ function clearCart(){
   const note = document.getElementById('orderNote');
   if (note) note.value = '';
 }
+// ===== LOOKUP SHIPPING AREA =====
 
+async function lookupShippingArea() {
+  const postcode = document.getElementById('shippingPostcode')?.value.trim();
+  const province = document.getElementById('shippingProvince')?.value.trim();
+  const district = document.getElementById('shippingDistrict')?.value.trim();
+  const subdistrict = document.getElementById('shippingSubdistrict')?.value.trim();
+
+  if (!postcode || !province || !district || !subdistrict) {
+    shippingAreaRule = null;
+    shippingAreaStatus = 'incomplete';
+    shippingSurcharge = 0;
+    updateTotal();
+    return;
+  }
+
+  if (!/^\d{5}$/.test(postcode)) {
+    shippingAreaRule = null;
+    shippingAreaStatus = 'invalid';
+    shippingSurcharge = 0;
+    updateTotal();
+    return;
+  }
+
+  shippingAreaStatus = 'loading';
+  shippingAreaRule = null;
+  shippingSurcharge = 0;
+  updateTotal();
+
+  const { data, error } = await supabaseClient
+    .from('shipping_area_rules')
+    .select('postcode, province, district, subdistrict, area_type, is_island')
+    .eq('postcode', postcode)
+    .eq('province', province)
+    .eq('district', district)
+    .eq('subdistrict', subdistrict)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Shipping area lookup error:', error);
+    shippingAreaStatus = 'error';
+    updateTotal();
+    return;
+  }
+
+  if (!data) {
+    shippingAreaStatus = 'not_found';
+    shippingAreaRule = null;
+    updateTotal();
+    return;
+  }
+
+  shippingAreaRule = data;
+  shippingAreaStatus = 'success';
+
+  calculateShippingSurcharge();
+  updateTotal();
+}
+
+
+// ===== CALCULATE SHIPPING SURCHARGE =====
+
+function calculateShippingSurcharge() {
+  shippingSurcharge = 0;
+
+  if (!shippingAreaRule) return;
+
+  const provider = document.getElementById('shippingProvider')?.value;
+
+  if (provider === 'flash') {
+    if (shippingAreaRule.area_type === 'remote') {
+      shippingSurcharge = 50;
+    } else if (shippingAreaRule.area_type === 'tourist') {
+      const flowerCount = cart.reduce((sum, item) => {
+        return sum + Number(item.quantity || item.qty || 1);
+      }, 0);
+
+      const totalWeightKg = (flowerCount * 100 + 200) / 1000;
+
+      if (totalWeightKg <= 7) {
+        shippingSurcharge = 30;
+      } else if (totalWeightKg <= 20) {
+        shippingSurcharge = 100;
+      } else {
+        shippingSurcharge = 200;
+      }
+    }
+
+    if (shippingAreaRule.is_island) {
+      shippingSurcharge += 30;
+    }
+  }
+}
+
+
+// ===== AUTO LOOKUP WHEN ADDRESS CHANGES =====
+
+function scheduleShippingAreaLookup() {
+  clearTimeout(shippingLookupTimer);
+
+  shippingLookupTimer = setTimeout(() => {
+    lookupShippingArea();
+  }, 500);
+}
+
+[
+  'shippingPostcode',
+  'shippingProvince',
+  'shippingDistrict',
+  'shippingSubdistrict'
+].forEach(id => {
+  const element = document.getElementById(id);
+
+  if (element) {
+    element.addEventListener('input', scheduleShippingAreaLookup);
+    element.addEventListener('change', scheduleShippingAreaLookup);
+  }
+});
 </script>
+  
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
