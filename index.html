@@ -1325,9 +1325,25 @@ main{
   <h2>บริการขนส่ง</h2>
   <p class="note">ตั้งค่าบริการขนส่งของร้าน ravvee1997</p>
 
-  <div class="shipping-provider-list">
-    <!-- Checkbox Flash และ EMS อยู่ตรงนี้ -->
-  </div>
+<div class="shipping-provider-list">
+
+  <label class="shipping-provider-row">
+    <span>Flash Express</span>
+    <span>
+      <input type="checkbox" id="shipping-flash-enabled">
+      เปิดใช้งาน
+    </span>
+  </label>
+
+  <label class="shipping-provider-row">
+    <span>ไปรษณีย์ไทย EMS</span>
+    <span>
+      <input type="checkbox" id="shipping-ems-enabled">
+      เปิดใช้งาน
+    </span>
+  </label>
+
+</div>
 
   <button type="button" onclick="saveShippingRates()">
     บันทึกการตั้งค่าขนส่ง
@@ -1859,25 +1875,25 @@ let shippingLookupRequestId = 0;
 let customerShippingSettings = {};  
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
+```javascript
 // ===== ADMIN SECTION NAVIGATION =====
 async function showAdminSection(sectionId) {
 
-  // รายชื่อหน้าเนื้อหาหลังบ้าน
   const adminSections = [
     'flower-admin',
     'flower-upload-admin',
     'flower-image-manager',
     'wrapping-admin',
+    'wrapping-image-admin',
     'shipping-admin'
   ];
 
-  // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนูนำทาง
+  // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
   adminSections.forEach(id => {
     const section = document.getElementById(id);
     if (section) section.hidden = true;
   });
 
-  // ตรวจสอบหน้าที่เลือก
   if (!adminSections.includes(sectionId)) {
     console.error('ไม่พบหน้า Admin:', sectionId);
     return;
@@ -1892,23 +1908,25 @@ async function showAdminSection(sectionId) {
 
   selectedSection.hidden = false;
 
-  // โหลดรายการวัสดุเมื่อเปิดหน้าจัดการวัสดุ
+  // หน้าเพิ่มและจัดการวัสดุห่อ
   if (sectionId === 'wrapping-admin') {
     await loadAdminWrappingMaterials();
   }
 
-  // โหลดการตั้งค่าขนส่งเมื่อเปิดหน้าขนส่ง
+  // หน้าแยกจัดการรูปภาพวัสดุห่อ
+  if (sectionId === 'wrapping-image-admin') {
+    await loadAdminWrappingMaterials();
+  }
+
+  // หน้าจัดการขนส่ง
   if (sectionId === 'shipping-admin') {
     await loadAdminShippingSettings();
   }
-  
-if (sectionId === 'wrapping-image-admin') {
-  await loadAdminWrappingMaterials();
-  await loadWrappingMaterials();
-}
+
   window.scrollTo(0, 0);
 }
 // ===== END ADMIN SECTION NAVIGATION =====
+```
 
 
 // ===== OWNER LOGIN =====
