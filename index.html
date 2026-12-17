@@ -1846,22 +1846,34 @@ let shippingLookupRequestId = 0;
 let customerShippingSettings = {};  
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
-async function ownerLogin() {
-  // ===== ADMIN SECTION NAVIGATION =====
-
+// ===== ADMIN SECTION NAVIGATION =====
 async function showAdminSection(sectionId) {
 
-  // ซ่อนหน้าจัดการทั้งหมดก่อน
-  document.querySelectorAll('#upload-area .admin-window')
-    .forEach(section => {
-      section.hidden = true;
-    });
+  // รายชื่อหน้าเนื้อหาหลังบ้าน
+  const adminSections = [
+    'flower-admin',
+    'flower-upload-admin',
+    'flower-image-manager',
+    'wrapping-admin',
+    'shipping-admin'
+  ];
 
-  // แสดงหน้าที่เลือก
+  // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนูนำทาง
+  adminSections.forEach(id => {
+    const section = document.getElementById(id);
+    if (section) section.hidden = true;
+  });
+
+  // ตรวจสอบหน้าที่เลือก
+  if (!adminSections.includes(sectionId)) {
+    console.error('ไม่พบหน้า Admin:', sectionId);
+    return;
+  }
+
   const selectedSection = document.getElementById(sectionId);
 
   if (!selectedSection) {
-    console.error('ไม่พบหน้า Admin:', sectionId);
+    console.error('ไม่พบ element:', sectionId);
     return;
   }
 
@@ -1879,9 +1891,12 @@ async function showAdminSection(sectionId) {
 
   window.scrollTo(0, 0);
 }
-
 // ===== END ADMIN SECTION NAVIGATION =====
-  
+
+
+// ===== OWNER LOGIN =====
+async function ownerLogin() {
+
   const email = document.getElementById('owner-email').value.trim();
   const password = document.getElementById('owner-password').value;
   const status = document.getElementById('owner-status');
@@ -1903,16 +1918,18 @@ async function showAdminSection(sectionId) {
       throw new Error('บัญชีนี้ไม่มีสิทธิ์เจ้าของร้าน');
     }
 
-   status.textContent = 'เข้าสู่ระบบเจ้าของร้านสำเร็จค่ะ';
-uploadArea.hidden = false;
+    status.textContent = 'เข้าสู่ระบบเจ้าของร้านสำเร็จค่ะ';
 
-// เปิดหน้าแรกหลังเข้าสู่ระบบ
-showAdminSection('flower-admin');
+    uploadArea.hidden = false;
+
+    // เปิดหน้าแรกหลังเข้าสู่ระบบ
+    showAdminSection('flower-admin');
 
   } catch (err) {
     status.textContent = err.message || 'เกิดข้อผิดพลาด';
   }
 }
+// ===== END OWNER LOGIN =====
 
 
 async function uploadFlowerImage() {
