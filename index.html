@@ -1625,14 +1625,20 @@ if (provider !== 'flash') {
   shippingSurcharge = 0;
   updateTotal();
 
-  const { data, error } = await supabaseClient
-    .from('shipping_area_rules')
-    .select('postcode, province, district, subdistrict, area_type, is_island')
-    .eq('postcode', postcode)
-    .eq('province', province)
-    .eq('district', district)
-    .eq('subdistrict', subdistrict)
-    .maybeSingle();
+ const { data, error } = await supabaseClient
+  .from('shipping_area_rules')
+  .select(`
+    postcode,
+    province,
+    district,
+    subdistrict,
+    province_en,
+    district_en,
+    subdistrict_en,
+    area_type,
+    is_island
+  `)
+  .eq('postcode', postcode);
 
   // ไม่รับผลลัพธ์จากคำขอเก่า
   if (requestId !== shippingLookupRequestId) {
@@ -1646,18 +1652,46 @@ if (provider !== 'flash') {
     return;
   }
 
-  if (!data) {
-    shippingAreaStatus = 'not_found';
-    shippingAreaRule = null;
-    updateTotal();
-    return;
-  }
+// แปลงข้อความให้เป็นรูปแบบเดียวกันก่อนเปรียบเทียบ
+const normalizeAddress = (value) => {
+  return String(value || '')
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/\s+/g, ' ');
+};
 
-  shippingAreaRule = data;
-  shippingAreaStatus = 'success';
+// ค้นหาที่อยู่โดยรองรับทั้งภาษาไทยและภาษาอังกฤษ
+const matchedRules = (data || []).filter(rule => {
 
-  calculateShippingSurcharge();
+  const provinceMatch =
+    normalizeAddress(rule.province) === normalizeAddress(province) ||
+    normalizeAddress(rule.province_en) === normalizeAddress(province);
+
+  const districtMatch =
+    normalizeAddress(rule.district) === normalizeAddress(district) ||
+    normalizeAddress(rule.district_en) === normalizeAddress(district);
+
+  const subdistrictMatch =
+    normalizeAddress(rule.subdistrict) === normalizeAddress(subdistrict) ||
+    normalizeAddress(rule.subdistrict_en) === normalizeAddress(subdistrict);
+
+  return provinceMatch && districtMatch && subdistrictMatch;
+});
+
+// ต้องพบข้อมูลที่ตรงกันเพียงหนึ่งรายการ
+if (matchedRules.length !== 1) {
+  shippingAreaStatus = 'not_found';
+  shippingAreaRule = null;
+  shippingSurcharge = 0;
   updateTotal();
+  return;
+}
+
+shippingAreaRule = matchedRules[0];
+shippingAreaStatus = 'success';
+
+calculateShippingSurcharge();
+updateTotal();
 }
 // ===== SHIPPING PROVIDER CHANGE =====
 function handleShippingProviderChange() {
