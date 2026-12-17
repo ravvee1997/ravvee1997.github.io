@@ -655,8 +655,22 @@ main{
     grid-template-columns: 1fr;
   }
 }
-    
+/* Shipping status - muted reddish brown */
+.shipping-status {
+  color: #9A6256;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.shipping-note {
+  display: block;
+  color: #9A6256;
+  font-size: 0.72rem;
+  font-weight: 400;
+  margin-top: 3px;
+}    
 </style>
+  
 </head>
 <body>
 
@@ -875,13 +889,16 @@ main{
         ค่าห่อ <span id="wrapTotal">0</span> บาท
       </div>
 
-    <div class="total shipping-total">
+  <div class="total shipping-total">
   <span class="shipping-total-label">
     ค่าจัดส่ง · <span id="shippingBoxSize">รอเลือกสินค้า</span>
   </span>
 
   <span class="shipping-total-price">
     <span id="shippingFee">0</span> บาท
+    <small class="shipping-note">
+      * รวมค่าพื้นที่พิเศษ (ถ้ามี)
+    </small>
   </span>
 </div>
 
@@ -1584,7 +1601,8 @@ function updateTotal() {
     shippingFeeEl.textContent = 'ไม่สามารถคำนวณได้';
 
   }
-
+  // ปรับรูปแบบข้อความสถานะค่าจัดส่ง
+  shippingFeeEl.classList.toggle('shipping-status', !shippingReady);
   // 7. แสดงยอดรวม
   const subtotal = flowerSum + wrapSum;
 
@@ -1779,16 +1797,8 @@ function scheduleShippingAreaLookup() {
 
 const shippingProviderSelect =
   document.getElementById('shippingProvider');
-
-if (shippingProviderSelect) {
-  shippingProviderSelect.addEventListener('change', () => {
-    if (shippingAreaStatus === 'success') {
-      calculateShippingSurcharge();
-    }
-
-    updateTotal();
-  });
 }  
+  
 </script>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
