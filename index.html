@@ -773,9 +773,6 @@ main{
   alt="ravvee1997"
   style="width:100%;max-height:420px;object-fit:contain;border-radius:12px;">
 
-<div id="wrappingDetailGallery"
-  style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"></div>
-
 <h3 id="selectedWrappingName"
   style="text-align:center;margin:16px 0 8px;"></h3>
 
@@ -1587,9 +1584,13 @@ function clearCart(){
   const note = document.getElementById('orderNote');
   if (note) note.value = '';
 }
+  
 // ===== LOOKUP SHIPPING AREA =====
 
 async function lookupShippingArea() {
+  // สร้างหมายเลขคำขอใหม่
+  const requestId = ++shippingLookupRequestId;
+
   const postcode = document.getElementById('shippingPostcode')?.value.trim();
   const province = document.getElementById('shippingProvince')?.value.trim();
   const district = document.getElementById('shippingDistrict')?.value.trim();
@@ -1625,6 +1626,11 @@ async function lookupShippingArea() {
     .eq('subdistrict', subdistrict)
     .maybeSingle();
 
+  // ไม่รับผลลัพธ์จากคำขอเก่า
+  if (requestId !== shippingLookupRequestId) {
+    return;
+  }
+
   if (error) {
     console.error('Shipping area lookup error:', error);
     shippingAreaStatus = 'error';
@@ -1645,7 +1651,6 @@ async function lookupShippingArea() {
   calculateShippingSurcharge();
   updateTotal();
 }
-
 
 // ===== CALCULATE SHIPPING SURCHARGE =====
 
@@ -1767,6 +1772,7 @@ let shippingAreaStatus = 'incomplete';
 let shippingSurcharge = 0;
 let shippingBaseFee = 0;
 let shippingLookupTimer = null;
+let shippingLookupRequestId = 0;
   
 // ===== CUSTOMER SHIPPING RATES =====
 let customerShippingSettings = {};  
