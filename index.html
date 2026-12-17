@@ -1690,9 +1690,9 @@ if (matchedRules.length !== 1) {
 shippingAreaRule = matchedRules[0];
 shippingAreaStatus = 'success';
 
-calculateShippingSurcharge();
 updateTotal();
 }
+  
 // ===== SHIPPING PROVIDER CHANGE =====
 function handleShippingProviderChange() {
   updateTotal();
@@ -1704,30 +1704,40 @@ function calculateShippingSurcharge() {
 
   if (!shippingAreaRule) return;
 
-  const provider = document.getElementById('shippingProvider')?.value;
+  const provider =
+    document.getElementById('shippingProvider')?.value;
 
-  if (provider === 'flash') {
-    if (shippingAreaRule.area_type === 'remote') {
-      shippingSurcharge = 50;
-    } else if (shippingAreaRule.area_type === 'tourist') {
-      const flowerCount = cart.reduce((sum, item) => {
-        return sum + Number(item.quantity || item.qty || 1);
-      }, 0);
+  if (provider !== 'flash') return;
 
-      const totalWeightKg = (flowerCount * 100 + 200) / 1000;
+  // พื้นที่ห่างไกล
+  if (shippingAreaRule.area_type === 'remote') {
+    shippingSurcharge = 50;
+  }
 
-      if (totalWeightKg <= 7) {
-        shippingSurcharge = 30;
-      } else if (totalWeightKg <= 20) {
-        shippingSurcharge = 100;
-      } else {
-        shippingSurcharge = 200;
-      }
+  // พื้นที่ท่องเที่ยว
+  else if (shippingAreaRule.area_type === 'tourist') {
+
+    const flowerCount = cart.reduce(
+      (sum, item) => sum + Number(item.qty || 0),
+      0
+    );
+
+    // น้ำหนักดอกไม้ 100 กรัม/ดอก + กล่อง 200 กรัม
+    const totalWeightKg =
+      (flowerCount * 100 + 200) / 1000;
+
+    if (totalWeightKg <= 7) {
+      shippingSurcharge = 30;
+    } else if (totalWeightKg <= 20) {
+      shippingSurcharge = 100;
+    } else {
+      shippingSurcharge = 200;
     }
+  }
 
-    if (shippingAreaRule.is_island) {
-      shippingSurcharge += 30;
-    }
+  // ค่าพื้นที่เกาะ บวกเพิ่มได้ทั้ง Tourist และ Remote
+  if (shippingAreaRule.is_island) {
+    shippingSurcharge += 30;
   }
 }
 
@@ -1849,8 +1859,6 @@ async function ownerLogin() {
     status.textContent = err.message || 'เกิดข้อผิดพลาด';
   }
 }
-
-
 
 
 async function uploadFlowerImage() {
