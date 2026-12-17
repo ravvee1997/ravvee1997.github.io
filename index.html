@@ -823,6 +823,48 @@ main{
     </div>
 
     <!-- สรุปยอด -->
+    <div class="shipping-address">
+  <h3>ข้อมูลจัดส่ง</h3>
+
+  <div class="form-group">
+    <label for="shippingPostcode">รหัสไปรษณีย์</label>
+    <input
+      type="text"
+      id="shippingPostcode"
+      maxlength="5"
+      inputmode="numeric"
+      placeholder="กรอกรหัสไปรษณีย์"
+    >
+  </div>
+
+  <div class="form-group">
+    <label for="shippingProvince">จังหวัด</label>
+    <input
+      type="text"
+      id="shippingProvince"
+      placeholder="กรอกจังหวัด"
+    >
+  </div>
+
+  <div class="form-group">
+    <label for="shippingDistrict">อำเภอ / เขต</label>
+    <input
+      type="text"
+      id="shippingDistrict"
+      placeholder="กรอกอำเภอ"
+    >
+  </div>
+
+  <div class="form-group">
+    <label for="shippingSubdistrict">ตำบล / แขวง</label>
+    <input
+      type="text"
+      id="shippingSubdistrict"
+      placeholder="กรอกตำบล"
+    >
+  </div>
+</div>
+    
     <div class="order-summary">
 
       <div class="total">
@@ -1428,6 +1470,13 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+  // ===== SHIPPING AREA SYSTEM =====
+let shippingAreaRule = null;
+let shippingAreaStatus = 'incomplete';
+let shippingSurcharge = 0;
+let shippingBaseFee = 0;
+let shippingLookupTimer = null;
+  
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
 async function ownerLogin() {
