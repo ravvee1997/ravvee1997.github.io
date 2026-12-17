@@ -1575,6 +1575,20 @@ function scheduleShippingAreaLookup() {
     element.addEventListener('change', scheduleShippingAreaLookup);
   }
 });
+// ===== SHIPPING PROVIDER CHANGE =====
+
+const shippingProviderSelect =
+  document.getElementById('shippingProvider');
+
+if (shippingProviderSelect) {
+  shippingProviderSelect.addEventListener('change', () => {
+    if (shippingAreaStatus === 'success') {
+      calculateShippingSurcharge();
+    }
+
+    updateTotal();
+  });
+}  
 </script>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
