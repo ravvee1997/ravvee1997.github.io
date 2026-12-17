@@ -1056,6 +1056,10 @@ main{
       จัดการวัสดุห่อดอกไม้
     </button>
 
+    <button type="button" onclick="showAdminSection('wrapping-image-admin')">
+      จัดการรูปภาพวัสดุห่อ
+    </button>
+    
     <button type="button" onclick="showAdminSection('shipping-admin')">
       บริการขนส่ง
     </button>
@@ -1267,44 +1271,53 @@ main{
 <div id="admin-wrapping-list"></div>
 
 <hr>
-
-<h3>จัดการรูปภาพวัสดุห่อ</h3>
-
-<label>เลือกวัสดุห่อ</label>
-<select id="manage-wrapping-material">
-  <option value="">เลือกวัสดุห่อ</option>
-</select>
-
-<label>เลือกสีวัสดุ</label>
-<select id="manage-wrapping-color">
-  <option value="">เลือกสี</option>
-</select>
-<label>ประเภทของรูปภาพ</label>
-<select id="manage-wrapping-image-role">
-  <option value="main">ภาพหลัก (รูป -0)</option>
-  <option value="detail">ภาพรายละเอียด (รูป -1 เป็นต้นไป)</option>
-</select>
-<label>เลือกรูปภาพ (เลือกได้หลายรูป)</label>
-<input
-  type="file"
-  id="manage-wrapping-images"
-  accept="image/jpeg,image/png,image/webp"
-  multiple
->
-
-<button type="button" onclick="uploadWrappingImages()">
-  อัปโหลดรูปภาพ
-</button>
-
-<p id="manage-wrapping-image-status" class="note"></p>
-
-<h3>รูปภาพของวัสดุที่เลือก</h3>
-<div
-  id="manage-wrapping-image-list"
-  style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;"
-></div>
-
 </section> <!-- END WRAPPING MATERIAL ADMIN -->
+
+  <!-- WRAPPING IMAGE ADMIN -->
+<section id="wrapping-image-admin" class="admin-window" hidden>
+
+  <h2>จัดการรูปภาพวัสดุห่อ</h2>
+  <p class="note">จัดการรูปภาพวัสดุห่อแยกตามสี</p>
+
+  <label>เลือกวัสดุห่อ</label>
+  <select id="manage-wrapping-material">
+    <option value="">เลือกวัสดุห่อ</option>
+  </select>
+
+  <label>เลือกสีวัสดุ</label>
+  <select id="manage-wrapping-color">
+    <option value="">เลือกสี</option>
+  </select>
+
+  <label>ประเภทของรูปภาพ</label>
+  <select id="manage-wrapping-image-role">
+    <option value="main">ภาพหลัก (รูป -0)</option>
+    <option value="detail">ภาพรายละเอียด (รูป -1 เป็นต้นไป)</option>
+  </select>
+
+  <label>เลือกรูปภาพ (เลือกได้หลายรูป)</label>
+  <input
+    type="file"
+    id="manage-wrapping-images"
+    accept="image/jpeg,image/png,image/webp"
+    multiple
+  >
+
+  <button type="button" onclick="uploadWrappingImages()">
+    อัปโหลดรูปภาพ
+  </button>
+
+  <p id="manage-wrapping-image-status" class="note"></p>
+
+  <h3>รูปภาพของวัสดุที่เลือก</h3>
+
+  <div
+    id="manage-wrapping-image-list"
+    style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;"
+  ></div>
+
+</section>
+<!-- END WRAPPING IMAGE ADMIN -->
   
   <!-- SHIPPING ADMIN -->
 <section id="shipping-admin" class="admin-window" hidden>
@@ -1888,7 +1901,11 @@ async function showAdminSection(sectionId) {
   if (sectionId === 'shipping-admin') {
     await loadAdminShippingSettings();
   }
-
+  
+if (sectionId === 'wrapping-image-admin') {
+  await loadAdminWrappingMaterials();
+  await loadWrappingMaterials();
+}
   window.scrollTo(0, 0);
 }
 // ===== END ADMIN SECTION NAVIGATION =====
