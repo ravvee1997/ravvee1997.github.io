@@ -1034,9 +1034,38 @@ main{
 </section>  
   
 <div id="upload-area" hidden>
- 
+<!-- ADMIN NAVIGATION -->
+<nav id="admin-navigation" class="admin-window">
+
+  <h2>จัดการร้าน ravvee1997</h2>
+
+  <div class="admin-menu-buttons">
+    <button type="button" onclick="showAdminSection('flower-admin')">
+      จัดการข้อมูลดอกไม้
+    </button>
+
+    <button type="button" onclick="showAdminSection('flower-upload-admin')">
+      อัปโหลดรูปดอกไม้
+    </button>
+
+    <button type="button" onclick="showAdminSection('flower-image-manager')">
+      จัดการรูปภาพดอกไม้
+    </button>
+
+    <button type="button" onclick="showAdminSection('wrapping-admin')">
+      จัดการวัสดุห่อดอกไม้
+    </button>
+
+    <button type="button" onclick="showAdminSection('shipping-admin')">
+      บริการขนส่ง
+    </button>
+  </div>
+
+</nav>
+<!-- END ADMIN NAVIGATION -->
+  
   <!-- OWNER PRODUCT MANAGEMENT -->
-<section id="flower-admin" class="admin-window">
+<section id="flower-admin" class="admin-window" hidden>
   <h2>จัดการข้อมูลดอกไม้</h2>
   <p>เพิ่ม แก้ไข และจัดการข้อมูลสินค้า ravvee1997</p>
 
@@ -1076,7 +1105,7 @@ main{
 <!-- END OWNER PRODUCT MANAGEMENT -->
 
 <!-- UPLOAD FLOWER IMAGES -->
-<section class="admin-window" id="flower-upload-admin">
+<section class="admin-window" id="flower-upload-admin" hidden>
 
   <h2>Upload Flower Images</h2>
   <p class="note">อัปโหลดรูปภาพดอกไม้เข้าสู่ระบบ ravvee1997</p>
@@ -1115,7 +1144,7 @@ main{
 
 
 <!-- MANAGE FLOWER IMAGES -->
-<section class="admin-window" id="flower-image-manager">
+<section class="admin-window" id="flower-image-manager" hidden>
 
   <h2>จัดการรูปภาพดอกไม้</h2>
   <p class="note">
@@ -1818,6 +1847,41 @@ let customerShippingSettings = {};
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
 async function ownerLogin() {
+  // ===== ADMIN SECTION NAVIGATION =====
+
+async function showAdminSection(sectionId) {
+
+  // ซ่อนหน้าจัดการทั้งหมดก่อน
+  document.querySelectorAll('#upload-area .admin-window')
+    .forEach(section => {
+      section.hidden = true;
+    });
+
+  // แสดงหน้าที่เลือก
+  const selectedSection = document.getElementById(sectionId);
+
+  if (!selectedSection) {
+    console.error('ไม่พบหน้า Admin:', sectionId);
+    return;
+  }
+
+  selectedSection.hidden = false;
+
+  // โหลดรายการวัสดุเมื่อเปิดหน้าจัดการวัสดุ
+  if (sectionId === 'wrapping-admin') {
+    await loadAdminWrappingMaterials();
+  }
+
+  // โหลดการตั้งค่าขนส่งเมื่อเปิดหน้าขนส่ง
+  if (sectionId === 'shipping-admin') {
+    await loadAdminShippingSettings();
+  }
+
+  window.scrollTo(0, 0);
+}
+
+// ===== END ADMIN SECTION NAVIGATION =====
+  
   const email = document.getElementById('owner-email').value.trim();
   const password = document.getElementById('owner-password').value;
   const status = document.getElementById('owner-status');
@@ -1839,8 +1903,11 @@ async function ownerLogin() {
       throw new Error('บัญชีนี้ไม่มีสิทธิ์เจ้าของร้าน');
     }
 
-    status.textContent = 'เข้าสู่ระบบเจ้าของร้านสำเร็จค่ะ';
-    uploadArea.hidden = false;
+   status.textContent = 'เข้าสู่ระบบเจ้าของร้านสำเร็จค่ะ';
+uploadArea.hidden = false;
+
+// เปิดหน้าแรกหลังเข้าสู่ระบบ
+showAdminSection('flower-admin');
 
   } catch (err) {
     status.textContent = err.message || 'เกิดข้อผิดพลาด';
