@@ -1436,53 +1436,6 @@ function calculateShippingBoxSize() {
 // ===== UPDATE CART TOTAL =====
 
 function updateTotal() {
-
-  // 1. คำนวณขนาดกล่อง
-  const boxSize = calculateShippingBoxSize();
-
-  const boxSizeDisplay =
-    document.getElementById('shippingBoxSize');
-
-  if (boxSizeDisplay) {
-    boxSizeDisplay.textContent = boxSize
-      ? `กล่อง ${boxSize}`
-      : 'รอเลือกสินค้า';
-  }
-
-  // 2. คำนวณยอดดอกไม้
-  const flowerSum = cart.reduce(
-    (sum, item) => sum + item.price * item.qty,
-    0
-  );
-
-  // 3. คำนวณยอดวัสดุห่อ
-  const wrapSum = wrappingCart.reduce(
-    (sum, item) => sum + item.price * item.qty,
-    0
-  );
-
-  // 4. ดึงบริษัทขนส่ง
-  const provider =
-    document.getElementById('shippingProvider')?.value;
-
-  // 5. ดึงราคาขนส่งจาก Supabase
-  const shippingSetting =
-    customerShippingSettings[provider];
-
-  let shippingAmount = 0;
-
-  if (shippingSetting?.is_enabled && boxSize) {
-
-    const rateKey = `rate_${boxSize.toLowerCase()}`;
-
-    shippingBaseFee =
-      Number(shippingSetting[rateKey]) || 0;
-
-    // คำนวณค่าพื้นที่พิเศษ
-    calculateShippingSurcharge();
-
-    // รวมค่าจัดส่งพื้นฐานและค่าพื้นที่พิเศษ
-    shippingAmount function updateTotal() {
   const flowerTotalEl = document.getElementById('flowerTotal');
   const wrapTotalEl = document.getElementById('wrapTotal');
   const shippingFeeEl = document.getElementById('shippingFee');
@@ -1490,13 +1443,15 @@ function updateTotal() {
   const shippingBoxSizeEl = document.getElementById('shippingBoxSize');
 
   // 1. คำนวณยอดสินค้า
-  const flowerSum = cart.reduce((sum, item) => {
-    return sum + (Number(item.price) * Number(item.qty));
-  }, 0);
+  const flowerSum = cart.reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
 
-  const wrapSum = wrappingCart.reduce((sum, item) => {
-    return sum + (Number(item.price) * Number(item.qty));
-  }, 0);
+  const wrapSum = wrappingCart.reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
 
   // 2. รีเซ็ตค่าจัดส่งก่อนคำนวณใหม่
   shippingBaseFee = 0;
@@ -1506,120 +1461,107 @@ function updateTotal() {
   let shippingReady = false;
 
   // 3. ตรวจสอบบริษัทขนส่งและขนาดกล่อง
-  const provider = document.getElementById('shippingProvider').value;
-  const boxSize = calculateShippingBoxSize();
+  const provider =
+    document.getElementById('shippingProvider')?.value || '';
 
+  const boxSize = calculateShippingBoxSize();
   const shippingSetting = customerShippingSettings[provider];
 
-  // แสดงขนาดกล่อง
   if (shippingBoxSizeEl) {
     shippingBoxSizeEl.textContent = boxSize
-      ? boxSize
+      ? `กล่อง ${boxSize}`
       : 'รอเลือกสินค้า';
   }
 
-  // 4. คำนวณค่าจัดส่งพื้นฐาน
+  // 4. คำนวณค่าจัดส่ง
   if (provider && shippingSetting?.is_enabled && boxSize) {
-
     const rateKey = `rate_${boxSize.toLowerCase()}`;
 
-    shippingBaseFee = Number(shippingSetting[rateKey]) || 0;
+    shippingBaseFee =
+      Number(shippingSetting[rateKey]) || 0;
 
-    // EMS: ใช้ค่าจัดส่งพื้นฐานได้เลย
-    // ไม่ต้องตรวจสอบพื้นที่ Flash Express
+    // EMS ไม่ต้องตรวจสอบพื้นที่ Flash
     if (provider === 'ems') {
-
       shippingAmount = shippingBaseFee;
       shippingReady = true;
-
     }
 
-    // Flash Express: ต้องตรวจสอบพื้นที่ก่อน
-    else if (provider === 'flash') {
+    // Flash ต้องตรวจสอบพื้นที่ให้สำเร็จก่อน
+    else if (
+      provider === 'flash' &&
+      shippingAreaStatus === 'success' &&
+      shippingAreaRule
+    ) {
+      calculateShippingSurcharge();
 
-      if (
-        shippingAreaStatus === 'success' &&
-        shippingAreaRule
-      ) {
+      shippingAmount =
+        shippingBaseFee + shippingSurcharge;
 
-        calculateShippingSurcharge();
-
-        shippingAmount = shippingBaseFee + shippingSurcharge;
-        shippingReady = true;
-
-      }
+      shippingReady = true;
     }
   }
 
-  // 5. แสดงยอดสินค้าและค่าห่อ
-  flowerTotalEl.textContent = flowerSum.toLocaleString('th-TH');
-  wrapTotalEl.textContent = wrapSum.toLocaleString('th-TH');
+  // 5. แสดงยอดสินค้า
+  if (flowerTotalEl) {
+    flowerTotalEl.textContent =
+      flowerSum.toLocaleString('th-TH');
+  }
+
+  if (wrapTotalEl) {
+    wrapTotalEl.textContent =
+      wrapSum.toLocaleString('th-TH');
+  }
 
   // 6. แสดงค่าจัดส่ง
+  let shippingMessage = '';
+
   if (!cart.length) {
-
-    shippingFeeEl.textContent = '0';
-
+    shippingMessage = '0';
   } else if (!provider) {
-
-    shippingFeeEl.textContent = 'เลือกบริษัทขนส่ง';
-
+    shippingMessage = 'เลือกบริษัทขนส่ง';
   } else if (!shippingSetting?.is_enabled) {
-
-    shippingFeeEl.textContent = 'ขนส่งไม่พร้อมให้บริการ';
-
+    shippingMessage = 'ขนส่งไม่พร้อมให้บริการ';
   } else if (!boxSize) {
-
-    shippingFeeEl.textContent = 'รอเลือกสินค้า';
-
+    shippingMessage = 'รอเลือกสินค้า';
   } else if (provider === 'ems' && shippingReady) {
-
-    shippingFeeEl.textContent = shippingAmount.toLocaleString('th-TH');
-
+    shippingMessage =
+      shippingAmount.toLocaleString('th-TH');
   } else if (provider === 'flash') {
-
     if (shippingAreaStatus === 'loading') {
-
-      shippingFeeEl.textContent = 'กำลังตรวจสอบพื้นที่';
-
+      shippingMessage = 'กำลังตรวจสอบพื้นที่';
     } else if (shippingAreaStatus === 'incomplete') {
-
-      shippingFeeEl.textContent = 'กรอกที่อยู่จัดส่ง';
-
-    } else if (shippingAreaStatus === 'success' && shippingReady) {
-
-      shippingFeeEl.textContent = shippingAmount.toLocaleString('th-TH');
-
+      shippingMessage = 'กรอกที่อยู่จัดส่ง';
+    } else if (shippingReady) {
+      shippingMessage =
+        shippingAmount.toLocaleString('th-TH');
     } else {
-
-      shippingFeeEl.textContent = 'ตรวจสอบที่อยู่ไม่สำเร็จ';
-
+      shippingMessage = 'ตรวจสอบที่อยู่ไม่สำเร็จ';
     }
-
   } else {
-
-    shippingFeeEl.textContent = 'ไม่สามารถคำนวณได้';
-
+    shippingMessage = 'ไม่สามารถคำนวณได้';
   }
-  // ปรับรูปแบบข้อความสถานะค่าจัดส่ง
-  shippingFeeEl.classList.toggle('shipping-status', !shippingReady);
+
+  if (shippingFeeEl) {
+    shippingFeeEl.textContent = shippingMessage;
+    shippingFeeEl.classList.toggle(
+      'shipping-status',
+      !shippingReady
+    );
+  }
+
   // 7. แสดงยอดรวม
   const subtotal = flowerSum + wrapSum;
 
   if (cart.length && provider && !shippingReady) {
-
     grandTotalEl.textContent = 'รอตรวจสอบค่าจัดส่ง';
-
   } else if (cart.length && !provider) {
-
     grandTotalEl.textContent = 'เลือกบริษัทขนส่ง';
-
   } else {
+    const grandTotal =
+      subtotal + (shippingReady ? shippingAmount : 0);
 
-    const grandTotal = subtotal + (shippingReady ? shippingAmount : 0);
-
-    grandTotalEl.textContent = grandTotal.toLocaleString('th-TH');
-
+    grandTotalEl.textContent =
+      grandTotal.toLocaleString('th-TH');
   }
 }
 
@@ -1793,11 +1735,6 @@ function scheduleShippingAreaLookup() {
     element.addEventListener('change', scheduleShippingAreaLookup);
   }
 });
-// ===== SHIPPING PROVIDER CHANGE =====
-
-const shippingProviderSelect =
-  document.getElementById('shippingProvider');
-}  
   
 </script>
   
