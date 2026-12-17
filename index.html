@@ -831,7 +831,7 @@ main{
 
       <label for="shippingProvider">เลือกบริษัทขนส่ง</label>
 
-      <select id="shippingProvider" onchange="updateTotal()">
+      <select id="shippingProvider" onchange="handleShippingProviderChange()">
         <option value="">กรุณาเลือกบริษัทขนส่ง</option>
         <option value="flash">Flash Express</option>
         <option value="ems">ไปรษณีย์ไทย EMS</option>
@@ -1437,7 +1437,6 @@ function calculateShippingBoxSize() {
 }
 
 // ===== UPDATE CART TOTAL =====
-
 function updateTotal() {
   const flowerTotalEl = document.getElementById('flowerTotal');
   const wrapTotalEl = document.getElementById('wrapTotal');
@@ -1586,11 +1585,20 @@ function clearCart(){
 }
   
 // ===== LOOKUP SHIPPING AREA =====
-
 async function lookupShippingArea() {
   // สร้างหมายเลขคำขอใหม่
   const requestId = ++shippingLookupRequestId;
+// EMS ไม่จำเป็นต้องตรวจสอบพื้นที่พิเศษ
+const provider =
+  document.getElementById('shippingProvider')?.value || '';
 
+if (provider !== 'flash') {
+  shippingAreaRule = null;
+  shippingAreaStatus = 'incomplete';
+  shippingSurcharge = 0;
+  updateTotal();
+  return;
+}
   const postcode = document.getElementById('shippingPostcode')?.value.trim();
   const province = document.getElementById('shippingProvince')?.value.trim();
   const district = document.getElementById('shippingDistrict')?.value.trim();
@@ -1651,9 +1659,12 @@ async function lookupShippingArea() {
   calculateShippingSurcharge();
   updateTotal();
 }
-
+// ===== SHIPPING PROVIDER CHANGE =====
+function handleShippingProviderChange() {
+  updateTotal();
+  lookupShippingArea();
+}
 // ===== CALCULATE SHIPPING SURCHARGE =====
-
 function calculateShippingSurcharge() {
   shippingSurcharge = 0;
 
@@ -1687,18 +1698,18 @@ function calculateShippingSurcharge() {
 }
 
 // ===== LOAD CUSTOMER SHIPPING SETTINGS =====
-
 async function loadCustomerShippingSettings() {
-
   const { data, error } = await supabaseClient
     .from('shipping_settings')
     .select('*');
 
-  if (error) {
-    console.error('โหลดราคาจัดส่งไม่สำเร็จ:', error);
-    return;
-  }
-
+if (error) {
+  console.error('โหลดราคาจัดส่งไม่สำเร็จ:', error);
+  customerShippingSettings = {};
+  updateTotal();
+  return;
+}
+  
   customerShippingSettings = {};
 
   (data || []).forEach(item => {
@@ -1721,16 +1732,13 @@ async function loadCustomerShippingSettings() {
       if (provider === 'flash' || provider === 'ems') {
         option.disabled = !setting || !setting.is_enabled;
       }
-
     });
-
   }
 
   updateTotal();
 }
   
 // ===== AUTO LOOKUP WHEN ADDRESS CHANGES =====
-
 function scheduleShippingAreaLookup() {
   clearTimeout(shippingLookupTimer);
 
