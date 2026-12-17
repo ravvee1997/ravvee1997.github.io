@@ -90,9 +90,6 @@
   flex-direction: column;
   gap: 8px;
 }
-<button type="button" onclick="saveShippingRates()">
-  บันทึกการตั้งค่าขนส่ง
-</button>
     
 .shipping-provider-row {
   display: flex;
@@ -1286,27 +1283,17 @@ main{
   <h2>บริการขนส่ง</h2>
   <p class="note">ตั้งค่าบริการขนส่งของร้าน ravvee1997</p>
 
-<div class="shipping-provider-list">
-  <label class="shipping-provider-row">
-    <span>Flash Express</span>
-    <span>
-      <input type="checkbox" id="shipping-flash-enabled" checked>
-      เปิดใช้งาน
-    </span>
-  </label>
+  <div class="shipping-provider-list">
+    <!-- Checkbox Flash และ EMS อยู่ตรงนี้ -->
+  </div>
 
-  <label class="shipping-provider-row">
-    <span>ไปรษณีย์ไทย (EMS)</span>
-    <span>
-      <input type="checkbox" id="shipping-ems-enabled" checked>
-      เปิดใช้งาน
-    </span>
-  </label>
-</div>
- 
+  <button type="button" onclick="saveShippingRates()">
+    บันทึกการตั้งค่าขนส่ง
+  </button>
+
   <p id="shipping-admin-status" class="note"></p>
 
-</section> 
+</section>
 <!-- END SHIPPING ADMIN -->
   
 </div> <!-- END UPLOAD AREA -->
