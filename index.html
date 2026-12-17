@@ -668,7 +668,13 @@ main{
   font-size: 0.72rem;
   font-weight: 400;
   margin-top: 3px;
-}    
+}
+.shipping-waiting {
+  color: #9A6256;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+    
 </style>
   
 </head>
@@ -1549,20 +1555,26 @@ function updateTotal() {
     );
   }
 
-  // 7. แสดงยอดรวม
-  const subtotal = flowerSum + wrapSum;
+// 7. แสดงยอดรวม
+const subtotal = flowerSum + wrapSum;
 
-  if (cart.length && provider && !shippingReady) {
-    grandTotalEl.textContent = 'รอตรวจสอบค่าจัดส่ง';
-  } else if (cart.length && !provider) {
-    grandTotalEl.textContent = 'เลือกบริษัทขนส่ง';
-  } else {
-    const grandTotal =
-      subtotal + (shippingReady ? shippingAmount : 0);
+// รีเซ็ตรูปแบบสถานะก่อนแสดงผล
+grandTotalEl.classList.remove('shipping-waiting');
 
-    grandTotalEl.textContent =
-      grandTotal.toLocaleString('th-TH');
-  }
+if (cart.length && provider && !shippingReady) {
+  grandTotalEl.textContent = 'รอตรวจสอบค่าจัดส่ง';
+  grandTotalEl.classList.add('shipping-waiting');
+
+} else if (cart.length && !provider) {
+  grandTotalEl.textContent = 'เลือกบริษัทขนส่ง';
+
+} else {
+  const grandTotal =
+    subtotal + (shippingReady ? shippingAmount : 0);
+
+  grandTotalEl.textContent =
+    grandTotal.toLocaleString('th-TH');
+}
 }
 
 function clearCart(){
