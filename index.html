@@ -674,7 +674,76 @@ main{
   font-size: 0.78rem;
   font-weight: 400;
 }
-    
+/* ===== MINIMAL ORDER SUMMARY ===== */
+
+.order-summary {
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid #eee7df;
+}
+
+.order-summary .total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 9px 0;
+  text-align: left;
+  font-size: inherit;
+}
+
+.order-summary .summary-label {
+  color: #67564c;
+  white-space: nowrap;
+}
+
+.order-summary .summary-price {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+  text-align: right;
+  color: #806d62;
+}
+
+.order-summary .shipping-total {
+  align-items: flex-start;
+}
+
+.order-summary .shipping-total-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.order-summary .shipping-total-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.order-summary .shipping-note {
+  margin-top: 2px;
+  text-align: right;
+}
+
+.order-summary .grand-total {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #e8e1d8;
+  color: #806d62;
+}
+
+.order-summary .grand-total .summary-label,
+.order-summary .grand-total .summary-price {
+  font-weight: 700;
+}    
 </style>
   
 </head>
@@ -882,34 +951,53 @@ main{
   </div>
 </div>
     
-    <div class="order-summary">
+   <div class="order-summary">
 
-      <div class="total">
-        ดอกไม้ <span id="flowerTotal">0</span> บาท
-      </div>
+  <!-- Flower Total -->
+  <div class="total">
+    <span class="summary-label">ดอกไม้</span>
+    <span class="summary-price">
+      <span id="flowerTotal">0</span> บาท
+    </span>
+  </div>
 
-      <div class="total">
-        ค่าห่อ <span id="wrapTotal">0</span> บาท
-      </div>
+  <!-- Wrapping Total -->
+  <div class="total">
+    <span class="summary-label">ค่าห่อ</span>
+    <span class="summary-price">
+      <span id="wrapTotal">0</span> บาท
+    </span>
+  </div>
 
+  <!-- Shipping Total -->
   <div class="total shipping-total">
-  <span class="shipping-total-label">
-    ค่าจัดส่ง · <span id="shippingBoxSize">รอเลือกสินค้า</span>
-  </span>
 
-  <span class="shipping-total-price">
-    <span id="shippingFee">0</span> บาท
-    <small class="shipping-note">
-      * รวมค่าพื้นที่พิเศษ (ถ้ามี)
-    </small>
-  </span>
+    <span class="shipping-total-label">
+      ค่าจัดส่ง ·
+      <span id="shippingBoxSize">รอเลือกสินค้า</span>
+    </span>
+
+    <span class="shipping-total-price">
+      <span class="summary-price">
+        <span id="shippingFee">0</span> บาท
+      </span>
+
+      <small class="shipping-note">
+        * รวมค่าพื้นที่พิเศษ (ถ้ามี)
+      </small>
+    </span>
+
+  </div>
+
+  <!-- Grand Total -->
+  <div class="total grand-total">
+    <span class="summary-label">ยอดรวม</span>
+    <span class="summary-price">
+      <span id="grandTotal">0</span> บาท
+    </span>
+  </div>
+
 </div>
-
-      <div class="total">
-        ยอดรวม <span id="grandTotal">0</span> บาท
-      </div>
-
-    </div>
 
     <!-- หมายเหตุ -->
     <label for="orderNote">หมายเหตุเพิ่มเติม</label>
