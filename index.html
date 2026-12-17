@@ -90,7 +90,10 @@
   flex-direction: column;
   gap: 8px;
 }
-
+<button type="button" onclick="saveShippingRates()">
+  บันทึกการตั้งค่าขนส่ง
+</button>
+    
 .shipping-provider-row {
   display: flex;
   align-items: center;
@@ -1280,12 +1283,8 @@ main{
   <!-- SHIPPING ADMIN -->
 <section id="shipping-admin" class="admin-window" hidden>
 
-  <h2>จัดการค่าจัดส่ง</h2>
-  <p class="note">ตั้งค่าบริการขนส่งและค่าจัดส่งของร้าน ravvee1997</p>
-
-  <hr>
-
- <h3>บริการขนส่ง</h3>
+  <h2>บริการขนส่ง</h2>
+  <p class="note">ตั้งค่าบริการขนส่งของร้าน ravvee1997</p>
 
 <div class="shipping-provider-list">
   <label class="shipping-provider-row">
@@ -1304,94 +1303,7 @@ main{
     </span>
   </label>
 </div>
-
-  
-  <h3>กำหนดค่าจัดส่งตามขนาดกล่อง</h3>
-  <p class="note">กำหนดราคาแยกตามผู้ให้บริการและขนาดกล่อง</p>
-
-<div id="shipping-rate-list">
-
-  <div class="shipping-rate-group">
-    <h4>Flash Express</h4>
-
-    <div class="shipping-rate-grid">
-      <label>
-        กล่อง S
-        <div class="shipping-price-input">
-          <input type="number" id="flash-rate-s" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-
-      <label>
-        กล่อง M
-        <div class="shipping-price-input">
-          <input type="number" id="flash-rate-m" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-
-      <label>
-        กล่อง L
-        <div class="shipping-price-input">
-          <input type="number" id="flash-rate-l" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-        <label>
-        กล่อง XL
-        <div class="shipping-price-input">
-          <input type="number" id="flash-rate-xl" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-    </div>
-  </div>
-
-  <div class="shipping-rate-group">
-    <h4>ไปรษณีย์ไทย (EMS)</h4>
-
-    <div class="shipping-rate-grid">
-      <label>
-        กล่อง S
-        <div class="shipping-price-input">
-          <input type="number" id="ems-rate-s" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-
-      <label>
-        กล่อง M
-        <div class="shipping-price-input">
-          <input type="number" id="ems-rate-m" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-
-      <label>
-        กล่อง L
-        <div class="shipping-price-input">
-          <input type="number" id="ems-rate-l" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-      
-      <label>
-        กล่อง XL
-        <div class="shipping-price-input">
-          <input type="number" id="ems-rate-xl" min="0" placeholder="ราคา">
-          <span>บาท</span>
-        </div>
-      </label>
-    </div>
-  </div>
-
-</div>
-
-<button type="button" onclick="saveShippingRates()">
-  บันทึกค่าจัดส่ง
-</button>
-
+ 
   <p id="shipping-admin-status" class="note"></p>
 
 </section> 
@@ -3484,88 +3396,69 @@ flowerForm.addEventListener('submit', async event => {
 document.getElementById('cancel-edit-flower')
   .addEventListener('click', resetFlowerForm);
 
-// ===== SHIPPING SETTINGS =====
+// ===== SAVE SHIPPING PROVIDER SETTINGS =====
 
 async function saveShippingRates() {
   const status = document.getElementById('shipping-admin-status');
 
   try {
-    if (supabaseClient.auth.getUser) {
-      const { data: { user }, error: authError } =
-        await supabaseClient.auth.getUser();
+    const { data: { user }, error: authError } =
+      await supabaseClient.auth.getUser();
 
-      if (authError) throw authError;
+    if (authError) throw authError;
 
-      if (!user || user.id !== OWNER_UID) {
-        throw new Error('ไม่มีสิทธิ์บันทึกค่าจัดส่ง');
-      }
+    if (!user || user.id !== OWNER_UID) {
+      throw new Error('ไม่มีสิทธิ์บันทึกค่าจัดส่ง');
     }
 
-    const getRate = (id) => {
-      const input = document.getElementById(id);
-      if (!input || input.value.trim() === '') {
-        throw new Error('กรุณากรอกราคาจัดส่งให้ครบทุกขนาด');
-      }
+    status.textContent = 'กำลังบันทึกการตั้งค่าขนส่ง...';
 
-      const value = Number(input.value);
-
-      if (!Number.isFinite(value) || value < 0) {
-        throw new Error('กรุณากรอกราคาเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
-      }
-
-      return value;
-    };
-
-    const shippingData = [
+    const providers = [
       {
         provider: 'flash',
-        is_enabled: document.getElementById('shipping-flash-enabled').checked,
-        rate_s: getRate('flash-rate-s'),
-        rate_m: getRate('flash-rate-m'),
-        rate_l: getRate('flash-rate-l'),
-        rate_xl: getRate('flash-rate-xl')
+        is_enabled: document.getElementById('shipping-flash-enabled').checked
       },
       {
         provider: 'ems',
-        is_enabled: document.getElementById('shipping-ems-enabled').checked,
-        rate_s: getRate('ems-rate-s'),
-        rate_m: getRate('ems-rate-m'),
-        rate_l: getRate('ems-rate-l'),
-        rate_xl: getRate('ems-rate-xl')
+        is_enabled: document.getElementById('shipping-ems-enabled').checked
       }
     ];
 
-    status.textContent = 'กำลังบันทึกค่าจัดส่ง...';
+    for (const item of providers) {
+      const { error } = await supabaseClient
+        .from('shipping_settings')
+        .update({
+          is_enabled: item.is_enabled
+        })
+        .eq('provider', item.provider);
 
-    const { error } = await supabaseClient
-      .from('shipping_settings')
-      .upsert(shippingData, { onConflict: 'provider' });
+      if (error) throw error;
+    }
 
-    if (error) throw error;
-
-    status.textContent = 'บันทึกค่าจัดส่งเรียบร้อยแล้วค่ะ';
+    status.textContent = 'บันทึกการตั้งค่าขนส่งเรียบร้อยแล้วค่ะ';
 
   } catch (err) {
-    console.error('Save shipping rates error:', err);
-    status.textContent = err.message || 'ไม่สามารถบันทึกค่าจัดส่งได้';
+    console.error('Save shipping settings error:', err);
+    status.textContent = err.message || 'ไม่สามารถบันทึกการตั้งค่าขนส่งได้';
   }
 }
+  
 // ===== LOAD SHIPPING SETTINGS =====
 
 async function loadAdminShippingSettings() {
   const status = document.getElementById('shipping-admin-status');
 
   try {
-    status.textContent = 'กำลังโหลดค่าจัดส่ง...';
+    status.textContent = 'กำลังโหลดการตั้งค่าขนส่ง...';
 
     const { data, error } = await supabaseClient
       .from('shipping_settings')
-      .select('provider, is_enabled, rate_s, rate_m, rate_l, rate_xl');
+      .select('provider, is_enabled');
 
     if (error) throw error;
 
     if (!data || data.length === 0) {
-      status.textContent = 'ยังไม่มีข้อมูลค่าจัดส่ง';
+      status.textContent = 'ยังไม่มีข้อมูลการตั้งค่าขนส่ง';
       return;
     }
 
@@ -3581,53 +3474,15 @@ async function loadAdminShippingSettings() {
       if (enabledInput) {
         enabledInput.checked = item.is_enabled;
       }
-
-      const rates = {
-        s: item.rate_s,
-        m: item.rate_m,
-        l: item.rate_l,
-        xl: item.rate_xl
-      };
-
-      Object.entries(rates).forEach(([size, price]) => {
-        const input = document.getElementById(
-          `${prefix}-rate-${size}`
-        );
-
-        if (input) {
-          input.value = price ?? '';
-        }
-      });
     });
 
-    status.textContent = 'โหลดค่าจัดส่งเรียบร้อยแล้วค่ะ';
+    status.textContent = 'โหลดการตั้งค่าขนส่งเรียบร้อยแล้วค่ะ';
 
   } catch (err) {
     console.error('Load shipping settings error:', err);
-    status.textContent = err.message || 'ไม่สามารถโหลดค่าจัดส่งได้';
+    status.textContent = err.message || 'ไม่สามารถโหลดการตั้งค่าขนส่งได้';
   }
 }
-  
-// แสดงหน้าจัดการเฉพาะบัญชีเจ้าของร้าน
-const wrappingAdmin = document.getElementById('wrapping-admin');
-const shippingAdmin = document.getElementById('shipping-admin');
-
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  setTimeout(async () => {
-    const isOwner = session?.user?.id === OWNER_UID;
-
-    flowerAdmin.hidden = !isOwner;
-    wrappingAdmin.hidden = !isOwner;
-    shippingAdmin.hidden = !isOwner;
-
-    if (isOwner) {
-      await loadAdminFlowers();
-      await loadAdminWrappingMaterials();
-      await loadAdminShippingSettings();
-    }
-  }, 0);
-});
-// ===== END FLOWER ADMIN SYSTEM =====
 
 // ===== WRAPPING MATERIAL ADMIN SYSTEM =====
 
@@ -4056,10 +3911,7 @@ document.getElementById('upload-wrapping-overview')
   });
 
 // ===== END WRAPPING OVERVIEW IMAGE UPLOAD =====
-
 // ===== END WRAPPING MATERIAL ADMIN SYSTEM =====
-
-
 
 </script>
 
