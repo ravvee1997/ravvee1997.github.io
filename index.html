@@ -1416,35 +1416,102 @@ function calculateShippingBoxSize() {
   return 'XL';
 }
 
-function updateTotal(){
-    // คำนวณและแสดงขนาดกล่องจัดส่ง
+// ===== UPDATE CART TOTAL =====
+
+function updateTotal() {
+
+  // 1. คำนวณขนาดกล่อง
   const boxSize = calculateShippingBoxSize();
 
-  const boxSizeDisplay = document.getElementById('shippingBoxSize');
+  const boxSizeDisplay =
+    document.getElementById('shippingBoxSize');
 
   if (boxSizeDisplay) {
     boxSizeDisplay.textContent = boxSize
       ? `กล่อง ${boxSize}`
       : 'รอเลือกสินค้า';
   }
+
+  // 2. คำนวณยอดดอกไม้
   const flowerSum = cart.reduce(
-    (sum, item) => sum + item.price * item.qty, 0
+    (sum, item) => sum + item.price * item.qty,
+    0
   );
 
+  // 3. คำนวณยอดวัสดุห่อ
   const wrapSum = wrappingCart.reduce(
-    (sum, item) => sum + item.price * item.qty, 0
+    (sum, item) => sum + item.price * item.qty,
+    0
   );
 
+  // 4. ดึงบริษัทขนส่ง
+  const provider =
+    document.getElementById('shippingProvider')?.value;
+
+  // 5. ดึงราคาขนส่งจาก Supabase
+  const shippingSetting =
+    customerShippingSettings[provider];
+
+  let shippingAmount = 0;
+
+  if (shippingSetting?.is_enabled && boxSize) {
+
+    const rateKey = `rate_${boxSize.toLowerCase()}`;
+
+    shippingBaseFee =
+      Number(shippingSetting[rateKey]) || 0;
+
+    // คำนวณค่าพื้นที่พิเศษ
+    calculateShippingSurcharge();
+
+    // รวมค่าจัดส่งพื้นฐานและค่าพื้นที่พิเศษ
+    shippingAmount =
+      shippingBaseFee + shippingSurcharge;
+  }
+
+  // 6. ยังตรวจสอบที่อยู่ไม่สำเร็จ ห้ามยืนยันค่าจัดส่ง
+  const shippingFeeDisplay =
+    document.getElementById('shippingFee');
+
+  if (shippingFeeDisplay) {
+
+    if (shippingAreaStatus === 'success' &&
+        shippingSetting?.is_enabled) {
+
+      shippingFeeDisplay.textContent =
+        shippingAmount.toLocaleString('th-TH');
+
+    } else if (shippingAreaStatus === 'loading') {
+
+      shippingFeeDisplay.textContent =
+        'กำลังตรวจสอบพื้นที่';
+
+    } else if (shippingAreaStatus === 'incomplete') {
+
+      shippingFeeDisplay.textContent =
+        'กรอกที่อยู่จัดส่ง';
+
+    } else {
+
+      shippingFeeDisplay.textContent =
+        'ไม่สามารถคำนวณค่าจัดส่ง';
+    }
+  }
+
+  // 7. แสดงยอดสินค้า
   document.getElementById('flowerTotal').textContent =
     flowerSum.toLocaleString('th-TH');
 
   document.getElementById('wrapTotal').textContent =
     wrapSum.toLocaleString('th-TH');
 
-  document.getElementById('grandTotal').textContent =
-    (flowerSum + wrapSum).toLocaleString('th-TH');
-}
+  // 8. รวมยอดทั้งหมด
+  const grandTotal =
+    flowerSum + wrapSum + shippingAmount;
 
+  document.getElementById('grandTotal').textContent =
+    grandTotal.toLocaleString('th-TH');
+}
 
 
 function clearCart(){
