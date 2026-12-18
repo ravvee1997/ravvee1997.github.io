@@ -3577,12 +3577,29 @@ function addWrapping() {
 
   if (existingItem) {
     existingItem.qty += amount;
+    existingItem.line_total =
+      existingItem.unit_price * existingItem.qty;
   } else {
     wrappingCart.push({
+      // ข้อมูลเดิมสำหรับระบบตะกร้า
       name: materialName,
       price: materialPrice,
       color: materialColor,
-      qty: amount
+      qty: amount,
+
+      // ข้อมูลสำหรับบันทึกออเดอร์
+      product_name: materialName,
+      product_slug: material.slug || '',
+      image_url: material.image_url || '',
+      size: '',
+      unit: material.unit || 'ชิ้น',
+      unit_price: materialPrice,
+      line_total: materialPrice * amount,
+
+      item_details: {
+        material_id: material.id || null,
+        description: material.description || ''
+      }
     });
   }
 
