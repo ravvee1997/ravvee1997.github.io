@@ -5291,6 +5291,52 @@ function validateBillCustomerForm() {
   return true;
 }
 // ===== END VALIDATE BILL CUSTOMER INFORMATION =====
+
+// ===== COPY ADDRESS FROM CART TO BILL =====
+function fillBillAddressFromCart() {
+
+  const addressFields = [
+    {
+      source: 'shippingSubdistrict',
+      target: 'billSubdistrict'
+    },
+    {
+      source: 'shippingDistrict',
+      target: 'billDistrict'
+    },
+    {
+      source: 'shippingProvince',
+      target: 'billProvince'
+    },
+    {
+      source: 'shippingPostcode',
+      target: 'billPostcode'
+    }
+  ];
+
+  addressFields.forEach(field => {
+
+    const sourceInput =
+      document.getElementById(field.source);
+
+    const targetInput =
+      document.getElementById(field.target);
+
+    if (sourceInput && targetInput) {
+
+      // เติมเฉพาะช่องที่ยังว่าง
+      // เพื่อไม่เขียนทับข้อมูลที่ลูกค้าแก้ไขในหน้าบิล
+      if (!targetInput.value.trim()) {
+        targetInput.value = sourceInput.value.trim();
+      }
+
+    }
+
+  });
+
+}
+// ===== END COPY ADDRESS =====
+
   
 // ===== OPEN ORDER BILL =====
 async function openOrderBill() {
@@ -5313,6 +5359,7 @@ async function openOrderBill() {
 
   // คำนวณยอดและแสดงรายละเอียด
   updateTotal();
+  fillBillAddressFromCart();
   renderOrderBill();
   renderBillShippingDetails();
 
