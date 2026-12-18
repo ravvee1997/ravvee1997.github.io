@@ -743,7 +743,240 @@ main{
 .order-summary .grand-total .summary-label,
 .order-summary .grand-total .summary-price {
   font-weight: 700;
-}    
+}
+/* =================================
+   ORDER BILL — MODERN EDITORIAL
+================================= */
+
+#orderBillPage {
+  width: 100%;
+  padding: 36px 16px 60px;
+}
+
+.order-bill {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 54px);
+  background: #fffdf8;
+  color: #383b43;
+  border: 1px solid #e8e0d5;
+  box-shadow: 0 12px 45px rgba(60, 45, 35, 0.10);
+}
+
+/* HEADER */
+
+.bill-header {
+  text-align: center;
+  padding-bottom: 30px;
+  border-bottom: 1px solid #ded6ca;
+}
+
+.bill-logo {
+  display: block;
+  width: 155px;
+  max-width: 60%;
+  height: auto;
+  margin: 0 auto 8px;
+  object-fit: contain;
+}
+
+.bill-brand-sub {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #9b8b7d;
+}
+
+.bill-title {
+  margin-top: 36px;
+}
+
+.bill-title > span,
+.bill-order-number > span,
+.bill-total-section > span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #a0806e;
+}
+
+.bill-title h1 {
+  margin: 8px 0 4px;
+  font-family: Georgia, serif;
+  font-size: clamp(29px, 5vw, 40px);
+  font-weight: normal;
+  letter-spacing: -0.5px;
+  color: #303744;
+}
+
+.bill-title p {
+  margin: 0;
+  font-size: 13px;
+  color: #8b8178;
+}
+
+.bill-order-number {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 25px;
+}
+
+.bill-order-number strong {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: #444b57;
+}
+
+/* SECTIONS */
+
+.bill-section {
+  padding: 28px 0;
+  border-bottom: 1px solid #e8e0d5;
+}
+
+.bill-section-heading {
+  margin-bottom: 20px;
+}
+
+.bill-section-heading > span {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #a0806e;
+}
+
+.bill-section-heading h2 {
+  margin: 6px 0 0;
+  text-align: left;
+  font-family: Georgia, serif;
+  font-size: 23px;
+  font-weight: normal;
+  color: #303744;
+}
+
+/* SUBTOTAL */
+
+.bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px dashed #d8cfc2;
+  font-size: 13px;
+  color: #6f665e;
+}
+
+.bill-subtotal-row strong {
+  color: #303744;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* SHIPPING AND DISCOUNT CONTENT */
+
+#billFlowerItems,
+#billWrappingItems,
+#billDiscountDetails,
+#billShippingDetails {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #615c57;
+}
+
+/* GRAND TOTAL */
+
+.bill-total-section {
+  margin: 28px 0;
+  padding: 25px 20px;
+  text-align: center;
+  background: #f3eee6;
+  border: 1px solid #e7ddd0;
+}
+
+.bill-total-section > span {
+  display: block;
+}
+
+.bill-total-section p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #74695f;
+}
+
+.bill-total-section strong {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: clamp(28px, 5vw, 36px);
+  font-weight: normal;
+  color: #303744;
+}
+
+/* ACTION BUTTONS */
+
+.bill-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.bill-actions button {
+  min-height: 46px;
+  padding: 12px 22px;
+  border: 1px solid #303744;
+  border-radius: 3px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bill-actions button:last-child {
+  background: #303744;
+  color: #fff;
+}
+
+.bill-actions button:first-child {
+  background: transparent;
+  color: #303744;
+}
+
+/* FOOTER */
+
+.bill-footer-note {
+  margin: 35px 0 0;
+  text-align: center;
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-style: italic;
+  color: #a0806e;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+  #orderBillPage {
+    padding: 18px 10px 35px;
+  }
+
+  .order-bill {
+    padding: 24px 18px;
+  }
+
+  .bill-section {
+    padding: 22px 0;
+  }
+
+  .bill-actions {
+    flex-direction: column-reverse;
+  }
+
+  .bill-actions button {
+    width: 100%;
+  }
+
+}
 </style>
   
 </head>
@@ -1009,7 +1242,21 @@ main{
       style="width:100%;padding:13px;border:1px solid #ded4ca;border-radius:8px;"
     ></textarea>
 
-    <button class="secondary" onclick="clearCart()">ล้างรายการ</button>
+  <div class="cart-actions">
+
+  <button class="secondary" onclick="clearCart()">
+    ล้างรายการ
+  </button>
+
+  <button
+    type="button"
+    class="checkout-button"
+    onclick="openOrderBill()"
+  >
+    Checkout · ตรวจสอบคำสั่งซื้อ
+  </button>
+
+</div>
 
   </section>
 </aside>
@@ -1017,6 +1264,117 @@ main{
 
 </div>
 </main>
+<!-- ===== ORDER BILL PAGE ===== -->
+<section id="orderBillPage" hidden>
+
+  <div class="order-bill">
+
+    <!-- BILL HEADER -->
+    <header class="bill-header">
+      <img
+        src="images/LOGO_ravvee1997_black.jpg"
+        alt="ravvee1997"
+        class="bill-logo"
+      >
+
+      <p class="bill-brand-sub">
+        HANDMADE BEADED FLOWERS
+      </p>
+
+      <div class="bill-title">
+        <span>YOUR ORDER</span>
+        <h1>Order Details</h1>
+        <p>รายละเอียดคำสั่งซื้อ</p>
+      </div>
+
+      <div class="bill-order-number">
+        <span>ORDER NUMBER</span>
+        <strong>รอยืนยันคำสั่งซื้อ</strong>
+      </div>
+    </header>
+
+    <!-- PRODUCT DETAILS -->
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>01 / ORDER DETAILS</span>
+        <h2>รายการสินค้า</h2>
+      </div>
+
+      <div id="billFlowerItems"></div>
+
+      <div id="billWrappingItems"></div>
+
+      <div class="bill-subtotal-row">
+        <span>รวมดอกไม้และวัสดุห่อ</span>
+        <strong id="billProductSubtotal">0 บาท</strong>
+      </div>
+    </section>
+
+    <!-- DISCOUNT DETAILS -->
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>02 / DISCOUNT</span>
+        <h2>ส่วนลด</h2>
+      </div>
+
+      <div id="billDiscountDetails">
+        <p>ไม่มีส่วนลด</p>
+      </div>
+    </section>
+
+    <!-- SHIPPING DETAILS -->
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>03 / SHIPPING DETAILS</span>
+        <h2>รายละเอียดค่าจัดส่ง</h2>
+      </div>
+
+      <div id="billShippingDetails"></div>
+
+      <div class="bill-subtotal-row">
+        <span>รวมค่าจัดส่ง</span>
+        <strong id="billShippingTotal">รอตรวจสอบ</strong>
+      </div>
+    </section>
+
+    <!-- GRAND TOTAL -->
+    <section class="bill-total-section">
+      <span>ORDER TOTAL</span>
+      <p>ยอดสุทธิ</p>
+      <strong id="billGrandTotal">รอตรวจสอบ</strong>
+    </section>
+
+    <!-- CUSTOMER INFORMATION -->
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>04 / DELIVERY INFORMATION</span>
+        <h2>ข้อมูลผู้รับและที่อยู่จัดส่ง</h2>
+      </div>
+
+      <div id="billCustomerForm">
+        <!-- จะเพิ่มแบบฟอร์มในขั้นถัดไป -->
+      </div>
+    </section>
+
+    <!-- BILL ACTIONS -->
+    <div class="bill-actions">
+      <button type="button" class="secondary">
+        กลับไปแก้ไข
+      </button>
+
+      <button type="button" id="confirmOrderButton">
+        ยืนยันและส่งคำสั่งซื้อ
+      </button>
+    </div>
+
+    <p class="bill-footer-note">
+      Thank you for choosing ravvee1997 ♡
+    </p>
+
+  </div>
+
+</section>
+<!-- ===== END ORDER BILL PAGE ===== -->  
 <footer>© 2026 ravvee1997</footer>
 <section class="panel" id="owner-panel">
   <h2>Owner Admin</h2>
@@ -1849,7 +2207,7 @@ function scheduleShippingAreaLookup() {
     element.addEventListener('change', scheduleShippingAreaLookup);
   }
 });
-  
+
 </script>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -4015,7 +4373,157 @@ document.getElementById('upload-wrapping-overview')
 
 // ===== END WRAPPING OVERVIEW IMAGE UPLOAD =====
 // ===== END WRAPPING MATERIAL ADMIN SYSTEM =====
+// ===== RENDER ORDER BILL =====
 
+function escapeBillHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[char]);
+}
+
+function formatBillPrice(price) {
+  return Number(price || 0).toLocaleString('th-TH') + ' บาท';
+}
+
+function renderOrderBill() {
+  const flowerArea = document.getElementById('billFlowerItems');
+  const wrappingArea = document.getElementById('billWrappingItems');
+  const subtotalArea = document.getElementById('billProductSubtotal');
+
+  if (!flowerArea || !wrappingArea || !subtotalArea) {
+    console.error('ไม่พบพื้นที่แสดงรายการในหน้าบิล');
+    return;
+  }
+
+  // ===== FLOWER ITEMS =====
+
+  const flowerSum = cart.reduce(
+    (sum, item) =>
+      sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+
+  if (cart.length === 0) {
+    flowerArea.innerHTML =
+      '<p class="note">ไม่มีรายการดอกไม้</p>';
+  } else {
+    flowerArea.innerHTML = cart.map(item => {
+      const name = escapeBillHTML(item.name);
+      const qty = Number(item.qty || 0);
+      const price = Number(item.price || 0);
+      const total = price * qty;
+
+      return `
+        <div class="bill-item">
+          <div class="bill-item-info">
+            <strong>${name}</strong>
+            <span>จำนวน ${qty} ก้าน/ชิ้น</span>
+          </div>
+          <strong class="bill-item-price">
+            ${formatBillPrice(total)}
+          </strong>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ===== WRAPPING ITEMS =====
+
+  const wrappingSum = wrappingCart.reduce(
+    (sum, item) =>
+      sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+
+  if (wrappingCart.length === 0) {
+    wrappingArea.innerHTML =
+      '<p class="note">ไม่มีรายการวัสดุห่อ</p>';
+  } else {
+    wrappingArea.innerHTML = wrappingCart.map(item => {
+      const name = escapeBillHTML(item.name);
+      const color = item.color
+        ? ' · ' + escapeBillHTML(item.color)
+        : '';
+
+      const qty = Number(item.qty || 0);
+      const price = Number(item.price || 0);
+      const total = price * qty;
+
+      return `
+        <div class="bill-item">
+          <div class="bill-item-info">
+            <strong>${name}${color}</strong>
+            <span>จำนวน ${qty} ชิ้น</span>
+          </div>
+          <strong class="bill-item-price">
+            ${formatBillPrice(total)}
+          </strong>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ===== PRODUCT SUBTOTAL =====
+
+  const productSubtotal = flowerSum + wrappingSum;
+
+  subtotalArea.innerHTML = `
+    <div class="bill-summary-row">
+      <span>รวมค่าดอกไม้</span>
+      <strong>${formatBillPrice(flowerSum)}</strong>
+    </div>
+
+    <div class="bill-summary-row">
+      <span>รวมค่าวัสดุห่อ</span>
+      <strong>${formatBillPrice(wrappingSum)}</strong>
+    </div>
+
+    <div class="bill-summary-row bill-summary-total">
+      <span>รวมยอดสินค้า</span>
+      <strong>${formatBillPrice(productSubtotal)}</strong>
+    </div>
+  `;
+}
+ // ===== OPEN ORDER BILL =====
+
+function openOrderBill() {
+  if (cart.length === 0 && wrappingCart.length === 0) {
+    alert('กรุณาเลือกดอกไม้หรือวัสดุห่อก่อนค่ะ');
+    return;
+  }
+
+  const provider =
+    document.getElementById('shippingProvider')?.value || '';
+
+  if (!provider) {
+    alert('กรุณาเลือกบริษัทขนส่งก่อนค่ะ');
+    return;
+  }
+
+  updateTotal();
+
+  renderOrderBill();
+
+  const billPage = document.getElementById('orderBillPage');
+
+  if (!billPage) {
+    alert('ไม่พบหน้าบิล กรุณาตรวจสอบ HTML ของหน้าบิลค่ะ');
+    return;
+  }
+
+  document.querySelector('main').hidden = true;
+
+  billPage.hidden = false;
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+} 
 </script>
 
 </body>
