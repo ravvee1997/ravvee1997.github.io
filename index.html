@@ -1133,6 +1133,105 @@ main{
     font-size: 15px;
   }
 }   
+
+/* ===== ORDER BILL CUSTOMER FORM ===== */
+
+.bill-customer-form {
+  margin-top: 24px;
+}
+
+.bill-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 18px;
+}
+
+.bill-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bill-field-full {
+  grid-column: 1 / -1;
+}
+
+.bill-field label {
+  margin-bottom: 8px;
+  color: #292521;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bill-field label span {
+  color: #a65349;
+}
+
+.bill-field input,
+.bill-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #ded7ce;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.65);
+  color: #292521;
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.bill-field input {
+  min-height: 44px;
+}
+
+.bill-field textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.bill-field input::placeholder,
+.bill-field textarea::placeholder {
+  color: #aaa19a;
+  font-size: 0.82rem;
+}
+
+.bill-field input:focus,
+.bill-field textarea:focus {
+  border-color: #9a6256;
+  background: #fff;
+}
+
+.bill-field input:invalid:not(:placeholder-shown) {
+  border-color: #c47a70;
+}
+
+.bill-required-note {
+  margin-top: 18px;
+  color: #9a6256;
+  font-size: 0.76rem;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .bill-form-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .bill-field-full {
+    grid-column: auto;
+  }
+
+  .bill-field input,
+  .bill-field textarea {
+    font-size: 16px;
+  }
+}
+
+/* ===== END ORDER BILL CUSTOMER FORM ===== */
     
 </style>
   
@@ -1461,10 +1560,12 @@ main{
 
       <div id="billWrappingItems"></div>
 
-      <div id="billProductSubtotal" class="bill-product-summary"></div>
+   <div id="billProductSubtotal" class="bill-product-summary"></div>
 
-    <!-- DISCOUNT DETAILS -->
-    <section class="bill-section">
+</section> <!-- END PRODUCT DETAILS -->
+
+<!-- DISCOUNT DETAILS -->
+<section class="bill-section">
       <div class="bill-section-heading">
         <span>02 / DISCOUNT</span>
         <h2>ส่วนลด</h2>
@@ -1504,9 +1605,152 @@ main{
         <h2>ข้อมูลผู้รับและที่อยู่จัดส่ง</h2>
       </div>
 
-      <div id="billCustomerForm">
-        <!-- จะเพิ่มแบบฟอร์มในขั้นถัดไป -->
-      </div>
+  <div id="billCustomerForm" class="bill-customer-form">
+
+  <div class="bill-form-grid">
+
+    <!-- RECIPIENT NAME -->
+    <div class="bill-field">
+      <label for="billRecipientName">
+        ชื่อผู้รับ <span>*</span>
+      </label>
+      <input
+        type="text"
+        id="billRecipientName"
+        placeholder="ชื่อ - นามสกุล"
+        required
+      >
+    </div>
+
+    <!-- PHONE -->
+    <div class="bill-field">
+      <label for="billRecipientPhone">
+        เบอร์โทรศัพท์ <span>*</span>
+      </label>
+      <input
+        type="tel"
+        id="billRecipientPhone"
+        placeholder="08X-XXX-XXXX"
+        required
+      >
+    </div>
+
+    <!-- HOUSE NUMBER -->
+    <div class="bill-field">
+      <label for="billHouseNumber">
+        บ้านเลขที่ <span>*</span>
+      </label>
+      <input
+        type="text"
+        id="billHouseNumber"
+        placeholder="บ้านเลขที่"
+        required
+      >
+    </div>
+
+    <!-- VILLAGE -->
+    <div class="bill-field">
+      <label for="billVillage">หมู่บ้าน / อาคาร</label>
+      <input
+        type="text"
+        id="billVillage"
+        placeholder="ชื่อหมู่บ้านหรืออาคาร"
+      >
+    </div>
+
+    <!-- SOI -->
+    <div class="bill-field">
+      <label for="billSoi">ซอย</label>
+      <input
+        type="text"
+        id="billSoi"
+        placeholder="ซอย"
+      >
+    </div>
+
+    <!-- ROAD -->
+    <div class="bill-field">
+      <label for="billRoad">ถนน</label>
+      <input
+        type="text"
+        id="billRoad"
+        placeholder="ถนน"
+      >
+    </div>
+
+    <!-- SUBDISTRICT -->
+    <div class="bill-field">
+      <label for="billSubdistrict">
+        ตำบล / แขวง <span>*</span>
+      </label>
+      <input
+        type="text"
+        id="billSubdistrict"
+        placeholder="ตำบล / แขวง"
+        required
+      >
+    </div>
+
+    <!-- DISTRICT -->
+    <div class="bill-field">
+      <label for="billDistrict">
+        อำเภอ / เขต <span>*</span>
+      </label>
+      <input
+        type="text"
+        id="billDistrict"
+        placeholder="อำเภอ / เขต"
+        required
+      >
+    </div>
+
+    <!-- PROVINCE -->
+    <div class="bill-field">
+      <label for="billProvince">
+        จังหวัด <span>*</span>
+      </label>
+      <input
+        type="text"
+        id="billProvince"
+        placeholder="จังหวัด"
+        required
+      >
+    </div>
+
+    <!-- POSTCODE -->
+    <div class="bill-field">
+      <label for="billPostcode">
+        รหัสไปรษณีย์ <span>*</span>
+      </label>
+      <input
+        type="text"
+        id="billPostcode"
+        placeholder="00000"
+        inputmode="numeric"
+        maxlength="5"
+        required
+      >
+    </div>
+
+    <!-- CUSTOMER NOTE -->
+    <div class="bill-field bill-field-full">
+      <label for="billCustomerNote">
+        หมายเหตุเพิ่มเติม
+      </label>
+      <textarea
+        id="billCustomerNote"
+        rows="3"
+        placeholder="รายละเอียดเพิ่มเติมสำหรับการจัดส่ง (ถ้ามี)"
+      ></textarea>
+    </div>
+
+  </div>
+
+  <p class="bill-required-note">
+    * กรุณากรอกข้อมูลในช่องที่จำเป็นให้ครบถ้วน
+  </p>
+
+</div>
     </section>
 
     <!-- BILL ACTIONS -->
@@ -2536,12 +2780,22 @@ function backToEditOrder() {
 
 
 // ===== CONFIRM ORDER =====
-
 function confirmOrder() {
+
+  // ตรวจสอบข้อมูลผู้รับและที่อยู่
+  if (!validateBillCustomerForm()) {
+    return;
+  }
+
+  // ระบบบันทึกออเดอร์ยังไม่เปิดใช้งาน
   alert(
-    'ระบบยืนยันและบันทึกคำสั่งซื้อยังอยู่ระหว่างการพัฒนาค่ะ\nกรุณารอสักครู่ก่อนส่งคำสั่งซื้อจริง'
+    'ข้อมูลผู้รับครบถ้วนแล้วค่ะ ♡\n\n' +
+    'ระบบบันทึกคำสั่งซื้อยังอยู่ระหว่างการพัฒนา\n' +
+    'ขณะนี้ยังไม่มีการส่งคำสั่งซื้อจริงค่ะ'
   );
+
 }
+// ===== END CONFIRM ORDER =====
   
 </script>
   
@@ -4961,6 +5215,83 @@ subtotalArea.innerHTML = `
   }
 }
 
+// ===== VALIDATE BILL CUSTOMER INFORMATION =====
+function validateBillCustomerForm() {
+
+  const requiredFields = [
+    {
+      id: 'billRecipientName',
+      message: 'กรุณากรอกชื่อผู้รับค่ะ'
+    },
+    {
+      id: 'billRecipientPhone',
+      message: 'กรุณากรอกเบอร์โทรศัพท์ค่ะ'
+    },
+    {
+      id: 'billHouseNumber',
+      message: 'กรุณากรอกบ้านเลขที่ค่ะ'
+    },
+    {
+      id: 'billSubdistrict',
+      message: 'กรุณากรอกตำบล / แขวงค่ะ'
+    },
+    {
+      id: 'billDistrict',
+      message: 'กรุณากรอกอำเภอ / เขตค่ะ'
+    },
+    {
+      id: 'billProvince',
+      message: 'กรุณากรอกจังหวัดค่ะ'
+    },
+    {
+      id: 'billPostcode',
+      message: 'กรุณากรอกรหัสไปรษณีย์ค่ะ'
+    }
+  ];
+
+  // ตรวจสอบช่องที่จำเป็น
+  for (const field of requiredFields) {
+    const input = document.getElementById(field.id);
+
+    if (!input || !input.value.trim()) {
+      alert(field.message);
+      input?.focus();
+      return false;
+    }
+  }
+
+  // ตรวจสอบเบอร์โทรศัพท์
+  const phoneInput =
+    document.getElementById('billRecipientPhone');
+
+  const phone = phoneInput.value.replace(/\D/g, '');
+
+  const validPhone =
+    /^0\d{8,9}$/.test(phone) ||
+    /^66\d{8,9}$/.test(phone);
+
+  if (!validPhone) {
+    alert('กรุณาตรวจสอบเบอร์โทรศัพท์อีกครั้งค่ะ');
+    phoneInput.focus();
+    return false;
+  }
+
+  // ตรวจสอบรหัสไปรษณีย์
+  const postcodeInput =
+    document.getElementById('billPostcode');
+
+  const postcode = postcodeInput.value.trim();
+
+  if (!/^\d{5}$/.test(postcode)) {
+    alert('กรุณากรอกรหัสไปรษณีย์เป็นตัวเลข 5 หลักค่ะ');
+    postcodeInput.focus();
+    return false;
+  }
+
+  return true;
+}
+// ===== END VALIDATE BILL CUSTOMER INFORMATION =====
+  
 // ===== OPEN ORDER BILL =====
 async function openOrderBill() {
 
