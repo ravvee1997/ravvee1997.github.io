@@ -2021,10 +2021,13 @@ function updateTotal() {
     0
   );
 
-  // 2. รีเซ็ตค่าจัดส่งก่อนคำนวณใหม่
-  shippingBaseFee = 0;
-  shippingSurcharge = 0;
+// 2. รีเซ็ตค่าจัดส่งก่อนคำนวณใหม่
+shippingBaseFee = 0;
+shippingSurcharge = 0;
 
+shippingRemoteFee = 0;
+shippingTouristFee = 0;
+shippingIslandFee = 0;
   let shippingAmount = 0;
   let shippingReady = false;
 
@@ -2264,9 +2267,15 @@ function handleShippingProviderChange() {
   updateTotal();
   lookupShippingArea();
 }
+
 // ===== CALCULATE SHIPPING SURCHARGE =====
 function calculateShippingSurcharge() {
+
+  // รีเซ็ตค่าทุกประเภทก่อนคำนวณ
   shippingSurcharge = 0;
+  shippingRemoteFee = 0;
+  shippingTouristFee = 0;
+  shippingIslandFee = 0;
 
   if (!shippingAreaRule) return;
 
@@ -2277,7 +2286,7 @@ function calculateShippingSurcharge() {
 
   // พื้นที่ห่างไกล
   if (shippingAreaRule.area_type === 'remote') {
-    shippingSurcharge = 50;
+    shippingRemoteFee = 50;
   }
 
   // พื้นที่ท่องเที่ยว
@@ -2288,25 +2297,32 @@ function calculateShippingSurcharge() {
       0
     );
 
-    // น้ำหนักดอกไม้ 100 กรัม/ดอก + กล่อง 200 กรัม
     const totalWeightKg =
       (flowerCount * 100 + 200) / 1000;
 
     if (totalWeightKg <= 7) {
-      shippingSurcharge = 30;
+      shippingTouristFee = 30;
     } else if (totalWeightKg <= 20) {
-      shippingSurcharge = 100;
+      shippingTouristFee = 100;
     } else {
-      shippingSurcharge = 200;
+      shippingTouristFee = 200;
     }
   }
 
-  // ค่าพื้นที่เกาะ บวกเพิ่มได้ทั้ง Tourist และ Remote
+  // พื้นที่เกาะ
   if (shippingAreaRule.is_island) {
-    shippingSurcharge += 30;
+    shippingIslandFee = 30;
   }
+
+  // รวมค่าพื้นที่ทั้งหมด
+  shippingSurcharge =
+    shippingRemoteFee +
+    shippingTouristFee +
+    shippingIslandFee;
 }
 
+// ===== LOAD CUSTOMER SHIPPING SETTINGS =====
+  
 // ===== LOAD CUSTOMER SHIPPING SETTINGS =====
 async function loadCustomerShippingSettings() {
   const { data, error } = await supabaseClient
@@ -2418,6 +2434,12 @@ let shippingAreaRule = null;
 let shippingAreaStatus = 'incomplete';
 let shippingSurcharge = 0;
 let shippingBaseFee = 0;
+
+// แยกค่าพื้นที่สำหรับแสดงในหน้าบิล
+let shippingRemoteFee = 0;
+let shippingTouristFee = 0;
+let shippingIslandFee = 0;
+
 let shippingLookupTimer = null;
 let shippingLookupRequestId = 0;
   
