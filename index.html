@@ -2396,7 +2396,255 @@ function clearCart(){
   const note = document.getElementById('orderNote');
   if (note) note.value = '';
 }
-  
+// ===== THAI ADDRESS AUTOCOMPLETE =====
+
+let addressSearchTimer = null;
+let addressSearchRequestId = 0;
+
+let addressSuggestionBox = null;
+
+function createAddressSuggestionBox() {
+  if (addressSuggestionBox) return;
+
+  addressSuggestionBox = document.createElement('div');
+  addressSuggestionBox.id = 'addressSuggestionBox';
+
+  addressSuggestionBox.style.cssText = `
+    display: none;
+    position: fixed;
+    z-index: 99999;
+    background: #fff;
+    border: 1px solid #e5d6cf;
+    border-radius: 10px;
+    box-shadow: 0 5px 18px rgba(0,0,0,0.10);
+    max-height: 240px;
+    overflow-y: auto;
+  `;
+
+  document.body.appendChild(addressSuggestionBox);
+}
+
+function hideAddressSuggestions() {
+  if (!addressSuggestionBox) return;
+
+  addressSuggestionBox.style.display = 'none';
+  addressSuggestionBox.innerHTML = '';
+}
+
+function positionAddressSuggestions(input) {
+  const rect = input.getBoundingClientRect();
+
+  addressSuggestionBox.style.left = `${rect.left}px`;
+  addressSuggestionBox.style.top = `${rect.bottom + 4}px`;
+  addressSuggestionBox.style.width = `${rect.width}px`;
+}
+
+async function searchThaiAddresses(keyword) {
+  const requestId = ++addressSearchRequestId;
+
+  const term = keyword.trim();
+
+  if (term.length < 1) {
+    hideAddressSuggestions();
+    return;
+  }
+
+  const [thaiResult, englishResult] = await Promise.all([
+    supabaseClient
+      .from('thai_addresses')
+      .select(`
+        postcode,
+        province,
+        district,
+        subdistrict,
+        province_en,
+        district_en,
+        subdistrict_en
+      `)
+      .ilike('subdistrict', `${term}%`)
+      .limit(10),
+
+    supabaseClient
+      .from('thai_addresses')
+      .select(`
+        postcode,
+        province,
+        district,
+        subdistrict,
+        province_en,
+        district_en,
+        subdistrict_en
+      `)
+      .ilike('subdistrict_en', `${term}%`)
+      .limit(10)
+  ]);
+
+  if (requestId !== addressSearchRequestId) return;
+
+  if (thaiResult.error || englishResult.error) {
+    console.error(
+      'Thai address search error:',
+      thaiResult.error || englishResult.error
+    );
+
+    hideAddressSuggestions();
+    return;
+  }
+
+  const results = [
+    ...(thaiResult.data || []),
+    ...(englishResult.data || [])
+  ];
+
+  const uniqueResults = Array.from(
+    new Map(
+      results.map(item => [
+        `${item.postcode}-${item.province}-${item.district}-${item.subdistrict}`,
+        item
+      ])
+    ).values()
+  ).slice(0, 10);
+
+  renderAddressSuggestions(uniqueResults);
+}
+
+function renderAddressSuggestions(results) {
+  hideAddressSuggestions();
+
+  if (!results.length) return;
+
+  const input = document.getElementById('shippingSubdistrict');
+
+  if (!input) return;
+
+  positionAddressSuggestions(input);
+
+  addressSuggestionBox.innerHTML = results.map((item, index) => `
+    <button
+      type="button"
+      class="address-suggestion-item"
+      data-address-index="${index}"
+      style="
+        display:block;
+        width:100%;
+        padding:11px 13px;
+        border:0;
+        border-bottom:1px solid #f1e9e5;
+        background:#fff;
+        text-align:left;
+        cursor:pointer;
+        font-size:13px;
+        color:#51413b;
+      "
+    >
+      <strong>${escapeAddressHTML(item.subdistrict)}</strong>
+      <span style="display:block;font-size:11px;color:#8b7770;margin-top:3px;">
+        ${escapeAddressHTML(item.district)}
+        · ${escapeAddressHTML(item.province)}
+        · ${escapeAddressHTML(item.postcode)}
+      </span>
+      <span style="display:block;font-size:11px;color:#a18e87;">
+        ${escapeAddressHTML(item.subdistrict_en || '')},
+        ${escapeAddressHTML(item.district_en || '')},
+        ${escapeAddressHTML(item.province_en || '')}
+      </span>
+    </button>
+  `).join('');
+
+  addressSuggestionBox.style.display = 'block';
+
+  addressSuggestionBox
+    .querySelectorAll('.address-suggestion-item')
+    .forEach(button => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.addressIndex);
+        selectThaiAddress(results[index]);
+      });
+    });
+}
+
+function escapeAddressHTML(value) {
+  return String(value || '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[char]);
+}
+
+function selectThaiAddress(item) {
+  document.getElementById('shippingSubdistrict').value =
+    item.subdistrict || '';
+
+  document.getElementById('shippingDistrict').value =
+    item.district || '';
+
+  document.getElementById('shippingProvince').value =
+    item.province || '';
+
+  document.getElementById('shippingPostcode').value =
+    item.postcode || '';
+
+  hideAddressSuggestions();
+
+  // แจ้งระบบเดิมให้ตรวจสอบที่อยู่และค่าจัดส่งอีกครั้ง
+  [
+    'shippingSubdistrict',
+    'shippingDistrict',
+    'shippingProvince',
+    'shippingPostcode'
+  ].forEach(id => {
+    document.getElementById(id)?.dispatchEvent(
+      new Event('input', { bubbles: true })
+    );
+  });
+
+  lookupShippingArea();
+}
+
+function setupThaiAddressAutocomplete() {
+  createAddressSuggestionBox();
+
+  const input = document.getElementById('shippingSubdistrict');
+
+  if (!input) return;
+
+  input.addEventListener('input', () => {
+    clearTimeout(addressSearchTimer);
+
+    addressSearchTimer = setTimeout(() => {
+      searchThaiAddresses(input.value);
+    }, 350);
+  });
+
+  input.addEventListener('focus', () => {
+    if (input.value.trim()) {
+      searchThaiAddresses(input.value);
+    }
+  });
+
+  document.addEventListener('click', event => {
+    if (
+      event.target !== input &&
+      !addressSuggestionBox.contains(event.target)
+    ) {
+      hideAddressSuggestions();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (addressSuggestionBox.style.display === 'block') {
+      positionAddressSuggestions(input);
+    }
+  });
+
+  window.addEventListener('scroll', () => {
+    if (addressSuggestionBox.style.display === 'block') {
+      positionAddressSuggestions(input);
+    }
+  }, true);
+}  
 // ===== LOOKUP SHIPPING AREA =====
 async function lookupShippingArea() {
   // สร้างหมายเลขคำขอใหม่
@@ -2797,6 +3045,11 @@ function confirmOrder() {
 
 }
 // ===== END CONFIRM ORDER =====
+  
+// ===== INITIALIZE THAI ADDRESS AUTOCOMPLETE =====
+document.addEventListener('DOMContentLoaded', () => {
+  setupThaiAddressAutocomplete();
+});  
   
 </script>
   
