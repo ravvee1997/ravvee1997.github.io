@@ -2470,6 +2470,7 @@ const normalizeAddress = (value) => {
   return String(value || '')
     .trim()
     .toLocaleLowerCase()
+    .replace(/^(เขต|อำเภอ|อ\.|แขวง|ตำบล|ต\.|แข\.|district|amphoe|amphur|subdistrict|tambon)\s*/i, '')
     .replace(/\s+/g, ' ');
 };
 
