@@ -2191,8 +2191,8 @@ function addFlower() {
       // ข้อมูลแยกช่องสำหรับบันทึกออเดอร์
       product_name: flowerName,
       product_slug: selectedProduct?.slug || null,
-      image_urimage_url:
-  document.getElementById('mainFlowerImage')?.src || '',l: null,
+     image_url:
+  document.getElementById('mainFlowerImage')?.src || '',
       size: sizeName,
       color: colorName,
       unit: 'ชิ้น',
@@ -2245,17 +2245,17 @@ function renderCart(){
   updateTotal();
 }
 
-function changeFlowerQty(index, change){
-  if(!cart[index]) return;
+function changeFlowerQty(index, change) {
+  if (!cart[index]) return;
 
-  cart[index].qty = Math.max(1, cart[index].qty + change);
+  cart[index].qty = Math.max(
+    1,
+    cart[index].qty + change
+  );
 
-  renderCart();
-}
-function removeFlower(index) {
-  if (index < 0 || index >= cart.length) return;
+  cart[index].line_total =
+    cart[index].unit_price * cart[index].qty;
 
-  cart.splice(index, 1);
   renderCart();
 }
 
@@ -3654,11 +3654,13 @@ function removeWrapping(index) {
 function changeWrappingQty(index, change) {
   if (!wrappingCart[index]) return;
 
-  wrappingCart[index].qty = Math.max(
-    1,
-    wrappingCart[index].qty + change
-  );
+ wrappingCart[index].qty = Math.max(
+  1,
+  wrappingCart[index].qty + change
+);
 
+wrappingCart[index].line_total =
+  wrappingCart[index].unit_price * wrappingCart[index].qty;
   renderWrappingCart();
 }
  
@@ -5362,7 +5364,7 @@ function renderOrderBill() {
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}</strong>
-            <span>จำนวน ${qty} ก้าน/ชิ้น</span>
+            <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
           </div>
           <strong class="bill-item-price">
             ${formatBillPrice(total)}
@@ -5398,7 +5400,7 @@ function renderOrderBill() {
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}${color}</strong>
-            <span>จำนวน ${qty} ชิ้น</span>
+            <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
           </div>
           <strong class="bill-item-price">
             ${formatBillPrice(total)}
@@ -5408,73 +5410,71 @@ function renderOrderBill() {
     }).join('');
   }
 
+  // ===== PRODUCT SUBTOTAL =====
 
-// ===== PRODUCT SUBTOTAL =====
-const productSubtotal = flowerSum + wrappingSum;
+  const productSubtotal = flowerSum + wrappingSum;
 
-// คำนวณส่วนลดจากยอดดอกไม้และวัสดุห่อเท่านั้น
-const discountAmount =
-  calculateBillDiscount(productSubtotal);
+  // คำนวณส่วนลดจากยอดดอกไม้และวัสดุห่อเท่านั้น
+  const discountAmount =
+    calculateBillDiscount(productSubtotal);
 
-// แสดงรายละเอียดส่วนลด
-const discountArea =
-  document.getElementById('billDiscountDetails');
+  // แสดงรายละเอียดส่วนลด
+  const discountArea =
+    document.getElementById('billDiscountDetails');
 
-if (discountArea) {
+  if (discountArea) {
+    if (discountAmount > 0) {
+      const discountName =
+        escapeBillHTML(
+          customerDiscountSettings.discount_name || 'ส่วนลด'
+        );
 
-  if (discountAmount > 0) {
+      const discountType =
+        customerDiscountSettings.discount_type === 'percentage'
+          ? `${Number(customerDiscountSettings.discount_value)}%`
+          : 'จำนวนเงินคงที่';
 
-    const discountName =
-      escapeBillHTML(
-        customerDiscountSettings.discount_name || 'ส่วนลด'
-      );
-
-    const discountType =
-      customerDiscountSettings.discount_type === 'percentage'
-        ? `${Number(customerDiscountSettings.discount_value)}%`
-        : 'จำนวนเงินคงที่';
-
-    discountArea.innerHTML = `
-      <div class="bill-summary-row">
-        <span>${discountName} (${discountType})</span>
-        <strong>- ${formatBillPrice(discountAmount)}</strong>
-      </div>
-    `;
-
-  } else {
-
-    discountArea.innerHTML =
-      '<p class="note">ไม่มีส่วนลด</p>';
+      discountArea.innerHTML = `
+        <div class="bill-summary-row">
+          <span>${discountName} (${discountType})</span>
+          <strong>- ${formatBillPrice(discountAmount)}</strong>
+        </div>
+      `;
+    } else {
+      discountArea.innerHTML =
+        '<p class="note">ไม่มีส่วนลด</p>';
+    }
   }
-}
 
-// ยอดสินค้ารวม
-subtotalArea.innerHTML = `
-  <div class="bill-summary-row">
-    <span>รวมค่าดอกไม้</span>
-    <strong>${formatBillPrice(flowerSum)}</strong>
-  </div>
+  // ===== PRODUCT SUMMARY =====
 
-  <div class="bill-summary-row">
-    <span>รวมค่าวัสดุห่อ</span>
-    <strong>${formatBillPrice(wrappingSum)}</strong>
-  </div>
+  subtotalArea.innerHTML = `
+    <div class="bill-summary-row">
+      <span>รวมค่าดอกไม้</span>
+      <strong>${formatBillPrice(flowerSum)}</strong>
+    </div>
 
-  <div class="bill-summary-row bill-summary-total">
-    <span>รวมยอดสินค้า</span>
-    <strong>${formatBillPrice(productSubtotal)}</strong>
-  </div>
+    <div class="bill-summary-row">
+      <span>รวมค่าวัสดุห่อ</span>
+      <strong>${formatBillPrice(wrappingSum)}</strong>
+    </div>
 
-  <div class="bill-summary-row">
-    <span>ส่วนลด</span>
-    <strong>- ${formatBillPrice(discountAmount)}</strong>
-  </div>
+    <div class="bill-summary-row bill-summary-total">
+      <span>รวมยอดสินค้า</span>
+      <strong>${formatBillPrice(productSubtotal)}</strong>
+    </div>
 
-  <div class="bill-summary-row bill-summary-total">
-    <span>ยอดสินค้าหลังหักส่วนลด</span>
-    <strong>${formatBillPrice(productSubtotal - discountAmount)}</strong>
-  </div>
+    <div class="bill-summary-row">
+      <span>ส่วนลด</span>
+      <strong>- ${formatBillPrice(discountAmount)}</strong>
+    </div>
+
+    <div class="bill-summary-row bill-summary-total">
+      <span>ยอดสินค้าหลังหักส่วนลด</span>
+      <strong>${formatBillPrice(productSubtotal - discountAmount)}</strong>
+    </div>
   `;
+
   // ===== BILL GRAND TOTAL =====
 
   const grandTotalArea =
@@ -5510,7 +5510,6 @@ subtotalArea.innerHTML = `
 
       grandTotalArea.textContent =
         formatBillPrice(grandTotal);
-
     } else {
       grandTotalArea.textContent = 'รอตรวจสอบค่าจัดส่ง';
     }
