@@ -2321,7 +2321,134 @@ function calculateShippingSurcharge() {
     shippingIslandFee;
 }
 
-// ===== LOAD CUSTOMER SHIPPING SETTINGS =====
+// ===== RENDER BILL SHIPPING DETAILS =====
+function renderBillShippingDetails() {
+
+  const detailsEl =
+    document.getElementById('billShippingDetails');
+
+  const totalEl =
+    document.getElementById('billShippingTotal');
+
+  if (!detailsEl || !totalEl) return;
+
+  const provider =
+    document.getElementById('shippingProvider')?.value || '';
+
+  const boxSize = calculateShippingBoxSize();
+
+  const setting = customerShippingSettings[provider];
+
+  let shippingReady = false;
+
+  if (
+    provider &&
+    setting?.is_enabled &&
+    boxSize
+  ) {
+    if (provider === 'ems') {
+      shippingReady = true;
+    } else if (
+      provider === 'flash' &&
+      shippingAreaStatus === 'success' &&
+      shippingAreaRule
+    ) {
+      shippingReady = true;
+    }
+  }
+
+  // หากยังคำนวณค่าจัดส่งไม่ได้
+  if (!shippingReady) {
+
+    detailsEl.innerHTML = `
+      <p class="note">รอตรวจสอบค่าจัดส่ง</p>
+    `;
+
+    totalEl.textContent = 'รอตรวจสอบ';
+
+    return;
+  }
+
+  const providerName =
+    provider === 'flash'
+      ? 'Flash Express'
+      : 'ไปรษณีย์ไทย EMS';
+
+  const shippingTotal =
+    shippingBaseFee + shippingSurcharge;
+
+  let rows = `
+    <div class="bill-summary-row">
+      <span>บริษัทขนส่ง</span>
+      <strong>${providerName}</strong>
+    </div>
+
+    <div class="bill-summary-row">
+      <span>ขนาดกล่อง</span>
+      <strong>กล่อง ${boxSize}</strong>
+    </div>
+
+    <div class="bill-summary-row">
+      <span>ค่าจัดส่งพื้นฐาน</span>
+      <strong>${formatBillPrice(shippingBaseFee)}</strong>
+    </div>
+  `;
+
+  if (shippingRemoteFee > 0) {
+    rows += `
+      <div class="bill-summary-row">
+        <span>ค่าพื้นที่ห่างไกล</span>
+        <strong>${formatBillPrice(shippingRemoteFee)}</strong>
+      </div>
+    `;
+  }
+
+  if (shippingTouristFee > 0) {
+    rows += `
+      <div class="bill-summary-row">
+        <span>ค่าพื้นที่ท่องเที่ยว</span>
+        <strong>${formatBillPrice(shippingTouristFee)}</strong>
+      </div>
+    `;
+  }
+
+  if (shippingIslandFee > 0) {
+    rows += `
+      <div class="bill-summary-row">
+        <span>ค่าพื้นที่เกาะ</span>
+        <strong>${formatBillPrice(shippingIslandFee)}</strong>
+      </div>
+    `;
+  }
+
+  detailsEl.innerHTML = rows;
+
+  totalEl.textContent =
+    formatBillPrice(shippingTotal);
+}
+
+// ===== LOAD CUSTOMER DISCOUNT SETTINGS =====
+async function loadCustomerDiscountSettings() {
+
+  const { data, error } = await supabaseClient
+    .from('discount_settings')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('โหลดข้อมูลส่วนลดไม่สำเร็จ:', error);
+    customerDiscountSettings = null;
+    return;
+  }
+
+  if (!data || !data.is_enabled) {
+    customerDiscountSettings = null;
+    return;
+  }
+
+  customerDiscountSettings = data;
+}
   
 // ===== LOAD CUSTOMER SHIPPING SETTINGS =====
 async function loadCustomerShippingSettings() {
@@ -2445,6 +2572,11 @@ let shippingLookupRequestId = 0;
   
 // ===== CUSTOMER SHIPPING RATES =====
 let customerShippingSettings = {};  
+
+// ===== CUSTOMER DISCOUNT SETTINGS =====
+let customerDiscountSettings = null;
+let billDiscountAmount = 0;
+
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
 // ===== ADMIN SECTION NAVIGATION =====
@@ -4603,6 +4735,45 @@ function formatBillPrice(price) {
   return Number(price || 0).toLocaleString('th-TH') + ' บาท';
 }
 
+
+// ===== CALCULATE BILL DISCOUNT =====
+function calculateBillDiscount(productSubtotal) {
+
+  billDiscountAmount = 0;
+
+  const discount = customerDiscountSettings;
+
+  if (!discount || !discount.is_enabled) {
+    return 0;
+  }
+
+  const value = Number(discount.discount_value) || 0;
+
+  if (value <= 0 || productSubtotal <= 0) {
+    return 0;
+  }
+
+  if (discount.discount_type === 'percentage') {
+    billDiscountAmount =
+      productSubtotal * value / 100;
+
+  } else if (discount.discount_type === 'fixed') {
+    billDiscountAmount = value;
+  }
+
+  // ป้องกันส่วนลดมากกว่ายอดสินค้า
+  billDiscountAmount = Math.min(
+    productSubtotal,
+    Math.max(0, billDiscountAmount)
+  );
+
+  // ปัดเศษเป็นจำนวนเต็มบาท
+  billDiscountAmount = Math.round(billDiscountAmount);
+
+  return billDiscountAmount;
+}
+
+  
 function renderOrderBill() {
   const flowerArea = document.getElementById('billFlowerItems');
   const wrappingArea = document.getElementById('billWrappingItems');
@@ -4681,30 +4852,118 @@ function renderOrderBill() {
     }).join('');
   }
 
-  // ===== PRODUCT SUBTOTAL =====
 
-  const productSubtotal = flowerSum + wrappingSum;
+// ===== PRODUCT SUBTOTAL =====
+const productSubtotal = flowerSum + wrappingSum;
 
-  subtotalArea.innerHTML = `
-    <div class="bill-summary-row">
-      <span>รวมค่าดอกไม้</span>
-      <strong>${formatBillPrice(flowerSum)}</strong>
-    </div>
+// คำนวณส่วนลดจากยอดดอกไม้และวัสดุห่อเท่านั้น
+const discountAmount =
+  calculateBillDiscount(productSubtotal);
 
-    <div class="bill-summary-row">
-      <span>รวมค่าวัสดุห่อ</span>
-      <strong>${formatBillPrice(wrappingSum)}</strong>
-    </div>
+// แสดงรายละเอียดส่วนลด
+const discountArea =
+  document.getElementById('billDiscountDetails');
 
-    <div class="bill-summary-row bill-summary-total">
-      <span>รวมยอดสินค้า</span>
-      <strong>${formatBillPrice(productSubtotal)}</strong>
-    </div>
-  `;
+if (discountArea) {
+
+  if (discountAmount > 0) {
+
+    const discountName =
+      escapeBillHTML(
+        customerDiscountSettings.discount_name || 'ส่วนลด'
+      );
+
+    const discountType =
+      customerDiscountSettings.discount_type === 'percentage'
+        ? `${Number(customerDiscountSettings.discount_value)}%`
+        : 'จำนวนเงินคงที่';
+
+    discountArea.innerHTML = `
+      <div class="bill-summary-row">
+        <span>${discountName} (${discountType})</span>
+        <strong>- ${formatBillPrice(discountAmount)}</strong>
+      </div>
+    `;
+
+  } else {
+
+    discountArea.innerHTML =
+      '<p class="note">ไม่มีส่วนลด</p>';
+  }
 }
- // ===== OPEN ORDER BILL =====
 
-function openOrderBill() {
+// ยอดสินค้ารวม
+subtotalArea.innerHTML = `
+  <div class="bill-summary-row">
+    <span>รวมค่าดอกไม้</span>
+    <strong>${formatBillPrice(flowerSum)}</strong>
+  </div>
+
+  <div class="bill-summary-row">
+    <span>รวมค่าวัสดุห่อ</span>
+    <strong>${formatBillPrice(wrappingSum)}</strong>
+  </div>
+
+  <div class="bill-summary-row bill-summary-total">
+    <span>รวมยอดสินค้า</span>
+    <strong>${formatBillPrice(productSubtotal)}</strong>
+  </div>
+
+  <div class="bill-summary-row">
+    <span>ส่วนลด</span>
+    <strong>- ${formatBillPrice(discountAmount)}</strong>
+  </div>
+
+  <div class="bill-summary-row bill-summary-total">
+    <span>ยอดสินค้าหลังหักส่วนลด</span>
+    <strong>${formatBillPrice(productSubtotal - discountAmount)}</strong>
+  </div>
+  `;
+  // ===== BILL GRAND TOTAL =====
+
+  const grandTotalArea =
+    document.getElementById('billGrandTotal');
+
+  if (grandTotalArea) {
+    const provider =
+      document.getElementById('shippingProvider')?.value || '';
+
+    const boxSize = calculateShippingBoxSize();
+    const setting = customerShippingSettings[provider];
+
+    let shippingReady = false;
+
+    if (provider && setting?.is_enabled && boxSize) {
+      if (provider === 'ems') {
+        shippingReady = true;
+      } else if (
+        provider === 'flash' &&
+        shippingAreaStatus === 'success' &&
+        shippingAreaRule
+      ) {
+        shippingReady = true;
+      }
+    }
+
+    if (shippingReady) {
+      const shippingTotal =
+        shippingBaseFee + shippingSurcharge;
+
+      const grandTotal =
+        productSubtotal - discountAmount + shippingTotal;
+
+      grandTotalArea.textContent =
+        formatBillPrice(grandTotal);
+
+    } else {
+      grandTotalArea.textContent = 'รอตรวจสอบค่าจัดส่ง';
+    }
+  }
+}
+
+// ===== OPEN ORDER BILL =====
+async function openOrderBill() {
+
   if (cart.length === 0 && wrappingCart.length === 0) {
     alert('กรุณาเลือกดอกไม้หรือวัสดุห่อก่อนค่ะ');
     return;
@@ -4718,9 +4977,13 @@ function openOrderBill() {
     return;
   }
 
-  updateTotal();
+  // โหลดส่วนลดล่าสุดจาก Supabase
+  await loadCustomerDiscountSettings();
 
+  // คำนวณยอดและแสดงรายละเอียด
+  updateTotal();
   renderOrderBill();
+  renderBillShippingDetails();
 
   const billPage = document.getElementById('orderBillPage');
 
@@ -4737,7 +5000,8 @@ function openOrderBill() {
     top: 0,
     behavior: 'smooth'
   });
-} 
+}
+  
 </script>
 
 </body>
