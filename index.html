@@ -2140,8 +2140,9 @@ function showFlowerPage() {
 // ===== END PAGE NAVIGATION =====
   
 const qty = document.getElementById('qty');
+
   
-function addFlower(){
+function addFlower() {
   if (!selectedFlowerSize) {
     alert('กรุณาเลือกดอกไม้และขนาด');
     return;
@@ -2153,31 +2154,60 @@ function addFlower(){
   );
 
   const flowerName =
-    document.getElementById('selectedFlowerName').textContent;
+    document.getElementById('selectedFlowerName').textContent.trim();
 
   const sizeName = selectedFlowerSize.name;
-  const colorName = selectedFlowerColor;
+  const colorName = selectedFlowerColor || '';
 
-  let itemName = flowerName + ' · ' + sizeName;
+  const itemName = colorName
+    ? `${flowerName} · ${sizeName} · ${colorName}`
+    : `${flowerName} · ${sizeName}`;
 
-  if (colorName) {
-    itemName += ' · ' + colorName;
+  const unitPrice = Number(selectedFlowerSize.price) || 0;
+
+  // ค้นหาข้อมูลดอกไม้จากข้อมูลที่โหลดจาก Supabase
+  const selectedProduct = Object.values(flowerProducts).find(flower =>
+    flower.name_th === flowerName ||
+    flower.name_en === flowerName
+  );
+
+  // ตรวจสอบว่ามีสินค้าแบบเดียวกันในตะกร้าแล้วหรือไม่
+  const existingItem = cart.find(item =>
+    item.name === itemName &&
+    item.price === unitPrice
+  );
+
+ if (existingItem) {
+  existingItem.qty += amount;
+  existingItem.line_total =
+    existingItem.unit_price * existingItem.qty;
+} else {
+    cart.push({
+      // ข้อมูลเดิมสำหรับระบบตะกร้า
+      name: itemName,
+      price: unitPrice,
+      qty: amount,
+
+      // ข้อมูลแยกช่องสำหรับบันทึกออเดอร์
+      product_name: flowerName,
+      product_slug: selectedProduct?.slug || null,
+      image_urimage_url:
+  document.getElementById('mainFlowerImage')?.src || '',l: null,
+      size: sizeName,
+      color: colorName,
+      unit: 'ชิ้น',
+      unit_price: unitPrice,
+      line_total: unitPrice * amount,
+
+      // เก็บรายละเอียดขนาดเพิ่มเติม
+      item_details: {
+        measurement_type: selectedFlowerSize.measurement_type || '',
+        value: selectedFlowerSize.value || '',
+        measurement_unit: selectedFlowerSize.unit || ''
+      }
+    });
   }
 
- const existingItem = cart.find(item =>
-  item.name === itemName &&
-  item.price === Number(selectedFlowerSize.price)
-);
-
-if (existingItem) {
-  existingItem.qty += amount;
-} else {
-  cart.push({
-    name: itemName,
-    price: Number(selectedFlowerSize.price),
-    qty: amount
-  });
-}
   renderCart();
 }
 
