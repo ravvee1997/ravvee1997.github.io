@@ -1510,15 +1510,25 @@ main{
     </section>
 
     <!-- BILL ACTIONS -->
-    <div class="bill-actions">
-      <button type="button" class="secondary">
-        กลับไปแก้ไข
-      </button>
+  <div class="bill-actions">
 
-      <button type="button" id="confirmOrderButton">
-        ยืนยันและส่งคำสั่งซื้อ
-      </button>
-    </div>
+  <button
+    type="button"
+    class="secondary"
+    onclick="backToEditOrder()"
+  >
+    กลับไปแก้ไข
+  </button>
+
+  <button
+    type="button"
+    id="confirmOrderButton"
+    onclick="confirmOrder()"
+  >
+    ยืนยันและส่งคำสั่งซื้อ
+  </button>
+
+</div>
 
     <p class="bill-footer-note">
       Thank you for choosing ravvee1997 ♡
@@ -2361,6 +2371,35 @@ function scheduleShippingAreaLookup() {
   }
 });
 
+// ===== BACK TO EDIT ORDER =====
+
+function backToEditOrder() {
+  const billPage = document.getElementById('orderBillPage');
+  const mainPage = document.querySelector('main');
+
+  if (billPage) {
+    billPage.hidden = true;
+  }
+
+  if (mainPage) {
+    mainPage.hidden = false;
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+}
+
+
+// ===== CONFIRM ORDER =====
+
+function confirmOrder() {
+  alert(
+    'ระบบยืนยันและบันทึกคำสั่งซื้อยังอยู่ระหว่างการพัฒนาค่ะ\nกรุณารอสักครู่ก่อนส่งคำสั่งซื้อจริง'
+  );
+}
+  
 </script>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
