@@ -2258,9 +2258,16 @@ function changeFlowerQty(index, change) {
 
   renderCart();
 }
+// ===== REMOVE FLOWER FROM CART =====
+function removeFlower(index) {
+  if (index < 0 || index >= cart.length) return;
 
+  cart.splice(index, 1);
+
+  renderCart();
+}
+  
 // ===== AUTO SHIPPING BOX SIZE =====
-
 function calculateShippingBoxSize() {
   // นับจำนวนดอกไม้ทั้งหมดในตะกร้า
   const totalFlowers = cart.reduce(
