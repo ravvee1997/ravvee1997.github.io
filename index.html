@@ -977,6 +977,163 @@ main{
   }
 
 }
+
+/* ===== ORDER BILL TYPOGRAPHY & ALIGNMENT ===== */
+
+/* รายการสินค้า */
+#billFlowerItems,
+#billWrappingItems {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* หนึ่งรายการสินค้า */
+.bill-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid #eee9e1;
+  line-height: 1.5;
+}
+
+/* ชื่อสินค้าและจำนวน */
+.bill-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bill-item-info strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #414650;
+  overflow-wrap: anywhere;
+}
+
+.bill-item-info span {
+  font-size: 12px;
+  color: #958a80;
+}
+
+/* ราคาสินค้า */
+.bill-item-price {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303744;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* สรุปยอดสินค้า */
+.bill-product-summary {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed #d8cfc2;
+}
+
+.bill-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: #756b63;
+}
+
+.bill-summary-row strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #414650;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bill-summary-total {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e8e0d5;
+  color: #303744;
+  font-weight: 600;
+}
+
+.bill-summary-total strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* รายละเอียดส่วนลดและค่าจัดส่ง */
+#billDiscountDetails,
+#billShippingDetails {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #756b63;
+}
+
+/* ยอดรวมค่าจัดส่ง */
+.bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #d8cfc2;
+  font-size: 13px;
+  color: #756b63;
+}
+
+.bill-subtotal-row strong {
+  font-size: 15px;
+  color: #303744;
+  white-space: nowrap;
+}
+
+/* ยอดสุทธิ */
+.bill-total-section {
+  padding: 24px 18px;
+}
+
+.bill-total-section strong {
+  font-size: clamp(26px, 4vw, 32px);
+  font-weight: 600;
+  font-family: Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+/* หัวข้อแต่ละส่วน */
+.bill-section-heading h2 {
+  font-size: 21px;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .bill-item {
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  .bill-item-info strong {
+    font-size: 13px;
+  }
+
+  .bill-item-price {
+    font-size: 13px;
+  }
+
+  .bill-summary-row {
+    font-size: 12px;
+  }
+
+  .bill-summary-total strong {
+    font-size: 15px;
+  }
+}   
+    
 </style>
   
 </head>
@@ -1304,11 +1461,7 @@ main{
 
       <div id="billWrappingItems"></div>
 
-      <div class="bill-subtotal-row">
-        <span>รวมดอกไม้และวัสดุห่อ</span>
-        <strong id="billProductSubtotal">0 บาท</strong>
-      </div>
-    </section>
+      <div id="billProductSubtotal" class="bill-product-summary"></div>
 
     <!-- DISCOUNT DETAILS -->
     <section class="bill-section">
