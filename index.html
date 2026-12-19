@@ -4087,6 +4087,7 @@ async function searchRecoveryOrder(item, card) {
 
   const resultBox = document.createElement('div');
   resultBox.className = 'recovery-order-results';
+
   resultBox.style.cssText = `
     margin-top:12px;
     padding:12px;
@@ -4100,31 +4101,25 @@ async function searchRecoveryOrder(item, card) {
 
   try {
 
-    // ค้นหาจากเบอร์โทรที่บันทึกในคำขอ
-    const phone = String(item.phone || '').replace(/\D/g, '');
+    const { data, error } =
+      await supabaseClient.functions.invoke(
+        'admin-tracking-recovery',
+        {
+          body: {
+            action: 'search_orders',
+            request_id: item.id
+          }
+        }
+      );
 
-    const variants = [phone];
-
-    if (phone.startsWith('0')) {
-      variants.push('66' + phone.slice(1));
-    } else if (phone.startsWith('66')) {
-      variants.push('0' + phone.slice(2));
+    if (error) {
+      console.error('SEARCH RECOVERY ORDER ERROR:', error);
+      throw new Error(error.message || 'ไม่สามารถค้นหาออเดอร์ได้');
     }
 
-    const uniquePhones = [...new Set(variants)];
-
-    const filters = uniquePhones
-      .map(value => `recipient_phone.eq.${value}`)
-      .join(',');
-
-    const { data, error } = await supabaseClient
-      .from('orders')
-      .select('id,order_number,recipient_name,recipient_phone,status,grand_total,created_at')
-      .or(filters)
-      .order('created_at', { ascending: false })
-      .limit(20);
-
-    if (error) throw error;
+    if (!data?.success) {
+      throw new Error(data?.message || 'ไม่สามารถค้นหาออเดอร์ได้');
+    }
 
     resultBox.replaceChildren();
 
@@ -4132,7 +4127,9 @@ async function searchRecoveryOrder(item, card) {
     heading.textContent = 'ผลการค้นหาออเดอร์';
     resultBox.appendChild(heading);
 
-    if (!data || data.length === 0) {
+    const orders = data.orders || [];
+
+    if (orders.length === 0) {
 
       const empty = document.createElement('p');
       empty.textContent = 'ไม่พบออเดอร์จากเบอร์โทรนี้';
@@ -4141,7 +4138,7 @@ async function searchRecoveryOrder(item, card) {
       return;
     }
 
-    data.forEach(order => {
+    orders.forEach(order => {
 
       const orderBox = document.createElement('div');
 
@@ -4154,7 +4151,8 @@ async function searchRecoveryOrder(item, card) {
 
       info.textContent =
         `${order.order_number} · ${order.recipient_name} · ` +
-        `${order.recipient_phone} · ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
+        `${order.recipient_phone} · ` +
+        `${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
 
       orderBox.appendChild(info);
 
@@ -4166,7 +4164,8 @@ async function searchRecoveryOrder(item, card) {
       selectButton.addEventListener('click', async () => {
 
         const confirmed = window.confirm(
-          `ยืนยันเชื่อมคำขอหมายเลข ${item.id} กับออเดอร์ ${order.order_number} หรือไม่?`
+          `ยืนยันเชื่อมคำขอหมายเลข ${item.id} ` +
+          `กับออเดอร์ ${order.order_number} หรือไม่?`
         );
 
         if (!confirmed) return;
@@ -4224,12 +4223,12 @@ async function searchRecoveryOrder(item, card) {
     console.error('SEARCH RECOVERY ORDER ERROR:', error);
 
     resultBox.textContent =
-      error.message || 'ไม่สามารถค้นหาออเดอร์ได้';
+      error.message || 'เกิดข้อผิดพลาดในการค้นหาออเดอร์';
 
   }
 
 }
-// ===== END TRACKING RECOVERY ADMIN =====
+// ===== END SEARCH ORDER FOR RECOVERY =====
   
 // ===== ADMIN ORDER DETAIL =====
 async function loadAdminOrderDetail(orderId) {
