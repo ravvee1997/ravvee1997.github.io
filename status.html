@@ -302,6 +302,10 @@ async function loadOrderStatus() {
     window.currentOrder = data.order;
     window.currentOrderItems = data.items || [];
     window.currentOrderHistory = data.history || [];
+    renderOrderTimeline(
+    window.currentOrder,
+    window.currentOrderHistory
+);
 
     orderNumberElement.textContent = data.order.order_number;
 // ==========================================
@@ -352,7 +356,158 @@ if (order.status === 'awaiting_payment') {
 
   }
 }
+// ==========================================
+// RENDER ORDER TIMELINE
+// ==========================================
 
+function renderOrderTimeline(order, history) {
+
+  const statusList = document.getElementById('statusList');
+  statusList.innerHTML = '';
+
+  const steps = [
+    {
+      key: 'order',
+      en: 'Your Bouquet Order',
+      th: 'รายละเอียดคำสั่งซื้อ'
+    },
+    {
+      key: 'confirmed',
+      en: 'Order Confirmed',
+      th: 'ยืนยันคำสั่งซื้อ'
+    },
+    {
+      key: 'awaiting_payment',
+      en: 'Awaiting Payment',
+      th: 'รอชำระเงิน'
+    },
+    {
+      key: 'payment_confirmed',
+      en: 'Payment Confirmed',
+      th: 'ยืนยันการชำระเงิน'
+    },
+    {
+      key: 'preparing',
+      en: 'Preparing Your Bouquet',
+      th: 'กำลังจัดทำช่อดอกไม้'
+    },
+    {
+      key: 'quality_check',
+      en: 'Quality Check',
+      th: 'ตรวจสอบคุณภาพ'
+    },
+    {
+      key: 'packed',
+      en: 'Packed with Love',
+      th: 'แพ็กด้วยความรัก'
+    },
+    {
+      key: 'shipped',
+      en: 'Shipped',
+      th: 'จัดส่งแล้ว'
+    },
+    {
+      key: 'delivered',
+      en: 'Delivered',
+      th: 'จัดส่งสำเร็จ'
+    }
+  ];
+
+  const statusKeys = steps.map(step => step.key);
+
+  let currentIndex = statusKeys.indexOf(order.status);
+
+  // สถานะ pending ถือว่าอยู่ขั้นแรก
+  if (order.status === 'pending' || currentIndex < 0) {
+    currentIndex = 0;
+  } else {
+    currentIndex += 1;
+  }
+
+  function formatDate(date) {
+    if (!date) return '';
+
+    return new Date(date).toLocaleString('th-TH', {
+      day: 'numeric',
+      month: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  steps.forEach((step, index) => {
+
+    const item = document.createElement('div');
+    item.className = 'status-item';
+
+    if (index < currentIndex) {
+      item.classList.add('completed');
+    } else if (index === currentIndex) {
+      item.classList.add('current');
+    }
+
+    const icon = document.createElement('div');
+    icon.className = 'status-icon';
+
+    if (index < currentIndex) {
+      icon.textContent = '✓';
+    } else if (index === currentIndex) {
+      icon.textContent = '🌸';
+    }
+
+    const text = document.createElement('div');
+    text.className = 'status-text';
+
+    const en = document.createElement('div');
+    en.className = 'status-en';
+    en.textContent = step.en;
+
+    const th = document.createElement('div');
+    th.className = 'status-th';
+    th.textContent = step.th;
+
+    text.append(en, th);
+
+    // วันที่และหมายเหตุ
+    let stepHistory = null;
+
+    if (step.key === 'order') {
+      stepHistory = {
+        created_at: order.created_at,
+        note: 'ได้รับคำสั่งซื้อแล้ว'
+      };
+    } else {
+      stepHistory = history.find(
+        entry => entry.status === step.key && entry.is_customer_visible !== false
+      );
+    }
+
+    if (stepHistory) {
+
+      const date = document.createElement('div');
+      date.className = 'status-th';
+      date.style.marginTop = '8px';
+      date.textContent = formatDate(stepHistory.created_at);
+
+      text.appendChild(date);
+
+      if (stepHistory.note) {
+        const note = document.createElement('div');
+        note.className = 'status-th';
+        note.style.marginTop = '8px';
+        note.textContent = stepHistory.note;
+
+        text.appendChild(note);
+      }
+    }
+
+    item.append(icon, text);
+    statusList.appendChild(item);
+
+  });
+}
+  
 document.addEventListener('DOMContentLoaded', loadOrderStatus);
 </script>
 </body>
