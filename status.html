@@ -1341,13 +1341,15 @@ function openSavedOrderBill() {
   document.getElementById('orderNumberBox').hidden = true;
   document.getElementById('paymentBox').hidden = true;
 
-  billPage.hidden = false;
+ billPage.hidden = false;
 
-  window.scrollTo({
-    top: 0,
-    behavior: 'smooth'
+// เลื่อนหน้าจอลงมาที่ใบสั่งซื้อ
+setTimeout(() => {
+  billPage.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
   });
-
+}, 100);
 }
 
 
