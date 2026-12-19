@@ -3192,15 +3192,18 @@ async function confirmOrder() {
       data.tracking_token
     );
 
-    // แจ้งผลการบันทึก
+      // แจ้งผลการบันทึก
     alert(
       'บันทึกคำสั่งซื้อสำเร็จแล้วค่ะ ♡\n\n' +
       'หมายเลขคำสั่งซื้อ: ' + data.order_number + '\n' +
       'ยอดชำระ: ' +
       Number(data.grand_total).toLocaleString('th-TH') +
       ' บาท\n\n' +
-      'กรุณารอสักครู่นะคะ'
+      'กำลังเข้าสู่หน้าติดตามคำสั่งซื้อค่ะ'
     );
+
+    // ไปยังหน้าติดตามคำสั่งซื้อ
+    window.location.href = 'status.html';
 
   } catch (error) {
 
