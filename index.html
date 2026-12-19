@@ -1829,6 +1829,10 @@ main{
     <button type="button" onclick="showAdminSection('shipping-admin')">
       บริการขนส่ง
     </button>
+    
+    <button type="button" onclick="showAdminSection('order-admin')">
+    จัดการคำสั่งซื้อ
+  </button>
   </div>
 
 </nav>
@@ -2084,6 +2088,50 @@ main{
 
 </section>
 <!-- END WRAPPING IMAGE ADMIN -->
+
+  <!-- ORDER MANAGEMENT -->
+<section id="order-admin" class="admin-window" hidden>
+
+  <h2>จัดการคำสั่งซื้อ</h2>
+
+  <p class="note">
+    ตรวจสอบคำสั่งซื้อและจัดการสถานะออเดอร์ของร้าน ravvee1997
+  </p>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+
+    <input
+      type="text"
+      id="admin-order-search"
+      placeholder="ค้นหาด้วยหมายเลขคำสั่งซื้อ"
+      style="flex:1;min-width:200px;"
+    >
+
+    <button type="button" id="admin-order-search-button">
+      ค้นหา
+    </button>
+
+    <button
+      type="button"
+      class="secondary"
+      id="admin-order-refresh-button"
+    >
+      โหลดรายการใหม่
+    </button>
+
+  </div>
+
+  <div id="admin-order-status" class="note">
+    พร้อมโหลดรายการคำสั่งซื้อ
+  </div>
+
+  <div id="admin-order-list"></div>
+
+  <div id="admin-order-detail"></div>
+
+</section>
+<!-- END ORDER MANAGEMENT -->
+
   
   <!-- SHIPPING ADMIN -->
 <section id="shipping-admin" class="admin-window" hidden>
@@ -3278,14 +3326,15 @@ const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 // ===== ADMIN SECTION NAVIGATION =====
 async function showAdminSection(sectionId) {
 
-  const adminSections = [
-    'flower-admin',
-    'flower-upload-admin',
-    'flower-image-manager',
-    'wrapping-admin',
-    'wrapping-image-admin',
-    'shipping-admin'
-  ];
+   const adminSections = [
+  'flower-admin',
+  'flower-upload-admin',
+  'flower-image-manager',
+  'wrapping-admin',
+  'wrapping-image-admin',
+  'shipping-admin',
+  'order-admin'
+];
 
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
   adminSections.forEach(id => {
