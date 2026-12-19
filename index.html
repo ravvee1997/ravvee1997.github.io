@@ -1232,7 +1232,381 @@ main{
 }
 
 /* ===== END ORDER BILL CUSTOMER FORM ===== */
-    
+
+    /* ===== ADMIN ORDER DETAIL DESIGN ===== */
+
+.admin-order-detail-card {
+  background: #fffdf9;
+  border: 1px solid #eadfd8;
+  border-radius: 18px;
+  padding: 24px;
+  margin-top: 22px;
+  color: #55463e;
+  box-shadow: 0 5px 20px rgba(80, 55, 40, 0.05);
+}
+
+.admin-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #eee5de;
+}
+
+.admin-detail-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 1.5px;
+  color: #a68b7b;
+  margin-bottom: 7px;
+}
+
+.admin-detail-header h2 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+}
+
+.admin-detail-header p {
+  color: #927f73;
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.admin-order-status-badge {
+  background: #f3e9df;
+  color: #896b59;
+  border-radius: 30px;
+  padding: 9px 16px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.admin-detail-section {
+  padding: 24px 0;
+  border-bottom: 1px solid #eee5de;
+}
+
+.admin-detail-heading {
+  margin-bottom: 17px;
+}
+
+.admin-detail-heading h3 {
+  font-size: 1.05rem;
+  color: #57453a;
+  margin: 0 0 5px;
+}
+
+.admin-detail-heading p {
+  font-size: 0.78rem;
+  color: #a18d80;
+  margin: 0;
+}
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-info-card {
+  background: #faf6f1;
+  border: 1px solid #f0e7df;
+  border-radius: 10px;
+  padding: 13px;
+  min-width: 0;
+}
+
+.admin-info-card span,
+.admin-address-card span {
+  display: block;
+  font-size: 0.75rem;
+  color: #9a8374;
+  margin-bottom: 6px;
+}
+
+.admin-info-card strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.admin-address-card {
+  background: #faf6f1;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 12px;
+}
+
+.admin-address-card p {
+  font-size: 0.88rem;
+  line-height: 1.8;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Product cards */
+
+.admin-order-item-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-order-item {
+  display: flex;
+  gap: 14px;
+  padding: 13px;
+  border: 1px solid #eee5de;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+}
+
+.admin-order-item > img {
+  width: 105px;
+  height: 125px;
+  object-fit: cover;
+  border-radius: 9px;
+  flex-shrink: 0;
+  background: #f5eee8;
+}
+
+.admin-order-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-order-item-content h4 {
+  font-size: 0.95rem;
+  margin: 5px 0 12px;
+  color: #59483e;
+  overflow-wrap: anywhere;
+}
+
+.admin-item-attributes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-item-attributes span {
+  background: #f7f0e9;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+  color: #806c5e;
+}
+
+.admin-item-price {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #eee8e2;
+  margin-top: 13px;
+  padding-top: 10px;
+}
+
+.admin-item-price span {
+  font-size: 0.72rem;
+  color: #99877b;
+}
+
+.admin-item-price strong {
+  font-size: 0.9rem;
+  color: #795c4b;
+}
+
+/* Payment */
+
+.admin-payment-summary {
+  background: #faf6f1;
+  border-radius: 12px;
+  padding: 17px;
+}
+
+.admin-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 0.85rem;
+  border-bottom: 1px solid #eee5de;
+}
+
+.admin-summary-row span {
+  color: #89776b;
+}
+
+.admin-summary-row strong {
+  font-weight: 500;
+  text-align: right;
+}
+
+.admin-shipping-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 13px 0;
+}
+
+.admin-grand-total {
+  border: none;
+  border-top: 1px solid #dfcfc2;
+  margin-top: 8px;
+  padding-top: 17px;
+}
+
+.admin-grand-total span {
+  font-weight: 600;
+  color: #6d5142;
+}
+
+.admin-grand-total strong {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #a16f55;
+}
+
+/* Customer note */
+
+.admin-customer-note {
+  background: #faf6f1;
+  border-left: 3px solid #c6a58e;
+  border-radius: 5px;
+  padding: 15px;
+  font-size: 0.88rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Timeline */
+
+.admin-order-timeline {
+  padding-left: 8px;
+}
+
+.admin-timeline-item {
+  display: flex;
+  gap: 14px;
+  position: relative;
+  padding-bottom: 23px;
+}
+
+.admin-timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 13px;
+  bottom: 0;
+  width: 1px;
+  background: #e6d6ca;
+}
+
+.admin-timeline-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #b58d73;
+  border: 2px solid #f3e8df;
+  margin-top: 4px;
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.admin-timeline-content {
+  min-width: 0;
+}
+
+.admin-timeline-content strong {
+  display: block;
+  font-size: 0.88rem;
+  color: #654f42;
+  margin-bottom: 4px;
+}
+
+.admin-timeline-content small {
+  color: #a18d80;
+  font-size: 0.73rem;
+}
+
+.admin-timeline-content p {
+  font-size: 0.83rem;
+  line-height: 1.7;
+  margin: 7px 0 0;
+}
+
+.admin-timeline-content img {
+  display: block;
+  max-width: 180px;
+  width: 100%;
+  border-radius: 9px;
+  margin-top: 10px;
+}
+
+.admin-private-note {
+  display: inline-block;
+  background: #f3e9df;
+  color: #92745f;
+  font-size: 0.7rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  margin-top: 7px;
+}
+
+.admin-detail-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+  .admin-order-detail-card {
+    padding: 16px;
+    border-radius: 13px;
+  }
+
+  .admin-detail-header {
+    align-items: flex-start;
+  }
+
+  .admin-detail-grid,
+  .admin-order-item-grid,
+  .admin-shipping-info {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-order-item {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .admin-order-item > img {
+    width: 85px;
+    height: 105px;
+  }
+
+  .admin-item-price {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-grand-total strong {
+    font-size: 1.15rem;
+  }
+}
+
+/* ===== END ADMIN ORDER DETAIL DESIGN ===== */
+
 </style>
   
 </head>
@@ -3421,7 +3795,7 @@ async function loadAdminOrders() {
   }
 }
 
-  // ===== ADMIN ORDER DETAIL =====
+// ===== ADMIN ORDER DETAIL =====
 async function loadAdminOrderDetail(orderId) {
   const detailBox = document.getElementById('admin-order-detail');
 
@@ -3449,44 +3823,114 @@ async function loadAdminOrderDetail(orderId) {
 
     detailBox.replaceChildren();
 
-    function addText(parent, label, value) {
-      const p = document.createElement('p');
-      p.textContent = `${label}: ${value ?? '-'}`;
-      parent.appendChild(p);
+    // ===== HELPER FUNCTIONS =====
+
+    const money = value =>
+      Number(value || 0).toLocaleString('th-TH');
+
+    const dateFormat = value =>
+      value
+        ? new Date(value).toLocaleString('th-TH')
+        : '-';
+
+    function element(tag, text, className = '') {
+      const el = document.createElement(tag);
+
+      if (text !== undefined && text !== null) {
+        el.textContent = text;
+      }
+
+      if (className) el.className = className;
+
+      return el;
     }
 
-    function addHeading(parent, text) {
-      const h = document.createElement('h3');
-      h.textContent = text;
-      parent.appendChild(h);
+    function section(title, subtitle = '') {
+      const box = element('section', '', 'admin-detail-section');
+
+      const heading = element('div', '', 'admin-detail-heading');
+      heading.appendChild(element('h3', title));
+
+      if (subtitle) {
+        heading.appendChild(element('p', subtitle));
+      }
+
+      box.appendChild(heading);
+
+      return box;
     }
 
-    const wrapper = document.createElement('div');
+    function infoCard(label, value) {
+      const box = element('div', '', 'admin-info-card');
 
-    wrapper.style.cssText = `
-      background: #fff;
-      border: 1px solid #eadfd8;
-      border-radius: 14px;
-      padding: 20px;
-      margin-top: 20px;
-    `;
+      box.appendChild(element('span', label));
+      box.appendChild(element('strong', value || '-'));
 
-    // ข้อมูลคำสั่งซื้อ
-    addHeading(wrapper, 'รายละเอียดคำสั่งซื้อ');
+      return box;
+    }
 
-    addText(wrapper, 'หมายเลขคำสั่งซื้อ', order.order_number);
-    addText(wrapper, 'สถานะ', order.status);
-    addText(wrapper, 'วันที่สั่งซื้อ',
-      order.created_at
-        ? new Date(order.created_at).toLocaleString('th-TH')
-        : '-'
+    function statusLabel(status) {
+      const labels = {
+        pending: 'รอดำเนินการ',
+        confirmed: 'ยืนยันคำสั่งซื้อ',
+        awaiting_payment: 'รอชำระเงิน',
+        payment_confirmed: 'ยืนยันการชำระเงิน',
+        preparing: 'กำลังจัดทำช่อดอกไม้',
+        quality_check: 'ตรวจสอบคุณภาพ',
+        packed: 'แพ็กด้วยความรัก',
+        shipped: 'จัดส่งแล้ว',
+        delivered: 'จัดส่งสำเร็จ'
+      };
+
+      return labels[status] || status || '-';
+    }
+
+    // ===== MAIN WRAPPER =====
+
+    const wrapper = element('div', '', 'admin-order-detail-card');
+
+    // ===== ORDER HEADER =====
+
+    const header = element('div', '', 'admin-detail-header');
+
+    const headerLeft = element('div');
+
+    headerLeft.appendChild(
+      element('span', 'ORDER DETAILS', 'admin-detail-eyebrow')
     );
 
-    // ข้อมูลลูกค้า
-    addHeading(wrapper, 'ข้อมูลผู้รับ');
+    headerLeft.appendChild(
+      element('h2', order.order_number)
+    );
 
-    addText(wrapper, 'ชื่อผู้รับ', order.recipient_name);
-    addText(wrapper, 'เบอร์โทรศัพท์', order.recipient_phone);
+    headerLeft.appendChild(
+      element('p', `วันที่สั่งซื้อ ${dateFormat(order.created_at)}`)
+    );
+
+    const badge = element(
+      'span',
+      statusLabel(order.status),
+      'admin-order-status-badge'
+    );
+
+    header.append(headerLeft, badge);
+    wrapper.appendChild(header);
+
+    // ===== CUSTOMER INFORMATION =====
+
+    const customerSection = section(
+      'ข้อมูลผู้รับ',
+      'ข้อมูลสำหรับติดต่อและจัดส่งสินค้า'
+    );
+
+    const customerGrid = element('div', '', 'admin-detail-grid');
+
+    customerGrid.append(
+      infoCard('ชื่อผู้รับ', order.recipient_name),
+      infoCard('เบอร์โทรศัพท์', order.recipient_phone)
+    );
+
+    customerSection.appendChild(customerGrid);
 
     const address = [
       order.house_number,
@@ -3499,140 +3943,254 @@ async function loadAdminOrderDetail(orderId) {
       order.postcode
     ].filter(Boolean).join(' ');
 
-    addText(wrapper, 'ที่อยู่จัดส่ง', address);
+    const addressBox = element('div', '', 'admin-address-card');
+    addressBox.appendChild(element('span', 'ที่อยู่จัดส่ง'));
+    addressBox.appendChild(element('p', address || '-'));
 
-    // รายละเอียดสินค้า
-    addHeading(wrapper, 'รายการสินค้า');
+    customerSection.appendChild(addressBox);
+    wrapper.appendChild(customerSection);
+
+    // ===== ORDER ITEMS =====
+
+    const itemSection = section(
+      'รายการสินค้า',
+      `${items.length} รายการในคำสั่งซื้อนี้`
+    );
+
+    const itemGrid = element('div', '', 'admin-order-item-grid');
 
     if (!items.length) {
-      addText(wrapper, 'สินค้า', 'ไม่มีรายการสินค้า');
+      itemGrid.appendChild(
+        element('p', 'ไม่มีรายการสินค้า')
+      );
     }
 
     items.forEach(item => {
-      const itemBox = document.createElement('div');
-
-      itemBox.style.cssText = `
-        border-top: 1px solid #eee;
-        padding: 12px 0;
-      `;
-
-      addText(itemBox, 'ประเภท',
-        item.item_type === 'flower' ? 'ดอกไม้' : 'วัสดุห่อ'
-      );
-
-      addText(itemBox, 'ชื่อสินค้า', item.product_name);
-      addText(itemBox, 'ขนาด', item.size);
-      addText(itemBox, 'สี', item.color);
-      addText(itemBox, 'จำนวน', `${item.quantity} ${item.unit || ''}`);
-      addText(itemBox, 'ราคาต่อหน่วย',
-        `${Number(item.unit_price || 0).toLocaleString('th-TH')} บาท`
-      );
-      addText(itemBox, 'รวม',
-        `${Number(item.line_total || 0).toLocaleString('th-TH')} บาท`
-      );
+      const itemCard = element('article', '', 'admin-order-item');
 
       if (item.image_url) {
-        const img = document.createElement('img');
-        img.src = item.image_url;
-        img.alt = item.product_name || 'รูปสินค้า';
-        img.style.cssText = `
-          width: 100px;
-          height: 100px;
-          object-fit: cover;
-          border-radius: 8px;
-        `;
-        itemBox.appendChild(img);
+        const image = element('img');
+        image.src = item.image_url;
+        image.alt = item.product_name || 'รูปสินค้า';
+        image.loading = 'lazy';
+
+        itemCard.appendChild(image);
       }
 
-      wrapper.appendChild(itemBox);
+      const itemContent = element('div', '', 'admin-order-item-content');
+
+      const type = item.item_type === 'flower'
+        ? 'FLOWER'
+        : 'WRAPPING';
+
+      itemContent.appendChild(
+        element('span', type, 'admin-detail-eyebrow')
+      );
+
+      itemContent.appendChild(
+        element('h4', item.product_name || '-')
+      );
+
+      const attributes = element('div', '', 'admin-item-attributes');
+
+      if (item.size) {
+        attributes.appendChild(
+          element('span', `ขนาด ${item.size}`)
+        );
+      }
+
+      if (item.color) {
+        attributes.appendChild(
+          element('span', `สี ${item.color}`)
+        );
+      }
+
+      attributes.appendChild(
+        element('span', `${item.quantity} ${item.unit || 'ชิ้น'}`)
+      );
+
+      itemContent.appendChild(attributes);
+
+      const priceRow = element('div', '', 'admin-item-price');
+
+      priceRow.appendChild(
+        element('span', `ราคา ${money(item.unit_price)} บาท/หน่วย`)
+      );
+
+      priceRow.appendChild(
+        element('strong', `${money(item.line_total)} บาท`)
+      );
+
+      itemContent.appendChild(priceRow);
+
+      itemCard.appendChild(itemContent);
+      itemGrid.appendChild(itemCard);
     });
 
-    // สรุปยอดเงิน
-    addHeading(wrapper, 'สรุปยอดเงิน');
+    itemSection.appendChild(itemGrid);
+    wrapper.appendChild(itemSection);
 
-    addText(wrapper, 'ยอดดอกไม้',
-      `${Number(order.flower_subtotal || 0).toLocaleString('th-TH')} บาท`
+    // ===== PAYMENT SUMMARY =====
+
+    const paymentSection = section(
+      'สรุปยอดชำระ',
+      'รายละเอียดค่าใช้จ่ายของคำสั่งซื้อ'
     );
 
-    addText(wrapper, 'ยอดวัสดุห่อ',
-      `${Number(order.wrapping_subtotal || 0).toLocaleString('th-TH')} บาท`
+    const summary = element('div', '', 'admin-payment-summary');
+
+    function summaryRow(label, value, extraClass = '') {
+      const row = element('div', '', `admin-summary-row ${extraClass}`);
+
+      row.append(
+        element('span', label),
+        element('strong', value)
+      );
+
+      summary.appendChild(row);
+    }
+
+    summaryRow(
+      'ยอดดอกไม้',
+      `${money(order.flower_subtotal)} บาท`
     );
 
-    addText(wrapper, 'ส่วนลด',
-      `${Number(order.discount_amount || 0).toLocaleString('th-TH')} บาท`
+    summaryRow(
+      'ยอดวัสดุห่อ',
+      `${money(order.wrapping_subtotal)} บาท`
     );
 
-    addText(wrapper, 'ค่าจัดส่ง',
-      `${Number(order.shipping_fee || 0).toLocaleString('th-TH')} บาท`
+    summaryRow(
+      'ส่วนลด',
+      `-${money(order.discount_amount)} บาท`
     );
 
-    addText(wrapper, 'ค่าพื้นที่เพิ่มเติม',
-      `${Number(order.shipping_surcharge || 0).toLocaleString('th-TH')} บาท`
+    summaryRow(
+      'ค่าจัดส่ง',
+      `${money(order.shipping_fee)} บาท`
     );
 
-    addText(wrapper, 'บริษัทขนส่ง', order.shipping_provider);
-    addText(wrapper, 'ขนาดกล่อง', order.box_size);
-
-    addText(wrapper, 'ยอดชำระทั้งหมด',
-      `${Number(order.grand_total || 0).toLocaleString('th-TH')} บาท`
+    summaryRow(
+      'ค่าพื้นที่เพิ่มเติม',
+      `${money(order.shipping_surcharge)} บาท`
     );
 
-    // หมายเหตุลูกค้า
-    addHeading(wrapper, 'หมายเหตุจากลูกค้า');
-    addText(wrapper, 'รายละเอียด', order.customer_note || 'ไม่มีหมายเหตุ');
+    const shippingInfo = element('div', '', 'admin-shipping-info');
 
-    // ประวัติสถานะ
-    addHeading(wrapper, 'ประวัติสถานะ');
+    shippingInfo.append(
+      infoCard('บริษัทขนส่ง', order.shipping_provider),
+      infoCard('ขนาดกล่อง', order.box_size)
+    );
+
+    summary.appendChild(shippingInfo);
+
+    summaryRow(
+      'ยอดชำระทั้งหมด',
+      `${money(order.grand_total)} บาท`,
+      'admin-grand-total'
+    );
+
+    paymentSection.appendChild(summary);
+    wrapper.appendChild(paymentSection);
+
+    // ===== CUSTOMER NOTE =====
+
+    const noteSection = section(
+      'หมายเหตุจากลูกค้า',
+      'รายละเอียดเพิ่มเติมจากคำสั่งซื้อ'
+    );
+
+    const noteBox = element(
+      'div',
+      order.customer_note || 'ไม่มีหมายเหตุจากลูกค้า',
+      'admin-customer-note'
+    );
+
+    noteSection.appendChild(noteBox);
+    wrapper.appendChild(noteSection);
+
+    // ===== STATUS HISTORY =====
+
+    const historySection = section(
+      'ประวัติคำสั่งซื้อ',
+      'บันทึกการเปลี่ยนแปลงสถานะ'
+    );
+
+    const timeline = element('div', '', 'admin-order-timeline');
 
     if (!history.length) {
-      addText(wrapper, 'ประวัติ', 'ยังไม่มีประวัติสถานะ');
+      timeline.appendChild(
+        element('p', 'ยังไม่มีประวัติสถานะ')
+      );
     }
 
     history.forEach(entry => {
-      const historyBox = document.createElement('div');
+      const historyItem = element('div', '', 'admin-timeline-item');
 
-      historyBox.style.cssText = `
-        border-top: 1px solid #eee;
-        padding: 10px 0;
-      `;
+      const dot = element('span', '', 'admin-timeline-dot');
 
-      addText(historyBox, 'สถานะ', entry.status);
-      addText(historyBox, 'หมายเหตุ', entry.note || '-');
-      addText(historyBox, 'วันที่',
-        entry.created_at
-          ? new Date(entry.created_at).toLocaleString('th-TH')
-          : '-'
+      const content = element('div', '', 'admin-timeline-content');
+
+      content.appendChild(
+        element('strong', statusLabel(entry.status))
       );
 
-      if (entry.image_url) {
-        const img = document.createElement('img');
-        img.src = entry.image_url;
-        img.alt = 'รูปประกอบสถานะ';
-        img.style.cssText = `
-          max-width: 180px;
-          border-radius: 8px;
-        `;
-        historyBox.appendChild(img);
+      content.appendChild(
+        element('small', dateFormat(entry.created_at))
+      );
+
+      if (entry.note) {
+        content.appendChild(
+          element('p', entry.note)
+        );
       }
 
-      wrapper.appendChild(historyBox);
+      if (entry.image_url) {
+        const image = element('img');
+        image.src = entry.image_url;
+        image.alt = 'รูปประกอบสถานะ';
+        image.loading = 'lazy';
+
+        content.appendChild(image);
+      }
+
+      if (!entry.is_customer_visible) {
+        content.appendChild(
+          element('span', 'เฉพาะเจ้าของร้าน', 'admin-private-note')
+        );
+      }
+
+      historyItem.append(dot, content);
+      timeline.appendChild(historyItem);
     });
 
-    const closeButton = document.createElement('button');
+    historySection.appendChild(timeline);
+    wrapper.appendChild(historySection);
+
+    // ===== CLOSE BUTTON =====
+
+    const footer = element('div', '', 'admin-detail-footer');
+
+    const closeButton = element(
+      'button',
+      'ปิดรายละเอียด',
+      'secondary'
+    );
+
     closeButton.type = 'button';
-    closeButton.textContent = 'ปิดรายละเอียด';
-    closeButton.className = 'secondary';
-    closeButton.style.marginTop = '15px';
 
     closeButton.addEventListener('click', () => {
       detailBox.replaceChildren();
     });
 
-    wrapper.appendChild(closeButton);
+    footer.appendChild(closeButton);
+    wrapper.appendChild(footer);
+
     detailBox.appendChild(wrapper);
 
   } catch (error) {
     console.error('LOAD ORDER DETAIL ERROR:', error);
+
     detailBox.textContent =
       error.message || 'เกิดข้อผิดพลาดในการโหลดรายละเอียด';
   }
