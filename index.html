@@ -1607,6 +1607,94 @@ main{
 
 /* ===== END ADMIN ORDER DETAIL DESIGN ===== */
 
+    /* ===== ADMIN ORDER STATUS FORM ===== */
+
+.admin-status-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 600px;
+}
+
+.admin-status-form > label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #76564d;
+  margin-top: 8px;
+}
+
+.admin-status-form select,
+.admin-status-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #e5d8d0;
+  border-radius: 10px;
+  background: #fffdfb;
+  color: #59443d;
+  font: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.admin-status-form select:focus,
+.admin-status-form textarea:focus {
+  border-color: #b98b7d;
+  box-shadow: 0 0 0 3px rgba(185, 139, 125, 0.12);
+}
+
+.admin-status-form textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.admin-status-visibility {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.82rem;
+  color: #806b62;
+  cursor: pointer;
+  margin: 5px 0;
+}
+
+.admin-status-visibility input {
+  accent-color: #a87969;
+  width: 16px;
+  height: 16px;
+}
+
+.admin-status-form button {
+  align-self: flex-start;
+  padding: 11px 24px;
+  border: none;
+  border-radius: 10px;
+  background: #a87969;
+  color: white;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.admin-status-form button:hover {
+  background: #8e6254;
+}
+
+.admin-status-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-status-message {
+  font-size: 0.82rem;
+  color: #b45d52;
+  margin: 0;
+  min-height: 18px;
+}
+
+/* ===== END ADMIN ORDER STATUS FORM ===== */
+    
 </style>
   
 </head>
