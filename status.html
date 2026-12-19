@@ -923,14 +923,28 @@ function renderOrderTimeline(order, history) {
 
 document.addEventListener('DOMContentLoaded', () => {
 
+  const trackingPhoneInput =
+    document.getElementById('trackingPhone');
+
   const trackingTokenInput =
     document.getElementById('trackingToken');
 
-  // เติม Tracking Token เดิมจากหน้ายืนยันคำสั่งซื้อ
+  // ดึงเบอร์โทรศัพท์จากหน้าสั่งซื้อ
+  const savedPhone =
+    sessionStorage.getItem('ravvee_recipient_phone') || '';
+
+  // ดึง Tracking Token จากหน้าสั่งซื้อ
   const savedTrackingToken =
     sessionStorage.getItem('ravvee_tracking_token') || '';
 
+  // เติมข้อมูลลงในช่องกรอก
+  trackingPhoneInput.value = savedPhone;
   trackingTokenInput.value = savedTrackingToken;
+
+  // ถ้ามีข้อมูลครบ ให้ตรวจสอบคำสั่งซื้ออัตโนมัติ
+  if (savedPhone && savedTrackingToken) {
+    loadOrderStatus();
+  }
 
 });
   
