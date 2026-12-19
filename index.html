@@ -4063,6 +4063,70 @@ async function loadTrackingRecoveryRequests() {
 
       }
 
+      card.appendChild(date);
+
+      // ปุ่มอนุมัติคำขอ เมื่อเชื่อมกับออเดอร์แล้ว
+if (item.status === 'pending' && item.order_id && item.order) {
+
+  const approveButton = document.createElement('button');
+
+  approveButton.type = 'button';
+  approveButton.textContent = 'อนุมัติคำขอ';
+
+  approveButton.addEventListener('click', async () => {
+
+    const confirmed = confirm(
+      `ยืนยันอนุมัติคำขอหมายเลข ${item.id}\n` +
+      `ออเดอร์: ${item.order.order_number}\n\n` +
+      `กรุณาตรวจสอบชื่อและเบอร์โทรศัพท์ก่อนอนุมัติค่ะ`
+    );
+
+    if (!confirmed) return;
+
+    approveButton.disabled = true;
+    approveButton.textContent = 'กำลังอนุมัติ...';
+
+    try {
+
+      const { data, error } = await supabaseClient.functions.invoke(
+        'admin-link-tracking-recovery',
+        {
+          body: {
+            action: 'approve',
+            request_id: item.id
+          }
+        }
+      );
+
+      if (error) {
+        throw new Error(error.message || 'อนุมัติคำขอไม่สำเร็จ');
+      }
+
+      if (!data || !data.success) {
+        throw new Error(data?.message || 'อนุมัติคำขอไม่สำเร็จ');
+      }
+
+      alert('อนุมัติคำขอเรียบร้อยแล้วค่ะ');
+
+      await loadTrackingRecoveryRequests();
+
+    } catch (error) {
+
+      console.error('APPROVE RECOVERY ERROR:', error);
+
+      alert(error.message || 'เกิดข้อผิดพลาดในการอนุมัติ');
+
+      approveButton.disabled = false;
+      approveButton.textContent = 'อนุมัติคำขอ';
+
+    }
+
+  });
+
+  card.appendChild(approveButton);
+
+}
+      
       requestList.appendChild(card);
 
     });
