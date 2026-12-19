@@ -665,6 +665,61 @@
   }
 
 }
+
+    /* ===== CLICKABLE ORDER BILL ===== */
+
+#statusList {
+  scroll-margin-top: 25px;
+}
+
+.status-item.order-bill-clickable {
+  cursor: pointer;
+  padding: 16px;
+  margin: 0 0 15px -12px;
+  width: calc(100% + 12px);
+  min-height: 80px;
+  border: 1px solid #d9b9a9;
+  border-radius: 13px;
+  background: #fffaf6;
+  transition: all 0.2s ease;
+}
+
+.status-item.order-bill-clickable:hover {
+  background: #f7eee7;
+  border-color: #a98272;
+  box-shadow: 0 3px 12px rgba(120, 85, 65, 0.10);
+  transform: translateY(-2px);
+}
+
+.status-item.order-bill-clickable .status-en {
+  color: #a65f50;
+  font-size: 15px;
+}
+
+.status-item.order-bill-clickable .status-th {
+  color: #88796b;
+}
+
+.status-item.order-bill-clickable .status-text::after {
+  content: "เปิดใบสั่งซื้อ ↗";
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 13px;
+  border-radius: 20px;
+  background: #a98272;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+}
+
+.status-item.order-bill-clickable:hover .status-text::after {
+  background: #8f6657;
+}
+
+.status-item.order-bill-clickable:focus-visible {
+  outline: 2px solid #a98272;
+  outline-offset: 3px;
+}
     
   </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  
@@ -1033,6 +1088,16 @@ async function loadOrderStatus() {
       window.currentOrder,
       window.currentOrderHistory
     );
+
+    // เลื่อนหน้าจอมาที่ Timeline หลังโหลดคำสั่งซื้อ
+setTimeout(() => {
+
+  document.getElementById('statusList').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+
+}, 300);
 
     // ==========================================
     // PAYMENT QR CODE
