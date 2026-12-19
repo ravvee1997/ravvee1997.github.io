@@ -4180,9 +4180,124 @@ async function loadAdminOrderDetail(orderId) {
 
     paymentSection.appendChild(summary);
     wrapper.appendChild(paymentSection);
+    
+// ===== PAYMENT QR CODE =====
+const qrSection = section(
+  'QR Code สำหรับชำระเงิน',
+  'อัปโหลดหรือเปลี่ยน QR Code สำหรับคำสั่งซื้อนี้'
+);
 
+const qrUploadBox = element('div', '', 'admin-payment-qr-upload');
+
+const qrDescription = element(
+  'p',
+  'ลูกค้าจะเห็น QR Code เมื่อคำสั่งซื้ออยู่ในสถานะรอชำระเงินเท่านั้น',
+  'admin-payment-qr-description'
+);
+
+const qrFileInput = element('input', '', 'admin-payment-qr-input');
+qrFileInput.type = 'file';
+qrFileInput.accept = 'image/png,image/jpeg,image/webp';
+
+const qrUploadButton = element(
+  'button',
+  'อัปโหลด QR Code',
+  'admin-payment-qr-button'
+);
+qrUploadButton.type = 'button';
+
+const qrUploadStatus = element(
+  'div',
+  '',
+  'admin-payment-qr-status'
+);
+
+qrUploadBox.append(
+  qrDescription,
+  qrFileInput,
+  qrUploadButton,
+  qrUploadStatus
+);
+
+qrSection.appendChild(qrUploadBox);
+wrapper.appendChild(qrSection);
+// ===== UPLOAD PAYMENT QR CODE =====
+
+qrUploadButton.addEventListener('click', async () => {
+  const file = qrFileInput.files[0];
+
+  if (!file) {
+    qrUploadStatus.textContent = 'กรุณาเลือกภาพ QR Code ก่อนค่ะ';
+    return;
+  }
+
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    qrUploadStatus.textContent = 'รองรับเฉพาะไฟล์ PNG, JPG และ WEBP ค่ะ';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    qrUploadStatus.textContent = 'ไฟล์ภาพต้องมีขนาดไม่เกิน 5 MB ค่ะ';
+    return;
+  }
+
+  const confirmed = window.confirm(
+    'ยืนยันอัปโหลด QR Code สำหรับคำสั่งซื้อนี้หรือไม่?'
+  );
+
+  if (!confirmed) return;
+
+  qrUploadButton.disabled = true;
+  qrUploadButton.textContent = 'กำลังอัปโหลด...';
+  qrUploadStatus.textContent = '';
+
+  try {
+    const formData = new FormData();
+
+    formData.append('order_id', String(order.id));
+    formData.append('file', file);
+
+    const { data: uploadData, error: uploadError } =
+      await supabaseClient.functions.invoke(
+        'admin-upload-payment-qr',
+        {
+          body: formData
+        }
+      );
+
+    if (uploadError) {
+      console.error('UPLOAD PAYMENT QR ERROR:', uploadError);
+
+      throw new Error(
+        uploadError.message || 'ไม่สามารถอัปโหลด QR Code ได้'
+      );
+    }
+
+    if (!uploadData || !uploadData.success) {
+      throw new Error(
+        uploadData?.message || 'ไม่สามารถบันทึก QR Code ได้'
+      );
+    }
+
+    qrUploadStatus.textContent = 'อัปโหลด QR Code สำเร็จแล้วค่ะ';
+
+    window.alert('อัปโหลด QR Code สำเร็จค่ะ');
+
+    await loadAdminOrderDetail(orderId);
+
+  } catch (error) {
+    console.error('SAVE PAYMENT QR ERROR:', error);
+
+    qrUploadStatus.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการอัปโหลด QR Code';
+
+    qrUploadButton.disabled = false;
+    qrUploadButton.textContent = 'อัปโหลด QR Code';
+  }
+});
+// ===== END UPLOAD PAYMENT QR CODE =====    
+    
     // ===== CUSTOMER NOTE =====
-
     const noteSection = section(
       'หมายเหตุจากลูกค้า',
       'รายละเอียดเพิ่มเติมจากคำสั่งซื้อ'
@@ -4197,8 +4312,7 @@ async function loadAdminOrderDetail(orderId) {
     noteSection.appendChild(noteBox);
     wrapper.appendChild(noteSection);
 
-        // ===== UPDATE ORDER STATUS =====
-
+  // ===== UPDATE ORDER STATUS =====
     const updateSection = section(
       'จัดการสถานะคำสั่งซื้อ',
       'เปลี่ยนสถานะและบันทึกประวัติคำสั่งซื้อ'
