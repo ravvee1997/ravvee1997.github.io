@@ -2320,6 +2320,12 @@ main{
     <button type="button" onclick="showAdminSection('order-admin')">
     จัดการคำสั่งซื้อ
   </button>
+  <button
+  type="button"
+  onclick="showAdminSection('tracking-recovery-admin')"
+>
+  คำขอกู้คืนลิงก์ติดตาม
+</button>
   </div>
 
 </nav>
@@ -2619,6 +2625,42 @@ main{
 </section>
 <!-- END ORDER MANAGEMENT -->
 
+  <!-- TRACKING RECOVERY MANAGEMENT -->
+<section
+  id="tracking-recovery-admin"
+  class="admin-window"
+  hidden
+>
+
+  <h2>คำขอกู้คืนลิงก์ติดตาม</h2>
+
+  <p class="note">
+    ตรวจสอบคำขอจากลูกค้าและจัดการส่งลิงก์ติดตามคำสั่งซื้อ
+  </p>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+
+  <button
+  type="button"
+  id="tracking-recovery-refresh"
+  onclick="loadTrackingRecoveryRequests()"
+>
+  โหลดคำขอใหม่
+</button>
+
+  </div>
+
+  <div
+    id="tracking-recovery-status"
+    class="note"
+  >
+    พร้อมโหลดคำขอกู้คืน
+  </div>
+
+  <div id="tracking-recovery-list"></div>
+
+</section>
+<!-- END TRACKING RECOVERY MANAGEMENT -->
   
   <!-- SHIPPING ADMIN -->
 <section id="shipping-admin" class="admin-window" hidden>
@@ -3913,6 +3955,138 @@ async function loadAdminOrders() {
   }
 }
 
+  // ===== TRACKING RECOVERY ADMIN =====
+async function loadTrackingRecoveryRequests() {
+
+  const statusBox = document.getElementById('tracking-recovery-status');
+  const requestList = document.getElementById('tracking-recovery-list');
+
+  if (!statusBox || !requestList) return;
+
+  statusBox.textContent = 'กำลังโหลดคำขอกู้คืน...';
+  requestList.replaceChildren();
+
+  try {
+
+    const { data, error } = await supabaseClient.functions.invoke(
+      'admin-tracking-recovery',
+      {
+        body: {}
+      }
+    );
+
+    if (error) {
+      console.error('TRACKING RECOVERY ERROR:', error);
+      throw new Error(error.message || 'ไม่สามารถโหลดคำขอกู้คืนได้');
+    }
+
+    if (!data || !data.success) {
+      throw new Error(data?.message || 'ไม่สามารถโหลดคำขอกู้คืนได้');
+    }
+
+    const requests = data.requests || [];
+
+    if (requests.length === 0) {
+      statusBox.textContent = 'ยังไม่มีคำขอกู้คืนลิงก์ค่ะ';
+      return;
+    }
+
+    statusBox.textContent = `พบคำขอกู้คืน ${requests.length} รายการ`;
+
+    const statusLabels = {
+      pending: 'รอตรวจสอบ',
+      approved: 'อนุมัติแล้ว',
+      completed: 'ส่งลิงก์แล้ว',
+      rejected: 'ไม่อนุมัติ'
+    };
+
+    requests.forEach(item => {
+
+      const card = document.createElement('div');
+
+      card.style.cssText = `
+        background: #fff;
+        border: 1px solid #eadfd8;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+      `;
+
+      const title = document.createElement('strong');
+      title.textContent = `คำขอหมายเลข ${item.id}`;
+
+      const name = document.createElement('p');
+      name.textContent = `ชื่อลูกค้า: ${item.recipient_name || '-'}`;
+
+      const phone = document.createElement('p');
+      phone.textContent = `เบอร์โทรศัพท์: ${item.phone || '-'}`;
+
+      const details = document.createElement('p');
+      details.textContent = `รายละเอียด: ${item.details || '-'}`;
+
+      const status = document.createElement('p');
+      status.textContent =
+        `สถานะ: ${statusLabels[item.status] || item.status || '-'}`;
+
+      const date = document.createElement('small');
+      date.textContent = item.created_at
+        ? new Date(item.created_at).toLocaleString('th-TH')
+        : '-';
+
+      card.append(
+        title,
+        name,
+        phone,
+        details,
+        status
+      );
+
+      // แสดงออเดอร์ที่ผูกไว้ ถ้ามี
+      if (item.order) {
+
+        const orderInfo = document.createElement('p');
+
+        orderInfo.textContent =
+          `ออเดอร์ที่เชื่อมไว้: ${item.order.order_number}`;
+
+        card.appendChild(orderInfo);
+
+      } else {
+
+        const orderInfo = document.createElement('p');
+
+        orderInfo.textContent = 'ยังไม่ได้เชื่อมกับออเดอร์';
+
+        card.appendChild(orderInfo);
+
+      }
+
+      if (item.admin_note) {
+
+        const note = document.createElement('p');
+        note.textContent = `หมายเหตุร้าน: ${item.admin_note}`;
+
+        card.appendChild(note);
+
+      }
+
+      card.appendChild(date);
+
+      requestList.appendChild(card);
+
+    });
+
+  } catch (error) {
+
+    console.error('LOAD TRACKING RECOVERY ERROR:', error);
+
+    statusBox.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการโหลดคำขอกู้คืน';
+
+  }
+}
+// ===== END TRACKING RECOVERY ADMIN =====
+  
 // ===== ADMIN ORDER DETAIL =====
 async function loadAdminOrderDetail(orderId) {
   const detailBox = document.getElementById('admin-order-detail');
@@ -4614,7 +4788,8 @@ const adminSections = [
   'wrapping-admin',
   'wrapping-image-admin',
   'shipping-admin',
-  'order-admin'
+  'order-admin',
+  'tracking-recovery-admin'
 ];
   
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
@@ -4655,6 +4830,11 @@ const adminSections = [
   if (sectionId === 'order-admin') {
     await loadAdminOrders();
   }
+
+  // หน้าจัดการคำขอกู้คืนลิงก์
+if (sectionId === 'tracking-recovery-admin') {
+  await loadTrackingRecoveryRequests();
+}
   
   window.scrollTo(0, 0);
 }
