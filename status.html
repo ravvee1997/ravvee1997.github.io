@@ -742,17 +742,56 @@ async function submitRecoveryRequest() {
       }
     );
 
+    // ======================================
+    // ตรวจสอบ Error จาก Server
+    // ======================================
+
     if (error) {
+
+      let serverMessage = '';
+
+      if (error.context) {
+
+        try {
+
+          const errorData = await error.context.clone().json();
+
+          serverMessage = errorData.message || '';
+
+        } catch (parseError) {
+
+          console.warn('Cannot read server error:', parseError);
+
+        }
+
+      }
+
+      if (error.context?.status === 429) {
+
+        throw new Error(
+          serverMessage ||
+          'เบอร์โทรศัพท์นี้ส่งคำขอกู้คืนครบ 3 ครั้งภายใน 24 ชั่วโมงแล้วค่ะ กรุณาลองใหม่ภายหลัง'
+        );
+
+      }
+
       throw new Error(
-        'ไม่สามารถส่งคำขอได้ กรุณาลองใหม่อีกครั้งค่ะ'
+        serverMessage ||
+        'ระบบขัดข้อง ไม่สามารถส่งคำขอได้ กรุณาลองใหม่ภายหลังค่ะ'
       );
     }
 
     if (!data || !data.success) {
+
       throw new Error(
         data?.message || 'บันทึกคำขอไม่สำเร็จค่ะ'
       );
+
     }
+
+    // ======================================
+    // SUCCESS
+    // ======================================
 
     message.textContent =
       'ส่งคำขอกู้คืนเรียบร้อยแล้วค่ะ ♡ ทางร้านจะตรวจสอบข้อมูลและติดต่อกลับนะคะ';
@@ -760,7 +799,6 @@ async function submitRecoveryRequest() {
     message.classList.add('success');
     message.style.display = 'block';
 
-    // ป้องกันการส่งคำขอเดิมซ้ำ
     nameInput.disabled = true;
     phoneInput.disabled = true;
     detailsInput.disabled = true;
