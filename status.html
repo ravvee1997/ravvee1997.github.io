@@ -652,7 +652,35 @@ function renderOrderTimeline(order, history) {
   });
 }
   
-document.addEventListener('DOMContentLoaded', loadOrderStatus);
+// ==========================================
+// INITIALIZE TRACKING PAGE
+// ==========================================
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  const orderNumberInput =
+    document.getElementById('trackingOrderNumber');
+
+  const trackingTokenInput =
+    document.getElementById('trackingToken');
+
+  // เติมข้อมูลเดิมจากหน้ายืนยันคำสั่งซื้อ
+  const savedOrderNumber =
+    sessionStorage.getItem('ravvee_order_number') || '';
+
+  const savedTrackingToken =
+    sessionStorage.getItem('ravvee_tracking_token') || '';
+
+  orderNumberInput.value = savedOrderNumber;
+  trackingTokenInput.value = savedTrackingToken;
+
+  // ถ้ามีข้อมูลเดิมครบ ให้โหลดสถานะอัตโนมัติ
+  if (savedOrderNumber && savedTrackingToken) {
+    loadOrderStatus();
+  }
+
+});
+  
 </script>
 </body>
 </html>
