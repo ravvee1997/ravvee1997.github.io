@@ -197,6 +197,16 @@
       }
     }
   </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  
+<script>
+  const SUPABASE_URL = 'https://baahpqngdxapttwbdvwt.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+</script>
 </head>
 
 <body>
@@ -245,6 +255,68 @@
   <footer class="footer">
     ravvee1997 · Handmade with love ♡
   </footer>
+<script>
+// ==========================================
+// LOAD ORDER STATUS
+// ==========================================
 
+async function loadOrderStatus() {
+
+  const orderNumber = sessionStorage.getItem('ravvee_order_number');
+  const trackingToken = sessionStorage.getItem('ravvee_tracking_token');
+
+  const orderNumberElement = document.getElementById('orderNumber');
+
+  // ตรวจสอบข้อมูลสำหรับติดตามคำสั่งซื้อ
+  if (!orderNumber || !trackingToken) {
+    orderNumberElement.textContent = 'ไม่พบข้อมูลคำสั่งซื้อ';
+
+    alert('ไม่พบข้อมูลสำหรับติดตามคำสั่งซื้อค่ะ กรุณาเข้าผ่านหน้าหลังยืนยันคำสั่งซื้อ');
+
+    return;
+  }
+
+  orderNumberElement.textContent = orderNumber;
+
+  try {
+
+    const { data, error } = await supabaseClient.functions.invoke(
+      'get-order-status',
+      {
+        body: {
+          order_number: orderNumber,
+          tracking_token: trackingToken
+        }
+      }
+    );
+
+    if (error) {
+      throw new Error('ไม่สามารถเชื่อมต่อข้อมูลคำสั่งซื้อได้ค่ะ');
+    }
+
+    if (!data || !data.success || !data.order) {
+      throw new Error(data?.message || 'ไม่พบข้อมูลคำสั่งซื้อค่ะ');
+    }
+
+    // เก็บข้อมูลคำสั่งซื้อไว้สำหรับแสดงผลในขั้นตอนถัดไป
+    window.currentOrder = data.order;
+    window.currentOrderItems = data.items || [];
+    window.currentOrderHistory = data.history || [];
+
+    orderNumberElement.textContent = data.order.order_number;
+
+  } catch (error) {
+
+    console.error('LOAD ORDER STATUS ERROR:', error);
+
+    orderNumberElement.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+
+    alert(error.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูลค่ะ');
+
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadOrderStatus);
+</script>
 </body>
 </html>
