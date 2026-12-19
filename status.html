@@ -86,7 +86,72 @@
       flex-direction: column;
       gap: 0;
     }
+    /* ===== TRACKING SEARCH FORM ===== */
+    .tracking-form {
+      margin-bottom: 25px;
+      padding: 20px;
+      background: #faf7f3;
+      border: 1px solid #e8dfd5;
+      border-radius: 14px;
+    }
 
+    .tracking-form label {
+      display: block;
+      margin: 13px 0 6px;
+      font-size: 12px;
+      color: #6f5d50;
+    }
+
+    .tracking-form input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ded2c6;
+      border-radius: 8px;
+      background: #fff;
+      color: #40372f;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .tracking-form input:focus {
+      border-color: #b99b82;
+    }
+
+    .tracking-button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #927968;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tracking-button:hover {
+      background: #796251;
+    }
+
+    .tracking-error {
+      display: none;
+      margin-top: 12px;
+      color: #b34f43;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .tracking-loading {
+      display: none;
+      margin-top: 12px;
+      color: #88796b;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* ===== END TRACKING SEARCH FORM ===== */
+
+    
     .status-item {
       display: flex;
       align-items: flex-start;
@@ -224,9 +289,46 @@
       ติดตามสถานะคำสั่งซื้อของคุณได้ที่นี่ค่ะ ♡
     </p>
 
-    <div class="order-number">
+       <!-- TRACKING SEARCH FORM -->
+    <div class="tracking-form" id="trackingForm">
+
+      <label for="trackingOrderNumber">ORDER NUMBER</label>
+      <input
+        type="text"
+        id="trackingOrderNumber"
+        placeholder="กรอกเลขคำสั่งซื้อ"
+        autocomplete="off"
+      >
+
+      <label for="trackingToken">TRACKING TOKEN</label>
+      <input
+        type="text"
+        id="trackingToken"
+        placeholder="กรอกรหัสติดตามคำสั่งซื้อ"
+        autocomplete="off"
+      >
+
+      <button
+        type="button"
+        class="tracking-button"
+        id="trackingButton"
+        onclick="loadOrderStatus()"
+      >
+        Track My Order · ติดตามคำสั่งซื้อ
+      </button>
+
+      <div class="tracking-loading" id="trackingLoading">
+        กำลังตรวจสอบคำสั่งซื้อค่ะ...
+      </div>
+
+      <div class="tracking-error" id="trackingError"></div>
+
+    </div>
+
+    <!-- ORDER INFORMATION -->
+    <div class="order-number" id="orderNumberBox" style="display:none;">
       <small>ORDER NUMBER</small>
-      <strong id="orderNumber">กำลังโหลด...</strong>
+      <strong id="orderNumber"></strong>
     </div>
 
     <div class="status-list" id="statusList"></div>
@@ -256,27 +358,56 @@
     ravvee1997 · Handmade with love ♡
   </footer>
 <script>
+  
 // ==========================================
 // LOAD ORDER STATUS
 // ==========================================
 
 async function loadOrderStatus() {
 
-  const orderNumber = sessionStorage.getItem('ravvee_order_number');
-  const trackingToken = sessionStorage.getItem('ravvee_tracking_token');
+  const orderNumberInput = document.getElementById('trackingOrderNumber');
+  const trackingTokenInput = document.getElementById('trackingToken');
 
   const orderNumberElement = document.getElementById('orderNumber');
+  const orderNumberBox = document.getElementById('orderNumberBox');
 
-  // ตรวจสอบข้อมูลสำหรับติดตามคำสั่งซื้อ
+  const trackingError = document.getElementById('trackingError');
+  const trackingLoading = document.getElementById('trackingLoading');
+  const trackingButton = document.getElementById('trackingButton');
+
+  // รองรับการเข้าจากหน้ายืนยันคำสั่งซื้อ
+  if (!orderNumberInput.value.trim()) {
+    orderNumberInput.value =
+      sessionStorage.getItem('ravvee_order_number') || '';
+  }
+
+  if (!trackingTokenInput.value.trim()) {
+    trackingTokenInput.value =
+      sessionStorage.getItem('ravvee_tracking_token') || '';
+  }
+
+  const orderNumber = orderNumberInput.value.trim();
+  const trackingToken = trackingTokenInput.value.trim();
+
+  // ซ่อนข้อความเก่า
+  trackingError.style.display = 'none';
+  trackingError.textContent = '';
+
+  // ตรวจสอบว่ากรอกข้อมูลครบหรือไม่
   if (!orderNumber || !trackingToken) {
-    orderNumberElement.textContent = 'ไม่พบข้อมูลคำสั่งซื้อ';
 
-    alert('ไม่พบข้อมูลสำหรับติดตามคำสั่งซื้อค่ะ กรุณาเข้าผ่านหน้าหลังยืนยันคำสั่งซื้อ');
+    trackingError.textContent =
+      'กรุณากรอก Order Number และ Tracking Token ให้ครบค่ะ';
+
+    trackingError.style.display = 'block';
 
     return;
   }
 
-  orderNumberElement.textContent = orderNumber;
+  // แสดงสถานะกำลังโหลด
+  trackingLoading.style.display = 'block';
+  trackingButton.disabled = true;
+  trackingButton.textContent = 'กำลังตรวจสอบ...';
 
   try {
 
@@ -291,74 +422,87 @@ async function loadOrderStatus() {
     );
 
     if (error) {
-      throw new Error('ไม่สามารถเชื่อมต่อข้อมูลคำสั่งซื้อได้ค่ะ');
+      throw new Error('ไม่พบคำสั่งซื้อ หรือข้อมูลติดตามไม่ถูกต้องค่ะ');
     }
 
     if (!data || !data.success || !data.order) {
-      throw new Error(data?.message || 'ไม่พบข้อมูลคำสั่งซื้อค่ะ');
+      throw new Error(
+        data?.message || 'ไม่พบคำสั่งซื้อ หรือข้อมูลติดตามไม่ถูกต้องค่ะ'
+      );
     }
 
-    // เก็บข้อมูลคำสั่งซื้อไว้สำหรับแสดงผลในขั้นตอนถัดไป
+    // เก็บข้อมูลคำสั่งซื้อ
     window.currentOrder = data.order;
     window.currentOrderItems = data.items || [];
     window.currentOrderHistory = data.history || [];
-    renderOrderTimeline(
-    window.currentOrder,
-    window.currentOrderHistory
-);
 
+    // แสดงเลขคำสั่งซื้อ
     orderNumberElement.textContent = data.order.order_number;
-// ==========================================
-// PAYMENT QR CODE
-// ==========================================
+    orderNumberBox.style.display = 'block';
 
-const paymentBox = document.getElementById('paymentBox');
-const paymentQr = document.getElementById('paymentQr');
-const paymentAmount = document.getElementById('paymentAmount');
+    // แสดง Timeline
+    renderOrderTimeline(
+      window.currentOrder,
+      window.currentOrderHistory
+    );
 
-const order = data.order;
+    // ==========================================
+    // PAYMENT QR CODE
+    // ==========================================
 
-// ซ่อน QR Code เป็นค่าเริ่มต้น
-paymentBox.style.display = 'none';
-paymentQr.style.display = 'none';
-paymentQr.src = '';
-paymentAmount.textContent = '';
+    const paymentBox = document.getElementById('paymentBox');
+    const paymentQr = document.getElementById('paymentQr');
+    const paymentAmount = document.getElementById('paymentAmount');
 
-// แสดง QR Code เฉพาะสถานะรอชำระเงิน
-if (order.status === 'awaiting_payment') {
+    const order = data.order;
 
-  paymentBox.style.display = 'block';
+    // ซ่อน QR Code เป็นค่าเริ่มต้น
+    paymentBox.style.display = 'none';
+    paymentQr.style.display = 'none';
+    paymentQr.src = '';
+    paymentAmount.textContent = '';
 
-  paymentAmount.textContent =
-    `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
+    // แสดง QR Code เฉพาะสถานะรอชำระเงิน
+    if (order.status === 'awaiting_payment') {
 
-  if (order.payment_qr_url) {
+      paymentBox.style.display = 'block';
 
-    paymentQr.src = order.payment_qr_url;
-    paymentQr.style.display = 'block';
+      paymentAmount.textContent =
+        `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
 
-  } else {
+      if (order.payment_qr_url) {
 
-    paymentAmount.textContent =
-      `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท — กรุณารอร้านค้าอัปโหลด QR Code ค่ะ`;
+        paymentQr.src = order.payment_qr_url;
+        paymentQr.style.display = 'block';
 
-  }
+      } else {
 
-}
-    
+        paymentAmount.textContent =
+          `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท — กรุณารอร้านค้าอัปโหลด QR Code ค่ะ`;
+
+      }
+
+    }
+
   } catch (error) {
 
     console.error('LOAD ORDER STATUS ERROR:', error);
 
-    orderNumberElement.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+    trackingError.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการตรวจสอบคำสั่งซื้อค่ะ';
 
-    alert(error.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูลค่ะ');
+    trackingError.style.display = 'block';
+
+  } finally {
+
+    trackingLoading.style.display = 'none';
+    trackingButton.disabled = false;
+    trackingButton.textContent =
+      'Track My Order · ติดตามคำสั่งซื้อ';
 
   }
+
 }
-// ==========================================
-// RENDER ORDER TIMELINE
-// ==========================================
 
 function renderOrderTimeline(order, history) {
 
