@@ -3323,6 +3323,106 @@ let billDiscountAmount = 0;
 
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
+  // ===== ADMIN ORDER LIST =====
+async function loadAdminOrders() {
+  const searchInput = document.getElementById('admin-order-search');
+  const statusBox = document.getElementById('admin-order-status');
+  const orderList = document.getElementById('admin-order-list');
+
+  const search = searchInput?.value.trim() || '';
+
+  statusBox.textContent = 'กำลังโหลดรายการคำสั่งซื้อ...';
+  orderList.replaceChildren();
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      'admin-orders',
+      {
+        body: { search }
+      }
+    );
+
+    if (error) {
+      console.error('ADMIN ORDERS ERROR:', error);
+      throw new Error(error.message || 'ไม่สามารถโหลดรายการคำสั่งซื้อได้');
+    }
+
+    if (!data || !data.success) {
+      throw new Error(data?.message || 'ไม่สามารถโหลดรายการคำสั่งซื้อได้');
+    }
+
+    const orders = data.orders || [];
+
+    if (orders.length === 0) {
+      statusBox.textContent = 'ไม่พบรายการคำสั่งซื้อค่ะ';
+      return;
+    }
+
+    statusBox.textContent = `พบคำสั่งซื้อ ${orders.length} รายการ`;
+
+    orders.forEach(order => {
+      const card = document.createElement('div');
+
+      card.style.cssText = `
+        background: #fff;
+        border: 1px solid #eadfd8;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+      `;
+
+      const number = document.createElement('strong');
+      number.textContent = order.order_number || '-';
+
+      const customer = document.createElement('p');
+      customer.textContent = `ลูกค้า: ${order.recipient_name || '-'}`;
+
+      const phone = document.createElement('p');
+      phone.textContent = `โทรศัพท์: ${order.recipient_phone || '-'}`;
+
+      const total = document.createElement('p');
+      total.textContent =
+        `ยอดรวม: ${Number(order.grand_total || 0).toLocaleString('th-TH')} บาท`;
+
+      const status = document.createElement('p');
+      status.textContent = `สถานะ: ${order.status || '-'}`;
+
+      const date = document.createElement('small');
+      date.textContent = order.created_at
+        ? new Date(order.created_at).toLocaleString('th-TH')
+        : '-';
+
+      card.append(number, customer, phone, total, status, date);
+      orderList.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error('LOAD ADMIN ORDERS ERROR:', error);
+    statusBox.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการโหลดรายการคำสั่งซื้อ';
+  }
+}
+
+// ปุ่มค้นหา
+document.getElementById('admin-order-search-button')
+  ?.addEventListener('click', loadAdminOrders);
+
+// กด Enter เพื่อค้นหา
+document.getElementById('admin-order-search')
+  ?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      loadAdminOrders();
+    }
+  });
+
+// ปุ่มโหลดรายการใหม่
+document.getElementById('admin-order-refresh-button')
+  ?.addEventListener('click', () => {
+    document.getElementById('admin-order-search').value = '';
+    loadAdminOrders();
+  });
+// ===== END ADMIN ORDER LIST =====
+  
 // ===== ADMIN SECTION NAVIGATION =====
 async function showAdminSection(sectionId) {
 
