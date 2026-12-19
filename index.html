@@ -3716,17 +3716,22 @@ async function confirmOrder() {
       );
     }
 
-    // เก็บข้อมูลสำหรับหน้าติดตามสถานะ
-    sessionStorage.setItem(
-      'ravvee_order_number',
-      data.order_number
-    );
+  // เก็บข้อมูลสำหรับหน้าติดตามสถานะ
+sessionStorage.setItem(
+  'ravvee_order_number',
+  data.order_number
+);
 
-    sessionStorage.setItem(
-      'ravvee_tracking_token',
-      data.tracking_token
-    );
+sessionStorage.setItem(
+  'ravvee_tracking_token',
+  data.tracking_token
+);
 
+sessionStorage.setItem(
+  'ravvee_recipient_phone',
+  orderData.recipient_phone
+);
+    
       // แจ้งผลการบันทึก
     alert(
       'บันทึกคำสั่งซื้อสำเร็จแล้วค่ะ ♡\n\n' +
