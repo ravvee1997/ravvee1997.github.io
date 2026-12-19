@@ -81,233 +81,112 @@
       letter-spacing: 1px;
     }
 
-    .status-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-    }
-    /* ===== TRACKING SEARCH FORM ===== */
-    .tracking-form {
-      margin-bottom: 25px;
-      padding: 20px;
-      background: #faf7f3;
-      border: 1px solid #e8dfd5;
-      border-radius: 14px;
-    }
+    /* ===== ORDER STATUS TIMELINE ===== */
 
-    .tracking-form label {
-      display: block;
-      margin: 13px 0 6px;
-      font-size: 12px;
-      color: #6f5d50;
-    }
-
-    .tracking-form input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #ded2c6;
-      border-radius: 8px;
-      background: #fff;
-      color: #40372f;
-      font-size: 14px;
-      outline: none;
-    }
-
-    .tracking-form input:focus {
-      border-color: #b99b82;
-    }
-
-    .tracking-button {
-      width: 100%;
-      margin-top: 18px;
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      background: #927968;
-      color: #fff;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    .tracking-button:hover {
-      background: #796251;
-    }
-
-    .tracking-error {
-      display: none;
-      margin-top: 12px;
-      color: #b34f43;
-      font-size: 12px;
-      text-align: center;
-    }
-
-    .tracking-loading {
-      display: none;
-      margin-top: 12px;
-      color: #88796b;
-      font-size: 12px;
-      text-align: center;
-    }
-
-    /* ===== TRACKING RECOVERY FORM ===== */
-
-.recovery-toggle {
-  display: block;
-  margin: 15px auto 0;
-  padding: 5px;
-  border: none;
-  background: transparent;
-  color: #9a7562;
-  font-size: 12px;
-  text-decoration: underline;
-  cursor: pointer;
+.status-list {
+  width: 100%;
+  max-width: 520px;
+  margin: 30px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  text-align: left;
 }
 
-.recovery-form {
+.status-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 85px;
+  position: relative;
+  width: 100%;
+  padding-bottom: 20px;
+}
+
+/* เส้นเชื่อมสถานะ */
+.status-item::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 35px;
+  bottom: -1px;
+  width: 1px;
+  background: #ded2c6;
+}
+
+.status-item:last-child::before {
   display: none;
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid #e8dfd5;
 }
 
-.recovery-form h3 {
-  margin: 0 0 8px;
-  font-size: 16px;
-  text-align: center;
+/* วงกลมสถานะ */
+.status-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid #d9cec2;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: #b8aa9b;
+  font-size: 14px;
+  z-index: 1;
 }
 
-.recovery-description {
-  margin: 0 0 15px;
-  color: #88796b;
+/* สถานะเสร็จแล้ว */
+.status-item.completed .status-icon {
+  background: #e9e1d8;
+  border-color: #b8a28c;
+  color: #665342;
+}
+
+/* สถานะปัจจุบัน */
+.status-item.current .status-icon {
+  background: #f4e5e1;
+  border-color: #c68e80;
+  color: #a65f50;
+  font-size: 18px;
+}
+
+/* ข้อความสถานะ */
+.status-text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 3px;
+  text-align: left;
+}
+
+.status-en {
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.5;
+  margin-bottom: 4px;
+  color: #55473e;
+}
+
+.status-th {
   font-size: 12px;
   line-height: 1.7;
-  text-align: center;
+  color: #998b7e;
 }
 
-.recovery-form label {
-  display: block;
-  margin: 13px 0 6px;
-  font-size: 12px;
-  color: #6f5d50;
+/* สถานะที่เสร็จแล้ว */
+.status-item.completed .status-en {
+  text-decoration: line-through;
+  color: #a99e93;
 }
 
-.recovery-form input,
-.recovery-form textarea {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #ded2c6;
-  border-radius: 8px;
-  background: #fff;
-  color: #40372f;
-  font-family: Arial, sans-serif;
-  font-size: 14px;
-  outline: none;
+.status-item.completed .status-th {
+  color: #b7aca2;
 }
 
-.recovery-form textarea {
-  min-height: 85px;
-  resize: vertical;
+/* สถานะปัจจุบัน */
+.status-item.current .status-en {
+  color: #a65f50;
 }
 
-.recovery-form input:focus,
-.recovery-form textarea:focus {
-  border-color: #b99b82;
-}
-
-.recovery-submit {
-  width: 100%;
-  margin-top: 15px;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
-  background: #927968;
-  color: white;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.recovery-submit:hover {
-  background: #796251;
-}
-
-.recovery-message {
-  display: none;
-  margin-top: 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.recovery-message.success {
-  color: #56805b;
-}
-
-.recovery-message.error {
-  color: #b34f43;
-}
-
-/* ===== END TRACKING RECOVERY FORM ===== */
-
-    
-    .status-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 15px;
-      min-height: 75px;
-      position: relative;
-    }
-
-    .status-icon {
-      width: 34px;
-      height: 34px;
-      flex-shrink: 0;
-      border: 1px solid #d9cec2;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #fff;
-      color: #b8aa9b;
-      font-size: 14px;
-      z-index: 1;
-    }
-
-    .status-item.completed .status-icon {
-      background: #e9e1d8;
-      border-color: #b8a28c;
-      color: #665342;
-    }
-
-    .status-item.current .status-icon {
-      background: #f4e5e1;
-      border-color: #c68e80;
-      color: #a65f50;
-      font-size: 18px;
-    }
-
-    .status-text {
-      padding-top: 3px;
-    }
-
-    .status-en {
-      font-size: 14px;
-      font-weight: bold;
-      margin-bottom: 5px;
-    }
-
-    .status-th {
-      font-size: 12px;
-      color: #998b7e;
-    }
-
-    .status-item.completed .status-en {
-      text-decoration: line-through;
-      color: #a99e93;
-    }
-
-    .status-item.completed .status-th {
-      color: #b7aca2;
-    }
+/* ===== END ORDER STATUS TIMELINE ===== */
 
     .payment-box {
       display: none;
@@ -357,6 +236,20 @@
       .status-en {
         font-size: 13px;
       }
+
+      .status-list {
+  max-width: 100%;
+  margin-top: 25px;
+}
+
+.status-item {
+  min-height: 80px;
+  gap: 13px;
+}
+
+.status-en {
+  font-size: 13px;
+}
     }
   </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  
