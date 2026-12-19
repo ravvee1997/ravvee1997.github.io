@@ -4284,6 +4284,88 @@ if (item.status === 'pending' && item.order_id && item.order) {
   card.appendChild(approveButton);
 
 }
+
+      // =====================================
+// ปุ่มปฏิเสธคำขอกู้คืน
+// =====================================
+
+if (item.status === 'pending') {
+
+  const rejectButton = document.createElement('button');
+
+  rejectButton.type = 'button';
+  rejectButton.textContent = 'ปฏิเสธคำขอ';
+  rejectButton.style.marginTop = '12px';
+  rejectButton.style.marginLeft = '8px';
+
+  rejectButton.addEventListener('click', async () => {
+
+    const reason = prompt(
+      `ระบุเหตุผลในการปฏิเสธคำขอหมายเลข ${item.id}`
+    );
+
+    if (reason === null) return;
+
+    if (!reason.trim()) {
+      alert('กรุณาระบุเหตุผลในการปฏิเสธค่ะ');
+      return;
+    }
+
+    if (reason.trim().length > 500) {
+      alert('เหตุผลต้องไม่เกิน 500 ตัวอักษรค่ะ');
+      return;
+    }
+
+    const confirmed = confirm(
+      `ยืนยันปฏิเสธคำขอหมายเลข ${item.id} หรือไม่?\n\n` +
+      `เหตุผล: ${reason.trim()}`
+    );
+
+    if (!confirmed) return;
+
+    rejectButton.disabled = true;
+    rejectButton.textContent = 'กำลังบันทึก...';
+
+    try {
+
+      const { data, error } = await supabaseClient.functions.invoke(
+        'admin-link-tracking-recovery',
+        {
+          body: {
+            action: 'reject',
+            request_id: item.id,
+            reason: reason.trim()
+          }
+        }
+      );
+
+      if (error) {
+        throw new Error(error.message || 'ปฏิเสธคำขอไม่สำเร็จ');
+      }
+
+      if (!data || !data.success) {
+        throw new Error(data?.message || 'ปฏิเสธคำขอไม่สำเร็จ');
+      }
+
+      alert('ปฏิเสธคำขอเรียบร้อยแล้วค่ะ');
+
+      await loadTrackingRecoveryRequests();
+
+    } catch (error) {
+
+      console.error('REJECT RECOVERY ERROR:', error);
+
+      alert(error.message || 'เกิดข้อผิดพลาดในการปฏิเสธคำขอ');
+
+      rejectButton.disabled = false;
+      rejectButton.textContent = 'ปฏิเสธคำขอ';
+
+    }
+
+  });
+
+  card.appendChild(rejectButton);
+}
       
   requestList.appendChild(card);
 
