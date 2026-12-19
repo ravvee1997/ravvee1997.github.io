@@ -3955,7 +3955,7 @@ async function loadAdminOrders() {
   }
 }
 
-  // ===== TRACKING RECOVERY ADMIN =====
+// ===== TRACKING RECOVERY ADMIN =====
 async function loadTrackingRecoveryRequests() {
 
   const statusBox = document.getElementById('tracking-recovery-status');
@@ -3970,23 +3970,18 @@ async function loadTrackingRecoveryRequests() {
 
     const { data, error } = await supabaseClient.functions.invoke(
       'admin-tracking-recovery',
-      {
-        body: {}
-      }
+      { body: {} }
     );
 
-    if (error) {
-      console.error('TRACKING RECOVERY ERROR:', error);
-      throw new Error(error.message || 'ไม่สามารถโหลดคำขอกู้คืนได้');
-    }
+    if (error) throw new Error(error.message);
 
-    if (!data || !data.success) {
+    if (!data?.success) {
       throw new Error(data?.message || 'ไม่สามารถโหลดคำขอกู้คืนได้');
     }
 
     const requests = data.requests || [];
 
-    if (requests.length === 0) {
+    if (!requests.length) {
       statusBox.textContent = 'ยังไม่มีคำขอกู้คืนลิงก์ค่ะ';
       return;
     }
@@ -4005,72 +4000,68 @@ async function loadTrackingRecoveryRequests() {
       const card = document.createElement('div');
 
       card.style.cssText = `
-        background: #fff;
-        border: 1px solid #eadfd8;
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 12px;
+        background:#fff;
+        border:1px solid #eadfd8;
+        border-radius:12px;
+        padding:16px;
+        margin-bottom:12px;
       `;
 
-      const title = document.createElement('strong');
-      title.textContent = `คำขอหมายเลข ${item.id}`;
+      const addText = (tag, text) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        card.appendChild(el);
+        return el;
+      };
 
-      const name = document.createElement('p');
-      name.textContent = `ชื่อลูกค้า: ${item.recipient_name || '-'}`;
+      addText('strong', `คำขอหมายเลข ${item.id}`);
+      addText('p', `ชื่อลูกค้า: ${item.recipient_name || '-'}`);
+      addText('p', `เบอร์โทรศัพท์: ${item.phone || '-'}`);
+      addText('p', `รายละเอียด: ${item.details || '-'}`);
+      addText('p', `สถานะ: ${statusLabels[item.status] || item.status || '-'}`);
 
-      const phone = document.createElement('p');
-      phone.textContent = `เบอร์โทรศัพท์: ${item.phone || '-'}`;
-
-      const details = document.createElement('p');
-      details.textContent = `รายละเอียด: ${item.details || '-'}`;
-
-      const status = document.createElement('p');
-      status.textContent =
-        `สถานะ: ${statusLabels[item.status] || item.status || '-'}`;
-
-      const date = document.createElement('small');
-      date.textContent = item.created_at
-        ? new Date(item.created_at).toLocaleString('th-TH')
-        : '-';
-
-      card.append(
-        title,
-        name,
-        phone,
-        details,
-        status
-      );
-
-      // แสดงออเดอร์ที่ผูกไว้ ถ้ามี
+      // แสดงออเดอร์ที่เชื่อมไว้
       if (item.order) {
 
-        const orderInfo = document.createElement('p');
-
-        orderInfo.textContent =
-          `ออเดอร์ที่เชื่อมไว้: ${item.order.order_number}`;
-
-        card.appendChild(orderInfo);
+        addText(
+          'p',
+          `ออเดอร์ที่เชื่อมไว้: ${item.order.order_number}`
+        );
 
       } else {
 
-        const orderInfo = document.createElement('p');
-
-        orderInfo.textContent = 'ยังไม่ได้เชื่อมกับออเดอร์';
-
-        card.appendChild(orderInfo);
+        addText('p', 'ยังไม่ได้เชื่อมกับออเดอร์');
 
       }
 
       if (item.admin_note) {
-
-        const note = document.createElement('p');
-        note.textContent = `หมายเหตุร้าน: ${item.admin_note}`;
-
-        card.appendChild(note);
-
+        addText('p', `หมายเหตุร้าน: ${item.admin_note}`);
       }
 
-      card.appendChild(date);
+      addText(
+        'small',
+        item.created_at
+          ? new Date(item.created_at).toLocaleString('th-TH')
+          : '-'
+      );
+
+      // ปุ่มค้นหาและเชื่อมออเดอร์
+      if (item.status === 'pending' && !item.order_id) {
+
+        const searchButton = document.createElement('button');
+
+        searchButton.type = 'button';
+        searchButton.textContent = 'ค้นหาออเดอร์จากเบอร์โทร';
+
+        searchButton.style.marginTop = '12px';
+
+        searchButton.addEventListener('click', () => {
+          searchRecoveryOrder(item, card);
+        });
+
+        card.appendChild(searchButton);
+
+      }
 
       requestList.appendChild(card);
 
@@ -4084,6 +4075,159 @@ async function loadTrackingRecoveryRequests() {
       error.message || 'เกิดข้อผิดพลาดในการโหลดคำขอกู้คืน';
 
   }
+}
+
+
+// ===== SEARCH ORDER FOR RECOVERY =====
+async function searchRecoveryOrder(item, card) {
+
+  const oldResult = card.querySelector('.recovery-order-results');
+
+  if (oldResult) oldResult.remove();
+
+  const resultBox = document.createElement('div');
+  resultBox.className = 'recovery-order-results';
+  resultBox.style.cssText = `
+    margin-top:12px;
+    padding:12px;
+    border:1px solid #eadfd8;
+    border-radius:10px;
+    background:#fffaf7;
+  `;
+
+  resultBox.textContent = 'กำลังค้นหาออเดอร์...';
+  card.appendChild(resultBox);
+
+  try {
+
+    // ค้นหาจากเบอร์โทรที่บันทึกในคำขอ
+    const phone = String(item.phone || '').replace(/\D/g, '');
+
+    const variants = [phone];
+
+    if (phone.startsWith('0')) {
+      variants.push('66' + phone.slice(1));
+    } else if (phone.startsWith('66')) {
+      variants.push('0' + phone.slice(2));
+    }
+
+    const uniquePhones = [...new Set(variants)];
+
+    const filters = uniquePhones
+      .map(value => `recipient_phone.eq.${value}`)
+      .join(',');
+
+    const { data, error } = await supabaseClient
+      .from('orders')
+      .select('id,order_number,recipient_name,recipient_phone,status,grand_total,created_at')
+      .or(filters)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (error) throw error;
+
+    resultBox.replaceChildren();
+
+    const heading = document.createElement('strong');
+    heading.textContent = 'ผลการค้นหาออเดอร์';
+    resultBox.appendChild(heading);
+
+    if (!data || data.length === 0) {
+
+      const empty = document.createElement('p');
+      empty.textContent = 'ไม่พบออเดอร์จากเบอร์โทรนี้';
+      resultBox.appendChild(empty);
+
+      return;
+    }
+
+    data.forEach(order => {
+
+      const orderBox = document.createElement('div');
+
+      orderBox.style.cssText = `
+        padding:12px 0;
+        border-bottom:1px solid #eadfd8;
+      `;
+
+      const info = document.createElement('p');
+
+      info.textContent =
+        `${order.order_number} · ${order.recipient_name} · ` +
+        `${order.recipient_phone} · ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
+
+      orderBox.appendChild(info);
+
+      const selectButton = document.createElement('button');
+
+      selectButton.type = 'button';
+      selectButton.textContent = 'เชื่อมกับคำขอนี้';
+
+      selectButton.addEventListener('click', async () => {
+
+        const confirmed = window.confirm(
+          `ยืนยันเชื่อมคำขอหมายเลข ${item.id} กับออเดอร์ ${order.order_number} หรือไม่?`
+        );
+
+        if (!confirmed) return;
+
+        selectButton.disabled = true;
+        selectButton.textContent = 'กำลังเชื่อม...';
+
+        try {
+
+          const { data: linkData, error: linkError } =
+            await supabaseClient.functions.invoke(
+              'admin-link-tracking-recovery',
+              {
+                body: {
+                  request_id: item.id,
+                  order_id: order.id
+                }
+              }
+            );
+
+          if (linkError) throw linkError;
+
+          if (!linkData?.success) {
+            throw new Error(
+              linkData?.message || 'ไม่สามารถเชื่อมออเดอร์ได้'
+            );
+          }
+
+          window.alert('เชื่อมคำขอกับออเดอร์เรียบร้อยแล้วค่ะ');
+
+          await loadTrackingRecoveryRequests();
+
+        } catch (error) {
+
+          console.error('LINK RECOVERY ORDER ERROR:', error);
+
+          window.alert(
+            error.message || 'เกิดข้อผิดพลาดในการเชื่อมออเดอร์'
+          );
+
+          selectButton.disabled = false;
+          selectButton.textContent = 'เชื่อมกับคำขอนี้';
+
+        }
+
+      });
+
+      orderBox.appendChild(selectButton);
+      resultBox.appendChild(orderBox);
+
+    });
+
+  } catch (error) {
+
+    console.error('SEARCH RECOVERY ORDER ERROR:', error);
+
+    resultBox.textContent =
+      error.message || 'ไม่สามารถค้นหาออเดอร์ได้';
+
+  }
+
 }
 // ===== END TRACKING RECOVERY ADMIN =====
   
