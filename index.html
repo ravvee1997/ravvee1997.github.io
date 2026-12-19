@@ -4045,6 +4045,165 @@ async function loadTrackingRecoveryRequests() {
           : '-'
       );
 
+      // =====================================
+// สร้างลิงก์ติดตามสำหรับคำขอที่อนุมัติแล้ว
+// =====================================
+
+if (item.status === 'approved' && item.order_id && item.order) {
+
+  const generateButton = document.createElement('button');
+
+  generateButton.type = 'button';
+  generateButton.textContent = 'สร้างลิงก์ติดตาม';
+  generateButton.style.marginTop = '12px';
+
+  generateButton.addEventListener('click', async () => {
+
+    generateButton.disabled = true;
+    generateButton.textContent = 'กำลังสร้างลิงก์...';
+
+    try {
+
+      const { data, error } = await supabaseClient.functions.invoke(
+        'admin-link-tracking-recovery',
+        {
+          body: {
+            action: 'generate_link',
+            request_id: item.id
+          }
+        }
+      );
+
+      if (error) {
+        throw new Error(error.message || 'สร้างลิงก์ไม่สำเร็จ');
+      }
+
+      if (!data || !data.success || !data.tracking_url) {
+        throw new Error(data?.message || 'สร้างลิงก์ไม่สำเร็จ');
+      }
+
+      generateButton.remove();
+
+      const linkLabel = document.createElement('p');
+      linkLabel.textContent = 'ลิงก์ติดตามสำหรับลูกค้า:';
+      linkLabel.style.marginTop = '14px';
+
+      const linkInput = document.createElement('textarea');
+      linkInput.value = data.tracking_url;
+      linkInput.readOnly = true;
+      linkInput.style.width = '100%';
+      linkInput.style.minHeight = '75px';
+      linkInput.style.padding = '10px';
+      linkInput.style.boxSizing = 'border-box';
+      linkInput.style.borderRadius = '8px';
+      linkInput.style.border = '1px solid #ded2c6';
+      linkInput.style.background = '#faf7f3';
+      linkInput.style.fontSize = '12px';
+
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.textContent = 'คัดลอกลิงก์';
+
+      copyButton.addEventListener('click', async () => {
+
+        try {
+
+          await navigator.clipboard.writeText(data.tracking_url);
+
+          copyButton.textContent = 'คัดลอกแล้ว ✓';
+
+        } catch (error) {
+
+          linkInput.focus();
+          linkInput.select();
+
+          alert('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณากด Ctrl + C ค่ะ');
+
+        }
+
+      });
+
+      const completeButton = document.createElement('button');
+      completeButton.type = 'button';
+      completeButton.textContent = 'ทำเครื่องหมายว่าส่งลิงก์แล้ว';
+      completeButton.style.marginTop = '10px';
+
+      completeButton.addEventListener('click', async () => {
+
+        const confirmed = confirm(
+          `ยืนยันว่าคัดลอกและส่งลิงก์ติดตามให้ลูกค้าแล้วหรือไม่?\n\n` +
+          `คำขอหมายเลข ${item.id}`
+        );
+
+        if (!confirmed) return;
+
+        completeButton.disabled = true;
+        completeButton.textContent = 'กำลังบันทึก...';
+
+        try {
+
+          const { data: completeData, error: completeError } =
+            await supabaseClient.functions.invoke(
+              'admin-link-tracking-recovery',
+              {
+                body: {
+                  action: 'complete',
+                  request_id: item.id
+                }
+              }
+            );
+
+          if (completeError) {
+            throw new Error(completeError.message || 'บันทึกสถานะไม่สำเร็จ');
+          }
+
+          if (!completeData || !completeData.success) {
+            throw new Error(
+              completeData?.message || 'บันทึกสถานะไม่สำเร็จ'
+            );
+          }
+
+          alert('บันทึกว่าส่งลิงก์แล้วเรียบร้อยค่ะ');
+
+          await loadTrackingRecoveryRequests();
+
+        } catch (error) {
+
+          console.error('COMPLETE RECOVERY ERROR:', error);
+
+          alert(error.message || 'เกิดข้อผิดพลาดในการบันทึก');
+
+          completeButton.disabled = false;
+          completeButton.textContent = 'ทำเครื่องหมายว่าส่งลิงก์แล้ว';
+
+        }
+
+      });
+
+      card.append(
+        linkLabel,
+        linkInput,
+        copyButton,
+        completeButton
+      );
+
+    } catch (error) {
+
+      console.error('GENERATE TRACKING LINK ERROR:', error);
+
+      alert(error.message || 'เกิดข้อผิดพลาดในการสร้างลิงก์');
+
+      generateButton.disabled = false;
+      generateButton.textContent = 'สร้างลิงก์ติดตาม';
+
+    }
+
+  });
+
+  card.appendChild(generateButton);
+
+}
+      
       // ปุ่มค้นหาและเชื่อมออเดอร์
       if (item.status === 'pending' && !item.order_id) {
 
