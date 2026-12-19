@@ -3067,20 +3067,167 @@ function backToEditOrder() {
 
 
 // ===== CONFIRM ORDER =====
-function confirmOrder() {
+async function confirmOrder() {
 
-  // ตรวจสอบข้อมูลผู้รับและที่อยู่
-  if (!validateBillCustomerForm()) {
+  // ตรวจสอบข้อมูลผู้รับ
+  if (!validateBillCustomerForm()) return;
+
+  // ต้องมีดอกไม้อย่างน้อย 1 รายการ
+  if (!Array.isArray(cart) || cart.length === 0) {
+    alert('กรุณาเลือกดอกไม้อย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
     return;
   }
 
-  // ระบบบันทึกออเดอร์ยังไม่เปิดใช้งาน
-  alert(
-    'ข้อมูลผู้รับครบถ้วนแล้วค่ะ ♡\n\n' +
-    'ระบบบันทึกคำสั่งซื้อยังอยู่ระหว่างการพัฒนา\n' +
-    'ขณะนี้ยังไม่มีการส่งคำสั่งซื้อจริงค่ะ'
-  );
+  // ตรวจสอบบริษัทขนส่ง
+  const shippingProvider =
+    document.getElementById('shippingProvider')?.value || '';
 
+  if (!shippingProvider) {
+    alert('กรุณาเลือกบริษัทขนส่งค่ะ');
+    return;
+  }
+
+  // แปลงข้อมูลดอกไม้จาก cart
+  const flowers = cart.map(item => ({
+    product_slug: item.product_slug,
+    size: item.size,
+    color: item.color || '',
+    quantity: Number(item.qty),
+    unit: item.unit || 'ชิ้น'
+  }));
+
+  // แปลงข้อมูลวัสดุห่อจาก wrappingCart
+  const wrapping = wrappingCart.map(item => ({
+    product_slug: item.product_slug,
+    color: item.color || '',
+    quantity: Number(item.qty),
+    unit: item.unit || 'ชิ้น'
+  }));
+
+  // ข้อมูลผู้รับจากหน้าบิล
+  const orderData = {
+    recipient_name:
+      document.getElementById('billRecipientName').value.trim(),
+
+    recipient_phone:
+      document.getElementById('billRecipientPhone').value.trim(),
+
+    house_number:
+      document.getElementById('billHouseNumber').value.trim(),
+
+    village:
+      document.getElementById('billVillage').value.trim(),
+
+    soi:
+      document.getElementById('billSoi').value.trim(),
+
+    road:
+      document.getElementById('billRoad').value.trim(),
+
+    subdistrict:
+      document.getElementById('billSubdistrict').value.trim(),
+
+    district:
+      document.getElementById('billDistrict').value.trim(),
+
+    province:
+      document.getElementById('billProvince').value.trim(),
+
+    postcode:
+      document.getElementById('billPostcode').value.trim(),
+
+    customer_note:
+      document.getElementById('billCustomerNote').value.trim(),
+
+    shipping_provider: shippingProvider,
+
+    flowers,
+    wrapping
+  };
+
+  try {
+
+    // ป้องกันการกดส่งซ้ำระหว่างรอระบบ
+    const buttons = document.querySelectorAll(
+      'button[onclick="confirmOrder()"]'
+    );
+
+    buttons.forEach(button => {
+      button.disabled = true;
+      button.dataset.originalText = button.textContent;
+      button.textContent = 'กำลังบันทึกคำสั่งซื้อ...';
+    });
+
+    // ส่งคำสั่งซื้อไปยัง Supabase Edge Function
+    const { data, error } =
+      await supabaseClient.functions.invoke(
+        'create-order',
+        {
+          body: orderData
+        }
+      );
+
+    if (error) {
+      console.error('CREATE ORDER ERROR:', error);
+      throw new Error(
+        data?.message || error.message ||
+        'ไม่สามารถส่งคำสั่งซื้อได้ค่ะ'
+      );
+    }
+
+    if (!data || !data.success) {
+      throw new Error(
+        data?.message || 'ไม่สามารถบันทึกคำสั่งซื้อได้ค่ะ'
+      );
+    }
+
+    // เก็บข้อมูลสำหรับหน้าติดตามสถานะ
+    sessionStorage.setItem(
+      'ravvee_order_number',
+      data.order_number
+    );
+
+    sessionStorage.setItem(
+      'ravvee_tracking_token',
+      data.tracking_token
+    );
+
+    // แจ้งผลการบันทึก
+    alert(
+      'บันทึกคำสั่งซื้อสำเร็จแล้วค่ะ ♡\n\n' +
+      'หมายเลขคำสั่งซื้อ: ' + data.order_number + '\n' +
+      'ยอดชำระ: ' +
+      Number(data.grand_total).toLocaleString('th-TH') +
+      ' บาท\n\n' +
+      'กรุณารอสักครู่นะคะ'
+    );
+
+  } catch (error) {
+
+    console.error('CONFIRM ORDER ERROR:', error);
+
+    alert(
+      error.message ||
+      'เกิดข้อผิดพลาดในการส่งคำสั่งซื้อ กรุณาลองใหม่อีกครั้งค่ะ'
+    );
+
+  } finally {
+
+    // เปิดปุ่มให้กดได้อีกครั้งเมื่อการทำงานเสร็จ
+    const buttons = document.querySelectorAll(
+      'button[onclick="confirmOrder()"]'
+    );
+
+    buttons.forEach(button => {
+      button.disabled = false;
+
+      if (button.dataset.originalText) {
+        button.textContent = button.dataset.originalText;
+        delete button.dataset.originalText;
+      }
+    });
+
+  }
 }
 // ===== END CONFIRM ORDER =====
   
