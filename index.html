@@ -4063,7 +4063,6 @@ async function loadTrackingRecoveryRequests() {
 
       }
 
-      card.appendChild(date);
 
       // ปุ่มอนุมัติคำขอ เมื่อเชื่อมกับออเดอร์แล้ว
 if (item.status === 'pending' && item.order_id && item.order) {
@@ -4127,7 +4126,7 @@ if (item.status === 'pending' && item.order_id && item.order) {
 
 }
       
-      requestList.appendChild(card);
+  requestList.appendChild(card);
 
     });
 
