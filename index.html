@@ -4109,8 +4109,163 @@ async function loadAdminOrderDetail(orderId) {
     noteSection.appendChild(noteBox);
     wrapper.appendChild(noteSection);
 
-    // ===== STATUS HISTORY =====
+        // ===== UPDATE ORDER STATUS =====
 
+    const updateSection = section(
+      'จัดการสถานะคำสั่งซื้อ',
+      'เปลี่ยนสถานะและบันทึกประวัติคำสั่งซื้อ'
+    );
+
+    const statusForm = element('div', '', 'admin-status-form');
+
+    const statusLabelText = element('label', 'สถานะใหม่');
+    statusLabelText.htmlFor = 'admin-new-order-status';
+
+    const statusSelect = element('select');
+    statusSelect.id = 'admin-new-order-status';
+
+    const statusOptions = [
+      ['confirmed', 'ยืนยันคำสั่งซื้อ'],
+      ['awaiting_payment', 'รอชำระเงิน'],
+      ['payment_confirmed', 'ยืนยันการชำระเงิน'],
+      ['preparing', 'กำลังจัดทำช่อดอกไม้'],
+      ['quality_check', 'ตรวจสอบคุณภาพ'],
+      ['packed', 'แพ็กด้วยความรัก'],
+      ['shipped', 'จัดส่งแล้ว'],
+      ['delivered', 'จัดส่งสำเร็จ']
+    ];
+
+    statusOptions.forEach(([value, label]) => {
+      const option = element('option', label);
+      option.value = value;
+      statusSelect.appendChild(option);
+    });
+
+    // เลือกสถานะถัดจากสถานะปัจจุบันเป็นค่าเริ่มต้น
+    const currentIndex = statusOptions.findIndex(
+      item => item[0] === order.status
+    );
+
+    if (currentIndex >= 0 && currentIndex < statusOptions.length - 1) {
+      statusSelect.value = statusOptions[currentIndex + 1][0];
+    } else if (order.status === 'delivered') {
+      statusSelect.value = 'delivered';
+    }
+
+    const noteLabel = element('label', 'หมายเหตุเพิ่มเติม');
+    noteLabel.htmlFor = 'admin-status-note';
+
+    const noteInput = element('textarea');
+    noteInput.id = 'admin-status-note';
+    noteInput.rows = 3;
+    noteInput.placeholder = 'เขียนหมายเหตุเกี่ยวกับสถานะนี้ (ถ้ามี)';
+
+    const visibilityRow = element('label', '', 'admin-status-visibility');
+
+    const visibilityCheckbox = element('input');
+    visibilityCheckbox.type = 'checkbox';
+    visibilityCheckbox.checked = true;
+    visibilityCheckbox.id = 'admin-status-visible';
+
+    visibilityRow.append(
+      visibilityCheckbox,
+      element('span', 'แสดงหมายเหตุนี้ให้ลูกค้าเห็น')
+    );
+
+    const saveStatusButton = element(
+      'button',
+      'บันทึกสถานะ',
+      ''
+    );
+
+    saveStatusButton.type = 'button';
+
+    const updateMessage = element(
+      'p',
+      '',
+      'admin-status-message'
+    );
+
+    statusForm.append(
+      statusLabelText,
+      statusSelect,
+      noteLabel,
+      noteInput,
+      visibilityRow,
+      saveStatusButton,
+      updateMessage
+    );
+
+    updateSection.appendChild(statusForm);
+    wrapper.appendChild(updateSection);
+
+    // บันทึกสถานะ
+    saveStatusButton.addEventListener('click', async () => {
+      const newStatus = statusSelect.value;
+      const note = noteInput.value.trim();
+
+      if (newStatus === order.status) {
+        updateMessage.textContent = 'สถานะนี้เป็นสถานะปัจจุบันอยู่แล้วค่ะ';
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?`
+      );
+
+      if (!confirmed) return;
+
+      saveStatusButton.disabled = true;
+      saveStatusButton.textContent = 'กำลังบันทึก...';
+      updateMessage.textContent = '';
+
+      try {
+        const { data: updateData, error: updateError } =
+          await supabaseClient.functions.invoke(
+            'admin-update-order-status',
+            {
+              body: {
+                order_id: order.id,
+                status: newStatus,
+                note,
+                is_customer_visible: visibilityCheckbox.checked
+              }
+            }
+          );
+
+        if (updateError) {
+          console.error('UPDATE STATUS ERROR:', updateError);
+          throw new Error(
+            updateError.message || 'ไม่สามารถอัปเดตสถานะได้'
+          );
+        }
+
+        if (!updateData || !updateData.success) {
+          throw new Error(
+            updateData?.message || 'ไม่สามารถบันทึกสถานะได้'
+          );
+        }
+
+        window.alert('อัปเดตสถานะคำสั่งซื้อสำเร็จค่ะ');
+
+        await loadAdminOrders();
+        await loadAdminOrderDetail(orderId);
+
+      } catch (error) {
+        console.error('SAVE ORDER STATUS ERROR:', error);
+
+        updateMessage.textContent =
+          error.message || 'เกิดข้อผิดพลาดในการบันทึกสถานะ';
+
+        saveStatusButton.disabled = false;
+        saveStatusButton.textContent = 'บันทึกสถานะ';
+      }
+    });
+
+    // ===== END UPDATE ORDER STATUS =====
+
+    
+    // ===== STATUS HISTORY =====
     const historySection = section(
       'ประวัติคำสั่งซื้อ',
       'บันทึกการเปลี่ยนแปลงสถานะ'
