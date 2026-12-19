@@ -3387,12 +3387,30 @@ async function loadAdminOrders() {
       const status = document.createElement('p');
       status.textContent = `สถานะ: ${order.status || '-'}`;
 
-      const date = document.createElement('small');
+           const date = document.createElement('small');
       date.textContent = order.created_at
         ? new Date(order.created_at).toLocaleString('th-TH')
         : '-';
 
-      card.append(number, customer, phone, total, status, date);
+      const detailButton = document.createElement('button');
+      detailButton.type = 'button';
+      detailButton.textContent = 'ดูรายละเอียดออเดอร์';
+      detailButton.style.marginTop = '12px';
+
+      detailButton.addEventListener('click', () => {
+        loadAdminOrderDetail(order.id);
+      });
+
+      card.append(
+        number,
+        customer,
+        phone,
+        total,
+        status,
+        date,
+        detailButton
+      );
+
       orderList.appendChild(card);
     });
 
@@ -3403,6 +3421,224 @@ async function loadAdminOrders() {
   }
 }
 
+  // ===== ADMIN ORDER DETAIL =====
+async function loadAdminOrderDetail(orderId) {
+  const detailBox = document.getElementById('admin-order-detail');
+
+  detailBox.textContent = 'กำลังโหลดรายละเอียดคำสั่งซื้อ...';
+  detailBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      'admin-order-detail',
+      {
+        body: { order_id: orderId }
+      }
+    );
+
+    if (error) {
+      console.error('ORDER DETAIL ERROR:', error);
+      throw new Error(error.message || 'ไม่สามารถโหลดรายละเอียดได้');
+    }
+
+    if (!data || !data.success) {
+      throw new Error(data?.message || 'ไม่พบข้อมูลคำสั่งซื้อ');
+    }
+
+    const { order, items, history } = data;
+
+    detailBox.replaceChildren();
+
+    function addText(parent, label, value) {
+      const p = document.createElement('p');
+      p.textContent = `${label}: ${value ?? '-'}`;
+      parent.appendChild(p);
+    }
+
+    function addHeading(parent, text) {
+      const h = document.createElement('h3');
+      h.textContent = text;
+      parent.appendChild(h);
+    }
+
+    const wrapper = document.createElement('div');
+
+    wrapper.style.cssText = `
+      background: #fff;
+      border: 1px solid #eadfd8;
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 20px;
+    `;
+
+    // ข้อมูลคำสั่งซื้อ
+    addHeading(wrapper, 'รายละเอียดคำสั่งซื้อ');
+
+    addText(wrapper, 'หมายเลขคำสั่งซื้อ', order.order_number);
+    addText(wrapper, 'สถานะ', order.status);
+    addText(wrapper, 'วันที่สั่งซื้อ',
+      order.created_at
+        ? new Date(order.created_at).toLocaleString('th-TH')
+        : '-'
+    );
+
+    // ข้อมูลลูกค้า
+    addHeading(wrapper, 'ข้อมูลผู้รับ');
+
+    addText(wrapper, 'ชื่อผู้รับ', order.recipient_name);
+    addText(wrapper, 'เบอร์โทรศัพท์', order.recipient_phone);
+
+    const address = [
+      order.house_number,
+      order.village ? `หมู่ ${order.village}` : '',
+      order.soi ? `ซอย ${order.soi}` : '',
+      order.road ? `ถนน ${order.road}` : '',
+      order.subdistrict,
+      order.district,
+      order.province,
+      order.postcode
+    ].filter(Boolean).join(' ');
+
+    addText(wrapper, 'ที่อยู่จัดส่ง', address);
+
+    // รายละเอียดสินค้า
+    addHeading(wrapper, 'รายการสินค้า');
+
+    if (!items.length) {
+      addText(wrapper, 'สินค้า', 'ไม่มีรายการสินค้า');
+    }
+
+    items.forEach(item => {
+      const itemBox = document.createElement('div');
+
+      itemBox.style.cssText = `
+        border-top: 1px solid #eee;
+        padding: 12px 0;
+      `;
+
+      addText(itemBox, 'ประเภท',
+        item.item_type === 'flower' ? 'ดอกไม้' : 'วัสดุห่อ'
+      );
+
+      addText(itemBox, 'ชื่อสินค้า', item.product_name);
+      addText(itemBox, 'ขนาด', item.size);
+      addText(itemBox, 'สี', item.color);
+      addText(itemBox, 'จำนวน', `${item.quantity} ${item.unit || ''}`);
+      addText(itemBox, 'ราคาต่อหน่วย',
+        `${Number(item.unit_price || 0).toLocaleString('th-TH')} บาท`
+      );
+      addText(itemBox, 'รวม',
+        `${Number(item.line_total || 0).toLocaleString('th-TH')} บาท`
+      );
+
+      if (item.image_url) {
+        const img = document.createElement('img');
+        img.src = item.image_url;
+        img.alt = item.product_name || 'รูปสินค้า';
+        img.style.cssText = `
+          width: 100px;
+          height: 100px;
+          object-fit: cover;
+          border-radius: 8px;
+        `;
+        itemBox.appendChild(img);
+      }
+
+      wrapper.appendChild(itemBox);
+    });
+
+    // สรุปยอดเงิน
+    addHeading(wrapper, 'สรุปยอดเงิน');
+
+    addText(wrapper, 'ยอดดอกไม้',
+      `${Number(order.flower_subtotal || 0).toLocaleString('th-TH')} บาท`
+    );
+
+    addText(wrapper, 'ยอดวัสดุห่อ',
+      `${Number(order.wrapping_subtotal || 0).toLocaleString('th-TH')} บาท`
+    );
+
+    addText(wrapper, 'ส่วนลด',
+      `${Number(order.discount_amount || 0).toLocaleString('th-TH')} บาท`
+    );
+
+    addText(wrapper, 'ค่าจัดส่ง',
+      `${Number(order.shipping_fee || 0).toLocaleString('th-TH')} บาท`
+    );
+
+    addText(wrapper, 'ค่าพื้นที่เพิ่มเติม',
+      `${Number(order.shipping_surcharge || 0).toLocaleString('th-TH')} บาท`
+    );
+
+    addText(wrapper, 'บริษัทขนส่ง', order.shipping_provider);
+    addText(wrapper, 'ขนาดกล่อง', order.box_size);
+
+    addText(wrapper, 'ยอดชำระทั้งหมด',
+      `${Number(order.grand_total || 0).toLocaleString('th-TH')} บาท`
+    );
+
+    // หมายเหตุลูกค้า
+    addHeading(wrapper, 'หมายเหตุจากลูกค้า');
+    addText(wrapper, 'รายละเอียด', order.customer_note || 'ไม่มีหมายเหตุ');
+
+    // ประวัติสถานะ
+    addHeading(wrapper, 'ประวัติสถานะ');
+
+    if (!history.length) {
+      addText(wrapper, 'ประวัติ', 'ยังไม่มีประวัติสถานะ');
+    }
+
+    history.forEach(entry => {
+      const historyBox = document.createElement('div');
+
+      historyBox.style.cssText = `
+        border-top: 1px solid #eee;
+        padding: 10px 0;
+      `;
+
+      addText(historyBox, 'สถานะ', entry.status);
+      addText(historyBox, 'หมายเหตุ', entry.note || '-');
+      addText(historyBox, 'วันที่',
+        entry.created_at
+          ? new Date(entry.created_at).toLocaleString('th-TH')
+          : '-'
+      );
+
+      if (entry.image_url) {
+        const img = document.createElement('img');
+        img.src = entry.image_url;
+        img.alt = 'รูปประกอบสถานะ';
+        img.style.cssText = `
+          max-width: 180px;
+          border-radius: 8px;
+        `;
+        historyBox.appendChild(img);
+      }
+
+      wrapper.appendChild(historyBox);
+    });
+
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.textContent = 'ปิดรายละเอียด';
+    closeButton.className = 'secondary';
+    closeButton.style.marginTop = '15px';
+
+    closeButton.addEventListener('click', () => {
+      detailBox.replaceChildren();
+    });
+
+    wrapper.appendChild(closeButton);
+    detailBox.appendChild(wrapper);
+
+  } catch (error) {
+    console.error('LOAD ORDER DETAIL ERROR:', error);
+    detailBox.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการโหลดรายละเอียด';
+  }
+}
+// ===== END ADMIN ORDER DETAIL =====
+  
 // ปุ่มค้นหา
 document.getElementById('admin-order-search-button')
   ?.addEventListener('click', loadAdminOrders);
