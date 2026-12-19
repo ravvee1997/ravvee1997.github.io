@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Order Tracking | ravvee1997</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background-image: url('images/a_clean_minimalist_seamless_pattern_wallpaper_an.png');
+      background-repeat: repeat;
+      background-size: 420px auto;
+      color: #40372f;
+    }
+
+    .status-header {
+      text-align: center;
+      padding: 30px 15px 20px;
+    }
+
+    .shop-name {
+      font-size: 25px;
+      letter-spacing: 3px;
+      margin: 0;
+    }
+
+    .shop-subtitle {
+      font-size: 11px;
+      letter-spacing: 3px;
+      margin-top: 7px;
+    }
+
+    .status-container {
+      width: min(680px, calc(100% - 30px));
+      margin: 20px auto 50px;
+      padding: 30px 25px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #e8dfd5;
+      border-radius: 18px;
+    }
+
+    .page-title {
+      text-align: center;
+      font-size: 24px;
+      margin: 0 0 8px;
+    }
+
+    .page-description {
+      text-align: center;
+      font-size: 13px;
+      color: #88796b;
+      margin-bottom: 25px;
+    }
+
+    .order-number {
+      text-align: center;
+      padding: 15px;
+      background: #f7f2ec;
+      border-radius: 12px;
+      margin-bottom: 30px;
+    }
+
+    .order-number small {
+      display: block;
+      font-size: 11px;
+      color: #88796b;
+      margin-bottom: 6px;
+    }
+
+    .order-number strong {
+      font-size: 18px;
+      letter-spacing: 1px;
+    }
+
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 15px;
+      min-height: 75px;
+      position: relative;
+    }
+
+    .status-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border: 1px solid #d9cec2;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      color: #b8aa9b;
+      font-size: 14px;
+      z-index: 1;
+    }
+
+    .status-item.completed .status-icon {
+      background: #e9e1d8;
+      border-color: #b8a28c;
+      color: #665342;
+    }
+
+    .status-item.current .status-icon {
+      background: #f4e5e1;
+      border-color: #c68e80;
+      color: #a65f50;
+      font-size: 18px;
+    }
+
+    .status-text {
+      padding-top: 3px;
+    }
+
+    .status-en {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .status-th {
+      font-size: 12px;
+      color: #998b7e;
+    }
+
+    .status-item.completed .status-en {
+      text-decoration: line-through;
+      color: #a99e93;
+    }
+
+    .status-item.completed .status-th {
+      color: #b7aca2;
+    }
+
+    .payment-box {
+      display: none;
+      margin-top: 25px;
+      padding: 22px;
+      background: #faf5ef;
+      border: 1px solid #e7d8c8;
+      border-radius: 14px;
+      text-align: center;
+    }
+
+    .payment-box h3 {
+      margin-top: 0;
+      font-size: 17px;
+    }
+
+    .payment-box p {
+      font-size: 13px;
+      color: #88796b;
+      line-height: 1.7;
+    }
+
+    .payment-qr {
+      display: block;
+      width: min(260px, 100%);
+      margin: 20px auto;
+      border-radius: 10px;
+      background: white;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #88796b;
+      padding: 0 15px 30px;
+    }
+
+    @media (max-width: 480px) {
+      .status-container {
+        padding: 25px 18px;
+      }
+
+      .page-title {
+        font-size: 21px;
+      }
+
+      .status-en {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="status-header">
+    <h1 class="shop-name">ravvee1997</h1>
+    <div class="shop-subtitle">HANDMADE BEADED FLOWERS</div>
+  </header>
+
+  <main class="status-container">
+
+    <h2 class="page-title">Order Tracking</h2>
+
+    <p class="page-description">
+      ติดตามสถานะคำสั่งซื้อของคุณได้ที่นี่ค่ะ ♡
+    </p>
+
+    <div class="order-number">
+      <small>ORDER NUMBER</small>
+      <strong id="orderNumber">กำลังโหลด...</strong>
+    </div>
+
+    <div class="status-list" id="statusList"></div>
+
+    <section class="payment-box" id="paymentBox">
+
+      <h3>♡ Awaiting Payment</h3>
+
+      <p>
+        กรุณาสแกน QR Code เพื่อชำระเงินตามยอดที่แจ้งไว้ค่ะ
+      </p>
+
+      <img
+        id="paymentQr"
+        class="payment-qr"
+        src=""
+        alt="Payment QR Code"
+      >
+
+      <p id="paymentAmount"></p>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    ravvee1997 · Handmade with love ♡
+  </footer>
+
+</body>
+</html>
