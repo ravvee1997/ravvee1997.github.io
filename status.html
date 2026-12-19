@@ -304,7 +304,44 @@ async function loadOrderStatus() {
     window.currentOrderHistory = data.history || [];
 
     orderNumberElement.textContent = data.order.order_number;
+// ==========================================
+// PAYMENT QR CODE
+// ==========================================
 
+const paymentBox = document.getElementById('paymentBox');
+const paymentQr = document.getElementById('paymentQr');
+const paymentAmount = document.getElementById('paymentAmount');
+
+const order = data.order;
+
+// ซ่อน QR Code เป็นค่าเริ่มต้น
+paymentBox.style.display = 'none';
+paymentQr.style.display = 'none';
+paymentQr.src = '';
+paymentAmount.textContent = '';
+
+// แสดง QR Code เฉพาะสถานะรอชำระเงิน
+if (order.status === 'awaiting_payment') {
+
+  paymentBox.style.display = 'block';
+
+  paymentAmount.textContent =
+    `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
+
+  if (order.payment_qr_url) {
+
+    paymentQr.src = order.payment_qr_url;
+    paymentQr.style.display = 'block';
+
+  } else {
+
+    paymentAmount.textContent =
+      `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท — กรุณารอร้านค้าอัปโหลด QR Code ค่ะ`;
+
+  }
+
+}
+    
   } catch (error) {
 
     console.error('LOAD ORDER STATUS ERROR:', error);
