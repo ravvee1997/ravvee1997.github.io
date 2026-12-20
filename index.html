@@ -5611,7 +5611,18 @@ viewBillButton.addEventListener('click', () => {
     block: 'start'
   });
 });
+// พิมพ์ใบสั่งซื้อจากปุ่มด้านนอก
+printBillButton.addEventListener('click', () => {
+  renderAdminSavedBill();
 
+  wrapper.hidden = true;
+  adminBillPage.hidden = false;
+
+  document.body.classList.add('print-admin-order-bill');
+
+  window.print();
+});
+    
 // กลับไปหน้ารายละเอียดออเดอร์
 adminBillPage.querySelector('#adminSavedBillBack')
   .addEventListener('click', () => {
