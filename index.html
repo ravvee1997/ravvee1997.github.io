@@ -6468,12 +6468,17 @@ const adminSections = [
     return;
   }
 
-  selectedSection.hidden = false;
+ selectedSection.hidden = false;
 
-  // หน้าเพิ่มและจัดการวัสดุห่อ
-  if (sectionId === 'wrapping-admin') {
-    await loadAdminWrappingMaterials();
-  }
+// หน้าจัดการข้อมูลดอกไม้
+if (sectionId === 'flower-admin') {
+  await loadAdminFlowers();
+}
+
+// หน้าเพิ่มและจัดการวัสดุห่อ
+if (sectionId === 'wrapping-admin') {
+  await loadAdminWrappingMaterials();
+}
 
   // หน้าแยกจัดการรูปภาพวัสดุห่อ
   if (sectionId === 'wrapping-image-admin') {
