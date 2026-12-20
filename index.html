@@ -1254,8 +1254,7 @@ main{
 
 /* ===== END ORDER BILL CUSTOMER FORM ===== */
 
-    /* ===== ADMIN ORDER DETAIL DESIGN ===== */
-
+/* ===== ADMIN ORDER DETAIL DESIGN ===== */
 .admin-order-detail-card {
   background: #fffdf9;
   border: 1px solid #eadfd8;
@@ -5311,7 +5310,7 @@ const adminBillPage = element('section');
 adminBillPage.id = 'adminSavedOrderBill';
 adminBillPage.hidden = true;
 
-adminBillPage.innerHTML = `
+adminBillPage.innerHTML = 
   <div class="admin-saved-bill">
     <header class="bill-header">
       <img
@@ -5388,11 +5387,12 @@ adminBillPage.innerHTML = `
     <button type="button" id="adminSavedBillBack">
       กลับไปหน้ารายละเอียดออเดอร์
     </button>
+          
     <button type="button" id="adminSavedBillPrint">
       Print · พิมพ์ใบสั่งซื้อ
     </button>
   </div>
-`;
+
 
 // สร้างแถวข้อมูลในใบสั่งซื้อ
 function addAdminBillRow(container, label, value, className = '') {
