@@ -2419,9 +2419,62 @@ body.print-admin-order-bill
   color: #b58d78;
   transform: translateY(-2px);
 }
-
 /* ===== END CONTACT ICONS ===== */
 
+/* ===== SHIPPING RATE ADMIN ===== */
+
+.shipping-rate-card {
+  background: #fff;
+  border: 1px solid #e8ddd5;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.shipping-provider-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.shipping-rate-card h3 {
+  font-size: 14px;
+  color: #806d62;
+  margin: 12px 0;
+}
+
+.shipping-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shipping-rate-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.shipping-rate-grid input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #ddd0c7;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .shipping-rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ===== END SHIPPING RATE ADMIN ===== */
+    
 </style>
   
 </head>
@@ -3441,31 +3494,81 @@ body.print-admin-order-bill
 </section>
 <!-- END TRACKING RECOVERY MANAGEMENT -->
   
-  <!-- SHIPPING ADMIN -->
+ <!-- SHIPPING ADMIN -->
 <section id="shipping-admin" class="admin-window" hidden>
 
   <h2>บริการขนส่ง</h2>
   <p class="note">ตั้งค่าบริการขนส่งของร้าน ravvee1997</p>
 
-<div class="shipping-provider-list">
+  <!-- FLASH EXPRESS -->
+  <div class="shipping-rate-card">
 
-  <label class="shipping-provider-row">
-    <span>Flash Express</span>
-    <span>
-      <input type="checkbox" id="shipping-flash-enabled">
-      เปิดใช้งาน
-    </span>
-  </label>
+    <label class="shipping-provider-row">
+      <strong>Flash Express</strong>
+      <span>
+        <input type="checkbox" id="shipping-flash-enabled">
+        เปิดใช้งาน
+      </span>
+    </label>
 
-  <label class="shipping-provider-row">
-    <span>ไปรษณีย์ไทย EMS</span>
-    <span>
-      <input type="checkbox" id="shipping-ems-enabled">
-      เปิดใช้งาน
-    </span>
-  </label>
+    <h3>ค่าจัดส่ง Flash Express</h3>
 
-</div>
+    <div class="shipping-rate-grid">
+
+      <label>กล่อง S
+        <input type="number" id="flash-rate-s" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง M
+        <input type="number" id="flash-rate-m" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง L
+        <input type="number" id="flash-rate-l" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง XL
+        <input type="number" id="flash-rate-xl" min="0" step="0.01">
+      </label>
+
+    </div>
+  </div>
+
+  <!-- EMS -->
+  <div class="shipping-rate-card">
+
+    <label class="shipping-provider-row">
+      <strong>ไปรษณีย์ไทย EMS</strong>
+      <span>
+        <input type="checkbox" id="shipping-ems-enabled">
+        เปิดใช้งาน
+      </span>
+    </label>
+
+    <h3>ค่าจัดส่งไปรษณีย์ไทย EMS</h3>
+
+    <div class="shipping-rate-grid">
+
+      <label>กล่อง S
+        <input type="number" id="ems-rate-s" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง M
+        <input type="number" id="ems-rate-m" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง L
+        <input type="number" id="ems-rate-l" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง XL
+        <input type="number" id="ems-rate-xl" min="0" step="0.01">
+      </label>
+
+    </div>
+  </div>
+
+  <p class="note">หน่วยราคาเป็นบาท (THB)</p>
 
   <button type="button" onclick="saveShippingRates()">
     บันทึกการตั้งค่าขนส่ง
@@ -8102,8 +8205,7 @@ flowerForm.addEventListener('submit', async event => {
 document.getElementById('cancel-edit-flower')
   .addEventListener('click', resetFlowerForm);
 
-// ===== SAVE SHIPPING PROVIDER SETTINGS =====
-
+// ===== SAVE SHIPPING SETTINGS =====
 async function saveShippingRates() {
   const status = document.getElementById('shipping-admin-status');
 
@@ -8119,33 +8221,45 @@ async function saveShippingRates() {
 
     status.textContent = 'กำลังบันทึกการตั้งค่าขนส่ง...';
 
-    const providers = [
-      {
-        provider: 'flash',
-        is_enabled: document.getElementById('shipping-flash-enabled').checked
-      },
-      {
-        provider: 'ems',
-        is_enabled: document.getElementById('shipping-ems-enabled').checked
-      }
-    ];
+    const providers = ['flash', 'ems'];
 
-    for (const item of providers) {
+    for (const prefix of providers) {
+
+      const rates = {
+        rate_s: Number(document.getElementById(`${prefix}-rate-s`).value),
+        rate_m: Number(document.getElementById(`${prefix}-rate-m`).value),
+        rate_l: Number(document.getElementById(`${prefix}-rate-l`).value),
+        rate_xl: Number(document.getElementById(`${prefix}-rate-xl`).value)
+      };
+
+      for (const [key, value] of Object.entries(rates)) {
+        if (!Number.isFinite(value) || value < 0) {
+          throw new Error(`กรุณาตรวจสอบราคา ${prefix.toUpperCase()} ${key}`);
+        }
+      }
+
+      const isEnabled = document.getElementById(
+        `shipping-${prefix}-enabled`
+      ).checked;
+
       const { error } = await supabaseClient
         .from('shipping_settings')
         .update({
-          is_enabled: item.is_enabled
+          is_enabled: isEnabled,
+          ...rates,
+          updated_at: new Date().toISOString()
         })
-        .eq('provider', item.provider);
+        .eq('provider', prefix);
 
       if (error) throw error;
     }
 
-    status.textContent = 'บันทึกการตั้งค่าขนส่งเรียบร้อยแล้วค่ะ';
+    status.textContent = 'บันทึกการตั้งค่าขนส่งเรียบร้อยแล้วค่ะ 🌷';
 
   } catch (err) {
     console.error('Save shipping settings error:', err);
-    status.textContent = err.message || 'ไม่สามารถบันทึกการตั้งค่าขนส่งได้';
+    status.textContent =
+      err.message || 'ไม่สามารถบันทึกการตั้งค่าขนส่งได้';
   }
 }
   
@@ -8158,7 +8272,7 @@ async function loadAdminShippingSettings() {
 
     const { data, error } = await supabaseClient
       .from('shipping_settings')
-      .select('provider, is_enabled');
+      .select('provider, is_enabled, rate_s, rate_m, rate_l, rate_xl');
 
     if (error) throw error;
 
@@ -8172,25 +8286,33 @@ async function loadAdminShippingSettings() {
 
       if (prefix !== 'flash' && prefix !== 'ems') return;
 
-      const enabledInput = document.getElementById(
+      document.getElementById(
         `shipping-${prefix}-enabled`
-      );
+      ).checked = item.is_enabled;
 
-      if (enabledInput) {
-        enabledInput.checked = item.is_enabled;
-      }
+      document.getElementById(`${prefix}-rate-s`).value =
+        item.rate_s ?? 0;
+
+      document.getElementById(`${prefix}-rate-m`).value =
+        item.rate_m ?? 0;
+
+      document.getElementById(`${prefix}-rate-l`).value =
+        item.rate_l ?? 0;
+
+      document.getElementById(`${prefix}-rate-xl`).value =
+        item.rate_xl ?? 0;
     });
 
-    status.textContent = 'โหลดการตั้งค่าขนส่งเรียบร้อยแล้วค่ะ';
+    status.textContent = 'โหลดค่าจัดส่งเรียบร้อยแล้วค่ะ';
 
   } catch (err) {
     console.error('Load shipping settings error:', err);
-    status.textContent = err.message || 'ไม่สามารถโหลดการตั้งค่าขนส่งได้';
+    status.textContent =
+      err.message || 'ไม่สามารถโหลดการตั้งค่าขนส่งได้';
   }
 }
-
+  
 // ===== DISCOUNT ADMIN SYSTEM =====
-
 // โหลดการตั้งค่าส่วนลด
 async function loadAdminDiscountSettings() {
   const status = document.getElementById('discount-admin-status');
