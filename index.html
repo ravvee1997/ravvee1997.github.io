@@ -213,19 +213,19 @@ body > header {
     
 .logo {
   font-family: Georgia, serif;
-  font-size: clamp(18px, 2vw, 21px);
+  font-size: clamp(20px, 2.2vw, 23px);
   font-weight: normal;
-  letter-spacing: 1.8px;
+  letter-spacing: 2px;
   color: #806d62;
   line-height: 1.2;
 }
 
 .sub {
-  margin-top: 3px;
-  font-size: 8px;
-  letter-spacing: 1.8px;
+  margin-top: 4px;
+  font-size: 9px;
+  letter-spacing: 2px;
   color: #ad9b90;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 /* ===== END HEADER ===== */
 
@@ -2384,35 +2384,44 @@ body.print-admin-order-bill
 }
 /* ===== END COLLECTION HEADING ===== */
 
-/* ===== HEADER CONTACT LINKS ===== */
+/* ===== CONTACT ICONS ===== */
 
 .contact-links {
   display: flex;
   justify-content: center;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 15px;
+  margin-top: 11px;
 }
 
-.contact-title,
-.contact-links a {
+.contact-title {
   color: #806d62;
   font-size: 11px;
-  text-decoration: none;
+  letter-spacing: 0.5px;
 }
 
-.contact-links img {
-  display: block;
-  height: 28px;
-  width: auto;
+.contact-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  color: #806d62;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.contact-links a svg {
+  width: 21px;
+  height: 21px;
 }
 
 .contact-links a:hover {
   color: #b58d78;
+  transform: translateY(-2px);
 }
 
-/* ===== END HEADER CONTACT LINKS ===== */    
+/* ===== END CONTACT ICONS ===== */
+
 </style>
   
 </head>
@@ -2426,28 +2435,61 @@ body.print-admin-order-bill
     Order Tracking · ติดตามคำสั่งซื้อ
   </a>
 
-  <div class="contact-links">
-    <span class="contact-title">Contact Us:</span>
+<div class="contact-links">
+  <span class="contact-title">Contact Us</span>
 
-    <a href="https://lin.ee/t91yCe3"
-       target="_blank"
-       rel="noopener">
-      <img
-        src="https://scdn.line-apps.com/n/line_add_friends/btn/en.png"
-        alt="Add LINE Friend"
-        height="28">
-    </a>
+  <!-- LINE -->
+  <a href="https://lin.ee/xyKrGUT"
+     target="_blank"
+     rel="noopener noreferrer"
+     aria-label="LINE"
+     title="LINE">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2C6.5 2 2 5.6 2 10.1c0 4 3.5 7.3 8.2 8 .3.1.7.2.8.5l.1 2c0 .3.2.4.5.3 2.5-1.4 4.8-3.1 6.5-5.1 2.4-1.7 3.9-4.1 3.9-6.7C22 5.2 17.5 2 12 2z"/>
+      <text x="12" y="13.2" text-anchor="middle"
+        font-size="6.2" font-weight="bold" fill="#fff">LINE</text>
+    </svg>
+  </a>
 
-    <a href="https://www.instagram.com/ravvee1997/"
-       target="_blank"
-       rel="noopener">
-      Instagram
-    </a>
+  <!-- INSTAGRAM -->
+  <a href="https://www.instagram.com/ravvee1997?dmpr=a3owOXE4b3RmOHgy&utm_source=qr"
+     target="_blank"
+     rel="noopener noreferrer"
+     aria-label="Instagram"
+     title="Instagram">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5"
+        fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="12" cy="12" r="4"
+        fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="17.5" cy="6.8" r="1.1" fill="currentColor"/>
+    </svg>
+  </a>
 
-    <a href="mailto:ravee1997.shop@gmail.com">
-      Email
-    </a>
-  </div>
+  <!-- FACEBOOK -->
+  <a href="#"
+     aria-label="Facebook"
+     title="Facebook">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor"
+        d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8z"/>
+    </svg>
+  </a>
+
+  <!-- EMAIL -->
+  <a href="mailto:ravee1997.shop@gmail.com"
+     aria-label="Email"
+     title="Email">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="4.5" width="19" height="15"
+        rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="m3.5 6 8.5 7 8.5-7"
+        fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </a>
+</div>
+  
 </header>
 
 <main>
