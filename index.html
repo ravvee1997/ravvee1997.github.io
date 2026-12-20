@@ -4652,8 +4652,29 @@ async function loadAdminOrderDetail(orderId) {
       'admin-order-status-badge'
     );
 
-    header.append(headerLeft, badge);
-    wrapper.appendChild(header);
+   header.append(headerLeft, badge);
+wrapper.appendChild(header);
+
+// ===== ORDER BILL ACTIONS =====
+
+const billActions = element('div', '', 'admin-bill-actions');
+
+const viewBillButton = element(
+  'button',
+  'View Order Bill · ดูใบสั่งซื้อ',
+  'admin-bill-view-button'
+);
+viewBillButton.type = 'button';
+
+const printBillButton = element(
+  'button',
+  'Print / Save as PDF',
+  'admin-bill-print-button'
+);
+printBillButton.type = 'button';
+
+billActions.append(viewBillButton, printBillButton);
+wrapper.appendChild(billActions);
 
     // ===== CUSTOMER INFORMATION =====
 
