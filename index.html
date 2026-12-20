@@ -5310,7 +5310,7 @@ const adminBillPage = element('section');
 adminBillPage.id = 'adminSavedOrderBill';
 adminBillPage.hidden = true;
 
-adminBillPage.innerHTML = 
+adminBillPage.innerHTML = `
   <div class="admin-saved-bill">
     <header class="bill-header">
       <img
@@ -5392,7 +5392,7 @@ adminBillPage.innerHTML =
       Print · พิมพ์ใบสั่งซื้อ
     </button>
   </div>
-  `;
+`;
   
 // สร้างแถวข้อมูลในใบสั่งซื้อ
 function addAdminBillRow(container, label, value, className = '') {
