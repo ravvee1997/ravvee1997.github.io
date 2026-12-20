@@ -481,7 +481,7 @@ main{
   padding: 20px 20px 12px;
 
   background: #fffdfb;
-  border-radius: 14px 14px 0 0;
+  border-radius: 14px;
   box-shadow: 0 6px 10px rgba(0, 0, 0, 0.04);
 }
 
@@ -494,6 +494,7 @@ main{
   bottom: -16px;
   z-index: -1;
   background: #fffdfb;
+  border-radius: 14px;
 }
 /* ===== END STICKY HEADING ===== */
     
@@ -2374,6 +2375,14 @@ body.print-admin-order-bill
   overflow-wrap: anywhere;
   }
 }
+
+/* ===== MEDIUM SCREEN: COLLECTION HEADING ===== */
+@media (max-width: 1000px) {
+  .product-panel-heading {
+    top: 90px;
+  }
+}
+/* ===== END COLLECTION HEADING ===== */
     
 </style>
   
