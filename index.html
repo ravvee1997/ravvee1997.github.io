@@ -480,9 +480,20 @@ main{
   margin: -20px -20px 16px;
   padding: 20px 20px 12px;
 
-  background-color: #fffdfb !important;
+  background: #fffdfb;
   border-radius: 14px 14px 0 0;
   box-shadow: 0 6px 10px rgba(0, 0, 0, 0.04);
+}
+
+.product-panel-heading::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  left: 0;
+  right: 0;
+  bottom: -16px;
+  z-index: -1;
+  background: #fffdfb;
 }
 /* ===== END STICKY HEADING ===== */
     
