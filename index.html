@@ -2318,6 +2318,28 @@ body.print-admin-order-bill .admin-saved-bill .bill-footer-note {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  /* Two columns when there are more than 10 items */
+body.print-admin-order-bill
+#adminSavedOrderBill.admin-bill-two-columns
+#adminSavedBillFlowerItems,
+body.print-admin-order-bill
+#adminSavedOrderBill.admin-bill-two-columns
+#adminSavedBillWrappingItems {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  align-items: start;
+}
+
+body.print-admin-order-bill
+#adminSavedOrderBill.admin-bill-two-columns
+.bill-product-row {
+  break-inside: avoid;
+  page-break-inside: avoid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  }
 }
     
 </style>
@@ -5440,6 +5462,12 @@ function renderAdminSavedBill() {
     customerContainer
   ].forEach(container => container.replaceChildren());
 
+  // เปลี่ยนเป็น 2 คอลัมน์เมื่อมีสินค้าเกิน 10 รายการ
+adminBillPage.classList.toggle(
+  'admin-bill-two-columns',
+  items.length > 10
+);
+  
   // รายการสินค้า
   items.forEach(item => {
     const row = document.createElement('div');
