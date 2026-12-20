@@ -7027,8 +7027,25 @@ let wrappingCart = [];
 
 // เพิ่มวัสดุห่อลงตะกร้า
 function addWrapping() {
+  // ตรวจสอบว่าเลือกวัสดุห่อแล้วหรือยัง
   if (!selectedWrappingMaterial) {
     alert('กรุณาเลือกวัสดุห่อก่อน');
+    return;
+  }
+
+  const material = selectedWrappingMaterial;
+
+  // ตรวจสอบสีที่มีให้เลือก
+  const availableColors = Array.isArray(material.colors)
+    ? material.colors
+    : [];
+
+  // ถ้ามีหลายสี ต้องตรวจสอบว่าสีที่เลือกถูกต้อง
+  if (
+    availableColors.length > 0 &&
+    !availableColors.includes(selectedWrappingColor)
+  ) {
+    alert('กรุณาเลือกสีวัสดุห่อก่อน');
     return;
   }
 
@@ -7037,7 +7054,6 @@ function addWrapping() {
     Math.floor(Number(document.getElementById('wrappingQty').value) || 1)
   );
 
-  const material = selectedWrappingMaterial;
   const materialName = material.name;
   const materialPrice = Number(material.price || 0);
   const materialColor = selectedWrappingColor || '';
@@ -7054,18 +7070,17 @@ function addWrapping() {
       existingItem.unit_price * existingItem.qty;
   } else {
     wrappingCart.push({
-      // ข้อมูลเดิมสำหรับระบบตะกร้า
       name: materialName,
       price: materialPrice,
       color: materialColor,
       qty: amount,
 
-      // ข้อมูลสำหรับบันทึกออเดอร์
       product_name: materialName,
       product_slug: material.slug || '',
       image_url: material.image_url || '',
       size: '',
       unit: material.unit || 'ชิ้น',
+
       unit_price: materialPrice,
       line_total: materialPrice * amount,
 
