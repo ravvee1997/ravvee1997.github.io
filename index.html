@@ -3653,8 +3653,48 @@ const qty = document.getElementById('qty');
 
   
 function addFlower() {
+  const flowerName =
+    document.getElementById('selectedFlowerName').textContent.trim();
+
+  // ตรวจสอบว่าเลือกดอกไม้แล้วหรือยัง
+  if (!flowerName) {
+    alert('กรุณาเลือกดอกไม้ก่อน');
+    return;
+  }
+
+  // ค้นหาข้อมูลดอกไม้จาก Supabase
+  const selectedProduct = Object.values(flowerProducts).find(flower =>
+    flower.name_th === flowerName ||
+    flower.name_en === flowerName
+  );
+
+  if (!selectedProduct) {
+    alert('ไม่พบข้อมูลดอกไม้ กรุณาเลือกดอกไม้ใหม่');
+    return;
+  }
+
+  // ตรวจสอบสี
+  const availableColors = Array.isArray(selectedProduct.colors)
+    ? selectedProduct.colors
+    : [];
+
+  if (availableColors.length > 1 && !selectedFlowerColor) {
+    alert('กรุณาเลือกสีดอกไม้ก่อน');
+    return;
+  }
+
+  // ตรวจสอบขนาด
+  const availableSizes = Array.isArray(selectedProduct.sizes)
+    ? selectedProduct.sizes
+    : [];
+
+  if (availableSizes.length === 0) {
+    alert('ดอกไม้นี้ยังไม่มีข้อมูลขนาดและราคา');
+    return;
+  }
+
   if (!selectedFlowerSize) {
-    alert('กรุณาเลือกดอกไม้และขนาด');
+    alert('กรุณาเลือกขนาดดอกไม้ก่อน');
     return;
   }
 
@@ -3662,9 +3702,6 @@ function addFlower() {
     1,
     Math.floor(Number(document.getElementById('qty').value) || 1)
   );
-
-  const flowerName =
-    document.getElementById('selectedFlowerName').textContent.trim();
 
   const sizeName = selectedFlowerSize.name;
   const colorName = selectedFlowerColor || '';
@@ -3675,41 +3712,35 @@ function addFlower() {
 
   const unitPrice = Number(selectedFlowerSize.price) || 0;
 
-  // ค้นหาข้อมูลดอกไม้จากข้อมูลที่โหลดจาก Supabase
-  const selectedProduct = Object.values(flowerProducts).find(flower =>
-    flower.name_th === flowerName ||
-    flower.name_en === flowerName
-  );
-
-  // ตรวจสอบว่ามีสินค้าแบบเดียวกันในตะกร้าแล้วหรือไม่
+  // ค้นหาสินค้าแบบเดียวกันในตะกร้า
   const existingItem = cart.find(item =>
     item.name === itemName &&
     item.price === unitPrice
   );
 
- if (existingItem) {
-  existingItem.qty += amount;
-  existingItem.line_total =
-    existingItem.unit_price * existingItem.qty;
-} else {
+  if (existingItem) {
+    existingItem.qty += amount;
+    existingItem.line_total =
+      existingItem.unit_price * existingItem.qty;
+  } else {
     cart.push({
-      // ข้อมูลเดิมสำหรับระบบตะกร้า
       name: itemName,
       price: unitPrice,
       qty: amount,
 
-      // ข้อมูลแยกช่องสำหรับบันทึกออเดอร์
       product_name: flowerName,
-      product_slug: selectedProduct?.slug || null,
-     image_url:
-  document.getElementById('mainFlowerImage')?.src || '',
+      product_slug: selectedProduct.slug || null,
+
+      image_url:
+        document.getElementById('mainFlowerImage')?.src || '',
+
       size: sizeName,
       color: colorName,
       unit: 'ชิ้น',
+
       unit_price: unitPrice,
       line_total: unitPrice * amount,
 
-      // เก็บรายละเอียดขนาดเพิ่มเติม
       item_details: {
         measurement_type: selectedFlowerSize.measurement_type || '',
         value: selectedFlowerSize.value || '',
@@ -3720,7 +3751,6 @@ function addFlower() {
 
   renderCart();
 }
-
 function renderCart(){
   const area = document.getElementById('cart');
 
