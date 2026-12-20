@@ -1713,8 +1713,550 @@ main{
   margin: 0;
   min-height: 18px;
 }
-
 /* ===== END ADMIN ORDER STATUS FORM ===== */
+
+/* ========================================== */
+/* ADMIN SAVED ORDER BILL */
+/* ========================================== */
+
+#admin-saved-order-bill[hidden] {
+  display: none !important;
+}
+
+#admin-saved-order-bill .order-bill {
+  width: min(100%, 760px);
+  margin: 25px auto;
+  padding: 45px;
+  background: #fffdf8;
+  border: 1px solid #e8dfd5;
+  border-radius: 4px;
+  color: #40372f;
+  font-family: Arial, sans-serif;
+}
+
+#admin-saved-order-bill .bill-header {
+  text-align: center;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #e8dfd5;
+}
+
+#admin-saved-order-bill .bill-logo {
+  display: block;
+  width: 100px;
+  max-height: 100px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+}
+
+#admin-saved-order-bill .bill-brand-sub {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #998b7e;
+}
+
+#admin-saved-order-bill .bill-title {
+  margin-top: 28px;
+}
+
+#admin-saved-order-bill .bill-title span,
+#admin-saved-order-bill .bill-order-number span,
+#admin-saved-order-bill .bill-total-section > span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #a98272;
+}
+
+#admin-saved-order-bill .bill-title h1 {
+  margin: 8px 0;
+  font-size: 27px;
+  font-weight: normal;
+  letter-spacing: 1px;
+}
+
+#admin-saved-order-bill .bill-title p {
+  margin: 0;
+  font-size: 13px;
+  color: #998b7e;
+}
+
+#admin-saved-order-bill .bill-order-number {
+  margin-top: 25px;
+}
+
+#admin-saved-order-bill .bill-order-number strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 17px;
+  letter-spacing: 1px;
+}
+
+#admin-saved-order-bill .admin-saved-bill-date {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #998b7e;
+}
+
+#admin-saved-order-bill .bill-section {
+  padding: 25px 0;
+  border-bottom: 1px solid #e8dfd5;
+}
+
+#admin-saved-order-bill .bill-section-heading {
+  margin-bottom: 18px;
+}
+
+#admin-saved-order-bill .bill-section-heading span {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: #a98272;
+}
+
+#admin-saved-order-bill .bill-section-heading h2 {
+  margin: 5px 0 0;
+  font-size: 17px;
+  font-weight: normal;
+}
+
+#admin-saved-order-bill .bill-product-row,
+#admin-saved-order-bill .bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 10px 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#admin-saved-order-bill .bill-product-row strong,
+#admin-saved-order-bill .bill-subtotal-row strong {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+#admin-saved-order-bill .bill-product-summary {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e8dfd5;
+}
+
+#admin-saved-order-bill .bill-subtotal-row {
+  border-top: 1px solid #e8dfd5;
+}
+
+#admin-saved-order-bill .bill-discount,
+#admin-saved-order-bill .bill-shipping,
+#admin-saved-order-bill .bill-customer {
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+#admin-saved-order-bill .bill-discount p,
+#admin-saved-order-bill .bill-shipping p,
+#admin-saved-order-bill .bill-customer p {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+#admin-saved-order-bill .bill-total-section {
+  margin: 25px 0;
+  padding: 25px 15px;
+  background: #f7f2ec;
+  text-align: center;
+}
+
+#admin-saved-order-bill .bill-total-section p {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #88796b;
+}
+
+#admin-saved-order-bill .bill-total-section strong {
+  display: block;
+  font-size: 27px;
+  color: #8f6657;
+}
+
+#admin-saved-order-bill .bill-footer-note {
+  margin: 30px 0 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #998b7e;
+}
+
+#admin-saved-order-bill .saved-bill-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+#admin-saved-order-bill .saved-bill-actions button {
+  padding: 12px 20px;
+  border: 1px solid #a98272;
+  border-radius: 7px;
+  background: #fff;
+  color: #8f6657;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#admin-saved-order-bill .saved-bill-actions button:last-child {
+  background: #a98272;
+  color: #fff;
+}
+
+/* ========================================== */
+/* ADMIN BILL RESPONSIVE */
+/* ========================================== */
+
+@media (max-width: 600px) {
+
+  #admin-saved-order-bill .order-bill {
+    padding: 28px 18px;
+  }
+
+  #admin-saved-order-bill .bill-title h1 {
+    font-size: 23px;
+  }
+
+  #admin-saved-order-bill .bill-total-section strong {
+    font-size: 24px;
+  }
+
+  #admin-saved-order-bill .saved-bill-actions {
+    flex-direction: column;
+  }
+
+  #admin-saved-order-bill .saved-bill-actions button {
+    width: 100%;
+  }
+
+}
+
+/* ========================================== */
+/* ADMIN BILL PRINT — A4 */
+/* ========================================== */
+
+@media print {
+
+  body.print-admin-order-bill {
+    background: #fff !important;
+    min-height: auto !important;
+  }
+
+  body.print-admin-order-bill * {
+    visibility: hidden !important;
+  }
+
+  body.print-admin-order-bill #admin-saved-order-bill,
+  body.print-admin-order-bill #admin-saved-order-bill * {
+    visibility: visible !important;
+  }
+
+  body.print-admin-order-bill #admin-saved-order-bill {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  body.print-admin-order-bill #admin-saved-order-bill .order-bill {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: #fff;
+  }
+
+  body.print-admin-order-bill #admin-saved-order-bill .saved-bill-actions {
+    display: none !important;
+  }
+
+  body.print-admin-order-bill #admin-saved-order-bill .bill-section,
+  body.print-admin-order-bill #admin-saved-order-bill .bill-total-section,
+  body.print-admin-order-bill #admin-saved-order-bill .bill-header {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+}
+
+/* ===== ADMIN SAVED ORDER BILL ===== */
+
+.admin-saved-bill {
+  width: min(100%, 760px);
+  margin: 24px auto;
+  padding: 42px;
+  background: #fffdf8;
+  color: #443b35;
+  font-family: inherit;
+  box-sizing: border-box;
+  border: 1px solid #eee5dc;
+}
+
+.admin-saved-bill * {
+  box-sizing: border-box;
+}
+
+.admin-saved-bill .bill-header {
+  text-align: center;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #e9dfd5;
+}
+
+.admin-saved-bill .bill-logo {
+  width: 105px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.admin-saved-bill .bill-brand-sub {
+  margin: 8px 0 28px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9a8172;
+}
+
+.admin-saved-bill .bill-title span,
+.admin-saved-bill .bill-order-number span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #a17c6c;
+}
+
+.admin-saved-bill .bill-title h1 {
+  margin: 8px 0;
+  font-size: 27px;
+  font-weight: 500;
+}
+
+.admin-saved-bill .bill-title p {
+  margin: 0;
+  color: #947e70;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-order-number {
+  margin-top: 24px;
+}
+
+.admin-saved-bill .bill-order-number strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+.admin-saved-bill #adminSavedBillDate {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #927f73;
+}
+
+.admin-saved-bill .bill-section {
+  padding: 25px 0;
+  border-bottom: 1px solid #eee5dc;
+}
+
+.admin-saved-bill .bill-section-heading {
+  margin-bottom: 18px;
+}
+
+.admin-saved-bill .bill-section-heading span {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #ad8875;
+}
+
+.admin-saved-bill .bill-section-heading h2 {
+  margin: 5px 0 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.admin-saved-bill .bill-product-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1ebe5;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-product-row strong {
+  white-space: nowrap;
+}
+
+.admin-saved-bill .bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 15px;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-product-summary {
+  padding-top: 12px;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-total-section {
+  margin: 24px 0;
+  padding: 24px;
+  text-align: center;
+  background: #f5eee7;
+}
+
+.admin-saved-bill .bill-total-section span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9a7867;
+}
+
+.admin-saved-bill .bill-total-section p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.admin-saved-bill .bill-total-section strong {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.admin-saved-bill .bill-customer-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1ebe5;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-customer-row span:first-child {
+  color: #947e70;
+  flex-shrink: 0;
+}
+
+.admin-saved-bill .bill-customer-row span:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.admin-saved-bill .bill-footer-note {
+  padding: 25px 0 5px;
+  text-align: center;
+  color: #a18474;
+  font-size: 12px;
+}
+
+.admin-saved-bill-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px auto;
+}
+
+.admin-saved-bill-actions button {
+  padding: 11px 20px;
+  border: 1px solid #cbb6a7;
+  background: #fffdf8;
+  color: #665044;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-saved-bill-actions button:hover {
+  background: #f5eee7;
+}
+
+@media (max-width: 600px) {
+  .admin-saved-bill {
+    padding: 24px 17px;
+    margin: 12px auto;
+  }
+
+  .admin-saved-bill .bill-title h1 {
+    font-size: 23px;
+  }
+
+  .admin-saved-bill .bill-product-row,
+  .admin-saved-bill .bill-customer-row {
+    font-size: 12px;
+  }
+
+  .admin-saved-bill-actions {
+    flex-direction: column;
+  }
+
+  .admin-saved-bill-actions button {
+    width: 100%;
+  }
+}
+
+/* ADMIN BILL - A4 PRINT */
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  body.print-admin-order-bill {
+    background: #fff !important;
+  }
+
+  body.print-admin-order-bill * {
+    visibility: hidden !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill,
+  body.print-admin-order-bill #adminSavedOrderBill * {
+    visibility: visible !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #fff !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill .admin-saved-bill {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  body.print-admin-order-bill .admin-saved-bill-actions {
+    display: none !important;
+  }
+
+  body.print-admin-order-bill .admin-saved-bill .bill-header,
+  body.print-admin-order-bill .admin-saved-bill .bill-section,
+  body.print-admin-order-bill .admin-saved-bill .bill-total-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
     
 </style>
   
@@ -2622,6 +3164,10 @@ main{
 
   <div id="admin-order-detail"></div>
 
+  <!-- ADMIN SAVED ORDER BILL -->
+<div id="admin-saved-order-bill" hidden></div>
+<!-- END ADMIN SAVED ORDER BILL -->
+  
 </section>
 <!-- END ORDER MANAGEMENT -->
 
@@ -4656,7 +5202,6 @@ async function loadAdminOrderDetail(orderId) {
 wrapper.appendChild(header);
 
 // ===== ORDER BILL ACTIONS =====
-
 const billActions = element('div', '', 'admin-bill-actions');
 
 const viewBillButton = element(
@@ -4676,7 +5221,335 @@ printBillButton.type = 'button';
 billActions.append(viewBillButton, printBillButton);
 wrapper.appendChild(billActions);
 
-    // ===== CUSTOMER INFORMATION =====
+    // ===== ADMIN SAVED ORDER BILL =====
+
+const adminBillPage = element('section');
+adminBillPage.id = 'adminSavedOrderBill';
+adminBillPage.hidden = true;
+
+adminBillPage.innerHTML = `
+  <div class="admin-saved-bill">
+    <header class="bill-header">
+      <img
+        src="images/LOGO_ravvee1997_black.jpg"
+        alt="ravvee1997"
+        class="bill-logo"
+      >
+      <p class="bill-brand-sub">HANDMADE BEADED FLOWERS</p>
+
+      <div class="bill-title">
+        <span>YOUR BOUQUET ORDER</span>
+        <h1>Order Details</h1>
+        <p>รายละเอียดคำสั่งซื้อ</p>
+      </div>
+
+      <div class="bill-order-number">
+        <span>ORDER NUMBER</span>
+        <strong id="adminSavedBillOrderNumber">-</strong>
+      </div>
+
+      <p id="adminSavedBillDate"></p>
+    </header>
+
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>01 / ORDER DETAILS</span>
+        <h2>รายการสินค้า</h2>
+      </div>
+      <div id="adminSavedBillFlowerItems"></div>
+      <div id="adminSavedBillWrappingItems"></div>
+      <div id="adminSavedBillProductSubtotal"></div>
+    </section>
+
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>02 / DISCOUNT</span>
+        <h2>ส่วนลด</h2>
+      </div>
+      <div id="adminSavedBillDiscount"></div>
+    </section>
+
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>03 / SHIPPING DETAILS</span>
+        <h2>รายละเอียดค่าจัดส่ง</h2>
+      </div>
+      <div id="adminSavedBillShipping"></div>
+      <div class="bill-subtotal-row">
+        <span>รวมค่าจัดส่ง</span>
+        <strong id="adminSavedBillShippingTotal">-</strong>
+      </div>
+    </section>
+
+    <section class="bill-total-section">
+      <span>ORDER TOTAL</span>
+      <p>ยอดสุทธิ</p>
+      <strong id="adminSavedBillGrandTotal">-</strong>
+    </section>
+
+    <section class="bill-section">
+      <div class="bill-section-heading">
+        <span>04 / DELIVERY INFORMATION</span>
+        <h2>ข้อมูลผู้รับและที่อยู่จัดส่ง</h2>
+      </div>
+      <div id="adminSavedBillCustomer"></div>
+    </section>
+
+    <p class="bill-footer-note">
+      Thank you for choosing ravvee1997 ♡
+    </p>
+  </div>
+
+  <div class="admin-saved-bill-actions">
+    <button type="button" id="adminSavedBillBack">
+      กลับไปหน้ารายละเอียดออเดอร์
+    </button>
+    <button type="button" id="adminSavedBillPrint">
+      Print · พิมพ์ใบสั่งซื้อ
+    </button>
+  </div>
+`;
+
+// สร้างแถวข้อมูลในใบสั่งซื้อ
+function addAdminBillRow(container, label, value, className = '') {
+  if (value === null || value === undefined || value === '') return;
+
+  const row = document.createElement('div');
+  row.className = className || 'bill-customer-row';
+
+  const labelElement = document.createElement('span');
+  labelElement.textContent = label;
+
+  const valueElement = document.createElement('span');
+  valueElement.textContent = value;
+
+  row.append(labelElement, valueElement);
+  container.appendChild(row);
+}
+
+// แสดงข้อมูลจากออเดอร์ที่บันทึกไว้
+function renderAdminSavedBill() {
+  const billMoney = value =>
+    `${Number(value || 0).toLocaleString('th-TH')} บาท`;
+
+  const setBillText = (id, value) => {
+    const target = adminBillPage.querySelector(`#${id}`);
+    if (target) target.textContent = value ?? '-';
+  };
+
+  setBillText('adminSavedBillOrderNumber', order.order_number || '-');
+
+  const orderDate = order.created_at
+    ? new Date(order.created_at).toLocaleString('th-TH', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    : '-';
+
+  setBillText('adminSavedBillDate', orderDate);
+
+  const flowerContainer =
+    adminBillPage.querySelector('#adminSavedBillFlowerItems');
+
+  const wrappingContainer =
+    adminBillPage.querySelector('#adminSavedBillWrappingItems');
+
+  const subtotalContainer =
+    adminBillPage.querySelector('#adminSavedBillProductSubtotal');
+
+  const discountContainer =
+    adminBillPage.querySelector('#adminSavedBillDiscount');
+
+  const shippingContainer =
+    adminBillPage.querySelector('#adminSavedBillShipping');
+
+  const customerContainer =
+    adminBillPage.querySelector('#adminSavedBillCustomer');
+
+  [
+    flowerContainer,
+    wrappingContainer,
+    subtotalContainer,
+    discountContainer,
+    shippingContainer,
+    customerContainer
+  ].forEach(container => container.replaceChildren());
+
+  // รายการสินค้า
+  items.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'bill-product-row';
+
+    const description = document.createElement('div');
+
+    const name = document.createElement('strong');
+    name.textContent = item.product_name || 'สินค้า';
+
+    const details = document.createElement('div');
+    details.textContent = [
+      item.size ? `ขนาด ${item.size}` : '',
+      item.color ? `สี ${item.color}` : '',
+      `จำนวน ${item.quantity} ${item.unit || 'ชิ้น'}`
+    ].filter(Boolean).join(' · ');
+
+    description.append(name, details);
+
+    const price = document.createElement('strong');
+    price.textContent = billMoney(item.line_total);
+
+    row.append(description, price);
+
+    if (item.item_type === 'flower') {
+      flowerContainer.appendChild(row);
+    } else if (item.item_type === 'wrapping') {
+      wrappingContainer.appendChild(row);
+    }
+  });
+
+  if (!flowerContainer.children.length) {
+    flowerContainer.textContent = 'ไม่มีรายการดอกไม้';
+  }
+
+  if (!wrappingContainer.children.length) {
+    wrappingContainer.textContent = 'ไม่มีรายการวัสดุห่อ';
+  }
+
+  // ยอดสินค้า
+  addAdminBillRow(
+    subtotalContainer,
+    'ยอดดอกไม้',
+    billMoney(order.flower_subtotal),
+    'bill-subtotal-row'
+  );
+
+  addAdminBillRow(
+    subtotalContainer,
+    'ยอดวัสดุห่อ',
+    billMoney(order.wrapping_subtotal),
+    'bill-subtotal-row'
+  );
+
+  addAdminBillRow(
+    subtotalContainer,
+    'รวมค่าสินค้า',
+    billMoney(order.product_subtotal),
+    'bill-subtotal-row'
+  );
+
+  // ส่วนลด
+  const discountAmount = Number(order.discount_amount || 0);
+
+  discountContainer.textContent = discountAmount > 0
+    ? `ส่วนลด · ${billMoney(discountAmount)}`
+    : 'ไม่มีส่วนลด';
+
+  // ค่าจัดส่ง
+  const providerNames = {
+    flash: 'Flash Express',
+    ems: 'ไปรษณีย์ไทย EMS'
+  };
+
+  addAdminBillRow(
+    shippingContainer,
+    'บริษัทขนส่ง',
+    providerNames[order.shipping_provider] || order.shipping_provider || '-'
+  );
+
+  addAdminBillRow(
+    shippingContainer,
+    'ขนาดกล่อง',
+    order.box_size || '-'
+  );
+
+  addAdminBillRow(
+    shippingContainer,
+    'ค่าจัดส่ง',
+    billMoney(order.shipping_fee)
+  );
+
+  addAdminBillRow(
+    shippingContainer,
+    'ค่าพื้นที่เพิ่มเติม',
+    billMoney(order.shipping_surcharge)
+  );
+
+  setBillText(
+    'adminSavedBillShippingTotal',
+    billMoney(
+      Number(order.shipping_fee || 0) +
+      Number(order.shipping_surcharge || 0)
+    )
+  );
+
+  setBillText(
+    'adminSavedBillGrandTotal',
+    billMoney(order.grand_total)
+  );
+
+  // ข้อมูลผู้รับและที่อยู่
+  const customerFields = [
+    ['ชื่อผู้รับ', order.recipient_name],
+    ['เบอร์โทรศัพท์', order.recipient_phone],
+    ['บ้านเลขที่', order.house_number],
+    ['หมู่', order.village],
+    ['ซอย', order.soi],
+    ['ถนน', order.road],
+    ['ตำบล / แขวง', order.subdistrict],
+    ['อำเภอ / เขต', order.district],
+    ['จังหวัด', order.province],
+    ['รหัสไปรษณีย์', order.postcode],
+    ['หมายเหตุจากลูกค้า', order.customer_note]
+  ];
+
+  customerFields.forEach(([label, value]) => {
+    addAdminBillRow(customerContainer, label, value);
+  });
+}
+
+// เปิดใบสั่งซื้อ
+viewBillButton.addEventListener('click', () => {
+  renderAdminSavedBill();
+
+  wrapper.hidden = true;
+  adminBillPage.hidden = false;
+
+  adminBillPage.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+});
+
+// กลับไปหน้ารายละเอียดออเดอร์
+adminBillPage.querySelector('#adminSavedBillBack')
+  .addEventListener('click', () => {
+    adminBillPage.hidden = true;
+    wrapper.hidden = false;
+
+    wrapper.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  });
+
+// พิมพ์หรือบันทึกเป็น PDF
+adminBillPage.querySelector('#adminSavedBillPrint')
+  .addEventListener('click', () => {
+    document.body.classList.add('print-admin-order-bill');
+
+    window.print();
+  });
+
+// ล้างโหมดพิมพ์หลังปิดหน้าต่างพิมพ์
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-admin-order-bill');
+});
+
+// ===== END ADMIN SAVED ORDER BILL =====
+    
+// ===== CUSTOMER INFORMATION =====
 
     const customerSection = section(
       'ข้อมูลผู้รับ',
@@ -5216,6 +6089,7 @@ qrUploadButton.addEventListener('click', async () => {
     wrapper.appendChild(footer);
 
     detailBox.appendChild(wrapper);
+    detailBox.appendChild(adminBillPage);
 
   } catch (error) {
     console.error('LOAD ORDER DETAIL ERROR:', error);
