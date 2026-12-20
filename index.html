@@ -2942,9 +2942,14 @@ body.print-admin-order-bill
       บริการขนส่ง
     </button>
     
-    <button type="button" onclick="showAdminSection('order-admin')">
+  <button type="button" onclick="showAdminSection('discount-admin')">
+    จัดการส่วนลด
+</button>
+
+<button type="button" onclick="showAdminSection('order-admin')">
     จัดการคำสั่งซื้อ
-  </button>
+</button>
+    
   <button
   type="button"
   onclick="showAdminSection('tracking-recovery-admin')"
@@ -3325,6 +3330,57 @@ body.print-admin-order-bill
 
 </section>
 <!-- END SHIPPING ADMIN -->
+
+<!-- DISCOUNT ADMIN -->
+<section id="discount-admin" class="admin-window" hidden>
+
+  <h2>จัดการส่วนลด</h2>
+  <p class="note">ตั้งค่าส่วนลดสำหรับลูกค้าร้าน ravvee1997</p>
+
+  <div class="panel">
+
+    <label for="discount-name">ชื่อส่วนลด</label>
+    <input
+      type="text"
+      id="discount-name"
+      placeholder="เช่น ส่วนลดพิเศษ"
+    >
+
+    <label class="discount-enabled-row">
+      <input type="checkbox" id="discount-enabled">
+      เปิดใช้งานส่วนลด
+    </label>
+
+    <label for="discount-type">ประเภทส่วนลด</label>
+    <select id="discount-type">
+      <option value="percentage">Percentage · เปอร์เซ็นต์ (%)</option>
+      <option value="fixed">Fixed Amount · จำนวนเงิน (บาท)</option>
+    </select>
+
+    <label for="discount-value">มูลค่าส่วนลด</label>
+    <input
+      type="number"
+      id="discount-value"
+      min="0"
+      step="0.01"
+      value="0"
+    >
+
+    <p class="note">
+      ส่วนลดคำนวณจากยอดรวมดอกไม้และวัสดุห่อเท่านั้น
+      ไม่รวมค่าจัดส่ง
+    </p>
+
+    <button type="button" onclick="saveDiscountSettings()">
+      บันทึกการตั้งค่าส่วนลด
+    </button>
+
+    <p id="discount-admin-status" class="note"></p>
+
+  </div>
+
+</section>
+<!-- END DISCOUNT ADMIN -->
   
 </div> <!-- END UPLOAD AREA -->
   
@@ -6231,6 +6287,7 @@ const adminSections = [
   'wrapping-admin',
   'wrapping-image-admin',
   'shipping-admin',
+  'discount-admin',
   'order-admin',
   'tracking-recovery-admin'
 ];
@@ -6269,6 +6326,12 @@ const adminSections = [
   if (sectionId === 'shipping-admin') {
     await loadAdminShippingSettings();
   }
+
+  // หน้าจัดการส่วนลด
+  if (sectionId === 'discount-admin') {
+    await loadAdminDiscountSettings();
+  }
+  
   // หน้าจัดการคำสั่งซื้อ
   if (sectionId === 'order-admin') {
     await loadAdminOrders();
@@ -7923,7 +7986,6 @@ async function saveShippingRates() {
 }
   
 // ===== LOAD SHIPPING SETTINGS =====
-
 async function loadAdminShippingSettings() {
   const status = document.getElementById('shipping-admin-status');
 
@@ -7963,8 +8025,120 @@ async function loadAdminShippingSettings() {
   }
 }
 
-// ===== WRAPPING MATERIAL ADMIN SYSTEM =====
+// ===== DISCOUNT ADMIN SYSTEM =====
 
+// โหลดการตั้งค่าส่วนลด
+async function loadAdminDiscountSettings() {
+  const status = document.getElementById('discount-admin-status');
+
+  try {
+    status.textContent = 'กำลังโหลดการตั้งค่าส่วนลด...';
+
+    const { data, error } = await supabaseClient
+      .from('discount_settings')
+      .select('id, discount_name, is_enabled, discount_type, discount_value')
+      .eq('id', 1)
+      .single();
+
+    if (error) throw error;
+
+    document.getElementById('discount-name').value =
+      data.discount_name || '';
+
+    document.getElementById('discount-enabled').checked =
+      data.is_enabled === true;
+
+    document.getElementById('discount-type').value =
+      data.discount_type || 'percentage';
+
+    document.getElementById('discount-value').value =
+      data.discount_value ?? 0;
+
+    status.textContent = 'โหลดการตั้งค่าส่วนลดเรียบร้อยแล้วค่ะ';
+
+  } catch (error) {
+    console.error('Load discount settings error:', error);
+
+    status.textContent =
+      error.message || 'ไม่สามารถโหลดการตั้งค่าส่วนลดได้';
+  }
+}
+
+
+// บันทึกการตั้งค่าส่วนลด
+async function saveDiscountSettings() {
+  const status = document.getElementById('discount-admin-status');
+
+  try {
+    status.textContent = 'กำลังบันทึกการตั้งค่าส่วนลด...';
+
+    // ตรวจสอบสิทธิ์เจ้าของร้าน
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (authData.user?.id !== OWNER_UID) {
+      throw new Error('คุณไม่มีสิทธิ์จัดการส่วนลด');
+    }
+
+    const discountName = document
+      .getElementById('discount-name')
+      .value.trim();
+
+    const discountEnabled = document
+      .getElementById('discount-enabled')
+      .checked;
+
+    const discountType = document
+      .getElementById('discount-type')
+      .value;
+
+    const discountValue = Number(
+      document.getElementById('discount-value').value
+    );
+
+    if (!discountName) {
+      throw new Error('กรุณากรอกชื่อส่วนลด');
+    }
+
+    if (!['percentage', 'fixed'].includes(discountType)) {
+      throw new Error('ประเภทส่วนลดไม่ถูกต้อง');
+    }
+
+    if (!Number.isFinite(discountValue) || discountValue < 0) {
+      throw new Error('กรุณากรอกมูลค่าส่วนลดให้ถูกต้อง');
+    }
+
+    if (discountType === 'percentage' && discountValue > 100) {
+      throw new Error('ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100%');
+    }
+
+    const { error } = await supabaseClient
+      .from('discount_settings')
+      .update({
+        discount_name: discountName,
+        is_enabled: discountEnabled,
+        discount_type: discountType,
+        discount_value: discountValue,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', 1);
+
+    if (error) throw error;
+
+    status.textContent = 'บันทึกการตั้งค่าส่วนลดเรียบร้อยแล้วค่ะ 🌷';
+
+  } catch (error) {
+    console.error('Save discount settings error:', error);
+
+    status.textContent =
+      error.message || 'ไม่สามารถบันทึกการตั้งค่าส่วนลดได้';
+  }
+}
+// ===== END DISCOUNT ADMIN SYSTEM =====
+
+// ===== WRAPPING MATERIAL ADMIN SYSTEM =====
 const wrappingForm = document.getElementById('wrapping-form');
 const wrappingStatus = document.getElementById('admin-wrapping-status');
 const wrappingList = document.getElementById('admin-wrapping-list');
