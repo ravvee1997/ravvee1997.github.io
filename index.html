@@ -195,15 +195,22 @@ body {
   white-space: nowrap;
 }
     
-/* ===== MODERN MINIMAL HEADER ===== */
-header {
+/* ===== MODERN MINIMAL STICKY HEADER ===== */
+body > header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+
   width: 100%;
   padding: 12px 16px;
   text-align: center;
+
   background: #fffdfb;
   border-bottom: 1px solid #eee7df;
+  isolation: isolate;
 }
-
+/* ===== END HEADER ===== */
+    
 .logo {
   font-family: Georgia, serif;
   font-size: clamp(18px, 2vw, 21px);
@@ -2571,6 +2578,14 @@ body.print-admin-order-bill
     </span>
   </div>
 
+       <!-- Discount Total -->
+  <div class="total discount-total">
+    <span class="summary-label">ส่วนลด</span>
+    <span class="summary-price">
+      -<span id="discountTotal">0</span> บาท
+    </span>
+  </div>
+     
   <!-- Shipping Total -->
   <div class="total shipping-total">
 
@@ -3664,22 +3679,31 @@ shippingIslandFee = 0;
     );
   }
 
-// 7. แสดงยอดรวม
+// 7. แสดงยอดรวมหลังหักส่วนลด
 const subtotal = flowerSum + wrapSum;
+
+// ยอดสินค้าหลังหักส่วนลด
+const discountedSubtotal = Math.max(
+  0,
+  subtotal - billDiscountAmount
+);
 
 // รีเซ็ตรูปแบบสถานะก่อนแสดงผล
 grandTotalEl.classList.remove('shipping-waiting');
 
 if (cart.length && provider && !shippingReady) {
+
   grandTotalEl.textContent = 'รอตรวจสอบค่าจัดส่ง';
   grandTotalEl.classList.add('shipping-waiting');
 
 } else if (cart.length && !provider) {
+
   grandTotalEl.textContent = 'เลือกบริษัทขนส่ง';
 
 } else {
+
   const grandTotal =
-    subtotal + (shippingReady ? shippingAmount : 0);
+    discountedSubtotal + (shippingReady ? shippingAmount : 0);
 
   grandTotalEl.textContent =
     grandTotal.toLocaleString('th-TH');
@@ -4223,24 +4247,28 @@ function renderBillShippingDetails() {
 // ===== LOAD CUSTOMER DISCOUNT SETTINGS =====
 async function loadCustomerDiscountSettings() {
 
-  const { data, error } = await supabaseClient
-    .from('discount_settings')
-    .select('*')
-    .eq('id', 1)
-    .maybeSingle();
+  try {
+    const { data, error } = await supabaseClient
+      .from('discount_settings')
+      .select('*')
+      .eq('id', 1)
+      .maybeSingle();
 
-  if (error) {
+    if (error) throw error;
+
+    if (!data || !data.is_enabled) {
+      customerDiscountSettings = null;
+    } else {
+      customerDiscountSettings = data;
+    }
+
+  } catch (error) {
     console.error('โหลดข้อมูลส่วนลดไม่สำเร็จ:', error);
     customerDiscountSettings = null;
-    return;
   }
 
-  if (!data || !data.is_enabled) {
-    customerDiscountSettings = null;
-    return;
-  }
-
-  customerDiscountSettings = data;
+  // คำนวณยอดใหม่หลังโหลดส่วนลด
+  updateTotal();
 }
   
 // ===== LOAD CUSTOMER SHIPPING SETTINGS =====
@@ -7741,6 +7769,7 @@ loadFlowerImages();
 loadFlowerProducts();
 loadWrappingMaterials();
 loadCustomerShippingSettings();
+loadCustomerDiscountSettings();
   
 // ===== FLOWER ADMIN SYSTEM =====
 
