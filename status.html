@@ -955,6 +955,44 @@
     height: 82px;
   }
 }
+
+  /* ===== COMPLETED STATUS - GREEN FLOWER CHECK ===== */
+
+.status-item.completed .status-icon {
+  background: #edf5eb;
+  border: 1px solid #a8c9a2;
+  color: #56875a;
+  font-weight: bold;
+  box-shadow: 0 2px 6px rgba(86, 135, 90, 0.12);
+}
+
+/* ไม่ขีดฆ่าชื่อขั้นตอนที่เสร็จแล้ว */
+.status-item.completed .status-en {
+  text-decoration: none;
+  color: #66866a;
+}
+
+.status-item.completed .status-th {
+  color: #91a58e;
+}
+
+/* YOUR BOUQUET ORDER ไม่ขีดฆ่า */
+.status-item.order-step .status-en {
+  text-decoration: none !important;
+}
+
+/* คงสีชมพูของขั้นตอนปัจจุบัน */
+.status-item.current .status-icon {
+  background: #f4e5e1;
+  border-color: #c68e80;
+  color: #a65f50;
+}
+
+.status-item.current .status-en {
+  color: #a65f50;
+}
+
+/* ===== END COMPLETED STATUS ===== */
     
   </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  
@@ -2403,6 +2441,10 @@ function renderOrderTimeline(order, history) {
 
   let currentStatus = order.status;
 
+  // ======================================
+  // HANDLE CANCELED ORDER
+  // ======================================
+
   if (order.status === 'canceled') {
 
     const previousHistory = [...history]
@@ -2425,6 +2467,10 @@ function renderOrderTimeline(order, history) {
     currentIndex = 0;
   }
 
+  // ======================================
+  // FORMAT DATE
+  // ======================================
+
   function formatDate(date) {
 
     if (!date) return '';
@@ -2446,7 +2492,6 @@ function renderOrderTimeline(order, history) {
 
     const images = [];
 
-    // รูปแบบใหม่: หลายรูป
     if (Array.isArray(entry.images)) {
       entry.images.forEach(image => {
         if (image && image.image_url) {
@@ -2455,7 +2500,6 @@ function renderOrderTimeline(order, history) {
       });
     }
 
-    // รูปแบบเก่า: image_url เดี่ยว
     if (entry.image_url && !images.includes(entry.image_url)) {
       images.push(entry.image_url);
     }
@@ -2488,7 +2532,6 @@ function renderOrderTimeline(order, history) {
       });
 
       gallery.appendChild(imageButton);
-
     });
 
     return gallery;
@@ -2530,7 +2573,7 @@ function renderOrderTimeline(order, history) {
   }
 
   // ======================================
-  // NORMAL ORDER TIMELINE
+  // RENDER NORMAL TIMELINE
   // ======================================
 
   steps.forEach((step, index) => {
@@ -2538,20 +2581,58 @@ function renderOrderTimeline(order, history) {
     const item = document.createElement('div');
     item.className = 'status-item';
 
-    if (index < currentIndex) {
-      item.classList.add('completed');
-    } else if (index === currentIndex) {
-      item.classList.add('current');
-    }
-
     const icon = document.createElement('div');
     icon.className = 'status-icon';
 
-    if (index < currentIndex) {
-      icon.textContent = '✓';
-    } else if (index === currentIndex) {
-      icon.textContent = '🌸';
+    // ==================================
+    // YOUR BOUQUET ORDER
+    // ==================================
+
+    if (step.key === 'order') {
+
+      item.classList.add('order-step');
+
+      if (currentIndex >= 1) {
+
+        // ยืนยันคำสั่งซื้อแล้ว
+        item.classList.add('completed');
+        icon.textContent = '✓';
+
+      } else {
+
+        // ยังรอยืนยันคำสั่งซื้อ
+        item.classList.add('current');
+        icon.textContent = '🌸';
+      }
+
+    } else {
+
+      // ==================================
+      // WORKFLOW STARTS AT ORDER CONFIRMED
+      // ==================================
+
+      const workflowIndex = index - 1;
+
+      if (index < currentIndex) {
+
+        item.classList.add('completed');
+        icon.textContent = '✓';
+
+      } else if (index === currentIndex) {
+
+        item.classList.add('current');
+        icon.textContent = '🌸';
+
+      } else {
+
+        // หมายเลขขั้นตอนถัดไป
+        icon.textContent = String(workflowIndex + 1);
+      }
     }
+
+    // ==================================
+    // STATUS TEXT
+    // ==================================
 
     const text = document.createElement('div');
     text.className = 'status-text';
@@ -2566,7 +2647,10 @@ function renderOrderTimeline(order, history) {
 
     text.append(en, th);
 
-    // รายละเอียดคำสั่งซื้อ
+    // ==================================
+    // ORDER INFORMATION
+    // ==================================
+
     if (step.key === 'order') {
 
       appendHistoryContent(text, {
@@ -2576,7 +2660,6 @@ function renderOrderTimeline(order, history) {
 
     } else {
 
-      // แสดงประวัติทั้งหมดของสถานะนั้น
       const stepHistories = history
         .filter(entry =>
           entry.status === step.key &&
@@ -2589,12 +2672,11 @@ function renderOrderTimeline(order, history) {
       stepHistories.forEach(entry => {
         appendHistoryContent(text, entry);
       });
-
     }
 
-    // ======================================
+    // ==================================
     // CLICK TO OPEN SAVED ORDER BILL
-    // ======================================
+    // ==================================
 
     if (step.key === 'order') {
 
@@ -2602,7 +2684,6 @@ function renderOrderTimeline(order, history) {
 
       item.setAttribute('role', 'button');
       item.setAttribute('tabindex', '0');
-
       item.setAttribute(
         'aria-label',
         'เปิดรายละเอียดใบสั่งซื้อ'
@@ -2613,16 +2694,15 @@ function renderOrderTimeline(order, history) {
       item.addEventListener('keydown', event => {
 
         if (event.key === 'Enter' || event.key === ' ') {
+
           event.preventDefault();
           openSavedOrderBill();
         }
-
       });
     }
 
     item.append(icon, text);
     statusList.appendChild(item);
-
   });
 
   // ======================================
@@ -2667,7 +2747,6 @@ function renderOrderTimeline(order, history) {
     cancelItem.append(cancelIcon, cancelText);
     statusList.appendChild(cancelItem);
   }
-
 }
 </script>
 </body>
