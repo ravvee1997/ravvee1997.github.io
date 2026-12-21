@@ -1460,6 +1460,25 @@ async function loadOrderStatus() {
       );
     }
 
+    // ==========================================
+    // SAVE TRACKING SESSION
+    // ==========================================
+    
+    sessionStorage.setItem(
+      'ravvee_order_number',
+      data.order.order_number
+    );
+    
+    sessionStorage.setItem(
+      'ravvee_tracking_token',
+      trackingToken
+    );
+    
+    sessionStorage.setItem(
+      'ravvee_recipient_phone',
+      phone
+    );
+    
     // เก็บข้อมูลคำสั่งซื้อ
     window.currentOrder = data.order;
     window.currentOrderItems = data.items || [];
