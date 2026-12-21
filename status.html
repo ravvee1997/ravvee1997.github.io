@@ -719,7 +719,10 @@
   outline: 2px solid #a98272;
   outline-offset: 3px;
 }
-
+/* จัดเส้น Timeline ให้ตรงกับวงกลมของใบสั่งซื้อ */
+.status-item.order-bill-clickable::before {
+  left: 33px;
+}
     /* ===== CUSTOMER CANCEL ORDER ===== */
 
 .customer-cancel-box {
@@ -846,6 +849,13 @@
   margin-top: 12px;
 }
 
+    /* แยกประวัติการอัปเดตแต่ละครั้ง */
+.status-history-entry + .status-history-entry {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eee5dd;
+}
+    
 .status-image-button {
   width: 100px;
   height: 100px;
@@ -2102,8 +2112,6 @@ function renderOrderTimeline(order, history) {
 
   if (currentStatus === 'pending' || currentIndex < 0) {
     currentIndex = 0;
-  } else {
-    currentIndex += 1;
   }
 
   function formatDate(date) {
@@ -2181,12 +2189,15 @@ function renderOrderTimeline(order, history) {
 
   function appendHistoryContent(text, entry) {
 
+    const historyEntry = document.createElement('div');
+    historyEntry.className = 'status-history-entry';
+
     const date = document.createElement('div');
     date.className = 'status-th';
     date.style.marginTop = '8px';
     date.textContent = formatDate(entry.created_at);
 
-    text.appendChild(date);
+    historyEntry.appendChild(date);
 
     if (entry.note) {
 
@@ -2195,14 +2206,16 @@ function renderOrderTimeline(order, history) {
       note.style.marginTop = '8px';
       note.textContent = entry.note;
 
-      text.appendChild(note);
+      historyEntry.appendChild(note);
     }
 
     const gallery = createImageGallery(entry);
 
     if (gallery) {
-      text.appendChild(gallery);
+      historyEntry.appendChild(gallery);
     }
+
+    text.appendChild(historyEntry);
   }
 
   // ======================================
