@@ -4991,9 +4991,13 @@ sessionStorage.setItem(
 // ===== END CONFIRM ORDER =====
   
 // ===== INITIALIZE THAI ADDRESS AUTOCOMPLETE =====
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+
   setupThaiAddressAutocomplete();
-});  
+
+  await restoreOwnerAdminSession();
+
+});
 
 // ==========================================
 // ORDER ARCHIVE - INITIALIZE
@@ -7646,18 +7650,132 @@ if (sectionId === 'order-archive-admin') {
 }
 // ===== END ADMIN SECTION NAVIGATION =====
 
+// ==========================================
+// RESTORE OWNER ADMIN SESSION
+// ==========================================
+
+async function restoreOwnerAdminSession() {
+
+  const ownerPanel = document.getElementById('owner-panel');
+  const uploadArea = document.getElementById('upload-area');
+  const status = document.getElementById('owner-status');
+
+  // ซ่อนหน้า Admin ไว้ก่อนตรวจสอบสิทธิ์
+  uploadArea.hidden = true;
+
+  try {
+
+    const {
+      data: { session },
+      error
+    } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    // ไม่มี Session ให้แสดงหน้า Login
+    if (!session) {
+      ownerPanel.hidden = false;
+      return;
+    }
+
+    // ตรวจสอบว่าเป็นเจ้าของร้านจริงหรือไม่
+    if (session.user.id !== OWNER_UID) {
+      await supabaseClient.auth.signOut();
+      ownerPanel.hidden = false;
+      return;
+    }
+
+    // เจ้าของร้านผ่านการตรวจสอบ
+    ownerPanel.hidden = true;
+    uploadArea.hidden = false;
+
+    // เปิดหน้า Admin
+    await showAdminSection('flower-admin');
+
+    // เริ่มระบบแจ้งเตือนออเดอร์
+    startAdminOrderNotifications();
+
+  } catch (err) {
+
+    console.error('ตรวจสอบ Admin Session ไม่สำเร็จ:', err);
+
+    uploadArea.hidden = true;
+    ownerPanel.hidden = false;
+
+    if (status) {
+      status.textContent = 'กรุณาเข้าสู่ระบบใหม่ค่ะ';
+    }
+
+  }
+}
+
+  // ==========================================
+// RESTORE OWNER ADMIN SESSION
+// ==========================================
+
+async function restoreOwnerAdminSession() {
+
+  const ownerPanel = document.getElementById('owner-panel');
+  const uploadArea = document.getElementById('upload-area');
+  const status = document.getElementById('owner-status');
+
+  uploadArea.hidden = true;
+
+  try {
+
+    const {
+      data: { session },
+      error
+    } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    if (!session) {
+      ownerPanel.hidden = false;
+      return;
+    }
+
+    if (session.user.id !== OWNER_UID) {
+      await supabaseClient.auth.signOut();
+      ownerPanel.hidden = false;
+      return;
+    }
+
+    ownerPanel.hidden = true;
+    uploadArea.hidden = false;
+
+    await showAdminSection('flower-admin');
+
+    startAdminOrderNotifications();
+
+  } catch (err) {
+
+    console.error('ตรวจสอบ Admin Session ไม่สำเร็จ:', err);
+
+    uploadArea.hidden = true;
+    ownerPanel.hidden = false;
+
+    if (status) {
+      status.textContent = 'กรุณาเข้าสู่ระบบใหม่ค่ะ';
+    }
+
+  }
+}
+  
 // ===== OWNER LOGIN =====
 async function ownerLogin() {
 
   const email = document.getElementById('owner-email').value.trim();
   const password = document.getElementById('owner-password').value;
   const status = document.getElementById('owner-status');
+  const ownerPanel = document.getElementById('owner-panel');
   const uploadArea = document.getElementById('upload-area');
 
   status.textContent = 'กำลังเข้าสู่ระบบ...';
   uploadArea.hidden = true;
 
   try {
+
     const { data, error } = await supabaseClient.auth.signInWithPassword({
       email,
       password
@@ -7672,25 +7790,25 @@ async function ownerLogin() {
 
     status.textContent = 'เข้าสู่ระบบเจ้าของร้านสำเร็จค่ะ';
 
+    ownerPanel.hidden = true;
     uploadArea.hidden = false;
 
-  // เปิดหน้าแรกหลังเข้าสู่ระบบ
-showAdminSection('flower-admin');
+    await showAdminSection('flower-admin');
 
-// ขออนุญาตแจ้งเตือนจาก Browser
-if ('Notification' in window) {
+    if ('Notification' in window) {
+      if (Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+    }
 
-  if (Notification.permission === 'default') {
-    await Notification.requestPermission();
-  }
-
-}
-
-// เริ่มรับการแจ้งเตือนออเดอร์
-startAdminOrderNotifications();
+    startAdminOrderNotifications();
 
   } catch (err) {
+
     status.textContent = err.message || 'เกิดข้อผิดพลาด';
+    ownerPanel.hidden = false;
+    uploadArea.hidden = true;
+
   }
 }
 // ==========================================
