@@ -5637,14 +5637,17 @@ async function loadAdminOrderDetail(orderId) {
       throw new Error(data?.message || 'ไม่พบข้อมูลคำสั่งซื้อ');
     }
 
-     const {
-      order,
-      items,
-      history,
-      paymentSubmissions = []
-    } = data;
+    const {
+  order,
+  items,
+  history,
+  paymentSubmissions = []
+} = data;
 
-    detailBox.replaceChildren();
+// ตรวจสอบข้อมูลการแจ้งชำระเงินที่ได้รับจาก Server
+console.log('PAYMENT SUBMISSIONS FROM SERVER:', paymentSubmissions);
+
+detailBox.replaceChildren();
 
     // ===== HELPER FUNCTIONS =====
 
