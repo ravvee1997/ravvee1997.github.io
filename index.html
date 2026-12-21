@@ -3859,38 +3859,10 @@ function renderCart() {
     ).join('');
   }
 
-  // ===== DISCOUNT SUMMARY =====
-
-  const flowerSubtotal = cart.reduce(
-    (sum, item) =>
-      sum + Number(item.price || 0) * Number(item.qty || 0),
-    0
-  );
-
-  const wrappingSubtotal = wrappingCart.reduce(
-    (sum, item) =>
-      sum + Number(item.price || 0) * Number(item.qty || 0),
-    0
-  );
-
-  const productSubtotal = flowerSubtotal + wrappingSubtotal;
-
-  const discountAmount =
-    calculateBillDiscount(productSubtotal);
-
-  const discountName =
-    customerDiscountSettings?.discount_name || 'ส่วนลด';
-
-  if (discountAmount > 0) {
-    area.innerHTML +=
-      '<div class="cart-discount-row">' +
-        '<span>' + discountName + '</span>' +
-        '<strong>- ' + discountAmount.toLocaleString('th-TH') + ' บาท</strong>' +
-      '</div>';
-  }
-
-  updateTotal();
+ // ===== UPDATE CART TOTAL =====
+updateTotal();
 }
+  
 function changeFlowerQty(index, change) {
   if (!cart[index]) return;
 
@@ -3937,7 +3909,8 @@ function updateTotal() {
   const shippingFeeEl = document.getElementById('shippingFee');
   const grandTotalEl = document.getElementById('grandTotal');
   const shippingBoxSizeEl = document.getElementById('shippingBoxSize');
-
+  const discountEl = document.getElementById('discountTotal');
+  
   // 1. คำนวณยอดสินค้า
   const flowerSum = cart.reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
@@ -4050,6 +4023,13 @@ shippingIslandFee = 0;
 
 // 7. แสดงยอดรวมหลังหักส่วนลด
 const subtotal = flowerSum + wrapSum;
+  // คำนวณและแสดงส่วนลด
+billDiscountAmount = calculateBillDiscount(subtotal);
+
+if (discountEl) {
+  discountEl.textContent =
+    billDiscountAmount.toLocaleString('th-TH');
+}
 
 // ยอดสินค้าหลังหักส่วนลด
 const discountedSubtotal = Math.max(
