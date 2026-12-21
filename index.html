@@ -4925,6 +4925,142 @@ sessionStorage.setItem(
 document.addEventListener('DOMContentLoaded', () => {
   setupThaiAddressAutocomplete();
 });  
+
+// ==========================================
+// ORDER ARCHIVE - PREVIEW
+// ==========================================
+
+async function initOrderArchive() {
+  const monthInput = document.getElementById('archive-month');
+  const previewButton = document.getElementById('archive-preview-button');
+
+  if (!monthInput || !previewButton) return;
+
+  // กำหนดเดือนปัจจุบันให้อัตโนมัติ
+  if (!monthInput.value) {
+    const now = new Date();
+    monthInput.value =
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  // ป้องกันการผูก Event ซ้ำ
+  previewButton.onclick = previewOrderArchive;
+}
+
+
+// ==========================================
+// PREVIEW ARCHIVE ORDERS
+// ==========================================
+
+async function previewOrderArchive() {
+  const month = document.getElementById('archive-month').value;
+  const statusBox = document.getElementById('archive-status');
+  const previewBox = document.getElementById('archive-preview');
+  const actionsBox = document.getElementById('archive-actions');
+  const previewButton = document.getElementById('archive-preview-button');
+
+  if (!month) {
+    statusBox.textContent = 'กรุณาเลือกเดือนก่อน';
+    return;
+  }
+
+  previewButton.disabled = true;
+  previewButton.textContent = 'กำลังตรวจสอบ...';
+  statusBox.textContent = 'กำลังค้นหาคำสั่งซื้อ...';
+  previewBox.replaceChildren();
+  actionsBox.hidden = true;
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      'admin-order-archive',
+      {
+        body: {
+          action: 'preview',
+          month: month
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || !data.success) {
+      throw new Error(data?.message || 'ไม่สามารถตรวจสอบคำสั่งซื้อได้');
+    }
+
+    statusBox.textContent = data.message;
+
+    if (!data.orders || data.orders.length === 0) {
+      return;
+    }
+
+    // ตารางแสดงรายการคำสั่งซื้อ
+    const table = document.createElement('table');
+    table.className = 'archive-preview-table';
+
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+
+    [
+      'หมายเลขคำสั่งซื้อ',
+      'สถานะ',
+      'ชื่อลูกค้า',
+      'เบอร์โทรศัพท์',
+      'ยอดรวม',
+      'วันที่สั่งซื้อ'
+    ].forEach(title => {
+      const th = document.createElement('th');
+      th.textContent = title;
+      headerRow.appendChild(th);
+    });
+
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+
+    data.orders.forEach(order => {
+      const row = document.createElement('tr');
+
+      const values = [
+        order.order_number || '-',
+        order.status === 'delivered' ? 'จัดส่งสำเร็จ' : 'ยกเลิก',
+        order.recipient_name || '-',
+        order.recipient_phone || '-',
+        `${Number(order.grand_total || 0).toLocaleString('th-TH')} บาท`,
+        order.created_at
+          ? new Date(order.created_at).toLocaleDateString('th-TH')
+          : '-'
+      ];
+
+      values.forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        row.appendChild(td);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    table.appendChild(tbody);
+    previewBox.appendChild(table);
+
+    // แสดงจำนวนรายการ
+    const summary = document.createElement('p');
+    summary.textContent = `พบทั้งหมด ${data.total} คำสั่งซื้อ`;
+    previewBox.prepend(summary);
+
+    // ยังไม่เปิดปุ่มดาวน์โหลดและลบ จนกว่าจะทำขั้นตอนถัดไป
+    actionsBox.hidden = true;
+
+  } catch (error) {
+    console.error('PREVIEW ORDER ARCHIVE ERROR:', error);
+    statusBox.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการตรวจสอบ';
+  } finally {
+    previewButton.disabled = false;
+    previewButton.textContent = 'ตรวจสอบคำสั่งซื้อ';
+  }
+}
   
 </script>
   
@@ -7082,7 +7218,10 @@ const adminSections = [
   'tracking-recovery-admin'
   'order-archive-admin'
 ];
-  
+
+  if (sectionId === 'order-archive-admin') {
+  await initOrderArchive();
+}
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
   adminSections.forEach(id => {
     const section = document.getElementById(id);
