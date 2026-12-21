@@ -7215,13 +7215,10 @@ const adminSections = [
   'shipping-admin',
   'discount-admin',
   'order-admin',
-  'tracking-recovery-admin'
+  'tracking-recovery-admin',
   'order-archive-admin'
 ];
 
-  if (sectionId === 'order-archive-admin') {
-  await initOrderArchive();
-}
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
   adminSections.forEach(id => {
     const section = document.getElementById(id);
@@ -7241,6 +7238,10 @@ const adminSections = [
   }
 
  selectedSection.hidden = false;
+
+  if (sectionId === 'order-archive-admin') {
+  await initOrderArchive();
+}
 
 // หน้าจัดการข้อมูลดอกไม้
 if (sectionId === 'flower-admin') {
