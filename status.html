@@ -2078,15 +2078,36 @@ function renderOrderTimeline(order, history) {
 
   const statusKeys = steps.map(step => step.key);
 
-  let currentIndex = statusKeys.indexOf(order.status);
+  let currentStatus = order.status;
 
-  if (order.status === 'pending' || currentIndex < 0) {
+  // หากถูกยกเลิก ให้หาสถานะล่าสุดก่อนยกเลิก
+  if (order.status === 'canceled') {
+
+    const previousHistory = [...history]
+      .filter(entry =>
+        entry.status !== 'canceled' &&
+        statusKeys.includes(entry.status)
+      )
+      .sort((a, b) =>
+        new Date(b.created_at) - new Date(a.created_at)
+      );
+
+    currentStatus = previousHistory.length
+      ? previousHistory[0].status
+      : 'pending';
+
+  }
+
+  let currentIndex = statusKeys.indexOf(currentStatus);
+
+  if (currentStatus === 'pending' || currentIndex < 0) {
     currentIndex = 0;
   } else {
     currentIndex += 1;
   }
 
   function formatDate(date) {
+
     if (!date) return '';
 
     return new Date(date).toLocaleString('th-TH', {
@@ -2096,7 +2117,12 @@ function renderOrderTimeline(order, history) {
       hour: '2-digit',
       minute: '2-digit'
     });
+
   }
+
+  // ======================================
+  // NORMAL ORDER TIMELINE
+  // ======================================
 
   steps.forEach((step, index) => {
 
@@ -2134,16 +2160,20 @@ function renderOrderTimeline(order, history) {
     let stepHistory = null;
 
     if (step.key === 'order') {
+
       stepHistory = {
         created_at: order.created_at,
         note: 'ได้รับคำสั่งซื้อแล้ว'
       };
+
     } else {
+
       stepHistory = history.find(
         entry =>
           entry.status === step.key &&
           entry.is_customer_visible !== false
       );
+
     }
 
     if (stepHistory) {
@@ -2204,61 +2234,66 @@ function renderOrderTimeline(order, history) {
 
   });
 
+  // ======================================
+  // CANCELED ORDER STATUS
+  // ======================================
+
+  if (order.status === 'canceled') {
+
+    const cancelHistory = history.find(
+      entry =>
+        entry.status === 'canceled' &&
+        entry.is_customer_visible !== false
+    );
+
+    const cancelItem = document.createElement('div');
+    cancelItem.className = 'status-item canceled';
+
+    const cancelIcon = document.createElement('div');
+    cancelIcon.className = 'status-icon';
+    cancelIcon.textContent = '✕';
+
+    const cancelText = document.createElement('div');
+    cancelText.className = 'status-text';
+
+    const cancelEn = document.createElement('div');
+    cancelEn.className = 'status-en';
+    cancelEn.textContent = 'Order Canceled';
+
+    const cancelTh = document.createElement('div');
+    cancelTh.className = 'status-th';
+    cancelTh.textContent = 'ยกเลิกคำสั่งซื้อ';
+
+    cancelText.append(cancelEn, cancelTh);
+
+    if (cancelHistory) {
+
+      const cancelDate = document.createElement('div');
+      cancelDate.className = 'status-th';
+      cancelDate.style.marginTop = '8px';
+      cancelDate.textContent = formatDate(cancelHistory.created_at);
+
+      cancelText.appendChild(cancelDate);
+
+      if (cancelHistory.note) {
+
+        const cancelNote = document.createElement('div');
+        cancelNote.className = 'status-th';
+        cancelNote.style.marginTop = '8px';
+        cancelNote.textContent = cancelHistory.note;
+
+        cancelText.appendChild(cancelNote);
+
+      }
+
+    }
+
+    cancelItem.append(cancelIcon, cancelText);
+    statusList.appendChild(cancelItem);
+
+  }
+
 }
-
-
-// ==========================================
-// INITIALIZE TRACKING PAGE
-// ==========================================
-
-document.addEventListener('DOMContentLoaded', () => {
-
-  const trackingPhoneInput =
-    document.getElementById('trackingPhone');
-
-  const trackingTokenInput =
-    document.getElementById('trackingToken');
-
-  // ==========================================
-  // 1. ตรวจสอบข้อมูลจากลิงก์ส่วนตัว
-  // ==========================================
-
-  const urlParams = new URLSearchParams(window.location.search);
-
-  const linkPhone = urlParams.get('phone') || '';
-  const linkToken = urlParams.get('token') || '';
-
-  // ==========================================
-  // 2. ถ้ามีข้อมูลจากลิงก์ ให้ใช้ข้อมูลจากลิงก์
-  // ==========================================
-
-  if (linkPhone && linkToken) {
-
-    trackingPhoneInput.value = linkPhone;
-    trackingTokenInput.value = linkToken;
-
-    // ตรวจสอบคำสั่งซื้ออัตโนมัติ
-    loadOrderStatus();
-
-    return;
-  }
-
-  // ==========================================
-  // 3. ถ้าไม่มีข้อมูลจากลิงก์ ใช้ Session เดิม
-  // ==========================================
-
-  const savedPhone =
-    sessionStorage.getItem('ravvee_recipient_phone') || '';
-
-  const savedTrackingToken =
-    sessionStorage.getItem('ravvee_tracking_token') || '';
-
-  trackingPhoneInput.value = savedPhone;
-  trackingTokenInput.value = savedTrackingToken;
-
-  if (savedPhone && savedTrackingToken) {
-    loadOrderStatus();
-  }
 
 });
   
