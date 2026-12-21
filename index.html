@@ -3410,7 +3410,8 @@ body.print-admin-order-bill
 </section>
 <!-- END WRAPPING IMAGE ADMIN -->
 
- <!-- ORDER MANAGEMENT -->
+
+<!-- ORDER MANAGEMENT -->
 <section id="order-admin" class="admin-window" hidden>
 
   <h2>จัดการคำสั่งซื้อ</h2>
@@ -3419,14 +3420,30 @@ body.print-admin-order-bill
     ตรวจสอบคำสั่งซื้อและจัดการสถานะออเดอร์ของร้าน ravvee1997
   </p>
 
-  <!-- ACTIVE ORDERS -->
-  <div class="admin-order-section">
+  <!-- ORDER PAGE NAVIGATION -->
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+
+    <button
+      type="button"
+      id="show-active-orders"
+    >
+      Active Orders
+    </button>
+
+    <button
+      type="button"
+      class="secondary"
+      id="show-order-history"
+    >
+      Order History
+    </button>
+
+  </div>
+
+  <!-- ACTIVE ORDERS PAGE -->
+  <div id="active-orders-page">
 
     <h3>Active Orders · คำสั่งซื้อที่กำลังดำเนินการ</h3>
-
-    <p class="note">
-      แสดงออเดอร์ที่ยังอยู่ระหว่างดำเนินการ
-    </p>
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
 
@@ -3458,16 +3475,16 @@ body.print-admin-order-bill
     <div id="admin-active-list"></div>
 
   </div>
-  <!-- END ACTIVE ORDERS -->
+  <!-- END ACTIVE ORDERS PAGE -->
 
 
-  <!-- ORDER HISTORY -->
-  <div class="admin-order-section" style="margin-top:35px;">
+  <!-- ORDER HISTORY PAGE -->
+  <div id="order-history-page" hidden>
 
     <h3>Order History · ประวัติคำสั่งซื้อ</h3>
 
     <p class="note">
-      แสดงออเดอร์ที่จัดส่งสำเร็จหรือถูกยกเลิกแล้ว
+      ประวัติคำสั่งซื้อที่จัดส่งสำเร็จหรือยกเลิกแล้ว
     </p>
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
@@ -3500,7 +3517,7 @@ body.print-admin-order-bill
     <div id="admin-history-list"></div>
 
   </div>
-  <!-- END ORDER HISTORY -->
+  <!-- END ORDER HISTORY PAGE -->
 
 
   <!-- ORDER DETAIL -->
@@ -3508,10 +3525,10 @@ body.print-admin-order-bill
 
   <!-- ADMIN SAVED ORDER BILL -->
   <div id="admin-saved-order-bill" hidden></div>
-  <!-- END ADMIN SAVED ORDER BILL -->
 
 </section>
 <!-- END ORDER MANAGEMENT -->
+
 
   <!-- TRACKING RECOVERY MANAGEMENT -->
 <section
@@ -6655,8 +6672,57 @@ qrUploadButton.addEventListener('click', async () => {
   }
 }
 // ===== END ADMIN ORDER DETAIL =====
-  
-// ปุ่มค้นหา
+
+// ===== ORDER PAGE NAVIGATION =====
+
+function showOrderPage(page) {
+
+  const activePage = document.getElementById('active-orders-page');
+  const historyPage = document.getElementById('order-history-page');
+
+  const activeButton = document.getElementById('show-active-orders');
+  const historyButton = document.getElementById('show-order-history');
+
+  if (!activePage || !historyPage) return;
+
+  if (page === 'history') {
+
+    activePage.hidden = true;
+    historyPage.hidden = false;
+
+    activeButton.classList.add('secondary');
+    historyButton.classList.remove('secondary');
+
+    loadAdminOrders('history');
+
+  } else {
+
+    historyPage.hidden = true;
+    activePage.hidden = false;
+
+    historyButton.classList.add('secondary');
+    activeButton.classList.remove('secondary');
+
+    loadAdminOrders('active');
+
+  }
+
+}
+
+// ปุ่ม Active Orders
+document.getElementById('show-active-orders')
+  ?.addEventListener('click', () => {
+    showOrderPage('active');
+  });
+
+// ปุ่ม Order History
+document.getElementById('show-order-history')
+  ?.addEventListener('click', () => {
+    showOrderPage('history');
+  });
+
+// ===== END ORDER PAGE NAVIGATION =====
+
 // ===== ADMIN ORDER LIST BUTTONS =====
 
 // Active Orders: ปุ่มค้นหา
@@ -6764,14 +6830,11 @@ if (sectionId === 'wrapping-admin') {
     await loadAdminDiscountSettings();
   }
   
-  // หน้าจัดการคำสั่งซื้อ
-  if (sectionId === 'order-admin') {
-    await Promise.all([
-      loadAdminOrders('active'),
-      loadAdminOrders('history')
-    ]);
-  }
-
+ // หน้าจัดการคำสั่งซื้อ
+if (sectionId === 'order-admin') {
+  showOrderPage('active');
+}
+  
   // หน้าจัดการคำขอกู้คืนลิงก์
 if (sectionId === 'tracking-recovery-admin') {
   await loadTrackingRecoveryRequests();
