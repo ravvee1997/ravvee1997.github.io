@@ -3824,13 +3824,16 @@ function addFlower() {
 
   renderCart();
 }
-function renderCart(){
+function renderCart() {
   const area = document.getElementById('cart');
 
-  if(cart.length === 0){
-    area.innerHTML = '<p class="note">ยังไม่มีดอกไม้ในรายการ</p>';
-  }else{
-    area.innerHTML = cart.map((item,index) =>
+  if (!area) return;
+
+  if (cart.length === 0) {
+    area.innerHTML =
+      '<p class="note">ยังไม่มีดอกไม้ในรายการ</p>';
+  } else {
+    area.innerHTML = cart.map((item, index) =>
       '<div class="cart-item">' +
 
         '<div class="cart-item-top">' +
@@ -3853,6 +3856,28 @@ function renderCart(){
 
       '</div>'
     ).join('');
+  }
+
+  // ===== DISCOUNT SUMMARY =====
+
+  const flowerSubtotal = cart.reduce(
+    (sum, item) =>
+      sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+
+  const discountAmount =
+    calculateBillDiscount(flowerSubtotal);
+
+  const discountName =
+    customerDiscountSettings?.discount_name || 'ส่วนลด';
+
+  if (discountAmount > 0) {
+    area.innerHTML +=
+      '<div class="cart-discount-row">' +
+        '<span>' + discountName + '</span>' +
+        '<strong>- ' + discountAmount.toLocaleString('th-TH') + ' บาท</strong>' +
+      '</div>';
   }
 
   updateTotal();
