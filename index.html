@@ -5637,7 +5637,12 @@ async function loadAdminOrderDetail(orderId) {
       throw new Error(data?.message || 'ไม่พบข้อมูลคำสั่งซื้อ');
     }
 
-    const { order, items, history } = data;
+    const { const {
+      order,
+      items,
+      history,
+      paymentSubmissions = []
+    } = data;order, items, history } = data;
 
     detailBox.replaceChildren();
 
@@ -6276,7 +6281,109 @@ window.addEventListener('afterprint', () => {
 
     paymentSection.appendChild(summary);
     wrapper.appendChild(paymentSection);
-    
+
+  // ===== PAYMENT SUBMISSIONS =====
+
+const paymentSubmissionSection = section(
+  'หลักฐานการชำระเงิน',
+  `${paymentSubmissions.length} รายการแจ้งชำระเงิน`
+);
+
+if (!paymentSubmissions.length) {
+  paymentSubmissionSection.appendChild(
+    element(
+      'p',
+      'ยังไม่มีรายการแจ้งชำระเงินจากลูกค้าค่ะ',
+      'admin-payment-empty'
+    )
+  );
+} else {
+
+  const paymentList = element(
+    'div',
+    '',
+    'admin-payment-submission-list'
+  );
+
+  paymentSubmissions.forEach(payment => {
+
+    const paymentCard = element(
+      'article',
+      '',
+      'admin-payment-submission-card'
+    );
+
+    const reviewLabels = {
+      pending: 'รอตรวจสอบ',
+      approved: 'ยืนยันการชำระเงินแล้ว',
+      rejected: 'ปฏิเสธสลิป'
+    };
+
+    const reviewStatus = element(
+      'span',
+      reviewLabels[payment.review_status] ||
+        payment.review_status ||
+        '-',
+      `admin-payment-review-status ${payment.review_status || ''}`
+    );
+
+    paymentCard.appendChild(reviewStatus);
+
+    paymentCard.appendChild(
+      infoCard(
+        'วันที่แจ้งชำระเงิน',
+        dateFormat(payment.submitted_at)
+      )
+    );
+
+    paymentCard.appendChild(
+      infoCard(
+        'หมายเหตุจากลูกค้า',
+        payment.customer_note || 'ไม่มีหมายเหตุ'
+      )
+    );
+
+    if (payment.admin_note) {
+      paymentCard.appendChild(
+        infoCard(
+          'หมายเหตุจากร้าน',
+          payment.admin_note
+        )
+      );
+    }
+
+    if (payment.slip_url) {
+      const slipLink = element(
+        'a',
+        'เปิดดูหลักฐานการชำระเงิน',
+        'admin-payment-slip-link'
+      );
+
+      slipLink.href = payment.slip_url;
+      slipLink.target = '_blank';
+      slipLink.rel = 'noopener noreferrer';
+
+      paymentCard.appendChild(slipLink);
+
+    } else {
+      paymentCard.appendChild(
+        element(
+          'p',
+          'ไม่สามารถเปิดรูปสลิปได้',
+          'admin-payment-slip-error'
+        )
+      );
+    }
+
+    paymentList.appendChild(paymentCard);
+  });
+
+  paymentSubmissionSection.appendChild(paymentList);
+}
+
+wrapper.appendChild(paymentSubmissionSection);
+
+// ===== END PAYMENT SUBMISSIONS =====
 // ===== PAYMENT QR CODE =====
 const qrSection = section(
   'QR Code สำหรับชำระเงิน',
