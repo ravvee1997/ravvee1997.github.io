@@ -837,6 +837,45 @@
 }
 /* ===== END CONTACT ICONS ===== */
 
+    /* ===== ORDER STATUS IMAGE GALLERY ===== */
+
+.status-image-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.status-image-button {
+  width: 100px;
+  height: 100px;
+  padding: 0;
+  border: 1px solid #eadbd5;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+}
+
+.status-image-button img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.status-image-button:hover img {
+  transform: scale(1.05);
+}
+
+@media (max-width: 480px) {
+  .status-image-button {
+    width: 82px;
+    height: 82px;
+  }
+}
+    
   </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  
 <script>
@@ -2022,65 +2061,27 @@ function printSavedOrderBill() {
 // ==========================================
 // RENDER ORDER TIMELINE
 // ==========================================
-
 function renderOrderTimeline(order, history) {
 
   const statusList = document.getElementById('statusList');
   statusList.innerHTML = '';
 
   const steps = [
-    {
-      key: 'order',
-      en: 'Your Bouquet Order',
-      th: 'รายละเอียดคำสั่งซื้อ'
-    },
-    {
-      key: 'confirmed',
-      en: 'Order Confirmed',
-      th: 'ยืนยันคำสั่งซื้อ'
-    },
-    {
-      key: 'awaiting_payment',
-      en: 'Awaiting Payment',
-      th: 'รอชำระเงิน'
-    },
-    {
-      key: 'payment_confirmed',
-      en: 'Payment Confirmed',
-      th: 'ยืนยันการชำระเงิน'
-    },
-    {
-      key: 'preparing',
-      en: 'Preparing Your Bouquet',
-      th: 'กำลังจัดทำช่อดอกไม้'
-    },
-    {
-      key: 'quality_check',
-      en: 'Quality Check',
-      th: 'ตรวจสอบคุณภาพ'
-    },
-    {
-      key: 'packed',
-      en: 'Packed with Love',
-      th: 'แพ็กด้วยความรัก'
-    },
-    {
-      key: 'shipped',
-      en: 'Shipped',
-      th: 'จัดส่งแล้ว'
-    },
-    {
-      key: 'delivered',
-      en: 'Delivered',
-      th: 'จัดส่งสำเร็จ'
-    }
+    { key: 'order', en: 'Your Bouquet Order', th: 'รายละเอียดคำสั่งซื้อ' },
+    { key: 'confirmed', en: 'Order Confirmed', th: 'ยืนยันคำสั่งซื้อ' },
+    { key: 'awaiting_payment', en: 'Awaiting Payment', th: 'รอชำระเงิน' },
+    { key: 'payment_confirmed', en: 'Payment Confirmed', th: 'ยืนยันการชำระเงิน' },
+    { key: 'preparing', en: 'Preparing Your Bouquet', th: 'กำลังจัดทำช่อดอกไม้' },
+    { key: 'quality_check', en: 'Quality Check', th: 'ตรวจสอบคุณภาพ' },
+    { key: 'packed', en: 'Packed with Love', th: 'แพ็กด้วยความรัก' },
+    { key: 'shipped', en: 'Shipped', th: 'จัดส่งแล้ว' },
+    { key: 'delivered', en: 'Delivered', th: 'จัดส่งสำเร็จ' }
   ];
 
   const statusKeys = steps.map(step => step.key);
 
   let currentStatus = order.status;
 
-  // หากถูกยกเลิก ให้หาสถานะล่าสุดก่อนยกเลิก
   if (order.status === 'canceled') {
 
     const previousHistory = [...history]
@@ -2095,7 +2096,6 @@ function renderOrderTimeline(order, history) {
     currentStatus = previousHistory.length
       ? previousHistory[0].status
       : 'pending';
-
   }
 
   let currentIndex = statusKeys.indexOf(currentStatus);
@@ -2117,7 +2117,92 @@ function renderOrderTimeline(order, history) {
       hour: '2-digit',
       minute: '2-digit'
     });
+  }
 
+  // ======================================
+  // CREATE IMAGE GALLERY
+  // ======================================
+
+  function createImageGallery(entry) {
+
+    const images = [];
+
+    // รูปแบบใหม่: หลายรูป
+    if (Array.isArray(entry.images)) {
+      entry.images.forEach(image => {
+        if (image && image.image_url) {
+          images.push(image.image_url);
+        }
+      });
+    }
+
+    // รูปแบบเก่า: image_url เดี่ยว
+    if (entry.image_url && !images.includes(entry.image_url)) {
+      images.push(entry.image_url);
+    }
+
+    if (!images.length) return null;
+
+    const gallery = document.createElement('div');
+    gallery.className = 'status-image-gallery';
+
+    images.forEach((imageUrl, index) => {
+
+      const imageButton = document.createElement('button');
+      imageButton.type = 'button';
+      imageButton.className = 'status-image-button';
+
+      imageButton.setAttribute(
+        'aria-label',
+        `เปิดดูรูปภาพ ${index + 1}`
+      );
+
+      const img = document.createElement('img');
+      img.src = imageUrl;
+      img.alt = `รูปภาพความคืบหน้า ${index + 1}`;
+      img.loading = 'lazy';
+
+      imageButton.appendChild(img);
+
+      imageButton.addEventListener('click', () => {
+        window.open(imageUrl, '_blank', 'noopener,noreferrer');
+      });
+
+      gallery.appendChild(imageButton);
+
+    });
+
+    return gallery;
+  }
+
+  // ======================================
+  // RENDER HISTORY ENTRY
+  // ======================================
+
+  function appendHistoryContent(text, entry) {
+
+    const date = document.createElement('div');
+    date.className = 'status-th';
+    date.style.marginTop = '8px';
+    date.textContent = formatDate(entry.created_at);
+
+    text.appendChild(date);
+
+    if (entry.note) {
+
+      const note = document.createElement('div');
+      note.className = 'status-th';
+      note.style.marginTop = '8px';
+      note.textContent = entry.note;
+
+      text.appendChild(note);
+    }
+
+    const gallery = createImageGallery(entry);
+
+    if (gallery) {
+      text.appendChild(gallery);
+    }
   }
 
   // ======================================
@@ -2157,44 +2242,29 @@ function renderOrderTimeline(order, history) {
 
     text.append(en, th);
 
-    let stepHistory = null;
-
+    // รายละเอียดคำสั่งซื้อ
     if (step.key === 'order') {
 
-      stepHistory = {
+      appendHistoryContent(text, {
         created_at: order.created_at,
         note: 'ได้รับคำสั่งซื้อแล้ว'
-      };
+      });
 
     } else {
 
-      stepHistory = history.find(
-        entry =>
+      // แสดงประวัติทั้งหมดของสถานะนั้น
+      const stepHistories = history
+        .filter(entry =>
           entry.status === step.key &&
           entry.is_customer_visible !== false
-      );
+        )
+        .sort((a, b) =>
+          new Date(a.created_at) - new Date(b.created_at)
+        );
 
-    }
-
-    if (stepHistory) {
-
-      const date = document.createElement('div');
-      date.className = 'status-th';
-      date.style.marginTop = '8px';
-      date.textContent = formatDate(stepHistory.created_at);
-
-      text.appendChild(date);
-
-      if (stepHistory.note) {
-
-        const note = document.createElement('div');
-        note.className = 'status-th';
-        note.style.marginTop = '8px';
-        note.textContent = stepHistory.note;
-
-        text.appendChild(note);
-
-      }
+      stepHistories.forEach(entry => {
+        appendHistoryContent(text, entry);
+      });
 
     }
 
@@ -2219,14 +2289,11 @@ function renderOrderTimeline(order, history) {
       item.addEventListener('keydown', event => {
 
         if (event.key === 'Enter' || event.key === ' ') {
-
           event.preventDefault();
           openSavedOrderBill();
-
         }
 
       });
-
     }
 
     item.append(icon, text);
@@ -2240,11 +2307,14 @@ function renderOrderTimeline(order, history) {
 
   if (order.status === 'canceled') {
 
-    const cancelHistory = history.find(
-      entry =>
+    const cancelHistories = history
+      .filter(entry =>
         entry.status === 'canceled' &&
         entry.is_customer_visible !== false
-    );
+      )
+      .sort((a, b) =>
+        new Date(a.created_at) - new Date(b.created_at)
+      );
 
     const cancelItem = document.createElement('div');
     cancelItem.className = 'status-item canceled';
@@ -2266,35 +2336,15 @@ function renderOrderTimeline(order, history) {
 
     cancelText.append(cancelEn, cancelTh);
 
-    if (cancelHistory) {
-
-      const cancelDate = document.createElement('div');
-      cancelDate.className = 'status-th';
-      cancelDate.style.marginTop = '8px';
-      cancelDate.textContent = formatDate(cancelHistory.created_at);
-
-      cancelText.appendChild(cancelDate);
-
-      if (cancelHistory.note) {
-
-        const cancelNote = document.createElement('div');
-        cancelNote.className = 'status-th';
-        cancelNote.style.marginTop = '8px';
-        cancelNote.textContent = cancelHistory.note;
-
-        cancelText.appendChild(cancelNote);
-
-      }
-
-    }
+    cancelHistories.forEach(entry => {
+      appendHistoryContent(cancelText, entry);
+    });
 
     cancelItem.append(cancelIcon, cancelText);
     statusList.appendChild(cancelItem);
-
   }
 
 }
-  
 </script>
 </body>
 </html>
