@@ -6458,6 +6458,87 @@ qrUploadButton.addEventListener('click', async () => {
     noteInput.id = 'admin-status-note';
     noteInput.rows = 3;
     noteInput.placeholder = 'เขียนหมายเหตุเกี่ยวกับสถานะนี้ (ถ้ามี)';
+    // ===== STATUS UPDATE IMAGES =====
+const statusImagesLabel = element(
+  'label',
+  'แนบรูปภาพความคืบหน้า (สูงสุด 5 รูป)',
+  'admin-status-image-label'
+);
+
+const statusImagesInput = element(
+  'input',
+  '',
+  'admin-status-images'
+);
+
+statusImagesInput.type = 'file';
+statusImagesInput.accept = 'image/jpeg,image/png,image/webp';
+statusImagesInput.multiple = true;
+
+const statusImagesPreview = element(
+  'div',
+  '',
+  'admin-status-images-preview'
+);
+
+let selectedStatusImages = [];
+
+statusImagesInput.addEventListener('change', () => {
+  const files = Array.from(statusImagesInput.files || []);
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ];
+
+  selectedStatusImages = [];
+
+  for (const file of files) {
+    if (!allowedTypes.includes(file.type)) {
+      alert('รองรับเฉพาะไฟล์ JPG, PNG และ WEBP ค่ะ');
+      continue;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert(`ไฟล์ ${file.name} มีขนาดเกิน 5 MB`);
+      continue;
+    }
+
+    if (selectedStatusImages.length >= 5) {
+      alert('เลือกได้สูงสุด 5 รูปค่ะ');
+      break;
+    }
+
+    selectedStatusImages.push(file);
+  }
+
+  statusImagesPreview.innerHTML = '';
+
+  selectedStatusImages.forEach((file, index) => {
+    const item = document.createElement('div');
+    item.className = 'admin-status-image-item';
+
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    img.alt = file.name;
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.textContent = 'ลบรูป';
+    removeButton.addEventListener('click', () => {
+      selectedStatusImages.splice(index, 1);
+
+      const dataTransfer = new DataTransfer();
+      selectedStatusImages.forEach(f => dataTransfer.items.add(f));
+      statusImagesInput.files = dataTransfer.files;
+
+      statusImagesInput.dispatchEvent(new Event('change'));
+    });
+
+    item.append(img, removeButton);
+    statusImagesPreview.appendChild(item);
+  });
+});
         // เปลี่ยนช่องหมายเหตุเป็นเหตุผลบังคับเมื่อเลือกยกเลิก
     statusSelect.addEventListener('change', () => {
       if (statusSelect.value === 'canceled') {
@@ -6501,88 +6582,138 @@ qrUploadButton.addEventListener('click', async () => {
     );
 
     statusForm.append(
-      statusLabelText,
-      statusSelect,
-      noteLabel,
-      noteInput,
-      visibilityRow,
-      saveStatusButton,
-      updateMessage
-    );
+    statusLabelText,
+    statusSelect,
+    noteLabel,
+    noteInput,
+    statusImagesLabel,
+    statusImagesInput,
+    statusImagesPreview,
+    visibilityRow,
+    saveStatusButton,
+    updateMessage
+  );
 
     updateSection.appendChild(statusForm);
     wrapper.appendChild(updateSection);
 
-    // บันทึกสถานะ
-    saveStatusButton.addEventListener('click', async () => {
-      const newStatus = statusSelect.value;
-      const note = noteInput.value.trim();
+  // บันทึกสถานะ
+saveStatusButton.addEventListener('click', async () => {
+  const newStatus = statusSelect.value;
+  const note = noteInput.value.trim();
 
-      if (newStatus === order.status) {
-        updateMessage.textContent = 'สถานะนี้เป็นสถานะปัจจุบันอยู่แล้วค่ะ';
-        return;
+  if (newStatus === order.status) {
+    updateMessage.textContent =
+      'สถานะนี้เป็นสถานะปัจจุบันอยู่แล้วค่ะ';
+    return;
+  }
+
+  if (newStatus === 'canceled' && !note) {
+    updateMessage.textContent =
+      'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อค่ะ';
+
+    noteInput.focus();
+    return;
+  }
+
+  if (selectedStatusImages.length > 5) {
+    updateMessage.textContent = 'เลือกได้สูงสุด 5 รูปค่ะ';
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?`
+  );
+
+  if (!confirmed) return;
+
+  saveStatusButton.disabled = true;
+  saveStatusButton.textContent = 'กำลังบันทึก...';
+  updateMessage.textContent = '';
+
+  const uploadedPaths = [];
+
+  try {
+    // 1. อัปโหลดรูปภาพ
+    for (const file of selectedStatusImages) {
+      updateMessage.textContent =
+        `กำลังอัปโหลดรูป ${uploadedPaths.length + 1}/${selectedStatusImages.length}...`;
+
+      const extension = file.name.split('.').pop().toLowerCase();
+
+      const filePath =
+        `${order.id}/${crypto.randomUUID()}.${extension}`;
+
+      const { data: uploadData, error: uploadError } =
+        await supabaseClient.storage
+          .from('order-status-photos')
+          .upload(filePath, file, {
+            contentType: file.type,
+            upsert: false
+          });
+
+      if (uploadError) {
+        throw uploadError;
       }
-            if (newStatus === 'canceled' && !note) {
-        updateMessage.textContent =
-          'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อค่ะ';
 
-        noteInput.focus();
-        return;
-      }
+      uploadedPaths.push(uploadData.path);
+    }
 
-      const confirmed = window.confirm(
-        `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?`
+    // 2. บันทึกสถานะและตำแหน่งรูปภาพ
+    updateMessage.textContent = 'กำลังบันทึกสถานะ...';
+
+    const { data: updateData, error: updateError } =
+      await supabaseClient.functions.invoke(
+        'admin-update-order-status',
+        {
+          body: {
+            order_id: order.id,
+            status: newStatus,
+            note,
+            is_customer_visible: visibilityCheckbox.checked,
+            image_urls: uploadedPaths
+          }
+        }
       );
 
-      if (!confirmed) return;
+    if (updateError) {
+      throw updateError;
+    }
 
-      saveStatusButton.disabled = true;
-      saveStatusButton.textContent = 'กำลังบันทึก...';
-      updateMessage.textContent = '';
+    if (!updateData || !updateData.success) {
+      throw new Error(
+        updateData?.message || 'ไม่สามารถบันทึกสถานะได้'
+      );
+    }
 
-      try {
-        const { data: updateData, error: updateError } =
-          await supabaseClient.functions.invoke(
-            'admin-update-order-status',
-            {
-              body: {
-                order_id: order.id,
-                status: newStatus,
-                note,
-                is_customer_visible: visibilityCheckbox.checked
-              }
-            }
-          );
+    window.alert('อัปเดตสถานะคำสั่งซื้อสำเร็จค่ะ');
 
-        if (updateError) {
-          console.error('UPDATE STATUS ERROR:', updateError);
-          throw new Error(
-            updateError.message || 'ไม่สามารถอัปเดตสถานะได้'
-          );
-        }
+    await loadAdminOrders();
+    await loadAdminOrderDetail(orderId);
 
-        if (!updateData || !updateData.success) {
-          throw new Error(
-            updateData?.message || 'ไม่สามารถบันทึกสถานะได้'
-          );
-        }
+  } catch (error) {
+    console.error('SAVE ORDER STATUS ERROR:', error);
 
-        window.alert('อัปเดตสถานะคำสั่งซื้อสำเร็จค่ะ');
+    // ลบรูปที่อัปโหลดแล้ว หากบันทึกสถานะไม่สำเร็จ
+    if (uploadedPaths.length > 0) {
+      const { error: removeError } =
+        await supabaseClient.storage
+          .from('order-status-photos')
+          .remove(uploadedPaths);
 
-        await loadAdminOrders();
-        await loadAdminOrderDetail(orderId);
-
-      } catch (error) {
-        console.error('SAVE ORDER STATUS ERROR:', error);
-
-        updateMessage.textContent =
-          error.message || 'เกิดข้อผิดพลาดในการบันทึกสถานะ';
-
-        saveStatusButton.disabled = false;
-        saveStatusButton.textContent = 'บันทึกสถานะ';
+      if (removeError) {
+        console.error('REMOVE UPLOADED PHOTOS ERROR:', removeError);
       }
-    });
-    // ===== END UPDATE ORDER STATUS =====
+    }
+
+    updateMessage.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการบันทึกสถานะ';
+
+    saveStatusButton.disabled = false;
+    saveStatusButton.textContent = 'บันทึกสถานะ';
+  }
+});
+// ===== END UPDATE ORDER STATUS =====
 
     
     // ===== STATUS HISTORY =====
