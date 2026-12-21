@@ -3874,8 +3874,11 @@ const wrappingSubtotal = wrappingCart.reduce(
 
 const productSubtotal = flowerSubtotal + wrappingSubtotal;
 
+const productSubtotal =
+  flowerSubtotal + wrappingSubtotal;
+
 const discountAmount =
-  Number(billDiscountAmount) || 0;
+  calculateBillDiscount(productSubtotal);
 
   const discountName =
     customerDiscountSettings?.discount_name || 'ส่วนลด';
