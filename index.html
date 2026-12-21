@@ -1662,7 +1662,7 @@ main{
 
 /* ===== END ADMIN ORDER DETAIL DESIGN ===== */
 
-    /* ===== ADMIN ORDER STATUS FORM ===== */
+/* ===== ADMIN ORDER STATUS FORM ===== */
 
 .admin-status-form {
   display: flex;
@@ -6305,7 +6305,7 @@ qrUploadButton.addEventListener('click', async () => {
     noteSection.appendChild(noteBox);
     wrapper.appendChild(noteSection);
 
-  // ===== UPDATE ORDER STATUS =====
+ // ===== UPDATE ORDER STATUS =====
     const updateSection = section(
       'จัดการสถานะคำสั่งซื้อ',
       'เปลี่ยนสถานะและบันทึกประวัติคำสั่งซื้อ'
@@ -6319,7 +6319,7 @@ qrUploadButton.addEventListener('click', async () => {
     const statusSelect = element('select');
     statusSelect.id = 'admin-new-order-status';
 
-    const statusOptions = [
+       const statusOptions = [
       ['confirmed', 'ยืนยันคำสั่งซื้อ'],
       ['awaiting_payment', 'รอชำระเงิน'],
       ['payment_confirmed', 'ยืนยันการชำระเงิน'],
@@ -6327,7 +6327,8 @@ qrUploadButton.addEventListener('click', async () => {
       ['quality_check', 'ตรวจสอบคุณภาพ'],
       ['packed', 'แพ็กด้วยความรัก'],
       ['shipped', 'จัดส่งแล้ว'],
-      ['delivered', 'จัดส่งสำเร็จ']
+      ['delivered', 'จัดส่งสำเร็จ'],
+      ['canceled', 'ยกเลิกคำสั่งซื้อ']
     ];
 
     statusOptions.forEach(([value, label]) => {
@@ -6354,6 +6355,21 @@ qrUploadButton.addEventListener('click', async () => {
     noteInput.id = 'admin-status-note';
     noteInput.rows = 3;
     noteInput.placeholder = 'เขียนหมายเหตุเกี่ยวกับสถานะนี้ (ถ้ามี)';
+        // เปลี่ยนช่องหมายเหตุเป็นเหตุผลบังคับเมื่อเลือกยกเลิก
+    statusSelect.addEventListener('change', () => {
+      if (statusSelect.value === 'canceled') {
+        noteLabel.textContent = 'เหตุผลในการยกเลิก (จำเป็น)';
+        noteInput.placeholder = 'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อ';
+        noteInput.required = true;
+      } else {
+        noteLabel.textContent = 'หมายเหตุเพิ่มเติม';
+        noteInput.placeholder = 'เขียนหมายเหตุเกี่ยวกับสถานะนี้ (ถ้ามี)';
+        noteInput.required = false;
+      }
+    });
+
+    // ตรวจสอบสถานะเริ่มต้นด้วย
+    statusSelect.dispatchEvent(new Event('change'));
 
     const visibilityRow = element('label', '', 'admin-status-visibility');
 
@@ -6401,6 +6417,13 @@ qrUploadButton.addEventListener('click', async () => {
 
       if (newStatus === order.status) {
         updateMessage.textContent = 'สถานะนี้เป็นสถานะปัจจุบันอยู่แล้วค่ะ';
+        return;
+      }
+            if (newStatus === 'canceled' && !note) {
+        updateMessage.textContent =
+          'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อค่ะ';
+
+        noteInput.focus();
         return;
       }
 
@@ -6456,7 +6479,6 @@ qrUploadButton.addEventListener('click', async () => {
         saveStatusButton.textContent = 'บันทึกสถานะ';
       }
     });
-
     // ===== END UPDATE ORDER STATUS =====
 
     
