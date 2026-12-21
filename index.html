@@ -7113,6 +7113,15 @@ async function ownerLogin() {
   // เปิดหน้าแรกหลังเข้าสู่ระบบ
 showAdminSection('flower-admin');
 
+// ขออนุญาตแจ้งเตือนจาก Browser
+if ('Notification' in window) {
+
+  if (Notification.permission === 'default') {
+    await Notification.requestPermission();
+  }
+
+}
+
 // เริ่มรับการแจ้งเตือนออเดอร์
 startAdminOrderNotifications();
 
@@ -7120,12 +7129,14 @@ startAdminOrderNotifications();
     status.textContent = err.message || 'เกิดข้อผิดพลาด';
   }
 }
-  // ==========================================
+// ==========================================
 // ADMIN REALTIME ORDER NOTIFICATIONS
 // ==========================================
 
 let adminOrderRealtimeChannel = null;
 let adminRealtimeReady = false;
+
+const adminNotifiedEvents = new Set();
 
 function startAdminOrderNotifications() {
 
@@ -7133,8 +7144,48 @@ function startAdminOrderNotifications() {
     return;
   }
 
+  // ฟังก์ชันกลางสำหรับแจ้งเตือน
+  async function sendAdminNotification(key, title, body) {
+
+    // ป้องกันการแจ้งเตือนเหตุการณ์เดิมซ้ำ
+    if (adminNotifiedEvents.has(key)) return;
+
+    adminNotifiedEvents.add(key);
+
+    // จำกัดจำนวนรายการที่เก็บไว้
+    if (adminNotifiedEvents.size > 200) {
+      const firstKey = adminNotifiedEvents.values().next().value;
+      adminNotifiedEvents.delete(firstKey);
+    }
+
+    console.log(title, body);
+
+    // โหลดรายการออเดอร์ใหม่
+    if (typeof loadAdminOrders === 'function') {
+      await loadAdminOrders('active');
+    }
+
+    // แจ้งเตือนบนหน้าจอ
+    if (
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      new Notification(title, {
+        body,
+        icon: 'images/LOGO_ravvee1997_black.jpg'
+      });
+    }
+
+    // เล่นเสียงแจ้งเตือน
+    playAdminOrderNotificationSound();
+  }
+
   adminOrderRealtimeChannel = supabaseClient
     .channel('admin-order-notifications')
+
+    // ======================================
+    // 1. มีออเดอร์ใหม่
+    // ======================================
 
     .on(
       'postgres_changes',
@@ -7149,28 +7200,65 @@ function startAdminOrderNotifications() {
 
         const order = payload.new;
 
-        console.log('มีออเดอร์ใหม่:', order.order_number);
+        await sendAdminNotification(
+          `new-order-${order.id}`,
+          '🌷 ravvee1997 มีออเดอร์ใหม่',
+          `หมายเลขออเดอร์ ${order.order_number || order.id}`
+        );
 
-        // โหลดรายการออเดอร์ใหม่
-        if (typeof loadAdminOrders === 'function') {
-          await loadAdminOrders();
-        }
+      }
+    )
 
-        // แจ้งเตือนบนหน้าจอ
-        if ('Notification' in window) {
+    // ======================================
+    // 2. ลูกค้าส่งหลักฐานการชำระเงิน
+    // ======================================
 
-          if (Notification.permission === 'granted') {
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'payment_submissions'
+      },
+      async (payload) => {
 
-            new Notification('🌷 ravvee1997 มีออเดอร์ใหม่', {
-              body: `หมายเลขออเดอร์ ${order.order_number}`,
-              icon: 'images/LOGO_ravvee1997_black.jpg'
-            });
+        if (!adminRealtimeReady) return;
 
-          }
-        }
+        const payment = payload.new;
 
-        // เสียงแจ้งเตือน
-        playAdminOrderNotificationSound();
+        await sendAdminNotification(
+          `new-payment-${payment.id}`,
+          '💌 ลูกค้าส่งหลักฐานการชำระเงิน',
+          `มีหลักฐานการชำระเงินใหม่สำหรับออเดอร์ ID ${payment.order_id}`
+        );
+
+      }
+    )
+
+    // ======================================
+    // 3. ออเดอร์ถูกยกเลิก
+    // ======================================
+
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'orders'
+      },
+      async (payload) => {
+
+        if (!adminRealtimeReady) return;
+
+        const order = payload.new;
+
+        if (order.status !== 'canceled') return;
+
+        await sendAdminNotification(
+          `canceled-order-${order.id}`,
+          '⚠️ มีออเดอร์ถูกยกเลิก',
+          `หมายเลขออเดอร์ ${order.order_number || order.id}`
+        );
 
       }
     )
@@ -7181,12 +7269,13 @@ function startAdminOrderNotifications() {
 
       if (status === 'SUBSCRIBED') {
         adminRealtimeReady = true;
-        console.log('เชื่อมต่อระบบแจ้งเตือนสำเร็จ');
+        console.log('เชื่อมต่อระบบแจ้งเตือนสำเร็จ 🌷');
       }
 
       if (
         status === 'CHANNEL_ERROR' ||
-        status === 'TIMED_OUT'
+        status === 'TIMED_OUT' ||
+        status === 'CLOSED'
       ) {
         adminRealtimeReady = false;
         console.error('เชื่อมต่อระบบแจ้งเตือนไม่สำเร็จ');
@@ -7195,7 +7284,6 @@ function startAdminOrderNotifications() {
     });
 
 }
-
 
 // ==========================================
 // ADMIN NOTIFICATION SOUND
