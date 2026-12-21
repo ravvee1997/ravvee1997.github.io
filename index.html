@@ -5127,7 +5127,7 @@ downloadButton.disabled = false;
   }
 }
 
-  // ==========================================
+// ==========================================
 // DOWNLOAD ORDER ARCHIVE
 // ==========================================
 
@@ -5184,11 +5184,29 @@ async function downloadOrderArchive() {
       );
     }
 
+    // รับ Archive Batch ID จาก Supabase
+    const archiveBatchId =
+      response.headers.get('X-Archive-Batch-Id');
+
+    if (!archiveBatchId) {
+      throw new Error(
+        'ไม่พบ Archive Batch ID กรุณาตรวจสอบ Edge Function'
+      );
+    }
+
     const blob = await response.blob();
 
     if (!blob.size) {
       throw new Error('ไฟล์ ZIP ไม่มีข้อมูล');
     }
+
+    // เก็บ Archive ID ไว้สำหรับขั้นตอนลบข้อมูล
+    window.currentArchiveBatch = {
+      id: archiveBatchId,
+      month: month,
+      downloadedAt: new Date().toISOString(),
+      verified: false
+    };
 
     const url = URL.createObjectURL(blob);
 
@@ -5206,7 +5224,9 @@ async function downloadOrderArchive() {
     }, 60000);
 
     statusBox.textContent =
-      `สร้างไฟล์ ZIP สำเร็จแล้ว กรุณาตรวจสอบไฟล์ ravvee1997-archive-${month}.zip ในคอมพิวเตอร์`;
+      `สร้างไฟล์ ZIP สำเร็จแล้ว กรุณาแตกไฟล์และตรวจสอบข้อมูลก่อนดำเนินการลบ`;
+
+    console.log('ARCHIVE BATCH ID:', archiveBatchId);
 
   } catch (error) {
 
