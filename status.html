@@ -1374,6 +1374,40 @@
     ravvee1997 · Handmade with love ♡
   </footer>
 <script>
+
+// ==========================================
+// AUTO LOAD TRACKING INFORMATION
+// ==========================================
+
+document.addEventListener('DOMContentLoaded', function () {
+
+  const orderNumber =
+    sessionStorage.getItem('ravvee_order_number');
+
+  const trackingToken =
+    sessionStorage.getItem('ravvee_tracking_token');
+
+  const phone =
+    sessionStorage.getItem('ravvee_recipient_phone');
+
+  if (orderNumber && trackingToken && phone) {
+
+    document.getElementById('trackingPhone').value = phone;
+
+    document.getElementById('trackingToken').value =
+      trackingToken;
+
+    // ตรวจสอบคำสั่งซื้ออัตโนมัติ
+    loadOrderStatus();
+
+    // ล้างข้อมูลหลังนำไปใช้แล้ว
+    sessionStorage.removeItem('ravvee_order_number');
+    sessionStorage.removeItem('ravvee_tracking_token');
+    sessionStorage.removeItem('ravvee_recipient_phone');
+
+  }
+
+});
   
 // ==========================================
 // LOAD ORDER STATUS
