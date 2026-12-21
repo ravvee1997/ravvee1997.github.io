@@ -3410,7 +3410,7 @@ body.print-admin-order-bill
 </section>
 <!-- END WRAPPING IMAGE ADMIN -->
 
-  <!-- ORDER MANAGEMENT -->
+ <!-- ORDER MANAGEMENT -->
 <section id="order-admin" class="admin-window" hidden>
 
   <h2>จัดการคำสั่งซื้อ</h2>
@@ -3419,41 +3419,97 @@ body.print-admin-order-bill
     ตรวจสอบคำสั่งซื้อและจัดการสถานะออเดอร์ของร้าน ravvee1997
   </p>
 
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+  <!-- ACTIVE ORDERS -->
+  <div class="admin-order-section">
 
-    <input
-      type="text"
-      id="admin-order-search"
-      placeholder="ค้นหาด้วยหมายเลขคำสั่งซื้อ"
-      style="flex:1;min-width:200px;"
-    >
+    <h3>Active Orders · คำสั่งซื้อที่กำลังดำเนินการ</h3>
 
-    <button type="button" id="admin-order-search-button">
-      ค้นหา
-    </button>
+    <p class="note">
+      แสดงออเดอร์ที่ยังอยู่ระหว่างดำเนินการ
+    </p>
 
-    <button
-      type="button"
-      class="secondary"
-      id="admin-order-refresh-button"
-    >
-      โหลดรายการใหม่
-    </button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
+
+      <input
+        type="text"
+        id="admin-active-search"
+        placeholder="ค้นหาหมายเลขคำสั่งซื้อ"
+        style="flex:1;min-width:200px;"
+      >
+
+      <button type="button" id="admin-active-search-button">
+        ค้นหา
+      </button>
+
+      <button
+        type="button"
+        class="secondary"
+        id="admin-active-refresh-button"
+      >
+        โหลดรายการใหม่
+      </button>
+
+    </div>
+
+    <div id="admin-active-status" class="note">
+      พร้อมโหลดรายการคำสั่งซื้อ
+    </div>
+
+    <div id="admin-active-list"></div>
 
   </div>
+  <!-- END ACTIVE ORDERS -->
 
-  <div id="admin-order-status" class="note">
-    พร้อมโหลดรายการคำสั่งซื้อ
+
+  <!-- ORDER HISTORY -->
+  <div class="admin-order-section" style="margin-top:35px;">
+
+    <h3>Order History · ประวัติคำสั่งซื้อ</h3>
+
+    <p class="note">
+      แสดงออเดอร์ที่จัดส่งสำเร็จหรือถูกยกเลิกแล้ว
+    </p>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
+
+      <input
+        type="text"
+        id="admin-history-search"
+        placeholder="ค้นหาหมายเลขคำสั่งซื้อ"
+        style="flex:1;min-width:200px;"
+      >
+
+      <button type="button" id="admin-history-search-button">
+        ค้นหา
+      </button>
+
+      <button
+        type="button"
+        class="secondary"
+        id="admin-history-refresh-button"
+      >
+        โหลดรายการใหม่
+      </button>
+
+    </div>
+
+    <div id="admin-history-status" class="note">
+      พร้อมโหลดประวัติคำสั่งซื้อ
+    </div>
+
+    <div id="admin-history-list"></div>
+
   </div>
+  <!-- END ORDER HISTORY -->
 
-  <div id="admin-order-list"></div>
 
+  <!-- ORDER DETAIL -->
   <div id="admin-order-detail"></div>
 
   <!-- ADMIN SAVED ORDER BILL -->
-<div id="admin-saved-order-bill" hidden></div>
-<!-- END ADMIN SAVED ORDER BILL -->
-  
+  <div id="admin-saved-order-bill" hidden></div>
+  <!-- END ADMIN SAVED ORDER BILL -->
+
 </section>
 <!-- END ORDER MANAGEMENT -->
 
@@ -4833,22 +4889,42 @@ let billDiscountAmount = 0;
 
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
-  // ===== ADMIN ORDER LIST =====
-async function loadAdminOrders() {
-  const searchInput = document.getElementById('admin-order-search');
-  const statusBox = document.getElementById('admin-order-status');
-  const orderList = document.getElementById('admin-order-list');
+// ===== ADMIN ORDER LIST =====
+async function loadAdminOrders(section = 'active') {
 
-  const search = searchInput?.value.trim() || '';
+  const isHistory = section === 'history';
 
-  statusBox.textContent = 'กำลังโหลดรายการคำสั่งซื้อ...';
+  const searchInput = document.getElementById(
+    isHistory ? 'admin-history-search' : 'admin-active-search'
+  );
+
+  const statusBox = document.getElementById(
+    isHistory ? 'admin-history-status' : 'admin-active-status'
+  );
+
+  const orderList = document.getElementById(
+    isHistory ? 'admin-history-list' : 'admin-active-list'
+  );
+
+  if (!searchInput || !statusBox || !orderList) return;
+
+  const search = searchInput.value.trim();
+
+  statusBox.textContent = isHistory
+    ? 'กำลังโหลดประวัติคำสั่งซื้อ...'
+    : 'กำลังโหลดรายการคำสั่งซื้อ...';
+
   orderList.replaceChildren();
 
   try {
+
     const { data, error } = await supabaseClient.functions.invoke(
       'admin-orders',
       {
-        body: { search }
+        body: {
+          search,
+          section
+        }
       }
     );
 
@@ -4864,13 +4940,18 @@ async function loadAdminOrders() {
     const orders = data.orders || [];
 
     if (orders.length === 0) {
-      statusBox.textContent = 'ไม่พบรายการคำสั่งซื้อค่ะ';
+      statusBox.textContent = isHistory
+        ? 'ยังไม่มีประวัติคำสั่งซื้อค่ะ'
+        : 'ไม่มีคำสั่งซื้อที่กำลังดำเนินการค่ะ';
       return;
     }
 
-    statusBox.textContent = `พบคำสั่งซื้อ ${orders.length} รายการ`;
+    statusBox.textContent = isHistory
+      ? `พบประวัติคำสั่งซื้อ ${orders.length} รายการ`
+      : `พบคำสั่งซื้อที่กำลังดำเนินการ ${orders.length} รายการ`;
 
     orders.forEach(order => {
+
       const card = document.createElement('div');
 
       card.style.cssText = `
@@ -4897,7 +4978,7 @@ async function loadAdminOrders() {
       const status = document.createElement('p');
       status.textContent = `สถานะ: ${order.status || '-'}`;
 
-           const date = document.createElement('small');
+      const date = document.createElement('small');
       date.textContent = order.created_at
         ? new Date(order.created_at).toLocaleString('th-TH')
         : '-';
@@ -4922,15 +5003,18 @@ async function loadAdminOrders() {
       );
 
       orderList.appendChild(card);
+
     });
 
   } catch (error) {
+
     console.error('LOAD ADMIN ORDERS ERROR:', error);
+
     statusBox.textContent =
       error.message || 'เกิดข้อผิดพลาดในการโหลดรายการคำสั่งซื้อ';
+
   }
 }
-
 // ===== TRACKING RECOVERY ADMIN =====
 async function loadTrackingRecoveryRequests() {
 
@@ -4944,8 +5028,8 @@ async function loadTrackingRecoveryRequests() {
 
   try {
 
-    const { data, error } = await supabaseClient.functions.invoke(
-      'admin-tracking-recovery',
+      'admin-tracking-recovery',    const { data, error } = await supabaseClient.functions.invoke(
+
       { body: {} }
     );
 
@@ -6571,24 +6655,52 @@ qrUploadButton.addEventListener('click', async () => {
 // ===== END ADMIN ORDER DETAIL =====
   
 // ปุ่มค้นหา
-document.getElementById('admin-order-search-button')
-  ?.addEventListener('click', loadAdminOrders);
+// ===== ADMIN ORDER LIST BUTTONS =====
 
-// กด Enter เพื่อค้นหา
-document.getElementById('admin-order-search')
+// Active Orders: ปุ่มค้นหา
+document.getElementById('admin-active-search-button')
+  ?.addEventListener('click', () => {
+    loadAdminOrders('active');
+  });
+
+// Active Orders: กด Enter เพื่อค้นหา
+document.getElementById('admin-active-search')
   ?.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
-      loadAdminOrders();
+      loadAdminOrders('active');
     }
   });
 
-// ปุ่มโหลดรายการใหม่
-document.getElementById('admin-order-refresh-button')
+// Active Orders: โหลดรายการใหม่
+document.getElementById('admin-active-refresh-button')
   ?.addEventListener('click', () => {
-    document.getElementById('admin-order-search').value = '';
-    loadAdminOrders();
+    document.getElementById('admin-active-search').value = '';
+    loadAdminOrders('active');
   });
-// ===== END ADMIN ORDER LIST =====
+
+
+// Order History: ปุ่มค้นหา
+document.getElementById('admin-history-search-button')
+  ?.addEventListener('click', () => {
+    loadAdminOrders('history');
+  });
+
+// Order History: กด Enter เพื่อค้นหา
+document.getElementById('admin-history-search')
+  ?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      loadAdminOrders('history');
+    }
+  });
+
+// Order History: โหลดรายการใหม่
+document.getElementById('admin-history-refresh-button')
+  ?.addEventListener('click', () => {
+    document.getElementById('admin-history-search').value = '';
+    loadAdminOrders('history');
+  });
+
+// ===== END ADMIN ORDER LIST BUTTONS =====
   
 // ===== ADMIN SECTION NAVIGATION =====
 async function showAdminSection(sectionId) {
@@ -6652,7 +6764,10 @@ if (sectionId === 'wrapping-admin') {
   
   // หน้าจัดการคำสั่งซื้อ
   if (sectionId === 'order-admin') {
-    await loadAdminOrders();
+    await Promise.all([
+      loadAdminOrders('active'),
+      loadAdminOrders('history')
+    ]);
   }
 
   // หน้าจัดการคำขอกู้คืนลิงก์
