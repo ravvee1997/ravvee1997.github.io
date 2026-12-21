@@ -666,8 +666,7 @@
 
 }
 
-    /* ===== CLICKABLE ORDER BILL ===== */
-
+/* ===== CLICKABLE ORDER BILL ===== */
 #statusList {
   scroll-margin-top: 25px;
 }
@@ -721,6 +720,87 @@
   outline-offset: 3px;
 }
 
+    /* ===== CUSTOMER CANCEL ORDER ===== */
+
+.customer-cancel-box {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid #e4c8bd;
+  border-radius: 14px;
+  background: #fffaf7;
+}
+
+.customer-cancel-box h3 {
+  margin: 0 0 8px;
+  color: #a65f50;
+  font-size: 16px;
+}
+
+.customer-cancel-box > p {
+  color: #88796b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.customer-cancel-box textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #dfc9bd;
+  border-radius: 9px;
+  background: #fff;
+  color: #6f5b50;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.customer-cancel-box textarea:focus {
+  outline: none;
+  border-color: #b58d78;
+  box-shadow: 0 0 0 2px rgba(181, 141, 120, 0.15);
+}
+
+.customer-cancel-box button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 9px;
+  background: #a65f50;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.customer-cancel-box button:hover {
+  background: #8f4e42;
+}
+
+.customer-cancel-box button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#customerCancelMessage {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#customerCancelMessage.success {
+  color: #54805d;
+}
+
+#customerCancelMessage.error {
+  color: #b34d45;
+}
+
+/* ===== END CUSTOMER CANCEL ORDER ===== */
+    
 /* ===== CONTACT ICONS ===== */
 .contact-links {
   display: flex;
@@ -937,8 +1017,36 @@
 
 </div>
 
-    <div class="status-list" id="statusList"></div>
-    <!-- ORDER NUMBER -->
+<div class="status-list" id="statusList"></div>
+
+<!-- CUSTOMER CANCEL ORDER -->
+<section id="customerCancelBox" class="customer-cancel-box" hidden>
+
+  <h3>♡ Cancel Order · ยกเลิกคำสั่งซื้อ</h3>
+
+  <p>
+    หากต้องการยกเลิกคำสั่งซื้อ กรุณาระบุเหตุผลด้วยค่ะ
+  </p>
+
+  <textarea
+    id="customerCancelReason"
+    maxlength="1000"
+    placeholder="ระบุเหตุผลในการยกเลิกคำสั่งซื้อ..."
+    rows="3"
+  ></textarea>
+
+  <button
+    type="button"
+    id="customerCancelButton"
+  >
+    ยืนยันการยกเลิกคำสั่งซื้อ
+  </button>
+
+  <p id="customerCancelMessage" role="status"></p>
+
+</section>
+
+<!-- ORDER NUMBER -->
 <div class="order-number" id="orderNumberBox" style="display:none;">
   <small>ORDER NUMBER</small>
   <strong id="orderNumber"></strong>
@@ -1111,7 +1219,6 @@
 // ==========================================
 // LOAD ORDER STATUS
 // ==========================================
-
 async function loadOrderStatus() {
 
   const phoneInput = document.getElementById('trackingPhone');
@@ -1180,6 +1287,8 @@ async function loadOrderStatus() {
       window.currentOrder,
       window.currentOrderHistory
     );
+    // แสดงหรือซ่อนปุ่มยกเลิกตามสถานะคำสั่งซื้อ
+updateCustomerCancelBox(data.order);
 
     // เลื่อนหน้าจอมาที่ Timeline หลังโหลดคำสั่งซื้อ
 setTimeout(() => {
@@ -1247,7 +1356,180 @@ setTimeout(() => {
 
 }
 
+// ==========================================
+// CUSTOMER CANCEL ORDER
+// ==========================================
 
+function updateCustomerCancelBox(order) {
+
+  const cancelBox = document.getElementById('customerCancelBox');
+  const cancelButton = document.getElementById('customerCancelButton');
+  const cancelReason = document.getElementById('customerCancelReason');
+  const cancelMessage = document.getElementById('customerCancelMessage');
+
+  if (!cancelBox || !cancelButton) return;
+
+  const allowedStatuses = [
+    'pending',
+    'confirmed',
+    'awaiting_payment'
+  ];
+
+  // แสดงปุ่มเฉพาะสถานะที่ลูกค้ายกเลิกได้
+  if (allowedStatuses.includes(order.status)) {
+
+    cancelBox.hidden = false;
+    cancelButton.disabled = false;
+    cancelButton.textContent = 'ยืนยันการยกเลิกคำสั่งซื้อ';
+
+    cancelButton.onclick = submitCustomerCancellation;
+
+  } else {
+
+    cancelBox.hidden = true;
+
+  }
+
+  if (cancelMessage) {
+    cancelMessage.textContent = '';
+    cancelMessage.className = '';
+  }
+
+}
+
+
+// ==========================================
+// SUBMIT CUSTOMER CANCELLATION
+// ==========================================
+
+async function submitCustomerCancellation() {
+
+  const phoneInput = document.getElementById('trackingPhone');
+  const trackingTokenInput = document.getElementById('trackingToken');
+
+  const cancelReason = document.getElementById('customerCancelReason');
+  const cancelButton = document.getElementById('customerCancelButton');
+  const cancelMessage = document.getElementById('customerCancelMessage');
+
+  const phone = phoneInput.value.trim();
+  const trackingToken = trackingTokenInput.value.trim();
+  const reason = cancelReason.value.trim();
+
+  cancelMessage.textContent = '';
+  cancelMessage.className = '';
+
+  if (!reason) {
+
+    cancelMessage.textContent =
+      'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อค่ะ';
+
+    cancelMessage.classList.add('error');
+    return;
+
+  }
+
+  if (!window.currentOrder) {
+    cancelMessage.textContent =
+      'ไม่พบข้อมูลคำสั่งซื้อ กรุณาตรวจสอบอีกครั้งค่ะ';
+
+    cancelMessage.classList.add('error');
+    return;
+  }
+
+  const allowedStatuses = [
+    'pending',
+    'confirmed',
+    'awaiting_payment'
+  ];
+
+  if (!allowedStatuses.includes(window.currentOrder.status)) {
+
+    cancelMessage.textContent =
+      'คำสั่งซื้อนี้ไม่สามารถยกเลิกได้แล้วค่ะ';
+
+    cancelMessage.classList.add('error');
+    return;
+
+  }
+
+  const confirmed = window.confirm(
+    'คุณต้องการยกเลิกคำสั่งซื้อนี้ใช่ไหมคะ?\n\nเมื่อยืนยันแล้วจะไม่สามารถย้อนกลับได้ค่ะ'
+  );
+
+  if (!confirmed) return;
+
+  cancelButton.disabled = true;
+  cancelButton.textContent = 'กำลังยกเลิก...';
+
+  try {
+
+    const { data, error } = await supabaseClient.functions.invoke(
+      'customer-cancel-order',
+      {
+        body: {
+          phone: phone,
+          tracking_token: trackingToken,
+          reason: reason
+        }
+      }
+    );
+
+    if (error) {
+
+      let serverMessage = '';
+
+      if (error.context) {
+
+        try {
+          const errorData = await error.context.clone().json();
+          serverMessage = errorData.message || '';
+        } catch (parseError) {
+          console.warn('Cannot read cancellation error:', parseError);
+        }
+
+      }
+
+      throw new Error(
+        serverMessage ||
+        'ไม่สามารถยกเลิกคำสั่งซื้อได้ กรุณาลองใหม่ค่ะ'
+      );
+
+    }
+
+    if (!data || !data.success) {
+
+      throw new Error(
+        data?.message || 'ไม่สามารถยกเลิกคำสั่งซื้อได้ค่ะ'
+      );
+
+    }
+
+    cancelMessage.textContent =
+      'ยกเลิกคำสั่งซื้อเรียบร้อยแล้วค่ะ ♡';
+
+    cancelMessage.classList.add('success');
+
+    cancelReason.value = '';
+
+    // โหลดสถานะล่าสุดอีกครั้ง
+    await loadOrderStatus();
+
+  } catch (error) {
+
+    console.error('CUSTOMER CANCEL ERROR:', error);
+
+    cancelMessage.textContent =
+      error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่ค่ะ';
+
+    cancelMessage.classList.add('error');
+
+    cancelButton.disabled = false;
+    cancelButton.textContent = 'ยืนยันการยกเลิกคำสั่งซื้อ';
+
+  }
+
+}
+  
 // ==========================================
 // TOGGLE RECOVERY FORM
 // ==========================================
