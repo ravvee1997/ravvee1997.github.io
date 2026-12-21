@@ -4992,13 +4992,6 @@ document.addEventListener('DOMContentLoaded', () => {
 async function initOrderArchive() {
   const monthInput = document.getElementById('archive-month');
   const previewButton = document.getElementById('archive-preview-button');
-
-  if (!monthInput || !previewButton) return;
-
-  // กำหนดเดือนปัจจุบันให้อัตโนมัติ
- async function initOrderArchive() {
-  const monthInput = document.getElementById('archive-month');
-  const previewButton = document.getElementById('archive-preview-button');
   const downloadButton = document.getElementById('archive-download-button');
 
   if (!monthInput || !previewButton || !downloadButton) return;
@@ -5013,7 +5006,6 @@ async function initOrderArchive() {
   previewButton.onclick = previewOrderArchive;
   downloadButton.onclick = downloadOrderArchive;
 }
-
 
 // ==========================================
 // PREVIEW ARCHIVE ORDERS
