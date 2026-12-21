@@ -5028,10 +5028,12 @@ async function loadTrackingRecoveryRequests() {
 
   try {
 
-      'admin-tracking-recovery',    const { data, error } = await supabaseClient.functions.invoke(
-
-      { body: {} }
-    );
+  const { data, error } = await supabaseClient.functions.invoke(
+    'admin-tracking-recovery',
+    {
+      body: {}
+    }
+  );
 
     if (error) throw new Error(error.message);
 
