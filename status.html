@@ -352,6 +352,76 @@
       padding: 0 15px 30px;
     }
 
+    /* ===== CUSTOMER PAYMENT SUBMISSION ===== */
+
+.payment-submission-box {
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid #e7d8c8;
+  text-align: left;
+}
+
+.payment-submission-box h3 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.payment-submission-box label {
+  display: block;
+  margin: 16px 0 7px;
+  font-size: 13px;
+  color: #6f5b4d;
+}
+
+.payment-submission-box input[type="file"],
+.payment-submission-box textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #e7d8c8;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.payment-submission-box textarea {
+  resize: vertical;
+}
+
+#submitPaymentButton {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px;
+  border: none;
+  border-radius: 10px;
+  background: #9a6256;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#submitPaymentButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#paymentSubmissionMessage {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+#paymentSubmissionMessage.success {
+  color: #43805a;
+}
+
+#paymentSubmissionMessage.error {
+  color: #b34d4d;
+}
+
     @media (max-width: 480px) {
       .status-container {
         padding: 25px 18px;
@@ -1116,11 +1186,51 @@
         alt="Payment QR Code"
       >
 
-      <p id="paymentAmount"></p>
+    <p id="paymentAmount"></p>
 
-    </section>
+<!-- CUSTOMER PAYMENT SUBMISSION -->
 
-        <!-- ========================================== -->
+<div id="paymentSubmissionBox" class="payment-submission-box">
+
+  <h3>♡ แจ้งชำระเงิน</h3>
+
+  <p>หลังจากชำระเงินเรียบร้อยแล้ว กรุณาแนบรูปหลักฐานการโอนเงินค่ะ</p>
+
+  <label for="paymentSlip">
+    รูปหลักฐานการชำระเงิน
+  </label>
+
+  <input
+    type="file"
+    id="paymentSlip"
+    accept="image/jpeg,image/png,image/webp"
+  >
+
+  <label for="paymentCustomerNote">
+    หมายเหตุเพิ่มเติม (ถ้ามี)
+  </label>
+
+  <textarea
+    id="paymentCustomerNote"
+    rows="3"
+    maxlength="500"
+    placeholder="ระบุหมายเหตุเพิ่มเติมได้ที่นี่ค่ะ"
+  ></textarea>
+
+  <button
+    type="button"
+    id="submitPaymentButton"
+  >
+    Submit Payment · แจ้งชำระเงิน
+  </button>
+
+  <p id="paymentSubmissionMessage"></p>
+
+</div>
+
+</section>
+
+    <!-- ========================================== -->
     <!-- SAVED ORDER BILL -->
     <!-- ========================================== -->
 
@@ -1327,6 +1437,27 @@ async function loadOrderStatus() {
     window.currentOrderItems = data.items || [];
     window.currentOrderHistory = data.history || [];
 
+// ==========================================
+// RESET PAYMENT SUBMISSION FORM
+// ==========================================
+
+const slipInput = document.getElementById('paymentSlip');
+const noteInput = document.getElementById('paymentCustomerNote');
+const submitButton = document.getElementById('submitPaymentButton');
+const paymentMessage = document.getElementById('paymentSubmissionMessage');
+
+slipInput.value = '';
+slipInput.disabled = false;
+
+noteInput.value = '';
+noteInput.disabled = false;
+
+submitButton.disabled = false;
+submitButton.textContent = 'Submit Payment · แจ้งชำระเงิน';
+
+paymentMessage.textContent = '';
+paymentMessage.className = '';
+
     // แสดงเลขคำสั่งซื้อหลังตรวจสอบตัวตนสำเร็จ
     orderNumberElement.textContent = data.order.order_number;
     orderNumberBox.style.display = 'block';
@@ -1367,6 +1498,8 @@ setTimeout(() => {
     if (order.status === 'awaiting_payment') {
 
       paymentBox.style.display = 'block';
+      document.getElementById('submitPaymentButton').onclick =
+  submitCustomerPayment;
 
       paymentAmount.textContent =
         `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
@@ -1405,6 +1538,135 @@ setTimeout(() => {
 
 }
 
+// ==========================================
+// CUSTOMER SUBMIT PAYMENT
+// ==========================================
+
+async function submitCustomerPayment() {
+
+  const phoneInput = document.getElementById('trackingPhone');
+  const trackingTokenInput = document.getElementById('trackingToken');
+
+  const slipInput = document.getElementById('paymentSlip');
+  const noteInput = document.getElementById('paymentCustomerNote');
+
+  const submitButton = document.getElementById('submitPaymentButton');
+  const message = document.getElementById('paymentSubmissionMessage');
+
+  const phone = phoneInput.value.trim();
+  const trackingToken = trackingTokenInput.value.trim();
+  const slip = slipInput.files[0];
+  const customerNote = noteInput.value.trim();
+
+  message.textContent = '';
+  message.className = '';
+
+  if (submitButton.disabled) return;
+
+  if (!slip) {
+    message.textContent = 'กรุณาเลือกรูปสลิปก่อนค่ะ';
+    message.classList.add('error');
+    return;
+  }
+
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(slip.type)) {
+    message.textContent = 'รองรับเฉพาะรูป JPEG, PNG และ WEBP ค่ะ';
+    message.classList.add('error');
+    return;
+  }
+
+  if (slip.size <= 0 || slip.size > 5 * 1024 * 1024) {
+    message.textContent = 'รูปสลิปต้องมีขนาดไม่เกิน 5 MB ค่ะ';
+    message.classList.add('error');
+    return;
+  }
+
+  if (!window.currentOrder ||
+      window.currentOrder.status !== 'awaiting_payment') {
+
+    message.textContent =
+      'คำสั่งซื้อนี้ไม่ได้อยู่ในสถานะรอชำระเงินค่ะ';
+
+    message.classList.add('error');
+    return;
+  }
+
+  const confirmed = window.confirm(
+    'ยืนยันส่งหลักฐานการชำระเงินใช่ไหมคะ?'
+  );
+
+  if (!confirmed) return;
+
+  const formData = new FormData();
+
+  formData.append('phone', phone);
+  formData.append('tracking_token', trackingToken);
+  formData.append('customer_note', customerNote);
+  formData.append('slip', slip);
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'กำลังส่งหลักฐาน...';
+
+  try {
+
+    const { data, error } = await supabaseClient.functions.invoke(
+      'customer-submit-payment',
+      {
+        body: formData
+      }
+    );
+
+    if (error) {
+
+      let serverMessage = '';
+
+      if (error.context) {
+        try {
+          const errorData = await error.context.clone().json();
+          serverMessage = errorData.message || '';
+        } catch (parseError) {
+          console.warn('Cannot read payment error:', parseError);
+        }
+      }
+
+      throw new Error(
+        serverMessage ||
+        'ไม่สามารถส่งหลักฐานการชำระเงินได้ กรุณาลองใหม่ค่ะ'
+      );
+    }
+
+    if (!data || !data.success) {
+      throw new Error(
+        data?.message || 'ไม่สามารถส่งหลักฐานการชำระเงินได้ค่ะ'
+      );
+    }
+
+    message.textContent =
+      'ส่งหลักฐานการชำระเงินเรียบร้อยแล้วค่ะ ♡ กรุณารอร้านตรวจสอบนะคะ';
+
+    message.classList.add('success');
+
+    slipInput.disabled = true;
+    noteInput.disabled = true;
+
+    submitButton.textContent = 'ส่งหลักฐานเรียบร้อยแล้ว';
+
+  } catch (error) {
+
+    console.error('CUSTOMER SUBMIT PAYMENT ERROR:', error);
+
+    message.textContent =
+      error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่ค่ะ';
+
+    message.classList.add('error');
+
+    submitButton.disabled = false;
+    submitButton.textContent = 'Submit Payment · แจ้งชำระเงิน';
+
+  }
+
+}
+  
 // ==========================================
 // CUSTOMER CANCEL ORDER
 // ==========================================
