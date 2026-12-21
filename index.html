@@ -3655,7 +3655,17 @@ body.print-admin-order-bill
   <div id="archive-preview"></div>
 
   <div id="archive-actions" hidden>
+    
+    <div id="archive-verify" hidden style="margin-top:15px;">
 
+  <label>
+    <input type="checkbox" id="archive-verified-checkbox">
+
+    ฉันแตกไฟล์ ZIP และตรวจสอบข้อมูล CSV รวมถึงรูปภาพครบถ้วนแล้ว
+  </label>
+
+</div>
+    
     <button type="button" id="archive-download-button">
       Download Archive · ดาวน์โหลด ZIP
     </button>
@@ -4986,15 +4996,26 @@ document.addEventListener('DOMContentLoaded', () => {
 });  
 
 // ==========================================
-// ORDER ARCHIVE - PREVIEW
+// ORDER ARCHIVE - INITIALIZE
 // ==========================================
 
 async function initOrderArchive() {
+
   const monthInput = document.getElementById('archive-month');
   const previewButton = document.getElementById('archive-preview-button');
   const downloadButton = document.getElementById('archive-download-button');
+  const deleteButton = document.getElementById('archive-delete-button');
+  const verifyBox = document.getElementById('archive-verify');
+  const verifyCheckbox = document.getElementById('archive-verified-checkbox');
 
-  if (!monthInput || !previewButton || !downloadButton) return;
+  if (
+    !monthInput ||
+    !previewButton ||
+    !downloadButton ||
+    !deleteButton ||
+    !verifyBox ||
+    !verifyCheckbox
+  ) return;
 
   if (!monthInput.value) {
     const now = new Date();
@@ -5005,6 +5026,36 @@ async function initOrderArchive() {
 
   previewButton.onclick = previewOrderArchive;
   downloadButton.onclick = downloadOrderArchive;
+  deleteButton.onclick = deleteArchivedOrders;
+
+  // เมื่อเปลี่ยนเดือน ต้องยืนยันและดาวน์โหลด ZIP ใหม่
+  monthInput.onchange = () => {
+
+    window.currentArchiveBatch = null;
+
+    verifyCheckbox.checked = false;
+    verifyBox.hidden = true;
+    deleteButton.disabled = true;
+
+  };
+
+  // เมื่อยืนยันไฟล์ ZIP
+  verifyCheckbox.onchange = () => {
+
+    const batch = window.currentArchiveBatch;
+
+    if (!batch) {
+      verifyCheckbox.checked = false;
+      deleteButton.disabled = true;
+      return;
+    }
+
+    batch.verified = verifyCheckbox.checked;
+
+    deleteButton.disabled = !batch.verified;
+
+  };
+
 }
 
 // ==========================================
@@ -5028,6 +5079,15 @@ async function previewOrderArchive() {
   statusBox.textContent = 'กำลังค้นหาคำสั่งซื้อ...';
   previewBox.replaceChildren();
   actionsBox.hidden = true;
+  window.currentArchiveBatch = null;
+
+const verifyBox = document.getElementById('archive-verify');
+const verifyCheckbox = document.getElementById('archive-verified-checkbox');
+const deleteButton = document.getElementById('archive-delete-button');
+
+verifyBox.hidden = true;
+verifyCheckbox.checked = false;
+deleteButton.disabled = true;
 
   try {
     const { data, error } = await supabaseClient.functions.invoke(
@@ -5208,6 +5268,14 @@ async function downloadOrderArchive() {
       verified: false
     };
 
+        const verifyBox = document.getElementById('archive-verify');
+    const verifyCheckbox = document.getElementById('archive-verified-checkbox');
+    const deleteButton = document.getElementById('archive-delete-button');
+    
+    verifyCheckbox.checked = false;
+    verifyBox.hidden = false;
+    deleteButton.disabled = true;
+
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement('a');
@@ -5242,6 +5310,119 @@ async function downloadOrderArchive() {
 
   }
 }
+
+  // ==========================================
+// DELETE ARCHIVED ORDERS
+// ==========================================
+
+async function deleteArchivedOrders() {
+
+  const statusBox = document.getElementById('archive-status');
+  const deleteButton = document.getElementById('archive-delete-button');
+  const verifyCheckbox = document.getElementById('archive-verified-checkbox');
+
+  const batch = window.currentArchiveBatch;
+
+  // ตรวจสอบ Archive Batch
+  if (!batch || !batch.id) {
+    statusBox.textContent = 'ไม่พบ Archive Batch กรุณาดาวน์โหลด ZIP ใหม่';
+    return;
+  }
+
+  // ตรวจสอบการยืนยัน
+  if (!batch.verified || !verifyCheckbox.checked) {
+    statusBox.textContent = 'กรุณายืนยันว่าได้ตรวจสอบไฟล์ ZIP แล้ว';
+    return;
+  }
+
+  const confirmed = confirm(
+    `คุณกำลังจะลบคำสั่งซื้อที่อยู่ใน Archive เดือน ${batch.month}\n\n` +
+    `Archive ID:\n${batch.id}\n\n` +
+    `การลบนี้ไม่สามารถย้อนกลับได้\n\n` +
+    `ยืนยันว่าต้องการลบข้อมูลชุดนี้หรือไม่?`
+  );
+
+  if (!confirmed) return;
+
+  deleteButton.disabled = true;
+  deleteButton.textContent = 'กำลังลบข้อมูล...';
+
+  statusBox.textContent = 'กำลังลบคำสั่งซื้อที่จัดเก็บไว้...';
+
+  try {
+
+    const {
+      data: { session },
+      error: sessionError
+    } = await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!session) {
+      throw new Error('กรุณาเข้าสู่ระบบ Admin ใหม่');
+    }
+
+    const response = await fetch(
+      `${supabaseClient.supabaseUrl}/functions/v1/admin-order-archive`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+          'apikey': supabaseClient.supabaseKey
+        },
+        body: JSON.stringify({
+          action: 'delete',
+          archive_id: batch.id
+        })
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || 'ไม่สามารถลบข้อมูลได้'
+      );
+    }
+
+    // ป้องกันการใช้ Archive ID เดิมซ้ำ
+    window.currentArchiveBatch = null;
+
+    verifyCheckbox.checked = false;
+    document.getElementById('archive-verify').hidden = true;
+
+    statusBox.textContent =
+      `ลบข้อมูลสำเร็จ ${result.deleted_count} คำสั่งซื้อ`;
+
+    if (result.storage_cleanup_error) {
+
+      statusBox.textContent +=
+        `\nคำเตือน: ลบข้อมูลคำสั่งซื้อแล้ว แต่ลบรูปภาพบางส่วนไม่สำเร็จ: ${result.storage_cleanup_error}`;
+
+    } else if (result.storage?.failed?.length) {
+
+      statusBox.textContent +=
+        `\nคำเตือน: มีรูปภาพ ${result.storage.failed.length} ไฟล์ที่ลบไม่สำเร็จ`;
+
+    }
+
+    deleteButton.textContent = 'ลบข้อมูลเรียบร้อยแล้ว';
+
+  } catch (error) {
+
+    console.error('DELETE ARCHIVE ERROR:', error);
+
+    statusBox.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการลบข้อมูล';
+
+    deleteButton.disabled = false;
+    deleteButton.textContent = 'Delete Archived Orders · ลบข้อมูลที่จัดเก็บแล้ว';
+
+  }
+
+}
+  
 </script>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
