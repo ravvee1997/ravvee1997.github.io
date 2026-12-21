@@ -3860,14 +3860,22 @@ function renderCart() {
 
   // ===== DISCOUNT SUMMARY =====
 
-  const flowerSubtotal = cart.reduce(
-    (sum, item) =>
-      sum + Number(item.price || 0) * Number(item.qty || 0),
-    0
-  );
+ const flowerSubtotal = cart.reduce(
+  (sum, item) =>
+    sum + Number(item.price || 0) * Number(item.qty || 0),
+  0
+);
 
-  const discountAmount =
-    calculateBillDiscount(flowerSubtotal);
+const wrappingSubtotal = wrappingCart.reduce(
+  (sum, item) =>
+    sum + Number(item.price || 0) * Number(item.qty || 0),
+  0
+);
+
+const productSubtotal = flowerSubtotal + wrappingSubtotal;
+
+const discountAmount =
+  calculateBillDiscount(productSubtotal);
 
   const discountName =
     customerDiscountSettings?.discount_name || 'ส่วนลด';
