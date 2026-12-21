@@ -5637,12 +5637,12 @@ async function loadAdminOrderDetail(orderId) {
       throw new Error(data?.message || 'ไม่พบข้อมูลคำสั่งซื้อ');
     }
 
-    const {
+     const {
       order,
       items,
       history,
       paymentSubmissions = []
-    } = data;order, items, history } = data;
+    } = data;
 
     detailBox.replaceChildren();
 
