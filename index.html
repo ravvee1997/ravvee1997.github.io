@@ -9594,7 +9594,7 @@ function fillBillAddressFromCart() {
 // ===== OPEN ORDER BILL =====
 async function openOrderBill() {
 
-  if (cart.length === 0 && wrappingCart.length === 0) {
+  if (cart.length === 0) {
     alert('กรุณาเลือกดอกไม้หรือวัสดุห่อก่อนค่ะ');
     return;
   }
