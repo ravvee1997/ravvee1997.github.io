@@ -3155,7 +3155,13 @@ body.print-admin-order-bill
   คำขอกู้คืนลิงก์ติดตาม
 </button>
   </div>
-
+<button
+  type="button"
+  onclick="showAdminSection('order-archive-admin')"
+>
+  Order Archive · จัดเก็บประวัติคำสั่งซื้อ
+</button>
+  
 </nav>
 <!-- END ADMIN NAVIGATION -->
   
@@ -3566,7 +3572,44 @@ body.print-admin-order-bill
 
 </section>
 <!-- END TRACKING RECOVERY MANAGEMENT -->
-  
+
+<!-- ORDER ARCHIVE -->
+<section id="order-archive-admin" class="admin-window" hidden>
+
+  <h2>Order Archive</h2>
+
+  <p class="note">
+    ดาวน์โหลดและจัดเก็บประวัติคำสั่งซื้อที่จัดส่งสำเร็จหรือยกเลิกแล้ว
+  </p>
+
+  <label for="archive-month">เลือกเดือนที่ต้องการจัดเก็บ</label>
+  <input type="month" id="archive-month">
+
+  <button type="button" id="archive-preview-button">
+    ตรวจสอบคำสั่งซื้อ
+  </button>
+
+  <div id="archive-status" class="note">
+    กรุณาเลือกเดือนที่ต้องการจัดเก็บ
+  </div>
+
+  <div id="archive-preview"></div>
+
+  <div id="archive-actions" hidden>
+
+    <button type="button" id="archive-download-button">
+      Download Archive · ดาวน์โหลด ZIP
+    </button>
+
+    <button type="button" id="archive-delete-button" disabled>
+      Delete Archived Orders · ลบข้อมูลที่จัดเก็บแล้ว
+    </button>
+
+  </div>
+
+</section>
+<!-- END ORDER ARCHIVE -->
+    
  <!-- SHIPPING ADMIN -->
 <section id="shipping-admin" class="admin-window" hidden>
 
@@ -7037,6 +7080,7 @@ const adminSections = [
   'discount-admin',
   'order-admin',
   'tracking-recovery-admin'
+  'order-archive-admin'
 ];
   
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
@@ -7093,7 +7137,10 @@ if (sectionId === 'order-admin') {
 if (sectionId === 'tracking-recovery-admin') {
   await loadTrackingRecoveryRequests();
 }
-  
+  // หน้าเก็บประวัติคำสั่งซื้อ
+if (sectionId === 'order-archive-admin') {
+  initOrderArchive();
+}
   window.scrollTo(0, 0);
 }
 // ===== END ADMIN SECTION NAVIGATION =====
