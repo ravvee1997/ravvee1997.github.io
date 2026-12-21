@@ -1494,8 +1494,10 @@ setTimeout(() => {
     paymentQr.style.display = 'none';
     paymentQr.src = '';
     paymentAmount.textContent = '';
+    document.getElementById('paymentSubmissionBox').style.display = 'none';
 
     if (order.status === 'awaiting_payment') {
+    document.getElementById('paymentSubmissionBox').style.display = 'block';
 
       paymentBox.style.display = 'block';
       document.getElementById('submitPaymentButton').onclick =
