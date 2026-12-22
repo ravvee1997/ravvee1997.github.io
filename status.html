@@ -1949,6 +1949,7 @@ function toggleRecoveryForm() {
 // SUBMIT TRACKING RECOVERY REQUEST
 // ==========================================
 
+
 async function submitRecoveryRequest() {
 
   const nameInput = document.getElementById('recoveryName');
@@ -1967,24 +1968,16 @@ async function submitRecoveryRequest() {
   message.className = 'recovery-message';
 
   if (!recipientName || !phone) {
-
-    message.textContent =
-      'กรุณากรอกชื่อและเบอร์โทรศัพท์ให้ครบค่ะ';
-
+    message.textContent = 'กรุณากรอกชื่อและเบอร์โทรศัพท์ให้ครบค่ะ';
     message.classList.add('error');
     message.style.display = 'block';
-
     return;
   }
 
   if (!/^0[0-9]{9}$/.test(phone.replace(/[\s-]/g, ''))) {
-
-    message.textContent =
-      'กรุณาตรวจสอบเบอร์โทรศัพท์อีกครั้งค่ะ';
-
+    message.textContent = 'กรุณาตรวจสอบเบอร์โทรศัพท์อีกครั้งค่ะ';
     message.classList.add('error');
     message.style.display = 'block';
-
     return;
   }
 
@@ -2004,37 +1997,23 @@ async function submitRecoveryRequest() {
       }
     );
 
-    // ======================================
-    // ตรวจสอบ Error จาก Server
-    // ======================================
-
     if (error) {
-
       let serverMessage = '';
 
       if (error.context) {
-
         try {
-
           const errorData = await error.context.clone().json();
-
           serverMessage = errorData.message || '';
-
         } catch (parseError) {
-
           console.warn('Cannot read server error:', parseError);
-
         }
-
       }
 
       if (error.context?.status === 429) {
-
         throw new Error(
           serverMessage ||
           'เบอร์โทรศัพท์นี้ส่งคำขอกู้คืนครบ 3 ครั้งภายใน 24 ชั่วโมงแล้วค่ะ กรุณาลองใหม่ภายหลัง'
         );
-
       }
 
       throw new Error(
@@ -2043,20 +2022,43 @@ async function submitRecoveryRequest() {
       );
     }
 
-    if (!data || !data.success) {
-
-      throw new Error(
-        data?.message || 'บันทึกคำขอไม่สำเร็จค่ะ'
-      );
-
+    if (!data || !data.success || !data.request?.id) {
+      throw new Error(data?.message || 'บันทึกคำขอไม่สำเร็จค่ะ');
     }
 
     // ======================================
-    // SUCCESS
+    // CREATE LINE RECOVERY MESSAGE
     // ======================================
 
+    const rawRequestId = String(data.request.id);
+
+    const requestId = 'RR-' +
+      rawRequestId.padStart(6, '0');
+
+    const lineMessage = [
+      'ORDER RECOVERY',
+      '',
+      `Request ID: ${requestId}`,
+      `Name: ${recipientName}`,
+      `Phone: ${phone.replace(/[\s-]/g, '')}`,
+      '',
+      'โปรดตรวจสอบคำขอกู้คืนลิงก์ติดตามออเดอร์',
+      '',
+      'ravvee1997'
+    ].join('\n');
+
+    // ======================================
+    // OPEN LINE OFFICIAL ACCOUNT CHAT
+    // ======================================
+
+    const lineUrl =
+      'https://line.me/R/oaMessage/' +
+      encodeURIComponent('@030hqazm') +
+      '/?' +
+      encodeURIComponent(lineMessage);
+
     message.textContent =
-      'ส่งคำขอกู้คืนเรียบร้อยแล้วค่ะ ♡ ทางร้านจะตรวจสอบข้อมูลและติดต่อกลับนะคะ';
+      'บันทึกคำขอเรียบร้อยแล้ว กำลังเปิด LINE เพื่อส่งข้อมูลให้ร้าน ♡';
 
     message.classList.add('success');
     message.style.display = 'block';
@@ -2065,7 +2067,9 @@ async function submitRecoveryRequest() {
     phoneInput.disabled = true;
     detailsInput.disabled = true;
 
-    submitButton.textContent = 'ส่งคำขอเรียบร้อยแล้ว';
+    submitButton.textContent = 'กำลังเปิด LINE...';
+
+    window.location.href = lineUrl;
 
   } catch (error) {
 
@@ -2080,10 +2084,9 @@ async function submitRecoveryRequest() {
     submitButton.disabled = false;
     submitButton.textContent =
       'Submit Recovery Request · ส่งคำขอกู้คืน';
-
   }
-
 }
+
 
 // ==========================================
 // SAVED ORDER BILL
