@@ -5745,6 +5745,8 @@ if (item.status === 'approved' && item.order_id && item.order) {
         throw new Error(tokenError.message || 'เรียกรหัสไม่สำเร็จ');
       }
 
+      console.log('TRACKING TOKEN RESPONSE:', tokenData);
+      
       if (!tokenData?.success || !tokenData.tracking_token) {
         throw new Error(
           tokenData?.message || 'ไม่พบ Tracking Token'
