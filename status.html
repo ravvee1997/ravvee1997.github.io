@@ -200,6 +200,35 @@
   cursor: pointer;
 }
 
+    
+/* RECOVERY CONTACT METHOD */
+
+.recovery-method-options {
+  display: flex;
+  gap: 12px;
+  margin: 10px 0 18px;
+}
+
+.recovery-method-option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid #d8c8b7;
+  border-radius: 8px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.65);
+}
+
+.recovery-method-option input {
+  accent-color: #9b7560;
+}
+
+#recoveryEmailGroup {
+  margin-bottom: 18px;
+}
+
 .recovery-message {
   display: none;
   margin-top: 12px;
@@ -1146,7 +1175,51 @@
       placeholder="กรอกเบอร์โทรศัพท์ที่ใช้สั่งซื้อ"
       autocomplete="tel"
     >
+<!-- RECOVERY CONTACT METHOD -->
 
+<div class="recovery-contact-method">
+
+  <label>RECEIVE RECOVERY LINK VIA</label>
+
+  <div class="recovery-method-options">
+
+    <label class="recovery-method-option">
+      <input
+        type="radio"
+        name="recoveryMethod"
+        value="line"
+        checked
+      >
+      <span>LINE</span>
+    </label>
+
+    <label class="recovery-method-option">
+      <input
+        type="radio"
+        name="recoveryMethod"
+        value="email"
+      >
+      <span>Email</span>
+    </label>
+
+  </div>
+
+  <div id="recoveryEmailGroup" style="display:none;">
+
+    <label for="recoveryEmail">
+      EMAIL ADDRESS · อีเมลที่ต้องการรับลิงก์
+    </label>
+
+    <input
+      type="email"
+      id="recoveryEmail"
+      placeholder="your@email.com"
+      autocomplete="email"
+    >
+
+  </div>
+
+</div>
     <label for="recoveryDetails">
       ADDITIONAL DETAILS · รายละเอียดเพิ่มเติม (ถ้ามี)
     </label>
@@ -1944,13 +2017,59 @@ function toggleRecoveryForm() {
 
 }
 
+  // ======================================
+// RECOVERY CONTACT METHOD
+// ======================================
+
+function setupRecoveryContactMethod() {
+
+  const methodInputs = document.querySelectorAll(
+    'input[name="recoveryMethod"]'
+  );
+
+  const emailGroup = document.getElementById(
+    'recoveryEmailGroup'
+  );
+
+  const emailInput = document.getElementById(
+    'recoveryEmail'
+  );
+
+  function updateRecoveryMethod() {
+
+    const selected = document.querySelector(
+      'input[name="recoveryMethod"]:checked'
+    );
+
+    const isEmail = selected?.value === 'email';
+
+    emailGroup.style.display = isEmail ? 'block' : 'none';
+
+    emailInput.required = isEmail;
+
+    if (!isEmail) {
+      emailInput.value = '';
+    }
+  }
+
+  methodInputs.forEach(input => {
+    input.addEventListener('change', updateRecoveryMethod);
+  });
+
+  updateRecoveryMethod();
+}
+
+// เริ่มต้นระบบเลือกช่องทาง
+document.addEventListener(
+  'DOMContentLoaded',
+  setupRecoveryContactMethod
+);
 
 // ==========================================
 // SUBMIT TRACKING RECOVERY REQUEST
 // ==========================================
 
-
-async function submitRecoveryRequest() {
+  async function submitRecoveryRequest() {
 
   const nameInput = document.getElementById('recoveryName');
   const phoneInput = document.getElementById('recoveryPhone');
