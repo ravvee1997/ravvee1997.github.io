@@ -5788,15 +5788,60 @@ if (item.status === 'approved' && item.order_id && item.order) {
 
       });
 
+      // ======================================
+      // OPEN EMAIL TO SEND TRACKING LINK
+      // ======================================
+
+      if (contactMethod === 'email' && item.recovery_email) {
+
+        const emailButton = document.createElement('button');
+
+        emailButton.type = 'button';
+        emailButton.textContent = 'เปิดอีเมลเพื่อส่งลิงก์';
+        emailButton.style.marginTop = '10px';
+
+        emailButton.addEventListener('click', () => {
+
+          const emailSubject =
+            'Your ravvee1997 Order Tracking Link';
+
+          const emailBody =
+        `สวัสดี ${item.recipient_name || 'คุณลูกค้า'}
+        
+        ร้าน ravvee1997 ส่งลิงก์สำหรับติดตามคำสั่งซื้อของคุณมาให้แล้ว
+        
+        Order Number: ${item.order?.order_number || '-'}
+        
+        Tracking Link:
+        ${data.tracking_url}
+        
+        ขอบคุณที่สนับสนุนร้าน ravvee1997 ♡`;
+
+          const mailtoUrl =
+            `mailto:${encodeURIComponent(item.recovery_email)}` +
+            `?subject=${encodeURIComponent(emailSubject)}` +
+            `&body=${encodeURIComponent(emailBody)}`;
+
+          window.location.href = mailtoUrl;
+
+        });
+
+        card.appendChild(emailButton);
+
+      }
+
       const completeButton = document.createElement('button');
       completeButton.type = 'button';
-      completeButton.textContent = 'ทำเครื่องหมายว่าส่งลิงก์แล้ว';
+      completeButton.textContent =
+  contactMethod === 'email'
+    ? 'ทำเครื่องหมายว่าส่งอีเมลแล้ว'
+    : 'ทำเครื่องหมายว่าส่งลิงก์แล้ว';
       completeButton.style.marginTop = '10px';
 
       completeButton.addEventListener('click', async () => {
 
         const confirmed = confirm(
-          `ยืนยันว่าคัดลอกและส่งลิงก์ติดตามให้ลูกค้าแล้วหรือไม่?\n\n` +
+        `ยืนยันว่าคุณส่งลิงก์ติดตามให้ลูกค้าแล้วหรือไม่?\n\n` +
           `คำขอหมายเลข ${item.id}`
         );
 
