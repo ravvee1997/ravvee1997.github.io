@@ -2189,6 +2189,38 @@ async function submitRecoveryRequest() {
       throw new Error(data?.message || 'บันทึกคำขอไม่สำเร็จค่ะ');
     }
 
+    // ==========================================
+// AUTO LOAD ORDER FROM TRACKING URL
+// ==========================================
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  const params = new URLSearchParams(window.location.search);
+
+  const phone = params.get('phone');
+  const trackingToken = params.get('token');
+
+  // ถ้า URL มีเบอร์โทรศัพท์และ Tracking Token
+  // ให้กรอกข้อมูลและตรวจสอบคำสั่งซื้ออัตโนมัติ
+  if (phone && trackingToken) {
+
+    const phoneInput = document.getElementById('trackingPhone');
+    const trackingTokenInput = document.getElementById('trackingToken');
+
+    if (!phoneInput || !trackingTokenInput) {
+      console.error('ไม่พบช่องกรอก Tracking Phone หรือ Tracking Token');
+      return;
+    }
+
+    phoneInput.value = phone;
+    trackingTokenInput.value = trackingToken;
+
+    loadOrderStatus();
+
+  }
+
+});
+    
     // ======================================
     // CREATE REQUEST ID
     // ======================================
