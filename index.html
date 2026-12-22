@@ -5589,6 +5589,7 @@ async function loadAdminOrders(section = 'active') {
 
   }
 }
+  
 // ===== TRACKING RECOVERY ADMIN =====
 async function loadTrackingRecoveryRequests() {
 
@@ -5653,6 +5654,34 @@ async function loadTrackingRecoveryRequests() {
       addText('strong', `คำขอหมายเลข ${item.id}`);
       addText('p', `ชื่อลูกค้า: ${item.recipient_name || '-'}`);
       addText('p', `เบอร์โทรศัพท์: ${item.phone || '-'}`);
+      // ======================================
+// RECOVERY CONTACT INFORMATION
+// ======================================
+
+const contactMethodLabels = {
+  line: 'LINE',
+  email: 'EMAIL'
+};
+
+const contactMethod = item.contact_method || 'line';
+
+addText(
+  'p',
+  `ช่องทางรับลิงก์: ${contactMethodLabels[contactMethod] || contactMethod}`
+);
+
+// แสดงอีเมลเฉพาะกรณีลูกค้าเลือก Email
+if (contactMethod === 'email') {
+
+  const emailText = addText(
+    'p',
+    `อีเมลลูกค้า: ${item.recovery_email || '-'}`
+  );
+
+  emailText.style.color = '#8b604c';
+  emailText.style.fontWeight = '600';
+
+}
       addText('p', `รายละเอียด: ${item.details || '-'}`);
       addText('p', `สถานะ: ${statusLabels[item.status] || item.status || '-'}`);
 
