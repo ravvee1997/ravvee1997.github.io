@@ -2069,11 +2069,17 @@ document.addEventListener(
 // SUBMIT TRACKING RECOVERY REQUEST
 // ==========================================
 
-  async function submitRecoveryRequest() {
+// ==========================================
+// SUBMIT TRACKING RECOVERY REQUEST
+// ==========================================
+
+async function submitRecoveryRequest() {
 
   const nameInput = document.getElementById('recoveryName');
   const phoneInput = document.getElementById('recoveryPhone');
   const detailsInput = document.getElementById('recoveryDetails');
+
+  const emailInput = document.getElementById('recoveryEmail');
 
   const submitButton = document.getElementById('recoverySubmit');
   const message = document.getElementById('recoveryMessage');
@@ -2082,10 +2088,19 @@ document.addEventListener(
   const phone = phoneInput.value.trim();
   const details = detailsInput.value.trim();
 
+  const selectedMethod = document.querySelector(
+    'input[name="recoveryMethod"]:checked'
+  );
+
+  const contactMethod = selectedMethod?.value || 'line';
+
+  const recoveryEmail = emailInput.value.trim().toLowerCase();
+
   message.style.display = 'none';
   message.textContent = '';
   message.className = 'recovery-message';
 
+  // ตรวจสอบชื่อและเบอร์โทรศัพท์
   if (!recipientName || !phone) {
     message.textContent = 'กรุณากรอกชื่อและเบอร์โทรศัพท์ให้ครบค่ะ';
     message.classList.add('error');
@@ -2100,6 +2115,29 @@ document.addEventListener(
     return;
   }
 
+  // ตรวจสอบช่องทางติดต่อ
+  if (!['line', 'email'].includes(contactMethod)) {
+    message.textContent = 'กรุณาเลือกช่องทางรับลิงก์ค่ะ';
+    message.classList.add('error');
+    message.style.display = 'block';
+    return;
+  }
+
+  // ตรวจสอบอีเมลเมื่อเลือก Email
+  if (contactMethod === 'email') {
+
+    const emailPattern =
+      /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+
+    if (!recoveryEmail || !emailPattern.test(recoveryEmail)) {
+      message.textContent = 'กรุณากรอกอีเมลให้ถูกต้องค่ะ';
+      message.classList.add('error');
+      message.style.display = 'block';
+      return;
+    }
+
+  }
+
   submitButton.disabled = true;
   submitButton.textContent = 'กำลังส่งคำขอ...';
 
@@ -2111,12 +2149,18 @@ document.addEventListener(
         body: {
           recipient_name: recipientName,
           phone: phone,
-          details: details
+          details: details,
+          contact_method: contactMethod,
+          recovery_email:
+            contactMethod === 'email'
+              ? recoveryEmail
+              : null
         }
       }
     );
 
     if (error) {
+
       let serverMessage = '';
 
       if (error.context) {
@@ -2146,7 +2190,7 @@ document.addEventListener(
     }
 
     // ======================================
-    // CREATE LINE RECOVERY MESSAGE
+    // CREATE REQUEST ID
     // ======================================
 
     const rawRequestId = String(data.request.id);
@@ -2154,41 +2198,70 @@ document.addEventListener(
     const requestId = 'RR-' +
       rawRequestId.padStart(6, '0');
 
-    const lineMessage = [
-      'ORDER RECOVERY',
-      '',
-      `Request ID: ${requestId}`,
-      `Name: ${recipientName}`,
-      `Phone: ${phone.replace(/[\s-]/g, '')}`,
-      '',
-      'โปรดตรวจสอบคำขอกู้คืนลิงก์ติดตามออเดอร์',
-      '',
-      'ravvee1997'
-    ].join('\n');
-
     // ======================================
-    // OPEN LINE OFFICIAL ACCOUNT CHAT
+    // LOCK FORM AFTER SUCCESS
     // ======================================
-
-    const lineUrl =
-      'https://line.me/R/oaMessage/' +
-      encodeURIComponent('@030hqazm') +
-      '/?' +
-      encodeURIComponent(lineMessage);
-
-    message.textContent =
-      'บันทึกคำขอเรียบร้อยแล้ว กำลังเปิด LINE เพื่อส่งข้อมูลให้ร้าน ♡';
-
-    message.classList.add('success');
-    message.style.display = 'block';
 
     nameInput.disabled = true;
     phoneInput.disabled = true;
     detailsInput.disabled = true;
 
-    submitButton.textContent = 'กำลังเปิด LINE...';
+    document.querySelectorAll(
+      'input[name="recoveryMethod"]'
+    ).forEach(input => {
+      input.disabled = true;
+    });
 
-    window.location.href = lineUrl;
+    emailInput.disabled = true;
+
+    // ======================================
+    // LINE
+    // ======================================
+
+    if (contactMethod === 'line') {
+
+      const lineMessage = [
+        'ORDER RECOVERY',
+        '',
+        `Request ID: ${requestId}`,
+        `Name: ${recipientName}`,
+        `Phone: ${phone.replace(/[\s-]/g, '')}`,
+        '',
+        'โปรดตรวจสอบคำขอกู้คืนลิงก์ติดตามออเดอร์',
+        '',
+        'ravvee1997'
+      ].join('\n');
+
+      const lineUrl =
+        'https://line.me/R/oaMessage/' +
+        encodeURIComponent('@030hqazm') +
+        '/?' +
+        encodeURIComponent(lineMessage);
+
+      message.textContent =
+        'บันทึกคำขอเรียบร้อยแล้ว กำลังเปิด LINE เพื่อส่งข้อมูลให้ร้าน ♡';
+
+      message.classList.add('success');
+      message.style.display = 'block';
+
+      submitButton.textContent = 'กำลังเปิด LINE...';
+
+      window.location.href = lineUrl;
+
+      return;
+    }
+
+    // ======================================
+    // EMAIL
+    // ======================================
+
+    message.textContent =
+      `บันทึกคำขอเรียบร้อยแล้ว ♡ Request ID: ${requestId} · ร้านจะตรวจสอบข้อมูลและส่งลิงก์ติดตามไปยังอีเมลที่แจ้งไว้`;
+
+    message.classList.add('success');
+    message.style.display = 'block';
+
+    submitButton.textContent = 'ส่งคำขอเรียบร้อยแล้ว';
 
   } catch (error) {
 
@@ -2203,9 +2276,9 @@ document.addEventListener(
     submitButton.disabled = false;
     submitButton.textContent =
       'Submit Recovery Request · ส่งคำขอกู้คืน';
+
   }
 }
-
 
 // ==========================================
 // SAVED ORDER BILL
