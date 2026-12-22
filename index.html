@@ -5837,8 +5837,10 @@ if (item.status === 'approved' && item.order_id && item.order) {
 
         lineButton.addEventListener('click', async () => {
 
-          const lineMessage =
-`ravvee1997 | Order Tracking
+       const lineMessage =
+`สวัสดี ${item.recipient_name || 'คุณลูกค้า'}
+
+ร้าน ravvee1997 ส่งรหัสสำหรับติดตามคำสั่งซื้อของคุณมาให้แล้ว
 
 Order Number: ${tokenData.order_number || '-'}
 เบอร์โทรศัพท์: ${tokenData.recipient_phone || '-'}
@@ -5846,8 +5848,10 @@ Order Number: ${tokenData.order_number || '-'}
 Tracking Token:
 ${tokenData.tracking_token}
 
-เข้าเว็บไซต์ ravvee1997 แล้วกรอกเบอร์โทรศัพท์และ Tracking Token เพื่อติดตามคำสั่งซื้อ`;
+เข้าเว็บไซต์ ravvee1997:
+https://ravvee1997.github.io/status.html
 
+แล้วกรอกเบอร์โทรศัพท์และ Tracking Token เพื่อติดตามคำสั่งซื้อ`;
           try {
 
             await navigator.clipboard.writeText(lineMessage);
@@ -5883,7 +5887,7 @@ ${tokenData.tracking_token}
           const emailSubject =
             'Your ravvee1997 Order Tracking Code';
 
-          const emailBody =
+         const emailBody =
 `สวัสดี ${item.recipient_name || 'คุณลูกค้า'}
 
 ร้าน ravvee1997 ส่งรหัสสำหรับติดตามคำสั่งซื้อของคุณมาให้แล้ว
@@ -5894,8 +5898,11 @@ Order Number: ${tokenData.order_number || '-'}
 Tracking Token:
 ${tokenData.tracking_token}
 
-เข้าเว็บไซต์ ravvee1997 แล้วกรอกเบอร์โทรศัพท์และ Tracking Token เพื่อติดตามคำสั่งซื้อ`;
+เข้าเว็บไซต์ ravvee1997:
+https://ravvee1997.github.io/status.html
 
+แล้วกรอกเบอร์โทรศัพท์และ Tracking Token เพื่อติดตามคำสั่งซื้อ`;
+          
           const mailtoUrl =
             `mailto:${encodeURIComponent(item.recovery_email)}` +
             `?subject=${encodeURIComponent(emailSubject)}` +
