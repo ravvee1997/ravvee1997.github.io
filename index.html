@@ -4759,9 +4759,11 @@ if (error) {
 
   (data || []).forEach(item => {
     const provider = String(item.provider).toLowerCase().trim();
-
     customerShippingSettings[provider] = item;
   });
+
+  console.log('SETTINGS AFTER LOAD:', customerShippingSettings);
+  console.log('SHIPPING DATA COUNT:', data?.length);
 
   const providerSelect =
     document.getElementById('shippingProvider');
