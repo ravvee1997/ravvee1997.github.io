@@ -376,6 +376,9 @@ Deno.serve(async (req) => {
       if (capacity !== null && (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1440)) {
         return json({ success: false, error: "invalid_capacity_minutes" }, 400);
       }
+      if (workDate === bangkokDate()) {
+        return json({ success: false, error: "today_capacity_changes_must_use_incremental_overtime" }, 409);
+      }
       const { data, error } = await admin.rpc("set_production_calendar_day", {
         p_work_date: workDate,
         p_day_type: dayType,
