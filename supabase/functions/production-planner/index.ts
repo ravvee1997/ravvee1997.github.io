@@ -312,6 +312,24 @@ Deno.serve(async (req) => {
       return json({ success: true, data });
     }
 
+    if (action === "preview_due_date_change") {
+      const productionOrderId = Number(body?.production_order_id);
+      const dueDate = body?.due_date;
+      const isIsoDate = (value: unknown): value is string =>
+        typeof value === "string" && value.length === 10 &&
+        !Number.isNaN(Date.parse(value + "T00:00:00Z")) &&
+        new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
+      if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0 || !isIsoDate(dueDate)) {
+        return json({ success: false, error: "invalid_due_date_preview" }, 400);
+      }
+      const { data, error } = await admin.rpc("preview_production_due_date_change", {
+        p_production_order_id: productionOrderId,
+        p_new_due_date: dueDate,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: true, data });
+    }
+
     if (action === "request_due_date_change") {
       const productionOrderId = Number(body?.production_order_id);
       const dueDate = body?.due_date;
