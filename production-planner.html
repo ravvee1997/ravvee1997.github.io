@@ -407,16 +407,31 @@ function renderProductionPlanner() {
   document.getElementById("pp-count-active").textContent = active.length;
 
   const ordersList = document.getElementById("pp-orders-list");
-  ordersList.innerHTML = orders.length ? orders.map(order =>
-    '<article class="pp-order-card">' +
+  ordersList.innerHTML = orders.length ? orders.map(order => {
+    const orderTasks = tasks.filter(task => String(task.production_order_id) === String(order.id));
+    const completedTasks = orderTasks.filter(task => task.task_status === "completed").length;
+    const activeTasks = orderTasks.filter(task => task.task_status === "in_progress").length;
+    const totalTasks = orderTasks.length;
+    const progress = totalTasks ? Math.round(completedTasks / totalTasks * 100) : 0;
+    const estimated = orderTasks.reduce((sum, task) => sum + (Number(task.estimated_minutes) || 0), 0);
+    const actual = orderTasks.reduce((sum, task) => sum + (Number(task.actual_minutes) || 0), 0);
+    return '<article class="pp-order-card">' +
       '<div class="pp-order-top"><div><div class="pp-order-id">Production #' + ppEscape(order.id) + '</div>' +
       '<div class="pp-order-ref">Order ' + ppEscape(order.order_id) + '</div></div>' +
       '<span class="pp-order-status">' + ppEscape(ppStatus(order.production_status)) + '</span></div>' +
       '<div class="pp-order-meta"><div><span>กำหนดส่ง</span><strong>' + ppEscape(order.due_date) + '</strong></div>' +
       '<div><span>Production ID</span><strong>#' + ppEscape(order.id) + '</strong></div></div>' +
+      '<div class="pp-order-progress">' +
+        '<div class="pp-progress-head"><span>ความคืบหน้าขั้นตอนผลิต</span><strong>' + progress + '%</strong></div>' +
+        '<div class="pp-progress-track"><div class="pp-progress-fill" style="width:' + progress + '%"></div></div>' +
+        '<div class="pp-progress-note">' +
+          (totalTasks ? 'เสร็จแล้ว ' + completedTasks + '/' + totalTasks + ' ขั้นตอน · กำลังทำ ' + activeTasks + ' ขั้นตอน' : 'ยังไม่มีขั้นตอนผลิต') +
+          (totalTasks ? '<br>เวลาที่บันทึกแล้ว ' + ppMinutes(actual * 60) + ' / เวลามาตรฐาน ' + ppMinutes(estimated * 60) : '') +
+        '</div>' +
+      '</div>' +
       '<button type="button" onclick="previewProductionSchedule(' + Number(order.id) + ')">ดูแผน / ตรวจความพร้อม</button>' +
-    '</article>'
-  ).join("") : '<div class="pp-orders-empty">ยังไม่มีคำสั่งผลิต</div>';
+    '</article>';
+  }).join("") : '<div class="pp-orders-empty">ยังไม่มีคำสั่งผลิต</div>';
 
   ppRenderCalendar();
 
