@@ -3213,6 +3213,9 @@ body.print-admin-order-bill
 >
   คำขอกู้คืนลิงก์ติดตาม
 </button>
+    <button type="button" onclick="showAdminSection('production-planner-admin')">
+      Production Planner · วางแผนการผลิต
+    </button>
   </div>
 <button
   type="button"
@@ -3224,6 +3227,46 @@ body.print-admin-order-bill
 </nav>
 <!-- END ADMIN NAVIGATION -->
   
+  <!-- PRODUCTION PLANNER -->
+<section id="production-planner-admin" class="admin-window" hidden>
+  <h2>Production Planner · วางแผนการผลิต</h2>
+  <p class="note">จัดคิวงาน ดูตาราง และจับเวลาการผลิตจริง โดยไม่เริ่มงานให้อัตโนมัติ</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+    <button type="button" onclick="loadProductionPlanner()">รีเฟรชข้อมูล</button>
+    <span id="production-planner-status" class="note" aria-live="polite"></span>
+  </div>
+  <div id="production-planner-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">
+    <div class="panel"><strong>คิวผลิต</strong><div id="pp-count-orders">—</div></div>
+    <div class="panel"><strong>ขั้นตอนทั้งหมด</strong><div id="pp-count-tasks">—</div></div>
+    <div class="panel"><strong>งานตามตาราง</strong><div id="pp-count-entries">—</div></div>
+    <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
+  </div>
+  <h3>ตารางงานผลิต</h3>
+  <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;min-width:680px">
+      <thead><tr>
+        <th style="text-align:left;padding:8px">วันที่</th>
+        <th style="text-align:left;padding:8px">ประเภท</th>
+        <th style="text-align:left;padding:8px">ขั้นตอน / งาน</th>
+        <th style="text-align:left;padding:8px">สถานะ</th>
+        <th style="text-align:left;padding:8px">การทำงาน</th>
+      </tr></thead>
+      <tbody id="pp-schedule-body"><tr><td colspan="5" style="padding:12px">กดรีเฟรชข้อมูลเพื่อโหลดตาราง</td></tr></tbody>
+    </table>
+  </div>
+  <h3 style="margin-top:22px">Timer ที่กำลังทำงาน</h3>
+  <div id="pp-active-sessions" class="panel">ยังไม่มีข้อมูล Timer</div>
+  <h3 style="margin-top:22px">ประวัติการจับเวลา</h3>
+  <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;min-width:560px">
+      <thead><tr><th style="text-align:left;padding:8px">เริ่มเมื่อ</th><th style="text-align:left;padding:8px">สิ้นสุด</th><th style="text-align:left;padding:8px">ระยะเวลา</th><th style="text-align:left;padding:8px">ประเภท</th></tr></thead>
+      <tbody id="pp-history-body"><tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติ</td></tr></tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p>
+</section>
+  <!-- END PRODUCTION PLANNER -->
+
   <!-- OWNER PRODUCT MANAGEMENT -->
 <section id="flower-admin" class="admin-window" hidden>
   <h2>จัดการข้อมูลดอกไม้</h2>
@@ -7764,6 +7807,137 @@ document.getElementById('admin-history-refresh-button')
 
 // ===== END ADMIN ORDER LIST BUTTONS =====
   
+// ===== PRODUCTION PLANNER UI =====
+let productionPlannerData = null;
+
+function ppText(value, fallback = "—") {
+  return value === null || value === undefined || value === "" ? fallback : String(value);
+}
+function ppDate(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString("th-TH", { timeZone: "Asia/Bangkok" });
+}
+function ppMinutes(seconds) {
+  const n = Math.max(0, Number(seconds) || 0);
+  return Math.floor(n / 60) + " นาที";
+}
+function ppTaskName(taskId, tasks) {
+  const task = tasks.find(t => String(t.id) === String(taskId));
+  if (!task) return taskId ? "Task #" + taskId : "—";
+  return task.stage_name || task.task_name || task.stage || task.name || ("Task #" + task.id);
+}
+function ppStatus(value) {
+  const labels = {
+    planned: "รอดำเนินการ", in_progress: "กำลังดำเนินการ",
+    completed: "เสร็จแล้ว", canceled: "ยกเลิก", pending: "รอเริ่ม"
+  };
+  return labels[value] || ppText(value);
+}
+async function callProductionPlanner(body) {
+  const { data, error } = await supabaseClient.functions.invoke("production-planner", { body });
+  if (error) throw error;
+  if (!data?.success) throw new Error(data?.error || data?.message || "Production Planner request failed");
+  return data.data;
+}
+async function loadProductionPlanner() {
+  const status = document.getElementById("production-planner-status");
+  if (status) status.textContent = "กำลังโหลดข้อมูล...";
+  try {
+    productionPlannerData = await callProductionPlanner({ action: "dashboard" });
+    renderProductionPlanner();
+    if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
+  } catch (error) {
+    console.error("Production Planner:", error);
+    if (status) status.textContent = "โหลดไม่สำเร็จ: " + (error.message || error);
+  }
+}
+function renderProductionPlanner() {
+  const d = productionPlannerData || {};
+  const orders = d.production_orders || [];
+  const tasks = d.production_tasks || [];
+  const entries = d.production_schedule_entries || [];
+  const sessions = d.production_work_sessions || [];
+  const active = sessions.filter(s => !s.ended_at);
+  document.getElementById("pp-count-orders").textContent = orders.length;
+  document.getElementById("pp-count-tasks").textContent = tasks.length;
+  document.getElementById("pp-count-entries").textContent = entries.length;
+  document.getElementById("pp-count-active").textContent = active.length;
+
+  const scheduleBody = document.getElementById("pp-schedule-body");
+  if (!entries.length) {
+    scheduleBody.innerHTML = '<tr><td colspan="5" style="padding:12px">ยังไม่มีรายการในตารางผลิต</td></tr>';
+  } else {
+    scheduleBody.innerHTML = entries.map(entry => {
+      const type = entry.entry_type || "production";
+      const taskName = ppTaskName(entry.production_task_id, tasks);
+      const label = type === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย" :
+        type === "packing" ? "แพ็กสินค้า" : type === "safety_buffer" ? "เวลาสำรอง" : taskName;
+      const isActive = active.some(s => String(s.schedule_entry_id) === String(entry.id));
+      const canStart = ["planned", "in_progress"].includes(entry.entry_status) && !isActive && type !== "safety_buffer";
+      const action = canStart
+        ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>'
+        : isActive ? "กำลังจับเวลา" : "—";
+      return '<tr style="border-top:1px solid #e8e1db">' +
+        '<td style="padding:8px">' + ppText(entry.work_date) + '</td>' +
+        '<td style="padding:8px">' + ppText(type) + '</td>' +
+        '<td style="padding:8px">' + label + '</td>' +
+        '<td style="padding:8px">' + ppStatus(entry.entry_status) + '</td>' +
+        '<td style="padding:8px">' + action + '</td></tr>';
+    }).join("");
+  }
+
+  const activeBox = document.getElementById("pp-active-sessions");
+  activeBox.innerHTML = active.length ? active.map(session => {
+    const taskName = ppTaskName(session.production_task_id, tasks);
+    return '<div style="padding:10px 0;border-bottom:1px solid #e8e1db">' +
+      '<strong>' + (session.work_type || taskName) + '</strong>' +
+      '<div class="note">เริ่ม: ' + ppDate(session.started_at) + ' · ' + ppText(session.work_type) + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+      '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,false)">จบช่วงงานวันนี้</button>' +
+      (session.work_type === "production" ? '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' : '') +
+      '</div></div>';
+  }).join("") : "ไม่มี Timer ที่กำลังทำงาน";
+
+  const historyBody = document.getElementById("pp-history-body");
+  const history = sessions.filter(s => s.ended_at).slice(0, 30);
+  historyBody.innerHTML = history.length ? history.map(s =>
+    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">' + ppDate(s.started_at) +
+    '</td><td style="padding:8px">' + ppDate(s.ended_at) +
+    '</td><td style="padding:8px">' + ppMinutes(s.duration_seconds) +
+    '</td><td style="padding:8px">' + ppText(s.work_type) + '</td></tr>'
+  ).join("") : '<tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติการจับเวลา</td></tr>';
+}
+async function startProductionPlannerTimer(scheduleEntryId) {
+  if (!confirm("เริ่มจับเวลารายการนี้ใช่ไหม?")) return;
+  const status = document.getElementById("production-planner-status");
+  status.textContent = "กำลังเริ่ม Timer...";
+  try {
+    await callProductionPlanner({ action: "start", schedule_entry_id: scheduleEntryId });
+    await loadProductionPlanner();
+  } catch (error) {
+    status.textContent = "เริ่มไม่สำเร็จ: " + (error.message || error);
+  }
+}
+async function stopProductionPlannerTimer(sessionId, finishEntry, completeTask) {
+  const message = completeTask
+    ? "ยืนยันว่าเสร็จขั้นตอนผลิตนี้แล้วใช่ไหม?"
+    : "ยืนยันจบช่วงงานวันนี้? ขั้นตอนจะยังไม่ถือว่าเสร็จ";
+  if (!confirm(message)) return;
+  const status = document.getElementById("production-planner-status");
+  status.textContent = "กำลังบันทึกเวลา...";
+  try {
+    await callProductionPlanner({
+      action: "stop", session_id: sessionId,
+      finish_entry: finishEntry, complete_task: completeTask
+    });
+    await loadProductionPlanner();
+  } catch (error) {
+    status.textContent = "บันทึกไม่สำเร็จ: " + (error.message || error);
+  }
+}
+// ===== END PRODUCTION PLANNER UI =====
+
 // ===== ADMIN SECTION NAVIGATION =====
 async function showAdminSection(sectionId) {
 
@@ -7777,7 +7951,8 @@ const adminSections = [
   'discount-admin',
   'order-admin',
   'tracking-recovery-admin',
-  'order-archive-admin'
+  'order-archive-admin',
+  'production-planner-admin'
 ];
 
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
@@ -7802,6 +7977,9 @@ const adminSections = [
 
   if (sectionId === 'order-archive-admin') {
   await initOrderArchive();
+}
+if (sectionId === 'production-planner-admin') {
+  await loadProductionPlanner();
 }
 
 // หน้าจัดการข้อมูลดอกไม้
