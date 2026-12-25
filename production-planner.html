@@ -231,6 +231,17 @@ input::placeholder{color:#998a7e}
  .pp-row-timer{min-width:175px}
 }
 
+/* ===== ACTIVE TIMER VISIBILITY + ROW SHORTCUT ===== */
+#pp-active-sessions{background:#202d35!important;border:1px solid #79bce8!important;box-shadow:0 0 0 2px rgba(121,188,232,.12);scroll-margin-top:88px}
+#pp-active-sessions .pp-active-summary{display:block;color:#a9dcfa;font-size:14px;margin-bottom:10px}
+.pp-active-session-card{background:#263744!important;border:1px solid #79bce8!important;color:#f3f7fa!important;box-shadow:0 5px 18px rgba(0,0,0,.22)}
+.pp-active-session-card>strong{display:block;color:#fff;font-size:15px}
+.pp-active-session-card .note{color:#d0e0e9!important}
+.pp-active-session-card .pp-row-actions button{background:#354b59;border-color:#79bce8;color:#fff}
+.pp-active-session-card .pp-row-actions .pp-complete-button{background:#28533e;border-color:#83c99b;color:#e0f8e7}
+#pp-schedule-body tr.pp-row-active{cursor:pointer}
+#pp-schedule-body tr.pp-row-active:hover td{background:#304b5d!important}
+
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -600,7 +611,7 @@ function renderProductionPlanner() {
         : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>'
         : previousTaskIncomplete ? '<span class="note">รอขั้นตอนก่อนหน้าเสร็จสิ้น</span>'
         : entry.entry_status === "completed" && entryTask?.task_status !== "completed" ? '<span class="note">ช่วงงานนี้จบแล้ว · ต้องจัดตารางใหม่เพื่อทำต่อ</span>' : "—";
-      return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" class="' + (isActive ? 'pp-row-active' : '') + '" style="border-top:1px solid #e8e1db">' +
+      return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" class="' + (isActive ? 'pp-row-active' : '') + '" ' + (isActive ? 'onclick="ppScrollToActiveTimer()" title="คลิกเพื่อไปยัง Timer ที่กำลังทำงาน" style="cursor:pointer;border-top:1px solid #e8e1db"' : 'style="border-top:1px solid #e8e1db"') + '>' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
         '<td style="padding:8px">' + ppEscape(ppEntryType(type)) + '</td>' +
         '<td style="padding:8px">' + (isActive ? '<strong>' + ppEscape(label) + '</strong>' : ppEscape(label)) + '</td>' +
@@ -734,6 +745,10 @@ async function resumeProductionPlannerEntry(scheduleEntryId) {
   } catch (error) {
     status.textContent = "เปิดช่วงงานไม่สำเร็จ: " + (error.message || error);
   }
+}
+function ppScrollToActiveTimer() {
+  const activeBox = document.getElementById("pp-active-sessions");
+  if (activeBox) activeBox.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 async function startProductionPlannerTimer(scheduleEntryId) {
   if (!confirm("เริ่มจับเวลารายการนี้ใช่ไหม?")) return;
