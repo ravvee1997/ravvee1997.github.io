@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
 
     if (action === "set_calendar_day") {
       const isIsoDate = (value: unknown): value is string =>
-        typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
+        typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
         !Number.isNaN(Date.parse(value + "T00:00:00Z"));
       const workDate = body?.work_date;
       const dayType = String(body?.day_type || "");
