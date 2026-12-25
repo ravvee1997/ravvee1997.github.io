@@ -420,7 +420,7 @@ function ppRenderCalendar(){
     '<button type="button" onclick="ppSaveCalendarDay()">บันทึกสถานะวัน</button>'+
     '<span id="pp-day-save-status" class="note">วันหยุดจะมีความจุ 0 นาที · OT กำหนดเวลาได้สูงสุด 1,440 นาที</span>'+
   '</div>':'')+
-  (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppStatus(e.entry_status))+' · ดูปุ่มจัดการ ↗</span></button>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
+  (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppStatus(e.entry_status))+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
   (items.length?'<p class="note">กดรายการด้านบนเพื่อเลื่อนไปยังแถวงานและปุ่มจับเวลาในตารางรายละเอียด</p>':'');
 }
 
@@ -475,6 +475,13 @@ function ppStatus(value) {
     completed: "เสร็จแล้ว", canceled: "ยกเลิก", pending: "รอเริ่ม"
   };
   return labels[value] || ppText(value);
+}
+function ppEntryStatus(entry, tasks) {
+  if (entry?.entry_status === "completed" && entry?.entry_type === "production") {
+    const task = tasks.find(t => String(t.id) === String(entry.production_task_id));
+    if (task && task.task_status !== "completed") return "จบช่วงงานแล้ว";
+  }
+  return ppStatus(entry?.entry_status);
 }
 async function callProductionPlanner(body) {
   const { data, error } = await supabaseClient.functions.invoke("production-planner", { body });
@@ -573,6 +580,9 @@ function renderProductionPlanner() {
         Number(t.stage_order) < Number(entryTask.stage_order) &&
         t.task_status !== "completed"
       );
+      const isToday = String(entry.work_date) === new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+      const canResume = type === "production" && entry.entry_status === "completed" &&
+        entryTask?.task_status === "in_progress" && isToday && !isActive && !previousTaskIncomplete;
       const canStart = ["planned", "in_progress"].includes(entry.entry_status) && !isActive && type !== "safety_buffer" && !previousTaskIncomplete;
       const otherTaskEntries = entries.filter(other =>
         String(other.production_task_id) === String(entry.production_task_id) &&
@@ -588,12 +598,15 @@ function renderProductionPlanner() {
           (canCompleteTask ? '<button type="button" class="pp-complete-button" onclick="stopProductionPlannerTimer(' + Number(activeSession.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' :
            activeSession.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
           '</div></div>'
-        : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>' : previousTaskIncomplete ? '<span class="note">รอขั้นตอนก่อนหน้าเสร็จสิ้น</span>' : "—";
+        : canResume ? '<button type="button" onclick="resumeProductionPlannerEntry(' + Number(entry.id) + ')">ทำต่อ</button>'
+        : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>'
+        : previousTaskIncomplete ? '<span class="note">รอขั้นตอนก่อนหน้าเสร็จสิ้น</span>'
+        : entry.entry_status === "completed" && entryTask?.task_status !== "completed" ? '<span class="note">ช่วงงานนี้จบแล้ว · ต้องจัดตารางใหม่เพื่อทำต่อ</span>' : "—";
       return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" class="' + (isActive ? 'pp-row-active' : '') + '" style="border-top:1px solid #e8e1db">' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
         '<td style="padding:8px">' + ppEscape(ppEntryType(type)) + '</td>' +
         '<td style="padding:8px">' + (isActive ? '<strong>' + ppEscape(label) + '</strong>' : ppEscape(label)) + '</td>' +
-        '<td style="padding:8px">' + (isActive ? '<span class="pp-active-status">กำลังดำเนินการ</span>' : ppEscape(ppStatus(entry.entry_status))) + '</td>' +
+        '<td style="padding:8px">' + (isActive ? '<span class="pp-active-status">กำลังดำเนินการ</span>' : ppEscape(ppEntryStatus(entry, tasks))) + '</td>' +
         '<td style="padding:8px">' + action + '</td></tr>';
     }).join("");
   }
@@ -692,6 +705,18 @@ async function ppSaveProductionDueDate(productionOrderId) {
     await loadProductionPlanner();
     await previewProductionSchedule(productionOrderId);
   } catch (error) { alert("บันทึกกำหนดส่งไม่สำเร็จ: " + (error.message || error)); }
+}
+async function resumeProductionPlannerEntry(scheduleEntryId) {
+  if (!confirm("เปิดช่วงงานเดิมกลับมาทำต่อใช่ไหม? ประวัติ Timer ที่บันทึกไว้จะไม่เปลี่ยนแปลง")) return;
+  const status = document.getElementById("production-planner-status");
+  status.textContent = "กำลังเปิดช่วงงานให้ทำต่อ...";
+  try {
+    await callProductionPlanner({ action: "resume_entry", schedule_entry_id: scheduleEntryId });
+    await loadProductionPlanner();
+    status.textContent = "เปิดช่วงงานแล้ว กดเริ่มจับเวลาเพื่อทำต่อได้";
+  } catch (error) {
+    status.textContent = "เปิดช่วงงานไม่สำเร็จ: " + (error.message || error);
+  }
 }
 async function startProductionPlannerTimer(scheduleEntryId) {
   if (!confirm("เริ่มจับเวลารายการนี้ใช่ไหม?")) return;
