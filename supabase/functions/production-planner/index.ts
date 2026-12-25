@@ -106,13 +106,19 @@ Deno.serve(async (req) => {
     }
 
     if (action === "dashboard") {
-      const fromDate = bangkokDate(-30);
-      const toDate = bangkokDate(60);
+      const isIsoDate = (value: unknown): value is string =>
+        typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      const fromDate = isIsoDate(body?.from_date) ? body.from_date : bangkokDate(-30);
+      const toDate = isIsoDate(body?.to_date) ? body.to_date : bangkokDate(60);
+      if (fromDate > toDate) {
+        return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
+      }
       const [orders, tasks, entries, sessions, calendar] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
-        admin.from("production_work_sessions").select("*").gte("started_at", new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
+        admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
       ]);
 
