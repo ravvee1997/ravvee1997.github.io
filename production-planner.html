@@ -204,6 +204,26 @@ input::placeholder{color:#998a7e}
 #production-planner-admin td button{background:#30251f}
 #production-planner-admin td button:hover{border-color:#79bce8}
 
+
+/* ===== TIMER WORKFLOW CLARITY ===== */
+#pp-schedule-body tr{scroll-margin-top:100px}
+#pp-schedule-body tr.pp-row-active td{background:#263744!important;border-top:1px solid #79bce8!important;border-bottom:1px solid #79bce8}
+#pp-schedule-body tr.pp-row-active td:first-child{border-left:4px solid #79bce8}
+#pp-schedule-body tr.pp-row-active td:last-child{border-right:1px solid #79bce8}
+.pp-active-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:20px;background:#244c3b;color:#a8e6bd;font-weight:700;white-space:nowrap}
+.pp-row-timer{display:grid;gap:6px;min-width:190px}
+.pp-live-label{color:#9bd4f5;font-size:12px;font-weight:750}
+.pp-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.pp-row-actions button{white-space:normal;line-height:1.35}
+.pp-row-actions .pp-complete-button{background:#28533e;border-color:#4e946d;color:#d5f4df}
+.pp-active-summary{color:#9bd4f5}
+#pp-active-sessions{border-left:4px solid #79bce8}
+@media(max-width:760px){
+ #production-planner-admin table{min-width:760px}
+ #production-planner-admin table{display:block;overflow-x:auto}
+ .pp-row-timer{min-width:175px}
+}
+
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -523,39 +543,37 @@ function renderProductionPlanner() {
       const taskName = ppTaskName(entry.production_task_id, tasks);
       const label = type === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย" :
         type === "packing" ? "แพ็กสินค้า" : type === "safety_buffer" ? "เวลาสำรอง" : taskName;
-      const isActive = active.some(s => String(s.schedule_entry_id) === String(entry.id));
+      const activeSession = active.find(s => String(s.schedule_entry_id) === String(entry.id));
+      const isActive = Boolean(activeSession);
       const canStart = ["planned", "in_progress"].includes(entry.entry_status) && !isActive && type !== "safety_buffer";
-      const action = canStart
-        ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>'
-        : isActive ? "กำลังจับเวลา" : "—";
-      return '<tr style="border-top:1px solid #e8e1db">' +
+      const otherTaskEntries = entries.filter(other =>
+        String(other.production_task_id) === String(entry.production_task_id) &&
+        other.entry_type === "production" &&
+        ["planned", "in_progress"].includes(other.entry_status) &&
+        String(other.id) !== String(entry.id)
+      );
+      const canCompleteTask = isActive && activeSession.work_type === "production" && otherTaskEntries.length === 0;
+      const action = isActive
+        ? '<div class="pp-row-timer"><span class="pp-live-label">● กำลังจับเวลา</span>' +
+          '<span class="note">เริ่ม ' + ppEscape(ppDate(activeSession.started_at)) + '</span>' +
+          '<div class="pp-row-actions"><button type="button" onclick="stopProductionPlannerTimer(' + Number(activeSession.id) + ',true,false)">จบช่วงงานวันนี้</button>' +
+          (canCompleteTask ? '<button type="button" class="pp-complete-button" onclick="stopProductionPlannerTimer(' + Number(activeSession.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' :
+           activeSession.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
+          '</div></div>'
+        : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>' : "—";
+      return '<tr class="' + (isActive ? 'pp-row-active' : '') + '" style="border-top:1px solid #e8e1db">' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
         '<td style="padding:8px">' + ppEscape(ppEntryType(type)) + '</td>' +
-        '<td style="padding:8px">' + ppEscape(label) + '</td>' +
-        '<td style="padding:8px">' + ppEscape(ppStatus(entry.entry_status)) + '</td>' +
+        '<td style="padding:8px">' + (isActive ? '<strong>' + ppEscape(label) + '</strong>' : ppEscape(label)) + '</td>' +
+        '<td style="padding:8px">' + (isActive ? '<span class="pp-active-status">กำลังดำเนินการ</span>' : ppEscape(ppStatus(entry.entry_status))) + '</td>' +
         '<td style="padding:8px">' + action + '</td></tr>';
     }).join("");
   }
 
   const activeBox = document.getElementById("pp-active-sessions");
-  activeBox.innerHTML = active.length ? active.map(session => {
-    const taskName = ppTaskName(session.production_task_id, tasks);
-    const otherTaskEntries = entries.filter(entry =>
-      String(entry.production_task_id) === String(session.production_task_id) &&
-      entry.entry_type === "production" &&
-      ["planned", "in_progress"].includes(entry.entry_status) &&
-      String(entry.id) !== String(session.schedule_entry_id)
-    );
-    const canCompleteTask = session.work_type === "production" && otherTaskEntries.length === 0;
-    return '<div style="padding:10px 0;border-bottom:1px solid var(--pp-line)">' +
-      '<strong>' + ppEscape(taskName || session.work_type) + '</strong>' +
-      '<div class="note">เริ่ม: ' + ppEscape(ppDate(session.started_at)) + ' · ' + ppEscape(session.work_type) + '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
-      '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,false)">จบช่วงงานวันนี้</button>' +
-      (canCompleteTask ? '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' :
-       session.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
-      '</div></div>';
-  }).join("") : "ไม่มี Timer ที่กำลังทำงาน";
+  activeBox.innerHTML = active.length
+    ? '<strong class="pp-active-summary">กำลังจับเวลา ' + active.length + ' รายการ</strong><p class="note">ควบคุม Timer ได้จากแถวงานที่มีแถบสีฟ้าในตารางด้านบน</p>'
+    : "ไม่มี Timer ที่กำลังทำงาน";
 
   const historyBody = document.getElementById("pp-history-body");
   const history = sessions.filter(s => s.ended_at).slice(0, 30);
