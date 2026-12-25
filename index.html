@@ -4738,6 +4738,28 @@ async function loadCustomerShippingSettings() {
   const { data, error } = await supabaseClient
     .from('shipping_settings')
     .select('*');
+  // ===== LOAD CUSTOMER SHIPPING SETTINGS =====
+async function loadCustomerShippingSettings() {
+  const { data, error } = await supabaseClient
+    .from('shipping_settings')
+    .select('*');
+
+  // เพิ่มโค้ดตรวจสอบตรงนี้
+  console.log('SHIPPING QUERY RESULT:', {
+    data,
+    error,
+    count: data?.length,
+    supabaseUrl: supabaseClient.supabaseUrl
+  });
+
+  console.table((data || []).map(item => ({
+    provider: item.provider,
+    is_enabled: item.is_enabled,
+    rate_s: item.rate_s,
+    rate_m: item.rate_m,
+    rate_l: item.rate_l,
+    rate_xl: item.rate_xl
+  })));
 
  console.table((data || []).map(item => ({
   provider: item.provider,
