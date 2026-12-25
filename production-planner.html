@@ -830,8 +830,10 @@ async function ppLoadDueDateChangeRequests() {
       const m=r.impact_summary||{};
       const pending=r.request_status==="pending";
       const statusLabel=({pending:"รออนุมัติ",applied:"อนุมัติและใช้แผนแล้ว",rejected:"ปฏิเสธ",canceled:"ยกเลิก",approved:"อนุมัติ"})[r.request_status]||r.request_status;
-      const allocation=m.daily_allocation||{};
-      const allocationText=Object.entries(allocation).map(([date,mins])=>ppEscape(date)+" · "+ppEscape(mins)+" นาที").join(" / ");
+      const allocation=m.daily_summary||{};
+      const allocationText=Object.entries(allocation).map(([date,day])=>
+        ppEscape(date)+" · งานใหม่ "+ppEscape(day.new_work_minutes)+" นาที · รวม "+ppEscape(day.total_used_minutes)+"/"+ppEscape(day.capacity_minutes)+" นาที · เหลือ "+ppEscape(day.remaining_minutes)+" นาที"
+      ).join("<br>");
       return '<div style="border:1px solid rgba(128,109,98,.25);border-radius:10px;padding:12px;margin:10px 0">'+
         '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+ppEscape(r.request_number||("คำขอ #"+r.id))+'</strong><strong>'+statusLabel+'</strong></div>'+
         '<p class="note">Production #'+ppEscape(m.production_order_id||"—")+' · กำหนดส่ง '+ppEscape(m.old_due_date||"—")+' → '+ppEscape(m.new_due_date||"—")+
