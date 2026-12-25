@@ -125,6 +125,10 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
 .pp-calendar-detail-list{display:grid;gap:7px}
 .pp-calendar-detail-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--pp-line);font-size:12px}
 .pp-calendar-detail-item:last-child{border-bottom:0}
+.pp-calendar-entry-button{width:100%;text-align:left;cursor:pointer;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--pp-line);border-radius:0;transform:none!important;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px}
+.pp-calendar-entry-button:hover{background:#263744;border-radius:8px}
+#pp-schedule-body tr.pp-row-focused td{background:#344b5a!important;outline:1px solid #79bce8}
+#pp-schedule-body tr{scroll-margin-top:115px}
 .pp-calendar-day-editor{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;align-items:center;margin:12px 0;padding:12px;border:1px solid var(--pp-line);border-radius:10px;background:rgba(121,188,232,.05)}
 .pp-calendar-day-editor label{font-size:11px;color:var(--pp-muted)}
 .pp-calendar-day-editor select,.pp-calendar-day-editor input{width:100%;min-width:0;padding:8px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-paper);color:var(--pp-ink)}
@@ -323,7 +327,18 @@ ppCalendarSelected = ppIsoDate(new Date());
 function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);loadProductionPlanner();}
 function ppCalendarToday(){const n=new Date();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);loadProductionPlanner();}
 function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
-function ppSelectCalendarDate(date){ppCalendarSelected=date;renderProductionPlanner();}
+function ppSelectCalendarDate(date){
+ ppCalendarSelected=date;
+ renderProductionPlanner();
+ requestAnimationFrame(()=>document.getElementById("pp-calendar-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
+}
+function ppOpenScheduleEntry(entryId){
+ const row=document.getElementById("pp-schedule-entry-"+Number(entryId));
+ if(!row)return;
+ row.classList.add("pp-row-focused");
+ row.scrollIntoView({behavior:"smooth",block:"center"});
+ setTimeout(()=>row.classList.remove("pp-row-focused"),2200);
+}
 function ppCalendarDayTypeChanged(){
  const type=document.getElementById("pp-day-type")?.value;
  const input=document.getElementById("pp-day-capacity");
@@ -405,7 +420,8 @@ function ppRenderCalendar(){
     '<button type="button" onclick="ppSaveCalendarDay()">บันทึกสถานะวัน</button>'+
     '<span id="pp-day-save-status" class="note">วันหยุดจะมีความจุ 0 นาที · OT กำหนดเวลาได้สูงสุด 1,440 นาที</span>'+
   '</div>':'')+
-  (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<div class="pp-calendar-detail-item"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppStatus(e.entry_status))+'</span></div>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>');
+  (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppStatus(e.entry_status))+' · ดูปุ่มจัดการ ↗</span></button>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
+  (items.length?'<p class="note">กดรายการด้านบนเพื่อเลื่อนไปยังแถวงานและปุ่มจับเวลาในตารางรายละเอียด</p>':'');
 }
 
 let productionPlannerData = null;
@@ -551,7 +567,13 @@ function renderProductionPlanner() {
         type === "packing" ? "แพ็กสินค้า" : type === "safety_buffer" ? "เวลาสำรอง" : taskName;
       const activeSession = active.find(s => String(s.schedule_entry_id) === String(entry.id));
       const isActive = Boolean(activeSession);
-      const canStart = ["planned", "in_progress"].includes(entry.entry_status) && !isActive && type !== "safety_buffer";
+      const entryTask = tasks.find(t => String(t.id) === String(entry.production_task_id));
+      const previousTaskIncomplete = type === "production" && entryTask && tasks.some(t =>
+        String(t.order_item_id) === String(entryTask.order_item_id) &&
+        Number(t.stage_order) < Number(entryTask.stage_order) &&
+        t.task_status !== "completed"
+      );
+      const canStart = ["planned", "in_progress"].includes(entry.entry_status) && !isActive && type !== "safety_buffer" && !previousTaskIncomplete;
       const otherTaskEntries = entries.filter(other =>
         String(other.production_task_id) === String(entry.production_task_id) &&
         other.entry_type === "production" &&
@@ -566,7 +588,7 @@ function renderProductionPlanner() {
           (canCompleteTask ? '<button type="button" class="pp-complete-button" onclick="stopProductionPlannerTimer(' + Number(activeSession.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' :
            activeSession.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
           '</div></div>'
-        : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>' : "—";
+        : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>' : previousTaskIncomplete ? '<span class="note">รอขั้นตอนก่อนหน้าเสร็จสิ้น</span>' : "—";
       return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" class="' + (isActive ? 'pp-row-active' : '') + '" style="border-top:1px solid #e8e1db">' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
         '<td style="padding:8px">' + ppEscape(ppEntryType(type)) + '</td>' +
