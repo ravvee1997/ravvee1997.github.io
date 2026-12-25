@@ -317,8 +317,9 @@ Deno.serve(async (req) => {
       const dueDate = body?.due_date;
       const reason = String(body?.reason || "").trim();
       const isIsoDate = (value: unknown): value is string =>
-        typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
-        !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+        typeof value === "string" && value.length === 10 &&
+        !Number.isNaN(Date.parse(value + "T00:00:00Z")) &&
+        new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
       if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0 || !isIsoDate(dueDate) || !reason) {
         return json({ success: false, error: "invalid_due_date_change_request" }, 400);
       }
