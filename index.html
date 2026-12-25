@@ -4796,11 +4796,6 @@ async function loadCustomerShippingSettings() {
   const { data, error } = await supabaseClient
     .from('shipping_settings')
     .select('*');
-  // ===== LOAD CUSTOMER SHIPPING SETTINGS =====
-async function loadCustomerShippingSettings() {
-  const { data, error } = await supabaseClient
-    .from('shipping_settings')
-    .select('*');
 
   // เพิ่มโค้ดตรวจสอบตรงนี้
   console.log('SHIPPING QUERY RESULT:', {
