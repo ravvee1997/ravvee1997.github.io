@@ -4485,6 +4485,7 @@ if (provider !== 'flash') {
     is_island
   `)
   .eq('postcode', postcode);
+  
 
   // ไม่รับผลลัพธ์จากคำขอเก่า
   if (requestId !== shippingLookupRequestId) {
@@ -4738,6 +4739,12 @@ async function loadCustomerShippingSettings() {
     .from('shipping_settings')
     .select('*');
 
+  console.log('SHIPPING LOAD CHECK:', {
+  data,
+  error,
+  supabaseReady: !!supabaseClient
+});
+  
 if (error) {
   console.error('โหลดราคาจัดส่งไม่สำเร็จ:', error);
   customerShippingSettings = {};
