@@ -90,6 +90,21 @@ Deno.serve(async (req) => {
       return json({ success: true, data });
     }
 
+    if (action === "readiness" || action === "preview") {
+      const productionOrderId = Number(body.production_order_id);
+      if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0) {
+        return json({ success: false, error: "invalid_production_order_id" }, 400);
+      }
+      const rpcName = action === "readiness"
+        ? "check_production_schedule_readiness"
+        : "preview_production_schedule";
+      const { data, error } = await admin.rpc(rpcName, {
+        p_production_order_id: productionOrderId,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: true, data });
+    }
+
     if (action === "dashboard") {
       const fromDate = bangkokDate(-30);
       const toDate = bangkokDate(60);
