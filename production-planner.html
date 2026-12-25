@@ -744,12 +744,13 @@ async function previewProductionSchedule(productionOrderId) {
         '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">ตรวจแผนกำหนดส่งใหม่</button></div>' +
         '<div id="pp-due-date-preview-result" style="margin-top:10px"></div>' +
         '<p class="note">ระบบจะไม่อนุมัติ OT หรือเปลี่ยนวันส่งให้อัตโนมัติ ต้องให้ร้านเป็นผู้ตัดสินใจ</p></div>';
-    } else if (result?.due_date) {
+    } else if (result?.due_date || result?.readiness?.due_date) {
+      const currentDueDate = result?.due_date || result?.readiness?.due_date;
       decisionHtml = '<div style="margin:12px 0;padding:13px;border:1px solid rgba(128,109,98,.35);border-radius:10px">' +
         '<strong>เปลี่ยนกำหนดส่ง (ถ้าต้องการ)</strong>' +
         '<p class="note">ระบบจะ Preview ความจุใหม่ก่อนส่งคำขอ และจะไม่เปลี่ยนวันส่งหรือตารางงานจนกว่าจะอนุมัติ</p>' +
         '<label for="pp-new-due-date">กำหนดส่งใหม่</label>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="pp-new-due-date" type="date" value="' + ppEscape(result.due_date) + '" style="max-width:190px;margin:0">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="pp-new-due-date" type="date" value="' + ppEscape(currentDueDate) + '" style="max-width:190px;margin:0">' +
         '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">ตรวจแผนกำหนดส่งใหม่</button></div>' +
         '<div id="pp-due-date-preview-result" style="margin-top:10px"></div></div>';
     }
