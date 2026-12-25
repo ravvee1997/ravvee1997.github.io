@@ -300,6 +300,63 @@ Deno.serve(async (req) => {
       return json({ success: true, data });
     }
 
+    if (action === "add_today_overtime") {
+      const additionalMinutes = Number(body?.additional_minutes);
+      if (!Number.isSafeInteger(additionalMinutes) || additionalMinutes <= 0 || additionalMinutes > 1440) {
+        return json({ success: false, error: "invalid_additional_overtime_minutes" }, 400);
+      }
+      const { data, error } = await admin.rpc("add_production_today_overtime", {
+        p_additional_minutes: additionalMinutes,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: true, data });
+    }
+
+    if (action === "request_due_date_change") {
+      const productionOrderId = Number(body?.production_order_id);
+      const dueDate = body?.due_date;
+      const reason = String(body?.reason || "").trim();
+      const isIsoDate = (value: unknown): value is string =>
+        typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
+        !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0 || !isIsoDate(dueDate) || !reason) {
+        return json({ success: false, error: "invalid_due_date_change_request" }, 400);
+      }
+      const { data, error } = await admin.rpc("request_production_due_date_change", {
+        p_production_order_id: productionOrderId,
+        p_new_due_date: dueDate,
+        p_change_reason: reason.slice(0, 1000),
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: true, data });
+    }
+
+    if (action === "list_due_date_change_requests") {
+      const { data, error } = await admin
+        .from("production_schedule_changes")
+        .select("id,request_number,change_reason,request_status,impact_summary,requested_at,reviewed_at,review_note")
+        .eq("change_type", "due_date_change")
+        .order("requested_at", { ascending: false })
+        .limit(30);
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json({ success: true, data: data || [] });
+    }
+
+    if (action === "review_due_date_change") {
+      const changeId = Number(body?.change_id);
+      const decision = String(body?.decision || "");
+      if (!Number.isSafeInteger(changeId) || changeId <= 0 || !["approve", "reject"].includes(decision)) {
+        return json({ success: false, error: "invalid_due_date_review" }, 400);
+      }
+      const { data, error } = await admin.rpc("review_production_due_date_change", {
+        p_change_id: changeId,
+        p_decision: decision,
+        p_review_note: body?.review_note == null ? null : String(body.review_note).slice(0, 1000),
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 409);
+      return json({ success: true, data });
+    }
+
     if (action === "set_calendar_day") {
       const isIsoDate = (value: unknown): value is string =>
         typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -336,15 +393,16 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
         admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
+        admin.from("production_calendar_overtime_log").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("created_at", { ascending: false }).limit(1000),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
@@ -379,6 +437,7 @@ Deno.serve(async (req) => {
           production_schedule_entries: entries.data || [],
           production_work_sessions: sessions.data || [],
           production_calendar_days: calendar.data || [],
+          production_calendar_overtime_log: overtimeLogs.data || [],
           range: { from: fromDate, to: toDate },
         },
       });
