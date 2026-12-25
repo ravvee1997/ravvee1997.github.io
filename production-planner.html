@@ -289,11 +289,12 @@ async function ownerLogout(){await supabaseClient.auth.signOut();showLogin("อ�
 let ppCalendarCursor = new Date();
 ppCalendarCursor = new Date(ppCalendarCursor.getFullYear(), ppCalendarCursor.getMonth(), 1);
 let ppCalendarView = "month";
-let ppCalendarSelected = new Date().toISOString().slice(0,10);
+let ppCalendarSelected = "";
 function ppIsoDate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
-function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);renderProductionPlanner();}
-function ppCalendarToday(){const n=new Date();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);renderProductionPlanner();}
-function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");renderProductionPlanner();}
+ppCalendarSelected = ppIsoDate(new Date());
+function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);loadProductionPlanner();}
+function ppCalendarToday(){const n=new Date();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);loadProductionPlanner();}
+function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
 function ppSelectCalendarDate(date){ppCalendarSelected=date;renderProductionPlanner();}
 function ppRenderCalendar(){
  const d=productionPlannerData||{},days=d.production_calendar_days||[],entries=d.production_schedule_entries||[];
@@ -316,14 +317,14 @@ function ppRenderCalendar(){
    const key=ppIsoDate(dt),day=dayMap.get(key),list=entryMap.get(key)||[];
    const isCurrent=dt.getMonth()===ppCalendarCursor.getMonth();
    const locked=day&&(String(day.lock_status||"").toLowerCase().includes("lock")||String(day.lock_status||"").toLowerCase().includes("closed"));
-   const working=day?day.is_working_day!==false:dt.getDay()!==0;
+   const working=day?day.is_working_day===true:false;
    const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
    const selected=key===ppCalendarSelected;
    const dots=Math.min(list.length,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
     '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(list.length?list.length+" งาน":"")+'</span></span>'+
     '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
-    '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":working?"วันทำงาน":"วันหยุด")+'</span>'+
+    '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
     '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
  }
  grid.innerHTML=html;
@@ -386,7 +387,12 @@ async function loadProductionPlanner() {
   const status = document.getElementById("production-planner-status");
   if (status) status.textContent = "กำลังโหลดข้อมูล...";
   try {
-    productionPlannerData = await callProductionPlanner({ action: "dashboard" });
+    const rangeCenter = new Date(ppCalendarCursor);
+     const rangeFrom = new Date(rangeCenter); rangeFrom.setDate(rangeFrom.getDate() - 42);
+     const rangeTo = new Date(rangeCenter); rangeTo.setDate(rangeTo.getDate() + 42);
+     productionPlannerData = await callProductionPlanner({
+       action: "dashboard", from_date: ppIsoDate(rangeFrom), to_date: ppIsoDate(rangeTo)
+     });
     renderProductionPlanner();
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
   } catch (error) {
