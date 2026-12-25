@@ -4739,11 +4739,14 @@ async function loadCustomerShippingSettings() {
     .from('shipping_settings')
     .select('*');
 
-  console.log('SHIPPING LOAD CHECK:', {
-  data,
-  error,
-  supabaseReady: !!supabaseClient
-});
+ console.table((data || []).map(item => ({
+  provider: item.provider,
+  is_enabled: item.is_enabled,
+  rate_s: item.rate_s,
+  rate_m: item.rate_m,
+  rate_l: item.rate_l,
+  rate_xl: item.rate_xl
+})));
   
 if (error) {
   console.error('โหลดราคาจัดส่งไม่สำเร็จ:', error);
