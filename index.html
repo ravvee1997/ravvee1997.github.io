@@ -7845,7 +7845,17 @@ function ppMinutes(seconds) {
 function ppTaskName(taskId, tasks) {
   const task = tasks.find(t => String(t.id) === String(taskId));
   if (!task) return taskId ? "Task #" + taskId : "—";
-  return task.stage_name || task.task_name || task.stage || task.name || ("Task #" + task.id);
+  const product = task.product_name || task.product_slug || "";
+  const stage = task.stage_name || task.task_name || task.stage || task.name || "";
+  return [product, stage, task.size].filter(Boolean).join(" · ") || ("Task #" + task.id);
+}
+function ppEntryType(value) {
+  return ({
+    production: "ผลิตดอกไม้",
+    safety_buffer: "เวลาสำรอง",
+    final_qc: "ตรวจ QC ขั้นสุดท้าย",
+    packing: "แพ็กสินค้า"
+  })[value] || ppText(value);
 }
 function ppStatus(value) {
   const labels = {
@@ -7919,7 +7929,7 @@ function renderProductionPlanner() {
         : isActive ? "กำลังจับเวลา" : "—";
       return '<tr style="border-top:1px solid #e8e1db">' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
-        '<td style="padding:8px">' + ppEscape(type) + '</td>' +
+        '<td style="padding:8px">' + ppEscape(ppEntryType(type)) + '</td>' +
         '<td style="padding:8px">' + ppEscape(label) + '</td>' +
         '<td style="padding:8px">' + ppEscape(ppStatus(entry.entry_status)) + '</td>' +
         '<td style="padding:8px">' + action + '</td></tr>';
