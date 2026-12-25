@@ -592,7 +592,7 @@ async function previewProductionSchedule(productionOrderId) {
         '<br>วันส่งขนส่ง (Ship-by): ' + ppEscape(decision.ship_by) + ' · เผื่อเวลาขนส่ง 2 วัน</p>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' + (otButtons || '<span class="note">ไม่มีวันหยุดที่สามารถพิจารณา OT ในช่วงนี้</span>') + '</div>' +
         '<label for="pp-new-due-date">หรือเปลี่ยนกำหนดส่ง</label>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="pp-new-due-date" type="date" value="' + ppEscape(decision.due_date || "") + '"' style="max-width:190px;margin:0">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="pp-new-due-date" type="date" value="' + ppEscape(decision.due_date || "") + '" style="max-width:190px;margin:0">' +
         '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">บันทึกกำหนดส่งใหม่</button></div>' +
         '<p class="note">ระบบจะไม่อนุมัติ OT หรือเปลี่ยนวันส่งให้อัตโนมัติ ต้องให้ร้านเป็นผู้ตัดสินใจ</p></div>';
     }
