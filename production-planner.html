@@ -282,6 +282,11 @@ input::placeholder{color:#998a7e}
   <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
   <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div>
+  <section id="pp-due-date-change-requests" class="panel" style="margin:16px 0">
+    <h3 style="margin-top:0">คำขอเปลี่ยนกำหนดส่ง</h3>
+    <p class="note">ระบบจะตรวจความจุและย้ายเฉพาะงานที่ยังไม่เริ่มและไม่ล็อก หลังอนุมัติเท่านั้น</p>
+    <div id="pp-due-date-change-list">กำลังโหลดคำขอ…</div>
+  </section>
   <h3>ตารางงานผลิต</h3>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:680px">
@@ -425,6 +430,21 @@ function ppRenderCalendar(){
  const visibleItems=items.filter(e=>(e.entry_type||"production")!=="safety_buffer");
  const bufferTotal=bufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const detailRows=visibleItems.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppEntryStatus(e,tasks))+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>').join("")+(bufferItems.length?'<div class="pp-calendar-detail-item pp-calendar-buffer-summary"><span>เวลาสำรอง · '+bufferTotal.toLocaleString("th-TH")+' นาที</span><span>กันเวลาไว้ · ไม่ต้องกดทำงาน</span></div>':"");
+ const todayKey=ppIsoDate(new Date());
+ const overtimeLogs=(d.production_calendar_overtime_log||[]).filter(x=>String(x.work_date).slice(0,10)===ppCalendarSelected);
+ const overtimeAdded=overtimeLogs.reduce((sum,x)=>sum+(Number(x.minutes_added)||0),0);
+ const usedToday=items.filter(x=>x.entry_status!=="canceled").reduce((sum,x)=>sum+(Number(x.planned_minutes)||0),0);
+ const maxAdditional=Math.max(0,1440-capacityValue);
+ const overtimeHtml=(chosen&&ppCalendarSelected===todayKey&&chosen.is_working_day===true)
+  ? '<div class="pp-calendar-day-editor" style="margin-top:12px;border-top:1px solid rgba(128,109,98,.25);padding-top:12px">'+
+    '<strong>เพิ่ม OT วันนี้</strong>'+
+    '<p class="note">ความจุปัจจุบัน '+capacityValue.toLocaleString("th-TH")+' นาที · ใช้จองแล้ว '+usedToday.toLocaleString("th-TH")+' นาที · เพิ่ม OT สะสม '+overtimeAdded.toLocaleString("th-TH")+' นาที</p>'+
+    '<label for="pp-today-overtime-minutes">เพิ่มอีก (นาที)</label>'+
+    '<input id="pp-today-overtime-minutes" type="number" min="1" max="'+maxAdditional+'" step="1" placeholder="เช่น 60" '+(maxAdditional===0?"disabled":"")+'>'+
+    '<button type="button" onclick="ppAddTodayOvertime()" '+(maxAdditional===0?"disabled":"")+'>'+ (maxAdditional===0?"ถึงขีดจำกัด 1,440 นาที":"ยืนยันเพิ่ม OT วันนี้") +'</button>'+
+    '<span id="pp-today-overtime-status" class="note">เพิ่มได้อีกสูงสุด '+maxAdditional.toLocaleString("th-TH")+' นาที · ไม่ย้ายงานเดิมและไม่เปลี่ยนประวัติ Timer</span>'+
+    (overtimeLogs.length?'<div class="note" style="margin-top:8px">ประวัติการเพิ่ม OT: '+overtimeLogs.map(x=>ppEscape(x.minutes_added)+' นาที ('+ppEscape(new Date(x.created_at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))+')').join(' · ')+'</div>':'')
+   +'</div>' : "";
  detail.innerHTML='<h4>'+niceDate+'</h4>'+
   '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้')+' · '+items.length+' รายการในตาราง</div>'+
   (chosen?'<div class="pp-calendar-day-editor">'+
@@ -439,6 +459,7 @@ function ppRenderCalendar(){
     '<button type="button" onclick="ppSaveCalendarDay()">บันทึกสถานะวัน</button>'+
     '<span id="pp-day-save-status" class="note">วันหยุดจะมีความจุ 0 นาที · OT กำหนดเวลาได้สูงสุด 1,440 นาที</span>'+
   '</div>':'')+
+  overtimeHtml+
   (detailRows?'<div class="pp-calendar-detail-list">'+detailRows+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
   (visibleItems.length?'<p class="note">กดรายการงานผลิตด้านบนเพื่อเลื่อนไปยังแถวงานและปุ่มจับเวลาในตารางรายละเอียด</p>':'');
 }
@@ -529,6 +550,7 @@ async function loadProductionPlanner() {
        action: "dashboard", from_date: ppIsoDate(rangeFrom), to_date: ppIsoDate(rangeTo)
      });
     renderProductionPlanner();
+    await ppLoadDueDateChangeRequests();
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
   } catch (error) {
     console.error("Production Planner:", error);
@@ -718,7 +740,7 @@ async function previewProductionSchedule(productionOrderId) {
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' + (otButtons || '<span class="note">ไม่มีวันหยุดที่สามารถพิจารณา OT ในช่วงนี้</span>') + '</div>' +
         '<label for="pp-new-due-date">หรือเปลี่ยนกำหนดส่ง</label>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="pp-new-due-date" type="date" value="' + ppEscape(decision.due_date || "") + '" style="max-width:190px;margin:0">' +
-        '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">บันทึกกำหนดส่งใหม่</button></div>' +
+        '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">ส่งคำขอเปลี่ยนกำหนดส่ง</button></div>' +
         '<p class="note">ระบบจะไม่อนุมัติ OT หรือเปลี่ยนวันส่งให้อัตโนมัติ ต้องให้ร้านเป็นผู้ตัดสินใจ</p></div>';
     }
     const bookButton = result?.ready === true
@@ -754,13 +776,84 @@ function ppOpenOvertimeDate(date) {
 async function ppSaveProductionDueDate(productionOrderId) {
   const dueDate = document.getElementById("pp-new-due-date")?.value;
   if (!dueDate) { alert("กรุณาเลือกกำหนดส่งใหม่"); return; }
-  if (!confirm("ยืนยันเปลี่ยนกำหนดส่งของ Production #" + productionOrderId + " เป็น " + dueDate + " ?")) return;
+  const reason = prompt("ระบุเหตุผลที่ต้องการเปลี่ยนกำหนดส่ง");
+  if (!reason || !reason.trim()) return;
+  if (!confirm("ส่งคำขอเปลี่ยนกำหนดส่ง Production #" + productionOrderId + " เป็น " + dueDate + " เพื่อรออนุมัติ? ระบบจะยังไม่เปลี่ยนวันส่งหรือตารางงาน")) return;
   try {
-    await callProductionPlanner({ action: "set_due_date", production_order_id: productionOrderId, due_date: dueDate });
+    const result = await callProductionPlanner({
+      action: "request_due_date_change", production_order_id: productionOrderId,
+      due_date: dueDate, reason: reason.trim()
+    });
+    if (result?.status === "rejected") {
+      alert("ไม่สามารถจัดงานให้ทันกำหนดส่งใหม่ได้\n" + (result.reason || "กำลังการผลิตไม่เพียงพอ"));
+    } else {
+      alert("ส่งคำขอแล้ว: " + (result.request_number || ("#" + result.change_id)) + "\nกำหนดส่งจะเปลี่ยนเมื่ออนุมัติเท่านั้น");
+    }
     await loadProductionPlanner();
     await previewProductionSchedule(productionOrderId);
-  } catch (error) { alert("บันทึกกำหนดส่งไม่สำเร็จ: " + (error.message || error)); }
+  } catch (error) { alert("ส่งคำขอไม่สำเร็จ: " + (error.message || error)); }
 }
+
+async function ppAddTodayOvertime() {
+  const input=document.getElementById("pp-today-overtime-minutes");
+  const status=document.getElementById("pp-today-overtime-status");
+  const minutes=Number(input?.value);
+  const day=(productionPlannerData?.production_calendar_days||[]).find(x=>String(x.work_date).slice(0,10)===ppIsoDate(new Date()));
+  const current=Number(day?.capacity_minutes)||0;
+  if(!Number.isSafeInteger(minutes)||minutes<=0||current+minutes>1440){
+    if(status)status.textContent="กรุณาระบุนาทีที่เพิ่มเป็นจำนวนเต็ม และความจุรวมต้องไม่เกิน 1,440 นาที";
+    return;
+  }
+  if(!confirm("ยืนยันเพิ่ม OT วันนี้อีก "+minutes+" นาที? ความจุรวมจะเป็น "+(current+minutes)+" นาที โดยไม่ย้ายงานเดิมและไม่แก้ประวัติ Timer"))return;
+  if(status)status.textContent="กำลังเพิ่ม OT...";
+  try{
+    const result=await callProductionPlanner({action:"add_today_overtime",additional_minutes:minutes});
+    await loadProductionPlanner();
+    ppCalendarSelected=ppIsoDate(new Date());
+    if(status)status.textContent="เพิ่ม OT แล้ว · ความจุรวม "+result.capacity_minutes+" นาที";
+  }catch(error){
+    if(status)status.textContent="เพิ่ม OT ไม่สำเร็จ: "+(error?.message||String(error));
+  }
+}
+
+async function ppLoadDueDateChangeRequests() {
+  const box=document.getElementById("pp-due-date-change-list");
+  if(!box)return;
+  try{
+    const rows=await callProductionPlanner({action:"list_due_date_change_requests"});
+    if(!rows?.length){box.innerHTML='<p class="note">ยังไม่มีคำขอเปลี่ยนกำหนดส่ง</p>';return;}
+    box.innerHTML=rows.map(r=>{
+      const m=r.impact_summary||{};
+      const pending=r.request_status==="pending";
+      const statusLabel=({pending:"รออนุมัติ",applied:"อนุมัติและใช้แผนแล้ว",rejected:"ปฏิเสธ",canceled:"ยกเลิก",approved:"อนุมัติ"})[r.request_status]||r.request_status;
+      const allocation=m.daily_allocation||{};
+      const allocationText=Object.entries(allocation).map(([date,mins])=>ppEscape(date)+" · "+ppEscape(mins)+" นาที").join(" / ");
+      return '<div style="border:1px solid rgba(128,109,98,.25);border-radius:10px;padding:12px;margin:10px 0">'+
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+ppEscape(r.request_number||("คำขอ #"+r.id))+'</strong><strong>'+statusLabel+'</strong></div>'+
+        '<p class="note">Production #'+ppEscape(m.production_order_id||"—")+' · กำหนดส่ง '+ppEscape(m.old_due_date||"—")+' → '+ppEscape(m.new_due_date||"—")+
+        '<br>Ship-by '+ppEscape(m.old_ship_by||"—")+' → '+ppEscape(m.new_ship_by||"—")+' · รายการในแผน '+ppEscape(m.moved_entries??0)+'</p>'+
+        '<p>'+ppEscape(r.change_reason||"")+'</p>'+
+        (allocationText?'<p class="note">การจัดสรรรายวัน: '+allocationText+'</p>':'')+
+        (r.review_note?'<p class="note">หมายเหตุ: '+ppEscape(r.review_note)+'</p>':'')+
+        (pending?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="ppReviewDueDateChange('+Number(r.id)+',\'approve\')">อนุมัติและใช้แผน</button><button type="button" onclick="ppReviewDueDateChange('+Number(r.id)+',\'reject\')">ปฏิเสธ</button></div>':'')+
+      '</div>';
+    }).join("");
+  }catch(error){box.textContent="โหลดคำขอไม่สำเร็จ: "+(error?.message||String(error));}
+}
+async function ppReviewDueDateChange(changeId,decision){
+  const note=prompt(decision==="approve"?"หมายเหตุการอนุมัติ (เว้นว่างได้)":"เหตุผลที่ปฏิเสธ (เว้นว่างได้)")||"";
+  const label=decision==="approve"?"อนุมัติและย้ายเฉพาะงานที่ยังไม่เริ่ม":"ปฏิเสธคำขอโดยไม่เปลี่ยนตาราง";
+  if(!confirm("ยืนยัน"+label+"? ระบบจะตรวจความจุและสถานะงานซ้ำก่อนบันทึก"))return;
+  try{
+    const result=await callProductionPlanner({action:"review_due_date_change",change_id:changeId,decision,review_note:note});
+    alert(decision==="approve"?"อนุมัติและเปลี่ยนกำหนดส่งเรียบร้อย":"ปฏิเสธคำขอเรียบร้อย");
+    await loadProductionPlanner();
+    await ppLoadDueDateChangeRequests();
+  }catch(error){
+    alert("ดำเนินการไม่สำเร็จ: "+(error?.message||String(error))+"\nคำขอยังคงไม่ถูกนำไปใช้");
+  }
+}
+
 async function resumeProductionPlannerEntry(scheduleEntryId) {
   if (!confirm("เปิดช่วงงานเดิมกลับมาทำต่อใช่ไหม? ประวัติ Timer ที่บันทึกไว้จะไม่เปลี่ยนแปลง")) return;
   const status = document.getElementById("production-planner-status");
