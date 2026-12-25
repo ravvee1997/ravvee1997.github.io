@@ -299,7 +299,7 @@ input::placeholder{color:#998a7e}
   <h3 style="margin-top:22px">ประวัติการจับเวลา</h3>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:560px">
-      <thead><tr><th style="text-align:left;padding:8px">เริ่มเมื่อ</th><th style="text-align:left;padding:8px">สิ้นสุด</th><th style="text-align:left;padding:8px">ระยะเวลา</th><th style="text-align:left;padding:8px">ประเภท</th></tr></thead>
+      <thead><tr><th style="text-align:left;padding:8px">เริ่มเมื่อ</th><th style="text-align:left;padding:8px">สิ้นสุด</th><th style="text-align:left;padding:8px">ระยะเวลา</th><th style="text-align:left;padding:8px">ดอกไม้ / ขนาด / สี</th><th style="text-align:left;padding:8px">ขั้นตอนผลิต</th><th style="text-align:left;padding:8px">ประเภทงาน</th></tr></thead>
       <tbody id="pp-history-body"><tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติ</td></tr></tbody>
     </table>
   </div>
@@ -645,13 +645,35 @@ function renderProductionPlanner() {
     : "ไม่มี Timer ที่กำลังทำงาน";
 
   const historyBody = document.getElementById("pp-history-body");
-  const history = sessions.filter(s => s.ended_at).slice(0, 30);
-  historyBody.innerHTML = history.length ? history.map(s =>
-    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">' + ppEscape(ppDate(s.started_at)) +
-    '</td><td style="padding:8px">' + ppEscape(ppDate(s.ended_at)) +
-    '</td><td style="padding:8px">' + ppMinutes(s.duration_seconds) +
-    '</td><td style="padding:8px">' + ppEscape(s.work_type) + '</td></tr>'
-  ).join("") : '<tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติการจับเวลา</td></tr>';
+  const history = sessions.filter(s => s.ended_at)
+    .slice()
+    .sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime())
+    .slice(0, 30)
+    .sort((a, b) => new Date(a.started_at).getTime() - new Date(b.started_at).getTime());
+  const historyWorkType = value => ({
+    production: "ผลิตดอกไม้",
+    safety_buffer: "เวลาสำรอง",
+    final_qc: "ตรวจ QC ขั้นสุดท้าย",
+    packing: "แพ็กสินค้า"
+  })[value] || ppText(value);
+  const historyDuration = seconds => {
+    const total = Math.max(0, Number(seconds) || 0);
+    const minutes = Math.floor(total / 60);
+    const remainingSeconds = total % 60;
+    return minutes ? (minutes + " นาที" + (remainingSeconds ? " " + remainingSeconds + " วินาที" : "")) :
+      (remainingSeconds + " วินาที");
+  };
+  historyBody.innerHTML = history.length ? history.map(s => {
+    const task = tasks.find(t => String(t.id) === String(s.production_task_id));
+    const product = task ? [task.product_name || task.product_slug, task.size, ppColorName(task.product_color)].filter(Boolean).join(" · ") : "—";
+    const stage = task ? (task.stage_name || task.task_name || task.stage || task.name || "—") + " · Task #" + task.id : "Task #" + ppText(s.production_task_id);
+    return '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px;white-space:nowrap">' + ppEscape(ppDate(s.started_at)) +
+      '</td><td style="padding:8px;white-space:nowrap">' + ppEscape(ppDate(s.ended_at)) +
+      '</td><td style="padding:8px;white-space:nowrap">' + ppEscape(historyDuration(s.duration_seconds)) +
+      '</td><td style="padding:8px">' + ppEscape(product) +
+      '</td><td style="padding:8px">' + ppEscape(stage) +
+      '</td><td style="padding:8px">' + ppEscape(historyWorkType(s.work_type)) + '</td></tr>';
+  }).join("") : '<tr><td colspan="6" style="padding:12px">ยังไม่มีประวัติการจับเวลา</td></tr>';
 }
 async function generateTestProductionOrder() {
   if (!confirm("ยืนยันสร้าง Production Order และ Tasks จากออเดอร์ทดลอง #21? ระบบจะยังไม่สร้างตารางผลิตและไม่เริ่ม Timer")) return;
