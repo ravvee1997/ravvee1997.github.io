@@ -420,7 +420,7 @@ function ppRenderCalendar(){
     '<button type="button" onclick="ppSaveCalendarDay()">บันทึกสถานะวัน</button>'+
     '<span id="pp-day-save-status" class="note">วันหยุดจะมีความจุ 0 นาที · OT กำหนดเวลาได้สูงสุด 1,440 นาที</span>'+
   '</div>':'')+
-  (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppStatus(e.entry_status))+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
+  (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppEntryStatus(e,tasks))+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
   (items.length?'<p class="note">กดรายการด้านบนเพื่อเลื่อนไปยังแถวงานและปุ่มจับเวลาในตารางรายละเอียด</p>':'');
 }
 
