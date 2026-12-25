@@ -57,6 +57,66 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
 
+    if (action === "resume_entry") {
+      const scheduleEntryId = Number(body.schedule_entry_id);
+      if (!Number.isSafeInteger(scheduleEntryId) || scheduleEntryId <= 0) {
+        return json({ success: false, error: "invalid_schedule_entry_id" }, 400);
+      }
+      const { data: entry, error: entryError } = await admin
+        .from("production_schedule_entries")
+        .select("id,production_order_id,production_task_id,work_date,entry_type,entry_status")
+        .eq("id", scheduleEntryId)
+        .maybeSingle();
+      if (entryError) return json({ success: false, error: entryError.message }, 400);
+      if (!entry) return json({ success: false, error: "schedule_entry_not_found" }, 404);
+      if (entry.entry_type !== "production" || entry.entry_status !== "completed" || !entry.production_task_id) {
+        return json({ success: false, error: "entry_not_resumable" }, 400);
+      }
+      const today = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit",
+      }).format(new Date());
+      if (entry.work_date !== today) {
+        return json({ success: false, error: "work_date_not_today" }, 400);
+      }
+      const { data: task, error: taskError } = await admin
+        .from("production_tasks")
+        .select("id,production_order_id,order_item_id,stage_order,task_status")
+        .eq("id", entry.production_task_id)
+        .maybeSingle();
+      if (taskError) return json({ success: false, error: taskError.message }, 400);
+      if (!task || task.production_order_id !== entry.production_order_id || task.task_status !== "in_progress") {
+        return json({ success: false, error: "task_not_resumable" }, 400);
+      }
+      const { data: previous, error: previousError } = await admin
+        .from("production_tasks")
+        .select("id")
+        .eq("production_order_id", task.production_order_id)
+        .eq("order_item_id", task.order_item_id)
+        .lt("stage_order", task.stage_order)
+        .neq("task_status", "completed")
+        .limit(1);
+      if (previousError) return json({ success: false, error: previousError.message }, 400);
+      if (previous?.length) return json({ success: false, error: "previous_stage_not_completed" }, 400);
+      const { data: activeSessions, error: activeError } = await admin
+        .from("production_work_sessions")
+        .select("id")
+        .eq("production_task_id", task.id)
+        .is("ended_at", null)
+        .limit(1);
+      if (activeError) return json({ success: false, error: activeError.message }, 400);
+      if (activeSessions?.length) return json({ success: false, error: "task_timer_already_running" }, 400);
+      const { data: updated, error: updateError } = await admin
+        .from("production_schedule_entries")
+        .update({ entry_status: "in_progress", updated_at: new Date().toISOString() })
+        .eq("id", scheduleEntryId)
+        .eq("entry_status", "completed")
+        .select("id")
+        .maybeSingle();
+      if (updateError) return json({ success: false, error: updateError.message }, 400);
+      if (!updated) return json({ success: false, error: "entry_resume_conflict" }, 409);
+      return json({ success: true, data: { schedule_entry_id: updated.id, status: "resumed" } });
+    }
+
     if (action === "start") {
       const scheduleEntryId = Number(body.schedule_entry_id);
       if (!Number.isSafeInteger(scheduleEntryId) || scheduleEntryId <= 0) {
