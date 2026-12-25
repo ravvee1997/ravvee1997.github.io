@@ -90,6 +90,30 @@ Deno.serve(async (req) => {
       return json({ success: true, data });
     }
 
+    if (action === "generate") {
+      const orderId = Number(body.order_id);
+      if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+        return json({ success: false, error: "invalid_order_id" }, 400);
+      }
+      const { data, error } = await admin.rpc("generate_production_order", {
+        p_order_id: orderId,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: data?.success === true, data });
+    }
+
+    if (action === "book_schedule") {
+      const productionOrderId = Number(body.production_order_id);
+      if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0) {
+        return json({ success: false, error: "invalid_production_order_id" }, 400);
+      }
+      const { data, error } = await admin.rpc("book_production_schedule", {
+        p_production_order_id: productionOrderId,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: data?.success === true, data });
+    }
+
     if (action === "readiness" || action === "preview") {
       const productionOrderId = Number(body.production_order_id);
       if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0) {
@@ -102,6 +126,71 @@ Deno.serve(async (req) => {
         p_production_order_id: productionOrderId,
       });
       if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+
+      let responseData: any = data || {};
+      if (action === "preview" && responseData.ready === false &&
+          ["insufficient_capacity", "insufficient_time_before_ship_date"].includes(String(responseData.reason || ""))) {
+        const { data: po, error: poError } = await admin
+          .from("production_orders").select("id, order_id, due_date")
+          .eq("id", productionOrderId).maybeSingle();
+        if (poError) return json({ success: false, error: poError.message }, 400);
+
+        const shipBy = po?.due_date
+          ? new Date(new Date(po.due_date + "T00:00:00Z").getTime() - 2 * 86400000).toISOString().slice(0, 10)
+          : null;
+        const today = bangkokDate();
+        let overtimeDates: string[] = [];
+        if (shipBy) {
+          const { data: days, error: daysError } = await admin
+            .from("production_calendar_days")
+            .select("work_date, day_type, is_working_day, capacity_minutes, lock_status")
+            .gte("work_date", today).lte("work_date", shipBy)
+            .eq("is_working_day", false).eq("lock_status", "unlocked")
+            .order("work_date", { ascending: true });
+          if (daysError) return json({ success: false, error: daysError.message }, 400);
+          overtimeDates = (days || []).map((d: any) => d.work_date);
+        }
+
+        const decision = {
+          required: true, due_date: po?.due_date ?? null, ship_by: shipBy, transit_days: 2,
+          overtime_dates: overtimeDates,
+          options: ["approve_overtime", "change_due_date"],
+          message: "กำลังการผลิตไม่พอภายในวันส่งขนส่ง ร้านต้องพิจารณาอนุมัติ OT หรือเปลี่ยนกำหนดส่ง"
+        };
+        responseData = { ...responseData, decision };
+
+        const alertKey = "schedule_decision:" + productionOrderId;
+        const alertPayload = {
+          order_id: po?.order_id ?? null, production_order_id: productionOrderId,
+          alert_key: alertKey, alert_type: "schedule_decision", severity: "warning",
+          title: "ต้องพิจารณาแผนส่งสินค้า", message: decision.message,
+          details: { due_date: po?.due_date ?? null, ship_by: shipBy, transit_days: 2, overtime_dates: overtimeDates, options: decision.options },
+          status: "open", last_seen: new Date().toISOString(), updated_at: new Date().toISOString()
+        };
+        const { data: existingAlert, error: alertLookupError } = await admin
+          .from("production_alerts").select("id").eq("alert_key", alertKey).eq("status", "open").maybeSingle();
+        if (alertLookupError) return json({ success: false, error: alertLookupError.message }, 400);
+        const alertWrite = existingAlert
+          ? await admin.from("production_alerts").update(alertPayload).eq("id", existingAlert.id)
+          : await admin.from("production_alerts").insert(alertPayload);
+        if (alertWrite.error) return json({ success: false, error: alertWrite.error.message }, 400);
+      }
+      return json({ success: true, data: responseData });
+    }
+
+    if (action === "set_due_date") {
+      const productionOrderId = Number(body.production_order_id);
+      const dueDate = body.due_date;
+      const isIsoDate = (value: unknown): value is string =>
+        typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
+        !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0 || !isIsoDate(dueDate)) {
+        return json({ success: false, error: "invalid_production_due_date" }, 400);
+      }
+      const { data, error } = await admin.from("production_orders")
+        .update({ due_date: dueDate, updated_at: new Date().toISOString() })
+        .eq("id", productionOrderId).select("id, due_date").single();
+      if (error) return json({ success: false, error: error.message }, 400);
       return json({ success: true, data });
     }
 
@@ -158,11 +247,29 @@ Deno.serve(async (req) => {
         }, 500);
       }
 
+      const orderItemIds = [...new Set((tasks.data || [])
+        .map((task: any) => task.order_item_id)
+        .filter((id: any) => id !== null && id !== undefined))];
+      let orderItems: any[] = [];
+      if (orderItemIds.length) {
+        const { data: itemRows, error: itemError } = await admin
+          .from("order_items").select("id, color").in("id", orderItemIds);
+        if (itemError) {
+          return json({ success: false, error: "dashboard_order_item_query_failed", details: itemError.message }, 500);
+        }
+        orderItems = itemRows || [];
+      }
+      const colorByOrderItemId = new Map(orderItems.map((item: any) => [String(item.id), item.color]));
+      const tasksWithColor = (tasks.data || []).map((task: any) => ({
+        ...task,
+        product_color: colorByOrderItemId.get(String(task.order_item_id)) || null,
+      }));
+
       return json({
         success: true,
         data: {
           production_orders: orders.data || [],
-          production_tasks: tasks.data || [],
+          production_tasks: tasksWithColor,
           production_schedule_entries: entries.data || [],
           production_work_sessions: sessions.data || [],
           production_calendar_days: calendar.data || [],
