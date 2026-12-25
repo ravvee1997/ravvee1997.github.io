@@ -596,10 +596,29 @@ async function previewProductionSchedule(productionOrderId) {
         '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">บันทึกกำหนดส่งใหม่</button></div>' +
         '<p class="note">ระบบจะไม่อนุมัติ OT หรือเปลี่ยนวันส่งให้อัตโนมัติ ต้องให้ร้านเป็นผู้ตัดสินใจ</p></div>';
     }
-    box.innerHTML = '<strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' + decisionHtml +
+    const bookButton = result?.ready === true
+      ? '<div style="margin:12px 0"><button type="button" onclick="bookProductionSchedule(' + Number(productionOrderId) + ')" style="background:#287a58;color:#fff">ยืนยันสร้างตารางผลิตจริง</button></div>'
+      : "";
+    box.innerHTML = '<strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' + decisionHtml + bookButton +
       '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' + ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
-      '<p class="note">การดูแผนเป็นการคำนวณตัวอย่างเท่านั้น ยังไม่สร้างรายการลงตารางผลิต</p>';
+      '<p class="note">' + (result?.ready === true ? 'Preview ผ่านแล้ว แต่ยังไม่สร้างตารางผลิตจริงจนกว่าร้านจะกดยืนยัน' : 'การดูแผนเป็นการคำนวณตัวอย่างเท่านั้น ยังไม่สร้างรายการลงตารางผลิต') + '</p>';
   } catch (error) { box.textContent = "ตรวจแผนไม่สำเร็จ: " + (error.message || error); }
+}
+async function bookProductionSchedule(productionOrderId) {
+  if (!confirm("ยืนยันสร้างตารางผลิตจริงสำหรับ Production #" + productionOrderId + " ตามแผนล่าสุด? ระบบจะบันทึกรายการผลิต, Safety Buffer, Final QC และ Packing แต่จะไม่เริ่ม Timer")) return;
+  const box = document.getElementById("pp-preview-result");
+  box.textContent = "กำลังบันทึกตารางผลิตจริง...";
+  try {
+    const result = await callProductionPlanner({ action: "book_schedule", production_order_id: productionOrderId });
+    await loadProductionPlanner();
+    box.hidden = false;
+    box.innerHTML = '<strong>สร้างตารางผลิตจริงเรียบร้อย</strong>' +
+      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' + ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
+      '<p class="note">บันทึกตารางผลิตแล้ว ยังไม่ได้เริ่ม Timer</p>';
+  } catch (error) {
+    box.hidden = false;
+    box.textContent = "สร้างตารางผลิตไม่สำเร็จ: " + (error.message || error);
+  }
 }
 function ppOpenOvertimeDate(date) {
   ppCalendarSelected = date;
