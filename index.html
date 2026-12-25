@@ -7813,6 +7813,11 @@ let productionPlannerData = null;
 function ppText(value, fallback = "—") {
   return value === null || value === undefined || value === "" ? fallback : String(value);
 }
+function ppEscape(value) {
+  return ppText(value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
 function ppDate(value) {
   if (!value) return "—";
   const d = new Date(value);
@@ -7879,10 +7884,10 @@ function renderProductionPlanner() {
         ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>'
         : isActive ? "กำลังจับเวลา" : "—";
       return '<tr style="border-top:1px solid #e8e1db">' +
-        '<td style="padding:8px">' + ppText(entry.work_date) + '</td>' +
-        '<td style="padding:8px">' + ppText(type) + '</td>' +
-        '<td style="padding:8px">' + label + '</td>' +
-        '<td style="padding:8px">' + ppStatus(entry.entry_status) + '</td>' +
+        '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
+        '<td style="padding:8px">' + ppEscape(type) + '</td>' +
+        '<td style="padding:8px">' + ppEscape(label) + '</td>' +
+        '<td style="padding:8px">' + ppEscape(ppStatus(entry.entry_status)) + '</td>' +
         '<td style="padding:8px">' + action + '</td></tr>';
     }).join("");
   }
@@ -7891,8 +7896,8 @@ function renderProductionPlanner() {
   activeBox.innerHTML = active.length ? active.map(session => {
     const taskName = ppTaskName(session.production_task_id, tasks);
     return '<div style="padding:10px 0;border-bottom:1px solid #e8e1db">' +
-      '<strong>' + (session.work_type || taskName) + '</strong>' +
-      '<div class="note">เริ่ม: ' + ppDate(session.started_at) + ' · ' + ppText(session.work_type) + '</div>' +
+      '<strong>' + ppEscape(session.work_type || taskName) + '</strong>' +
+      '<div class="note">เริ่ม: ' + ppEscape(ppDate(session.started_at)) + ' · ' + ppEscape(session.work_type) + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
       '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,false)">จบช่วงงานวันนี้</button>' +
       (session.work_type === "production" ? '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' : '') +
@@ -7902,10 +7907,10 @@ function renderProductionPlanner() {
   const historyBody = document.getElementById("pp-history-body");
   const history = sessions.filter(s => s.ended_at).slice(0, 30);
   historyBody.innerHTML = history.length ? history.map(s =>
-    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">' + ppDate(s.started_at) +
-    '</td><td style="padding:8px">' + ppDate(s.ended_at) +
+    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">' + ppEscape(ppDate(s.started_at)) +
+    '</td><td style="padding:8px">' + ppEscape(ppDate(s.ended_at)) +
     '</td><td style="padding:8px">' + ppMinutes(s.duration_seconds) +
-    '</td><td style="padding:8px">' + ppText(s.work_type) + '</td></tr>'
+    '</td><td style="padding:8px">' + ppEscape(s.work_type) + '</td></tr>'
   ).join("") : '<tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติการจับเวลา</td></tr>';
 }
 async function startProductionPlannerTimer(scheduleEntryId) {
