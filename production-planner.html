@@ -125,6 +125,13 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
 .pp-calendar-detail-list{display:grid;gap:7px}
 .pp-calendar-detail-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--pp-line);font-size:12px}
 .pp-calendar-detail-item:last-child{border-bottom:0}
+.pp-calendar-day-editor{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;align-items:center;margin:12px 0;padding:12px;border:1px solid var(--pp-line);border-radius:10px;background:rgba(121,188,232,.05)}
+.pp-calendar-day-editor label{font-size:11px;color:var(--pp-muted)}
+.pp-calendar-day-editor select,.pp-calendar-day-editor input{width:100%;min-width:0;padding:8px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-paper);color:var(--pp-ink)}
+.pp-calendar-day-editor button{grid-column:1/-1;width:max-content}
+.pp-calendar-day-editor .note{grid-column:1/-1;font-size:10px}
+@media(max-width:520px){.pp-calendar-day-editor{grid-template-columns:1fr}}
+
 .pp-calendar-empty{grid-column:1/-1;padding:22px;text-align:center;color:var(--pp-muted);font-size:12px}
 @media(max-width:700px){
  .pp-calendar-heading{align-items:flex-start}
@@ -296,6 +303,34 @@ function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new D
 function ppCalendarToday(){const n=new Date();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);loadProductionPlanner();}
 function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
 function ppSelectCalendarDate(date){ppCalendarSelected=date;renderProductionPlanner();}
+function ppCalendarDayTypeChanged(){
+ const type=document.getElementById("pp-day-type")?.value;
+ const input=document.getElementById("pp-day-capacity");
+ if(!input)return;
+ input.disabled=type==="holiday";
+ if(type==="holiday"){input.value="";return;}
+ if(!input.value)input.value=type==="overtime"?"120":"600";
+}
+async function ppSaveCalendarDay(){
+ const status=document.getElementById("pp-day-save-status");
+ const type=document.getElementById("pp-day-type")?.value;
+ const capacityInput=document.getElementById("pp-day-capacity");
+ const capacity=type==="holiday"?null:Number(capacityInput?.value);
+ if(type!=="holiday"&&(!Number.isInteger(capacity)||capacity<1||capacity>1440)){
+   if(status)status.textContent="กรุณาระบุความจุ 1–1,440 นาที";
+   return;
+ }
+ if(status)status.textContent="กำลังบันทึก...";
+ try{
+   await callProductionPlanner({action:"set_calendar_day",work_date:ppCalendarSelected,day_type:type,capacity_minutes:capacity});
+   await loadProductionPlanner();
+   const updated=document.getElementById("pp-day-save-status");
+   if(updated)updated.textContent="บันทึกสถานะวันเรียบร้อย";
+ }catch(error){
+   if(status)status.textContent="บันทึกไม่สำเร็จ: "+(error?.message||String(error));
+ }
+}
+
 function ppRenderCalendar(){
  const d=productionPlannerData||{},days=d.production_calendar_days||[],entries=d.production_schedule_entries||[];
  const dayMap=new Map(days.map(x=>[String(x.work_date).slice(0,10),x]));
@@ -318,21 +353,37 @@ function ppRenderCalendar(){
    const isCurrent=dt.getMonth()===ppCalendarCursor.getMonth();
    const locked=day&&(String(day.lock_status||"").toLowerCase().includes("lock")||String(day.lock_status||"").toLowerCase().includes("closed"));
    const working=day?day.is_working_day===true:false;
+   const dayType=day?(day.day_type||(working?"regular":"holiday")):"";
    const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
    const selected=key===ppCalendarSelected;
    const dots=Math.min(list.length,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
     '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(list.length?list.length+" งาน":"")+'</span></span>'+
     '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
-    '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
+    '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(dayType==="overtime"?"OT":working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
     '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
  }
  grid.innerHTML=html;
  const detail=document.getElementById("pp-calendar-detail"),chosen=dayMap.get(ppCalendarSelected),items=entryMap.get(ppCalendarSelected)||[];
  const niceDate=new Date(ppCalendarSelected+"T00:00:00").toLocaleDateString("th-TH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  const tasks=d.production_tasks||[];
+ const chosenType=chosen?(chosen.day_type||(chosen.is_working_day?"regular":"holiday")):"";
+ const chosenLabel=chosen?(chosenType==="overtime"?"OT":chosenType==="holiday"?"วันหยุด":"วันทำงาน"):"";
+ const capacityValue=chosen?(Number(chosen.capacity_minutes)||0):0;
  detail.innerHTML='<h4>'+niceDate+'</h4>'+
-  '<div class="note">'+(chosen?(chosen.is_working_day?'วันทำงาน':'วันหยุด')+' · รองรับ '+(chosen.capacity_minutes??'ไม่ระบุ')+' นาที · '+ppEscape(chosen.lock_status||'ไม่ล็อก'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้')+' · '+items.length+' รายการในตาราง</div>'+
+  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้')+' · '+items.length+' รายการในตาราง</div>'+
+  (chosen?'<div class="pp-calendar-day-editor">'+
+    '<label for="pp-day-type">สถานะวันนี้</label>'+
+    '<select id="pp-day-type" onchange="ppCalendarDayTypeChanged()">'+
+      '<option value="regular" '+(chosenType==="regular"?"selected":"")+'>วันทำงานปกติ</option>'+
+      '<option value="holiday" '+(chosenType==="holiday"?"selected":"")+'>วันหยุด</option>'+
+      '<option value="overtime" '+(chosenType==="overtime"?"selected":"")+'>OT · เปิดทำงานเพิ่มเติม</option>'+
+    '</select>'+
+    '<label for="pp-day-capacity">ความจุ (นาที)</label>'+
+    '<input id="pp-day-capacity" type="number" min="1" max="1440" step="1" value="'+(chosenType==="overtime"?(capacityValue||120):chosenType==="regular"?(capacityValue||600):"")+'" '+(chosenType==="holiday"?"disabled":"")+' placeholder="เช่น 120">'+
+    '<button type="button" onclick="ppSaveCalendarDay()">บันทึกสถานะวัน</button>'+
+    '<span id="pp-day-save-status" class="note">วันหยุดจะมีความจุ 0 นาที · OT กำหนดเวลาได้สูงสุด 1,440 นาที</span>'+
+  '</div>':'')+
   (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<div class="pp-calendar-detail-item"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppStatus(e.entry_status))+'</span></div>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>');
 }
 
