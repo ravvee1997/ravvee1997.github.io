@@ -465,6 +465,7 @@ function ppRenderCalendar(){
 }
 
 let productionPlannerData = null;
+let ppDueDatePreview = null;
 
 function ppText(value, fallback = "—") {
   return value === null || value === undefined || value === "" ? fallback : String(value);
@@ -740,7 +741,8 @@ async function previewProductionSchedule(productionOrderId) {
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' + (otButtons || '<span class="note">ไม่มีวันหยุดที่สามารถพิจารณา OT ในช่วงนี้</span>') + '</div>' +
         '<label for="pp-new-due-date">หรือเปลี่ยนกำหนดส่ง</label>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="pp-new-due-date" type="date" value="' + ppEscape(decision.due_date || "") + '" style="max-width:190px;margin:0">' +
-        '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">ส่งคำขอเปลี่ยนกำหนดส่ง</button></div>' +
+        '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">ตรวจแผนกำหนดส่งใหม่</button></div>' +
+        '<div id="pp-due-date-preview-result" style="margin-top:10px"></div>' +
         '<p class="note">ระบบจะไม่อนุมัติ OT หรือเปลี่ยนวันส่งให้อัตโนมัติ ต้องให้ร้านเป็นผู้ตัดสินใจ</p></div>';
     }
     const bookButton = result?.ready === true
@@ -775,15 +777,55 @@ function ppOpenOvertimeDate(date) {
 }
 async function ppSaveProductionDueDate(productionOrderId) {
   const dueDate = document.getElementById("pp-new-due-date")?.value;
+  const box = document.getElementById("pp-due-date-preview-result");
   if (!dueDate) { alert("กรุณาเลือกกำหนดส่งใหม่"); return; }
+  if (!box) return;
+  box.textContent = "กำลังตรวจความจุและจัดแผนตัวอย่าง โดยยังไม่บันทึกคำขอ...";
+  ppDueDatePreview = null;
+  try {
+    const result = await callProductionPlanner({
+      action: "preview_due_date_change", production_order_id: productionOrderId, due_date: dueDate
+    });
+    if (result?.status === "rejected" || result?.success === false) {
+      box.innerHTML = '<p class="note" style="color:#b86b58">ไม่สามารถจัดงานให้ทันกำหนดส่งใหม่นี้</p><p>' +
+        ppEscape(result.reason || "กำลังการผลิตที่ว่างไม่เพียงพอ") + '</p><p class="note">ไม่มีการเปลี่ยนกำหนดส่ง ตารางงาน หรือประวัติ Timer</p>';
+      return;
+    }
+    ppDueDatePreview = { productionOrderId, dueDate };
+    const daily = result.daily_summary || {};
+    const dailyHtml = Object.entries(daily).map(([date,day]) =>
+      '<div class="note" style="padding:7px 0;border-bottom:1px solid rgba(128,109,98,.18)">' +
+      ppEscape(date) + ' · งานใหม่ ' + ppEscape(day.new_work_minutes) + ' นาที · รวม ' +
+      ppEscape(day.total_used_minutes) + '/' + ppEscape(day.capacity_minutes) +
+      ' นาที · เหลือ ' + ppEscape(day.remaining_minutes) + ' นาที</div>'
+    ).join("");
+    box.innerHTML = '<strong>ผลตรวจแผนกำหนดส่งใหม่</strong>' +
+      '<p class="note">กำหนดส่งเดิม ' + ppEscape(result.old_due_date) + ' → ใหม่ ' + ppEscape(result.new_due_date) +
+      '<br>Ship-by เดิม ' + ppEscape(result.old_ship_by) + ' → ใหม่ ' + ppEscape(result.new_ship_by) +
+      '<br>รายการที่ต้องย้าย ' + ppEscape(result.moved_entries || 0) + ' รายการ</p>' +
+      (dailyHtml || '<p class="note">ไม่จำเป็นต้องย้ายรายการงานที่จองไว้</p>') +
+      '<p class="note">นี่เป็นเพียง Preview ยังไม่มีการเปลี่ยนตารางจริงหรือกำหนดส่ง</p>' +
+      '<button type="button" onclick="ppSubmitDueDateChange(' + Number(productionOrderId) + ')">ส่งคำขอเพื่อรออนุมัติ</button>';
+  } catch (error) {
+    box.textContent = "ตรวจแผนไม่สำเร็จ: " + (error.message || error);
+  }
+}
+async function ppSubmitDueDateChange(productionOrderId) {
+  const dueDate = document.getElementById("pp-new-due-date")?.value;
+  const box = document.getElementById("pp-due-date-preview-result");
+  if (!ppDueDatePreview || ppDueDatePreview.productionOrderId !== productionOrderId || ppDueDatePreview.dueDate !== dueDate) {
+    alert("กำหนดส่งเปลี่ยนไป กรุณาตรวจ Preview ใหม่ก่อนส่งคำขอ");
+    return;
+  }
   const reason = prompt("ระบุเหตุผลที่ต้องการเปลี่ยนกำหนดส่ง");
   if (!reason || !reason.trim()) return;
-  if (!confirm("ส่งคำขอเปลี่ยนกำหนดส่ง Production #" + productionOrderId + " เป็น " + dueDate + " เพื่อรออนุมัติ? ระบบจะยังไม่เปลี่ยนวันส่งหรือตารางงาน")) return;
+  if (!confirm("ยืนยันส่งคำขอ? ระบบจะคำนวณความจุซ้ำ และจะเปลี่ยนกำหนดส่ง/ตารางงานเมื่ออนุมัติเท่านั้น")) return;
   try {
     const result = await callProductionPlanner({
       action: "request_due_date_change", production_order_id: productionOrderId,
       due_date: dueDate, reason: reason.trim()
     });
+    ppDueDatePreview = null;
     if (result?.status === "rejected") {
       alert("ไม่สามารถจัดงานให้ทันกำหนดส่งใหม่ได้\n" + (result.reason || "กำลังการผลิตไม่เพียงพอ"));
     } else {
@@ -791,7 +833,10 @@ async function ppSaveProductionDueDate(productionOrderId) {
     }
     await loadProductionPlanner();
     await previewProductionSchedule(productionOrderId);
-  } catch (error) { alert("ส่งคำขอไม่สำเร็จ: " + (error.message || error)); }
+  } catch (error) {
+    if (box) box.textContent = "ส่งคำขอไม่สำเร็จ: " + (error.message || error);
+    alert("ส่งคำขอไม่สำเร็จ: " + (error.message || error));
+  }
 }
 
 async function ppAddTodayOvertime() {
