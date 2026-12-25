@@ -461,12 +461,20 @@ function renderProductionPlanner() {
   const activeBox = document.getElementById("pp-active-sessions");
   activeBox.innerHTML = active.length ? active.map(session => {
     const taskName = ppTaskName(session.production_task_id, tasks);
-    return '<div style="padding:10px 0;border-bottom:1px solid #e8e1db">' +
-      '<strong>' + ppEscape(session.work_type || taskName) + '</strong>' +
+    const otherTaskEntries = entries.filter(entry =>
+      String(entry.production_task_id) === String(session.production_task_id) &&
+      entry.entry_type === "production" &&
+      ["planned", "in_progress"].includes(entry.entry_status) &&
+      String(entry.id) !== String(session.schedule_entry_id)
+    );
+    const canCompleteTask = session.work_type === "production" && otherTaskEntries.length === 0;
+    return '<div style="padding:10px 0;border-bottom:1px solid var(--pp-line)">' +
+      '<strong>' + ppEscape(taskName || session.work_type) + '</strong>' +
       '<div class="note">เริ่ม: ' + ppEscape(ppDate(session.started_at)) + ' · ' + ppEscape(session.work_type) + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
       '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,false)">จบช่วงงานวันนี้</button>' +
-      (session.work_type === "production" ? '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' : '') +
+      (canCompleteTask ? '<button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' :
+       session.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
       '</div></div>';
   }).join("") : "ไม่มี Timer ที่กำลังทำงาน";
 
