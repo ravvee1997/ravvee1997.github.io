@@ -447,7 +447,7 @@ function ppRenderCalendar(){
    +'</div>' : "";
  detail.innerHTML='<h4>'+niceDate+'</h4>'+
   '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้')+' · '+items.length+' รายการในตาราง</div>'+
-  (chosen?'<div class="pp-calendar-day-editor">'+
+  (chosen&&ppCalendarSelected!==todayKey?'<div class="pp-calendar-day-editor">'+
     '<label for="pp-day-type">สถานะวันนี้</label>'+
     '<select id="pp-day-type" onchange="ppCalendarDayTypeChanged()">'+
       '<option value="regular" '+(chosenType==="regular"?"selected":"")+'>วันทำงานปกติ</option>'+
