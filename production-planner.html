@@ -430,7 +430,17 @@ function ppStatus(value) {
 }
 async function callProductionPlanner(body) {
   const { data, error } = await supabaseClient.functions.invoke("production-planner", { body });
-  if (error) throw error;
+  if (error) {
+    let detail = error.message || "Production Planner request failed";
+    try {
+      const response = error.context;
+      if (response && typeof response.clone === "function") {
+        const payload = await response.clone().json();
+        detail = payload.error || payload.message || JSON.stringify(payload);
+      }
+    } catch (_) {}
+    throw new Error(detail);
+  }
   if (!data?.success) throw new Error(data?.error || data?.message || "Production Planner request failed");
   return data.data;
 }
