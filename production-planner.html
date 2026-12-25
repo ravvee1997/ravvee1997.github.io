@@ -67,6 +67,21 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
 @media(max-width:380px){#production-planner-summary{grid-template-columns:1fr 1fr!important}}
 
 
+/* ===== PRODUCTION QUEUE CARDS V3 ===== */
+.pp-orders-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pp-order-card{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--pp-line);border-radius:14px;background:#fff;min-width:0;transition:border-color .18s,box-shadow .18s}
+.pp-order-card:hover{border-color:#d8c9bd;box-shadow:0 5px 18px rgba(73,57,44,.045)}
+.pp-order-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pp-order-id{font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.pp-order-ref{font-size:11px;color:var(--pp-muted);margin-top:4px}
+.pp-order-status{display:inline-flex;align-items:center;white-space:nowrap;padding:5px 9px;border-radius:20px;background:#f4eee8;color:#75665b;font-size:10px;font-weight:600}
+.pp-order-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--pp-line)}
+.pp-order-meta span{display:block;color:var(--pp-muted);font-size:10px;margin-bottom:4px}
+.pp-order-meta strong{font-size:12px;font-weight:600}
+.pp-order-card button{align-self:flex-start;margin-top:auto}
+.pp-orders-empty{grid-column:1/-1;padding:22px;text-align:center;color:var(--pp-muted);font-size:12px;background:#fcfaf8;border:1px dashed var(--pp-line);border-radius:12px}
+@media(max-width:700px){.pp-orders-list{grid-template-columns:1fr}.pp-order-card{padding:14px}}
+
 /* ===== CALENDAR DESIGN V2 ===== */
 .pp-calendar-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:28px 0 12px}
 .pp-calendar-heading h3{margin:0!important}
@@ -140,12 +155,7 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
     <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
   </div>
   <h3>คิวคำสั่งผลิต</h3>
-  <div style="overflow-x:auto">
-    <table style="width:100%;border-collapse:collapse;min-width:620px">
-      <thead><tr><th style="text-align:left;padding:8px">Production ID</th><th style="text-align:left;padding:8px">Order ID</th><th style="text-align:left;padding:8px">กำหนดส่ง</th><th style="text-align:left;padding:8px">สถานะ</th><th style="text-align:left;padding:8px">ตรวจแผน</th></tr></thead>
-      <tbody id="pp-orders-body"><tr><td colspan="5" style="padding:12px">ยังไม่มีคิวคำสั่งผลิต</td></tr></tbody>
-    </table>
-  </div>
+  <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
   <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div>
   <div class="pp-calendar-heading">
     <div><h3>ปฏิทินกำลังการผลิต</h3><p class="note">ดูวันทำงาน ภาระงาน และวันที่ปิดรับงาน</p></div>
@@ -331,14 +341,17 @@ function renderProductionPlanner() {
   document.getElementById("pp-count-entries").textContent = entries.length;
   document.getElementById("pp-count-active").textContent = active.length;
 
-  const ordersBody = document.getElementById("pp-orders-body");
-  ordersBody.innerHTML = orders.length ? orders.map(order =>
-    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">#' + Number(order.id) +
-    '</td><td style="padding:8px">' + ppEscape(order.order_id) +
-    '</td><td style="padding:8px">' + ppEscape(order.due_date) +
-    '</td><td style="padding:8px">' + ppEscape(ppStatus(order.production_status)) +
-    '</td><td style="padding:8px"><button type="button" onclick="previewProductionSchedule(' + Number(order.id) + ')">ดูแผน / ตรวจความพร้อม</button></td></tr>'
-  ).join("") : '<tr><td colspan="5" style="padding:12px">ยังไม่มีคำสั่งผลิต</td></tr>';
+  const ordersList = document.getElementById("pp-orders-list");
+  ordersList.innerHTML = orders.length ? orders.map(order =>
+    '<article class="pp-order-card">' +
+      '<div class="pp-order-top"><div><div class="pp-order-id">Production #' + ppEscape(order.id) + '</div>' +
+      '<div class="pp-order-ref">Order ' + ppEscape(order.order_id) + '</div></div>' +
+      '<span class="pp-order-status">' + ppEscape(ppStatus(order.production_status)) + '</span></div>' +
+      '<div class="pp-order-meta"><div><span>กำหนดส่ง</span><strong>' + ppEscape(order.due_date) + '</strong></div>' +
+      '<div><span>Production ID</span><strong>#' + ppEscape(order.id) + '</strong></div></div>' +
+      '<button type="button" onclick="previewProductionSchedule(' + Number(order.id) + ')">ดูแผน / ตรวจความพร้อม</button>' +
+    '</article>'
+  ).join("") : '<div class="pp-orders-empty">ยังไม่มีคำสั่งผลิต</div>';
 
   ppRenderCalendar();
 
