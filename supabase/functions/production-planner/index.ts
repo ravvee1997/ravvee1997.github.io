@@ -241,16 +241,62 @@ Deno.serve(async (req) => {
     if (action === "set_due_date") {
       const productionOrderId = Number(body.production_order_id);
       const dueDate = body.due_date;
-      const isIsoDate = (value: unknown): value is string =>
-        typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
-        !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      const isIsoDate = (value: unknown): value is string => {
+        if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+        const parsed = new Date(value + "T00:00:00Z");
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      };
       if (!Number.isSafeInteger(productionOrderId) || productionOrderId <= 0 || !isIsoDate(dueDate)) {
         return json({ success: false, error: "invalid_production_due_date" }, 400);
       }
+
+      // Lock due-date edits to the pre-booking phase. Once a schedule exists,
+      // changing the deadline must go through an explicit impact/review workflow.
+      const { data: productionOrder, error: orderError } = await admin
+        .from("production_orders")
+        .select("id, due_date")
+        .eq("id", productionOrderId)
+        .maybeSingle();
+      if (orderError) return json({ success: false, error: orderError.message }, 400);
+      if (!productionOrder) return json({ success: false, error: "production_order_not_found" }, 404);
+
+      const { data: scheduledEntries, error: scheduleError } = await admin
+        .from("production_schedule_entries")
+        .select("id")
+        .eq("production_order_id", productionOrderId)
+        .limit(1);
+      if (scheduleError) return json({ success: false, error: scheduleError.message }, 400);
+      if (scheduledEntries?.length) {
+        return json({
+          success: false,
+          error: "due_date_change_requires_schedule_review",
+          message: "คำสั่งผลิตถูกจองตารางแล้ว ไม่สามารถเปลี่ยนกำหนดส่งโดยตรงได้ ต้องตรวจผลกระทบและอนุมัติแผนก่อน",
+        }, 409);
+      }
+
+      const { data: startedTasks, error: taskError } = await admin
+        .from("production_tasks")
+        .select("id")
+        .eq("production_order_id", productionOrderId)
+        .neq("task_status", "pending")
+        .limit(1);
+      if (taskError) return json({ success: false, error: taskError.message }, 400);
+      if (startedTasks?.length) {
+        return json({
+          success: false,
+          error: "production_already_started",
+          message: "เริ่มผลิตแล้ว ไม่สามารถเปลี่ยนกำหนดส่งโดยตรงได้ ต้องตรวจผลกระทบก่อน",
+        }, 409);
+      }
+
       const { data, error } = await admin.from("production_orders")
         .update({ due_date: dueDate, updated_at: new Date().toISOString() })
-        .eq("id", productionOrderId).select("id, due_date").single();
+        .eq("id", productionOrderId)
+        .eq("due_date", productionOrder.due_date)
+        .select("id, due_date")
+        .maybeSingle();
       if (error) return json({ success: false, error: error.message }, 400);
+      if (!data) return json({ success: false, error: "due_date_update_conflict" }, 409);
       return json({ success: true, data });
     }
 
