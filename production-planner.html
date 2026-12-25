@@ -538,7 +538,13 @@ function renderProductionPlanner() {
   if (!entries.length) {
     scheduleBody.innerHTML = '<tr><td colspan="5" style="padding:12px">ยังไม่มีรายการในตารางผลิต</td></tr>';
   } else {
-    scheduleBody.innerHTML = entries.map(entry => {
+    const displayEntries = [...entries].sort((a, b) => {
+      const aActive = active.some(s => String(s.schedule_entry_id) === String(a.id)) ? 1 : 0;
+      const bActive = active.some(s => String(s.schedule_entry_id) === String(b.id)) ? 1 : 0;
+      if (aActive !== bActive) return bActive - aActive;
+      return String(a.work_date || "").localeCompare(String(b.work_date || "")) || Number(a.id) - Number(b.id);
+    });
+    scheduleBody.innerHTML = displayEntries.map(entry => {
       const type = entry.entry_type || "production";
       const taskName = ppTaskName(entry.production_task_id, tasks);
       const label = type === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย" :
@@ -561,7 +567,7 @@ function renderProductionPlanner() {
            activeSession.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
           '</div></div>'
         : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>' : "—";
-      return '<tr class="' + (isActive ? 'pp-row-active' : '') + '" style="border-top:1px solid #e8e1db">' +
+      return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" class="' + (isActive ? 'pp-row-active' : '') + '" style="border-top:1px solid #e8e1db">' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
         '<td style="padding:8px">' + ppEscape(ppEntryType(type)) + '</td>' +
         '<td style="padding:8px">' + (isActive ? '<strong>' + ppEscape(label) + '</strong>' : ppEscape(label)) + '</td>' +
@@ -672,6 +678,8 @@ async function startProductionPlannerTimer(scheduleEntryId) {
   try {
     await callProductionPlanner({ action: "start", schedule_entry_id: scheduleEntryId });
     await loadProductionPlanner();
+    const activeRow = document.querySelector("#pp-schedule-body .pp-row-active");
+    if (activeRow) activeRow.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     status.textContent = "เริ่มไม่สำเร็จ: " + (error.message || error);
   }
