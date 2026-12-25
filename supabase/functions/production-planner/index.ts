@@ -105,6 +105,33 @@ Deno.serve(async (req) => {
       return json({ success: true, data });
     }
 
+    if (action === "set_calendar_day") {
+      const isIsoDate = (value: unknown): value is string =>
+        typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
+        !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      const workDate = body?.work_date;
+      const dayType = String(body?.day_type || "");
+      const capacity = body?.capacity_minutes == null || body.capacity_minutes === ""
+        ? null
+        : Number(body.capacity_minutes);
+      if (!isIsoDate(workDate)) {
+        return json({ success: false, error: "invalid_work_date" }, 400);
+      }
+      if (!["regular", "holiday", "overtime"].includes(dayType)) {
+        return json({ success: false, error: "invalid_day_type" }, 400);
+      }
+      if (capacity !== null && (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1440)) {
+        return json({ success: false, error: "invalid_capacity_minutes" }, 400);
+      }
+      const { data, error } = await admin.rpc("set_production_calendar_day", {
+        p_work_date: workDate,
+        p_day_type: dayType,
+        p_capacity_minutes: capacity,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: true, data });
+    }
+
     if (action === "dashboard") {
       const isIsoDate = (value: unknown): value is string =>
         typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
