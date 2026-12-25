@@ -78,6 +78,12 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
 .pp-order-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--pp-line)}
 .pp-order-meta span{display:block;color:var(--pp-muted);font-size:10px;margin-bottom:4px}
 .pp-order-meta strong{font-size:12px;font-weight:600}
+.pp-order-progress{padding:10px 0 2px;border-top:1px solid var(--pp-line)}
+.pp-progress-head{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:7px}
+.pp-progress-head strong{font-size:12px;color:var(--pp-green)}
+.pp-progress-track{height:7px;border-radius:99px;background:#40332b;overflow:hidden}
+.pp-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#79bce8,#83c99b)}
+.pp-progress-note{font-size:10px;color:var(--pp-muted);margin-top:7px;line-height:1.5}
 .pp-order-card button{align-self:flex-start;margin-top:auto}
 .pp-orders-empty{grid-column:1/-1;padding:22px;text-align:center;color:var(--pp-muted);font-size:12px;background:#fcfaf8;border:1px dashed var(--pp-line);border-radius:12px}
 @media(max-width:700px){.pp-orders-list{grid-template-columns:1fr}.pp-order-card{padding:14px}}
