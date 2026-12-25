@@ -3241,6 +3241,21 @@ body.print-admin-order-bill
     <div class="panel"><strong>งานตามตาราง</strong><div id="pp-count-entries">—</div></div>
     <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
   </div>
+  <h3>คิวคำสั่งผลิต</h3>
+  <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;min-width:620px">
+      <thead><tr><th style="text-align:left;padding:8px">Production ID</th><th style="text-align:left;padding:8px">Order ID</th><th style="text-align:left;padding:8px">กำหนดส่ง</th><th style="text-align:left;padding:8px">สถานะ</th><th style="text-align:left;padding:8px">ตรวจแผน</th></tr></thead>
+      <tbody id="pp-orders-body"><tr><td colspan="5" style="padding:12px">ยังไม่มีคิวคำสั่งผลิต</td></tr></tbody>
+    </table>
+  </div>
+  <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div>
+  <h3 style="margin-top:22px">ปฏิทินกำลังการผลิต</h3>
+  <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;min-width:520px">
+      <thead><tr><th style="text-align:left;padding:8px">วันที่</th><th style="text-align:left;padding:8px">เวลารองรับ (นาที)</th><th style="text-align:left;padding:8px">วันทำงาน</th><th style="text-align:left;padding:8px">สถานะล็อก</th></tr></thead>
+      <tbody id="pp-calendar-body"><tr><td colspan="4" style="padding:12px">ยังไม่มีข้อมูลปฏิทิน</td></tr></tbody>
+    </table>
+  </div>
   <h3>ตารางงานผลิต</h3>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:680px">
@@ -7869,6 +7884,25 @@ function renderProductionPlanner() {
   document.getElementById("pp-count-entries").textContent = entries.length;
   document.getElementById("pp-count-active").textContent = active.length;
 
+  const ordersBody = document.getElementById("pp-orders-body");
+  ordersBody.innerHTML = orders.length ? orders.map(order =>
+    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">#' + Number(order.id) +
+    '</td><td style="padding:8px">' + ppEscape(order.order_id) +
+    '</td><td style="padding:8px">' + ppEscape(order.due_date) +
+    '</td><td style="padding:8px">' + ppEscape(ppStatus(order.production_status)) +
+    '</td><td style="padding:8px"><button type="button" onclick="previewProductionSchedule(' + Number(order.id) + ')">ดูแผน / ตรวจความพร้อม</button></td></tr>'
+  ).join("") : '<tr><td colspan="5" style="padding:12px">ยังไม่มีคำสั่งผลิต</td></tr>';
+
+  const calendarBody = document.getElementById("pp-calendar-body");
+  const calendar = d.production_calendar_days || [];
+  calendarBody.innerHTML = calendar.length ? calendar.map(day =>
+    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">' + ppEscape(day.work_date) +
+    '</td><td style="padding:8px">' + ppEscape(day.capacity_minutes) +
+    '</td><td style="padding:8px">' + (day.is_working_day ? "ทำงาน" : "หยุด") +
+    '</td><td style="padding:8px">' + ppEscape(day.lock_status) +
+    (day.lock_reason ? " · " + ppEscape(day.lock_reason) : "") + '</td></tr>'
+  ).join("") : '<tr><td colspan="4" style="padding:12px">ยังไม่มีข้อมูลปฏิทิน</td></tr>';
+
   const scheduleBody = document.getElementById("pp-schedule-body");
   if (!entries.length) {
     scheduleBody.innerHTML = '<tr><td colspan="5" style="padding:12px">ยังไม่มีรายการในตารางผลิต</td></tr>';
@@ -7912,6 +7946,22 @@ function renderProductionPlanner() {
     '</td><td style="padding:8px">' + ppMinutes(s.duration_seconds) +
     '</td><td style="padding:8px">' + ppEscape(s.work_type) + '</td></tr>'
   ).join("") : '<tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติการจับเวลา</td></tr>';
+}
+async function previewProductionSchedule(productionOrderId) {
+  const box = document.getElementById("pp-preview-result");
+  box.hidden = false;
+  box.textContent = "กำลังตรวจสอบความพร้อมและคำนวณแผน...";
+  try {
+    const result = await callProductionPlanner({
+      action: "preview", production_order_id: productionOrderId
+    });
+    box.innerHTML = '<strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' +
+      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' +
+      ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
+      '<p class="note">การดูแผนเป็นการคำนวณตัวอย่างเท่านั้น ยังไม่สร้างรายการลงตารางผลิต</p>';
+  } catch (error) {
+    box.textContent = "ตรวจแผนไม่สำเร็จ: " + (error.message || error);
+  }
 }
 async function startProductionPlannerTimer(scheduleEntryId) {
   if (!confirm("เริ่มจับเวลารายการนี้ใช่ไหม?")) return;
