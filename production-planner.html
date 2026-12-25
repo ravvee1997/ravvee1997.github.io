@@ -66,6 +66,57 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
 }
 @media(max-width:380px){#production-planner-summary{grid-template-columns:1fr 1fr!important}}
 
+
+/* ===== CALENDAR DESIGN V2 ===== */
+.pp-calendar-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:28px 0 12px}
+.pp-calendar-heading h3{margin:0!important}
+.pp-calendar-heading h3:before{display:none!important}
+.pp-calendar-heading p{margin:5px 0 0}
+.pp-calendar-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pp-calendar-controls>strong{min-width:135px;text-align:center;font-size:13px;font-weight:650}
+.pp-calendar-controls button{padding:7px 10px;font-size:12px}
+.pp-view-switch{display:flex;padding:3px;border:1px solid var(--pp-line);border-radius:10px;background:#f7f3ef}
+.pp-view-switch button{border:0;background:transparent}
+.pp-view-switch button.is-active{background:#fff;border-radius:7px;box-shadow:0 1px 4px #403a3612}
+.pp-calendar-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;color:var(--pp-muted);font-size:11px}
+.pp-calendar-legend span{display:flex;align-items:center;gap:5px}
+.pp-calendar-legend .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot-work{background:#9eaf98}.dot-off{background:#d8d0c8}.dot-lock{background:#c58f98}
+.pp-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--pp-line);border-left:1px solid var(--pp-line);border-radius:12px;overflow:hidden}
+.pp-weekday{background:#f7f3ef;padding:9px 5px;text-align:center;color:#81766e;font-size:11px;font-weight:650;border-right:1px solid var(--pp-line);border-bottom:1px solid var(--pp-line)}
+.pp-day{min-height:104px;padding:9px 8px;background:#fff;border-right:1px solid var(--pp-line);border-bottom:1px solid var(--pp-line);text-align:left;display:flex;flex-direction:column;gap:6px;border-radius:0;transform:none!important;min-width:0}
+.pp-day:hover{background:#fcf8f4}
+.pp-day.is-muted{background:#fbfaf8;color:#c5bbb2}
+.pp-day.is-selected{background:#f7f0eb;box-shadow:inset 0 0 0 2px #b9a396}
+.pp-day.is-today .pp-day-number{background:var(--pp-accent);color:#fff}
+.pp-day-top{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.pp-day-number{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:650}
+.pp-day-count{font-size:10px;color:#82766d;white-space:nowrap}
+.pp-day-capacity{font-size:10px;color:var(--pp-muted);line-height:1.35}
+.pp-day-status{font-size:10px;color:#718b73;line-height:1.3}
+.pp-day-status.is-locked{color:#b1747e}
+.pp-day-bars{display:flex;gap:3px;flex-wrap:wrap;margin-top:auto}
+.pp-day-bars i{height:4px;width:17px;border-radius:4px;background:#c9d4c3}
+.pp-day-bars i:nth-child(2){background:#dfcfc1}
+.pp-day-bars i:nth-child(3){background:#d7b9b6}
+.pp-calendar-detail{margin-top:12px;padding:14px 16px;background:#fcfaf8;border:1px solid var(--pp-line);border-radius:12px;min-height:58px}
+.pp-calendar-detail h4{font-size:13px;margin:0 0 8px}
+.pp-calendar-detail-list{display:grid;gap:7px}
+.pp-calendar-detail-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--pp-line);font-size:12px}
+.pp-calendar-detail-item:last-child{border-bottom:0}
+.pp-calendar-empty{grid-column:1/-1;padding:22px;text-align:center;color:var(--pp-muted);font-size:12px}
+@media(max-width:700px){
+ .pp-calendar-heading{align-items:flex-start}
+ .pp-calendar-controls{width:100%;justify-content:space-between}
+ .pp-calendar-controls>strong{flex:1;min-width:90px}
+ .pp-day{min-height:76px;padding:6px 4px;gap:4px}
+ .pp-day-number{width:22px;height:22px;font-size:11px}
+ .pp-day-count,.pp-day-capacity,.pp-day-status{font-size:9px}
+ .pp-day-bars i{width:9px}
+ .pp-calendar-legend{gap:8px;font-size:10px}
+}
+@media(max-width:420px){.pp-day{min-height:66px;padding:4px 2px}.pp-day-capacity{display:none}.pp-calendar-controls button{padding:7px 8px}}
+
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -96,13 +147,19 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
     </table>
   </div>
   <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div>
-  <h3 style="margin-top:22px">ปฏิทินกำลังการผลิต</h3>
-  <div style="overflow-x:auto">
-    <table style="width:100%;border-collapse:collapse;min-width:520px">
-      <thead><tr><th style="text-align:left;padding:8px">วันที่</th><th style="text-align:left;padding:8px">เวลารองรับ (นาที)</th><th style="text-align:left;padding:8px">วันทำงาน</th><th style="text-align:left;padding:8px">สถานะล็อก</th></tr></thead>
-      <tbody id="pp-calendar-body"><tr><td colspan="4" style="padding:12px">ยังไม่มีข้อมูลปฏิทิน</td></tr></tbody>
-    </table>
+  <div class="pp-calendar-heading">
+    <div><h3>ปฏิทินกำลังการผลิต</h3><p class="note">ดูวันทำงาน ภาระงาน และวันที่ปิดรับงาน</p></div>
+    <div class="pp-calendar-controls">
+      <button type="button" onclick="ppCalendarMove(-1)" aria-label="ก่อนหน้า">‹</button>
+      <strong id="pp-calendar-title">—</strong>
+      <button type="button" onclick="ppCalendarMove(1)" aria-label="ถัดไป">›</button>
+      <button type="button" onclick="ppCalendarToday()">วันนี้</button>
+      <div class="pp-view-switch"><button type="button" id="pp-month-view" class="is-active" onclick="ppSetCalendarView('month')">เดือน</button><button type="button" id="pp-week-view" onclick="ppSetCalendarView('week')">สัปดาห์</button></div>
+    </div>
   </div>
+  <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
+  <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
+  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div>
   <h3>ตารางงานผลิต</h3>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:680px">
@@ -153,6 +210,56 @@ async function ownerLogin(){
 }
 async function ownerLogout(){await supabaseClient.auth.signOut();showLogin("ออกจากระบบแล้ว");}
 // ===== PRODUCTION PLANNER UI =====
+
+let ppCalendarCursor = new Date();
+ppCalendarCursor = new Date(ppCalendarCursor.getFullYear(), ppCalendarCursor.getMonth(), 1);
+let ppCalendarView = "month";
+let ppCalendarSelected = new Date().toISOString().slice(0,10);
+function ppIsoDate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
+function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);renderProductionPlanner();}
+function ppCalendarToday(){const n=new Date();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);renderProductionPlanner();}
+function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");renderProductionPlanner();}
+function ppSelectCalendarDate(date){ppCalendarSelected=date;renderProductionPlanner();}
+function ppRenderCalendar(){
+ const d=productionPlannerData||{},days=d.production_calendar_days||[],entries=d.production_schedule_entries||[];
+ const dayMap=new Map(days.map(x=>[String(x.work_date).slice(0,10),x]));
+ const entryMap=new Map();entries.forEach(e=>{const key=String(e.work_date||"").slice(0,10);if(!entryMap.has(key))entryMap.set(key,[]);entryMap.get(key).push(e);});
+ const title=document.getElementById("pp-calendar-title"),grid=document.getElementById("pp-calendar-grid");
+ const weekdays=["จ.","อ.","พ.","พฤ.","ศ.","ส.","อา."];
+ let start,end;
+ if(ppCalendarView==="month"){
+   const first=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),1);
+   const offset=(first.getDay()+6)%7;start=new Date(first);start.setDate(first.getDate()-offset);end=new Date(start);end.setDate(start.getDate()+41);
+   title.textContent=ppCalendarCursor.toLocaleDateString("th-TH",{month:"long",year:"numeric"});
+ }else{
+   const base=new Date(ppCalendarCursor),offset=(base.getDay()+6)%7;start=new Date(base);start.setDate(base.getDate()-offset);end=new Date(start);end.setDate(start.getDate()+6);
+   title.textContent=start.toLocaleDateString("th-TH",{day:"numeric",month:"short"})+" – "+end.toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"});
+ }
+ let html=weekdays.map(w=>'<div class="pp-weekday">'+w+'</div>').join("");
+ const today=ppIsoDate(new Date());
+ for(let dt=new Date(start);dt<=end;dt.setDate(dt.getDate()+1)){
+   const key=ppIsoDate(dt),day=dayMap.get(key),list=entryMap.get(key)||[];
+   const isCurrent=dt.getMonth()===ppCalendarCursor.getMonth();
+   const locked=day&&(String(day.lock_status||"").toLowerCase().includes("lock")||String(day.lock_status||"").toLowerCase().includes("closed"));
+   const working=day?day.is_working_day!==false:dt.getDay()!==0;
+   const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
+   const selected=key===ppCalendarSelected;
+   const dots=Math.min(list.length,4);
+   html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
+    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(list.length?list.length+" งาน":"")+'</span></span>'+
+    '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
+    '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":working?"วันทำงาน":"วันหยุด")+'</span>'+
+    '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
+ }
+ grid.innerHTML=html;
+ const detail=document.getElementById("pp-calendar-detail"),chosen=dayMap.get(ppCalendarSelected),items=entryMap.get(ppCalendarSelected)||[];
+ const niceDate=new Date(ppCalendarSelected+"T00:00:00").toLocaleDateString("th-TH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ const tasks=d.production_tasks||[];
+ detail.innerHTML='<h4>'+niceDate+'</h4>'+
+  '<div class="note">'+(chosen?(chosen.is_working_day?'วันทำงาน':'วันหยุด')+' · รองรับ '+(chosen.capacity_minutes??'ไม่ระบุ')+' นาที · '+ppEscape(chosen.lock_status||'ไม่ล็อก'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้')+' · '+items.length+' รายการในตาราง</div>'+
+  (items.length?'<div class="pp-calendar-detail-list">'+items.map(e=>'<div class="pp-calendar-detail-item"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppStatus(e.entry_status))+'</span></div>').join("")+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>');
+}
+
 let productionPlannerData = null;
 
 function ppText(value, fallback = "—") {
@@ -233,15 +340,7 @@ function renderProductionPlanner() {
     '</td><td style="padding:8px"><button type="button" onclick="previewProductionSchedule(' + Number(order.id) + ')">ดูแผน / ตรวจความพร้อม</button></td></tr>'
   ).join("") : '<tr><td colspan="5" style="padding:12px">ยังไม่มีคำสั่งผลิต</td></tr>';
 
-  const calendarBody = document.getElementById("pp-calendar-body");
-  const calendar = d.production_calendar_days || [];
-  calendarBody.innerHTML = calendar.length ? calendar.map(day =>
-    '<tr style="border-top:1px solid #e8e1db"><td style="padding:8px">' + ppEscape(day.work_date) +
-    '</td><td style="padding:8px">' + ppEscape(day.capacity_minutes) +
-    '</td><td style="padding:8px">' + (day.is_working_day ? "ทำงาน" : "หยุด") +
-    '</td><td style="padding:8px">' + ppEscape(day.lock_status) +
-    (day.lock_reason ? " · " + ppEscape(day.lock_reason) : "") + '</td></tr>'
-  ).join("") : '<tr><td colspan="4" style="padding:12px">ยังไม่มีข้อมูลปฏิทิน</td></tr>';
+  ppRenderCalendar();
 
   const scheduleBody = document.getElementById("pp-schedule-body");
   if (!entries.length) {
