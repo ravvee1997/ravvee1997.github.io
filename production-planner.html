@@ -218,6 +218,7 @@ input::placeholder{color:#998a7e}
   <p class="note">จัดคิวงาน ดูตาราง และจับเวลาการผลิตจริง โดยไม่เริ่มงานให้อัตโนมัติ</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
     <button type="button" onclick="loadProductionPlanner()">รีเฟรชข้อมูล</button>
+    <button type="button" onclick="generateTestProductionOrder()">สร้างรายการผลิตจากออเดอร์ทดลอง #21</button>
     <span id="production-planner-status" class="note" aria-live="polite"></span>
   </div>
   <div id="production-planner-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">
@@ -553,6 +554,26 @@ function renderProductionPlanner() {
     '</td><td style="padding:8px">' + ppMinutes(s.duration_seconds) +
     '</td><td style="padding:8px">' + ppEscape(s.work_type) + '</td></tr>'
   ).join("") : '<tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติการจับเวลา</td></tr>';
+}
+async function generateTestProductionOrder() {
+  if (!confirm("ยืนยันสร้าง Production Order และ Tasks จากออเดอร์ทดลอง #21? ระบบจะยังไม่สร้างตารางผลิตและไม่เริ่ม Timer")) return;
+  const status = document.getElementById("production-planner-status");
+  const box = document.getElementById("pp-preview-result");
+  status.textContent = "กำลังสร้างรายการงานผลิต...";
+  try {
+    const result = await callProductionPlanner({ action: "generate", order_id: 21 });
+    await loadProductionPlanner();
+    box.hidden = false;
+    box.innerHTML = '<strong>สร้างรายการงานผลิตเรียบร้อย</strong>' +
+      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' +
+      ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
+      '<p class="note">สร้างเฉพาะ Production Order และ Tasks ยังไม่สร้างตารางผลิตและไม่เริ่ม Timer</p>';
+    status.textContent = "สร้างรายการงานผลิตแล้ว";
+  } catch (error) {
+    status.textContent = "สร้างไม่สำเร็จ: " + (error.message || error);
+    box.hidden = false;
+    box.textContent = "สร้างรายการงานผลิตไม่สำเร็จ: " + (error.message || error);
+  }
 }
 async function previewProductionSchedule(productionOrderId) {
   const box = document.getElementById("pp-preview-result");
