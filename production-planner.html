@@ -407,12 +407,23 @@ function ppMinutes(seconds) {
   const n = Math.max(0, Number(seconds) || 0);
   return Math.floor(n / 60) + " นาที";
 }
+function ppColorName(value) {
+  const labels = {
+    pink: "ชมพู", red: "แดง", lightgreen: "เขียวอ่อน",
+    darkgreen: "เขียวเข้ม", green: "เขียว", mixgreen: "เขียวผสม",
+    yellow: "เหลือง", orange: "ส้ม", white: "ขาว",
+    whiterainbow: "ขาวรุ้ง", rainbow: "สีรุ้ง"
+  };
+  const key = String(value || "").toLowerCase();
+  return labels[key] || ppText(value, "");
+}
 function ppTaskName(taskId, tasks) {
   const task = tasks.find(t => String(t.id) === String(taskId));
   if (!task) return taskId ? "Task #" + taskId : "—";
   const product = task.product_name || task.product_slug || "";
   const stage = task.stage_name || task.task_name || task.stage || task.name || "";
-  return [product, stage, task.size].filter(Boolean).join(" · ") || ("Task #" + task.id);
+  const color = ppColorName(task.product_color);
+  return [product, task.size, color, stage].filter(Boolean).join(" · ") || ("Task #" + task.id);
 }
 function ppEntryType(value) {
   return ({
