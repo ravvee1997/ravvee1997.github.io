@@ -580,16 +580,42 @@ async function previewProductionSchedule(productionOrderId) {
   box.hidden = false;
   box.textContent = "กำลังตรวจสอบความพร้อมและคำนวณแผน...";
   try {
-    const result = await callProductionPlanner({
-      action: "preview", production_order_id: productionOrderId
-    });
-    box.innerHTML = '<strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' +
-      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' +
-      ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
+    const result = await callProductionPlanner({ action: "preview", production_order_id: productionOrderId });
+    let decisionHtml = "";
+    if (result?.decision?.required) {
+      const decision = result.decision;
+      const otButtons = (decision.overtime_dates || []).map(date =>
+        '<button type="button" onclick="ppOpenOvertimeDate(\'' + ppEscape(date) + '\')">พิจารณา OT วันที่ ' + ppEscape(date) + '</button>'
+      ).join(" ");
+      decisionHtml = '<div style="margin:12px 0;padding:13px;border:1px solid #b98b55;border-radius:10px;background:rgba(185,139,85,.10)">' +
+        '<strong>ต้องการการตัดสินใจจากร้าน</strong><p class="note">' + ppEscape(decision.message) +
+        '<br>วันส่งขนส่ง (Ship-by): ' + ppEscape(decision.ship_by) + ' · เผื่อเวลาขนส่ง 2 วัน</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' + (otButtons || '<span class="note">ไม่มีวันหยุดที่สามารถพิจารณา OT ในช่วงนี้</span>') + '</div>' +
+        '<label for="pp-new-due-date">หรือเปลี่ยนกำหนดส่ง</label>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="pp-new-due-date" type="date" value="' + ppEscape(result.readiness?.due_date || "") + '" style="max-width:190px;margin:0">' +
+        '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">บันทึกกำหนดส่งใหม่</button></div>' +
+        '<p class="note">ระบบจะไม่อนุมัติ OT หรือเปลี่ยนวันส่งให้อัตโนมัติ ต้องให้ร้านเป็นผู้ตัดสินใจ</p></div>';
+    }
+    box.innerHTML = '<strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' + decisionHtml +
+      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' + ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
       '<p class="note">การดูแผนเป็นการคำนวณตัวอย่างเท่านั้น ยังไม่สร้างรายการลงตารางผลิต</p>';
-  } catch (error) {
-    box.textContent = "ตรวจแผนไม่สำเร็จ: " + (error.message || error);
-  }
+  } catch (error) { box.textContent = "ตรวจแผนไม่สำเร็จ: " + (error.message || error); }
+}
+function ppOpenOvertimeDate(date) {
+  ppCalendarSelected = date;
+  const d = new Date(date + "T00:00:00");
+  ppCalendarCursor = new Date(d.getFullYear(), d.getMonth(), 1);
+  loadProductionPlanner().then(() => document.getElementById("pp-calendar-detail")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+}
+async function ppSaveProductionDueDate(productionOrderId) {
+  const dueDate = document.getElementById("pp-new-due-date")?.value;
+  if (!dueDate) { alert("กรุณาเลือกกำหนดส่งใหม่"); return; }
+  if (!confirm("ยืนยันเปลี่ยนกำหนดส่งของ Production #" + productionOrderId + " เป็น " + dueDate + " ?")) return;
+  try {
+    await callProductionPlanner({ action: "set_due_date", production_order_id: productionOrderId, due_date: dueDate });
+    await loadProductionPlanner();
+    await previewProductionSchedule(productionOrderId);
+  } catch (error) { alert("บันทึกกำหนดส่งไม่สำเร็จ: " + (error.message || error)); }
 }
 async function startProductionPlannerTimer(scheduleEntryId) {
   if (!confirm("เริ่มจับเวลารายการนี้ใช่ไหม?")) return;
