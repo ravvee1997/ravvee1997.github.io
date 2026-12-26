@@ -431,6 +431,24 @@ Deno.serve(async (req) => {
       return json({ success: true, data });
     }
 
+    if (action === "create_stock_batch") {
+      const productSlug = String(body?.product_slug || "").trim();
+      const size = String(body?.size || "").trim();
+      const quantity = Number(body?.quantity);
+      if (!productSlug || !size || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+        return json({ success: false, error: "invalid_stock_batch_request" }, 400);
+      }
+      const { data, error } = await admin.rpc("create_production_stock_batch", {
+        p_product_slug: productSlug,
+        p_size: size,
+        p_color: body?.color == null ? null : String(body.color).slice(0, 100),
+        p_quantity: quantity,
+        p_note: body?.note == null ? null : String(body.note).slice(0, 1000),
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: data?.success === true, data });
+    }
+
     if (action === "record_workpiece_qc") {
       const workpieceId = Number(body?.workpiece_id);
       const result = String(body?.result || "");
@@ -448,6 +466,13 @@ Deno.serve(async (req) => {
     }
 
     if (action === "dashboard") {
+      const calendarSeed = await admin.rpc("generate_production_calendar", {
+        p_from_date: bangkokDate(),
+        p_to_date: bangkokDate(365),
+      });
+      if (calendarSeed.error) {
+        return json({ success: false, error: "calendar_horizon_generation_failed", message: calendarSeed.error.message }, 500);
+      }
       const isIsoDate = (value: unknown): value is string =>
         typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
         !Number.isNaN(Date.parse(value + "T00:00:00Z"));
@@ -456,17 +481,19 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
         admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
         admin.from("production_calendar_overtime_log").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("created_at", { ascending: false }).limit(1000),
-        admin.from("production_workpieces").select("id,production_order_id,order_item_id,unit_no,workpiece_status,qc_status,stock_status,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
+        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
+        admin.from("production_stock_batches").select("*").order("created_at", { ascending: false }).limit(100),
+        admin.from("production_settings").select("*").eq("is_active", true).order("product_name", { ascending: true }).order("size", { ascending: true }),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
@@ -507,6 +534,8 @@ Deno.serve(async (req) => {
           production_orders: orders.data || [],
           production_tasks: tasksWithColor,
           production_workpieces: workpieces.data || [],
+          production_stock_batches: stockBatches.data || [],
+          production_settings: productionSettings.data || [],
           production_schedule_entries: entries.data || [],
           production_work_sessions: sessions.data || [],
           production_calendar_days: calendar.data || [],
