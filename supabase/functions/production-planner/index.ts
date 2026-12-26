@@ -481,7 +481,7 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings, finishedStock] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
@@ -491,9 +491,10 @@ Deno.serve(async (req) => {
         admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
         admin.from("production_stock_batches").select("*").order("created_at", { ascending: false }).limit(100),
         admin.from("production_settings").select("*").eq("is_active", true).order("product_name", { ascending: true }).order("size", { ascending: true }),
+        admin.from("finished_goods_stock").select("*").order("added_at", { ascending: false }).limit(3000),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings, finishedStock].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
@@ -536,6 +537,7 @@ Deno.serve(async (req) => {
           production_workpieces: workpieces.data || [],
           production_stock_batches: stockBatches.data || [],
           production_settings: productionSettings.data || [],
+          finished_goods_stock: finishedStock.data || [],
           production_schedule_entries: entries.data || [],
           production_work_sessions: sessions.data || [],
           production_calendar_days: calendar.data || [],
