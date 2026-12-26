@@ -2884,6 +2884,12 @@ async function restoreOwnerAdminSession() {
       ownerPanel.hidden = false;
       return;
     }
+    if (!IS_ADMIN_PAGE) {
+      ownerPanel.hidden = false;
+      uploadArea.hidden = true;
+      if (status) status.textContent = 'เข้าสู่ระบบแล้วค่ะ เปิด Admin Dashboard เพื่อจัดการร้าน';
+      return;
+    }
     ownerPanel.hidden = true;
     uploadArea.hidden = false;
     await showAdminSection('flower-admin');
