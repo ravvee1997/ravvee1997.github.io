@@ -1275,9 +1275,11 @@ async function previewProductionSchedule(productionOrderId) {
         '<button type="button" onclick="ppSaveProductionDueDate(' + Number(productionOrderId) + ')">ตรวจแผนกำหนดส่งใหม่</button></div>' +
         '<div id="pp-due-date-preview-result" style="margin-top:10px"></div></div>';
     }
-    const bookButton = result?.ready === true
+    const hasActiveSchedule = (productionPlannerData?.production_schedule_entries || []).some(entry =>
+      Number(entry.production_order_id) === Number(productionOrderId) && entry.entry_status !== "canceled");
+    const bookButton = result?.ready === true && !hasActiveSchedule
       ? '<div style="margin:12px 0"><button type="button" onclick="bookProductionSchedule(' + Number(productionOrderId) + ')" style="background:#287a58;color:#fff">ยืนยันสร้างตารางผลิตจริง</button></div>'
-      : "";
+      : hasActiveSchedule ? '<p class="note">คำสั่งผลิตนี้มีตารางจริงอยู่แล้ว · การตรวจครั้งนี้เป็น Preview เท่านั้น ไม่แสดงปุ่มจองซ้ำ</p>' : "";
     const summary = result?.ready === true
       ? '<p class="pp-preview-status pp-preview-ready">แผนพร้อม · ตรวจเวลาว่างแล้ว ยังไม่ได้จองตาราง</p>'
       : '<p class="pp-preview-status pp-preview-blocked">ยังไม่พร้อมจัดตาราง · ตรวจสอบสาเหตุด้านล่าง</p>';
