@@ -717,6 +717,8 @@ function ppRenderCalendar(){
  const dailyTasks=dailyTaskIds.map(id=>taskById.get(id)).filter(Boolean);
  const dailyDone=dailyTasks.filter(t=>t.task_status==="completed").length;
  const dailyPending=dailyTasks.length-dailyDone;
+ const dailyPlannedMinutes=visibleItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
+ const dailyReservedMinutes=items.filter(e=>e.entry_status!=="canceled").reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const dayStart=new Date(ppCalendarSelected+"T00:00:00+07:00").getTime(),dayEnd=dayStart+86400000,nowMs=Date.now();
  const actualSeconds=sessions.reduce((sum,s)=>{
    const start=new Date(s.started_at).getTime(),end=s.ended_at?new Date(s.ended_at).getTime():nowMs;
@@ -727,8 +729,8 @@ function ppRenderCalendar(){
  const dailyOrderIds=[...new Set(visibleItems.filter(e=>e.production_order_id!=null&&e.production_task_id!=null).map(e=>Number(e.production_order_id)).filter(Number.isSafeInteger))];
  const isPastDay=ppCalendarSelected<todayKey;
  const dailyAlert=(dailyPending>0&&isPastDay)
-  ? '<div class="pp-day-progress-alert"><strong>แผนรายวันนี้ยังไม่เสร็จ · เลยวันที่กำหนดแล้ว</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>จับเวลาในวันนั้น '+actualMinutes+' นาที</span></div><div class="pp-day-progress-track"><i style="width:'+(dailyTasks.length?Math.round(dailyDone/dailyTasks.length*100):0)+'%"></i></div><p>ควรตรวจแผนงานที่เหลือใหม่ โดยพิจารณากระจายงานไปวันว่าง เพิ่ม OT ภายในเพดาน หรือทบทวนกำหนดส่ง ระบบจะไม่เลื่อนงานหรือเพิ่ม OT ให้อัตโนมัติ</p>'+dailyOrderIds.map(id=>'<button type="button" onclick="previewProductionSchedule('+id+')">ตรวจแผนใหม่ · Production #'+id+'</button>').join("")+'</div>'
-  : (dailyPending>0&&ppCalendarSelected===todayKey?'<div class="pp-day-progress-alert is-today"><strong>ความคืบหน้าแผนวันนี้</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>จับเวลา '+actualMinutes+' นาที</span></div></div>':'');
+  ? '<div class="pp-day-progress-alert"><strong>แผนรายวันนี้ยังไม่เสร็จ · เลยวันที่กำหนดแล้ว</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จองรวม '+dailyReservedMinutes+'/'+capacityValue+' นาที</span><span>จับเวลาจริง '+actualMinutes+' นาที</span></div><div class="pp-day-progress-track"><i style="width:'+(dailyTasks.length?Math.round(dailyDone/dailyTasks.length*100):0)+'%"></i></div><p>ควรตรวจแผนงานที่เหลือใหม่ โดยพิจารณากระจายงานไปวันว่าง เพิ่ม OT ภายในเพดาน หรือทบทวนกำหนดส่ง ระบบจะไม่เลื่อนงานหรือเพิ่ม OT ให้อัตโนมัติ</p>'+dailyOrderIds.map(id=>'<button type="button" onclick="previewProductionSchedule('+id+')">ตรวจแผนใหม่ · Production #'+id+'</button>').join("")+'</div>'
+  : (dailyPending>0&&ppCalendarSelected===todayKey?'<div class="pp-day-progress-alert is-today"><strong>ความคืบหน้าแผนวันนี้</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จับเวลา '+actualMinutes+' นาที</span></div></div>':'');
  const overtimeLogs=(d.production_calendar_overtime_log||[]).filter(x=>String(x.work_date).slice(0,10)===ppCalendarSelected);
  const overtimeAdded=overtimeLogs.reduce((sum,x)=>sum+(Number(x.minutes_added)||0),0);
  const usedToday=items.filter(x=>x.entry_status!=="canceled").reduce((sum,x)=>sum+(Number(x.planned_minutes)||0),0);
