@@ -2826,6 +2826,9 @@ async function loadAdminDashboardSummary() {
 async function showAdminSection(sectionId) {
 
   closeAdminQuickMenu();
+  if (sectionId === 'order-admin' || sectionId === 'tracking-recovery-admin') {
+    void loadAdminDashboardSummary();
+  }
 
 const adminSections = [
   'flower-admin',
@@ -2955,10 +2958,7 @@ async function restoreOwnerAdminSession() {
     if (uploadArea) uploadArea.hidden = false;
     const menuToggle = document.getElementById('admin-menu-toggle');
     if (menuToggle) menuToggle.hidden = false;
-    await Promise.all([
-      showAdminSection('order-admin'),
-      loadAdminDashboardSummary()
-    ]);
+    await showAdminSection('order-admin');
     startAdminOrderNotifications();
   } catch (err) {
     console.error('ตรวจสอบ Admin Session ไม่สำเร็จ:', err);
@@ -3006,10 +3006,7 @@ async function ownerLogin() {
     const menuToggle = document.getElementById('admin-menu-toggle');
     if (menuToggle) menuToggle.hidden = false;
 
-    await Promise.all([
-      showAdminSection('order-admin'),
-      loadAdminDashboardSummary()
-    ]);
+    await showAdminSection('order-admin');
 
     if ('Notification' in window) {
       if (Notification.permission === 'default') {
@@ -3101,6 +3098,9 @@ function startAdminOrderNotifications() {
     // โหลดรายการออเดอร์ใหม่
     if (typeof loadAdminOrders === 'function') {
       await loadAdminOrders('active');
+    }
+    if (typeof loadAdminDashboardSummary === 'function') {
+      void loadAdminDashboardSummary();
     }
 
     // แจ้งเตือนบนหน้าจอ
