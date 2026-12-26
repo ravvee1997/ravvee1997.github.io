@@ -565,14 +565,52 @@ main{
   display:none;
 }
 
-.page-button{
-  display:flex;
-  gap:10px;
-  margin-top:20px;
+.shop-page-switch{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin:0 0 18px;
+  padding:5px;
+  border:1px solid #e8dfd6;
+  border-radius:14px;
+  background:#f4f0eb;
 }
-
-.page-button button{
-  flex:1;
+.shop-switch-button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:48px;
+  padding:9px 8px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:#75665c;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.shop-switch-button svg{
+  width:21px;
+  height:21px;
+  flex:0 0 21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.shop-switch-button.is-active{
+  background:#fffdfb;
+  color:#806d62;
+  border-color:#e5d9ce;
+  box-shadow:0 1px 4px rgba(70,50,35,.08);
+}
+.shop-switch-button:active{transform:scale(.98)}
+@media(max-width:380px){
+  .shop-switch-button{font-size:12px;gap:5px;padding:8px 4px}
+  .shop-switch-button svg{width:18px;height:18px;flex-basis:18px}
 }
 
 /* ===== RESPONSIVE: MEDIUM SCREENS ===== */
@@ -2719,11 +2757,16 @@ body.print-admin-order-bill
   <div class="shop-layout">
   <div id="flower-page">
   <section class="gallery-panel">
-    <div class="page-button">
-  <button type="button" onclick="showWrappingPage()">
-    เลือกวัสดุห่อดอกไม้ →
-  </button>
-</div>
+    <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showFlowerPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7m0-3c-1.5-1.8-3-2-4.2-1.6"/></svg>
+        <span>เลือกดอกไม้</span>
+      </button>
+      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
+        <span>เลือกวัสดุห่อ</span>
+      </button>
+    </nav>
     <h2>Flower Gallery</h2>
     <p class="note">Our handmade collection</p>
     <div class="gallery-list" id="flowerGallery">
@@ -2780,11 +2823,16 @@ body.print-admin-order-bill
 <div id="wrapping-page" hidden>
 
   <section class="gallery-panel">
-    <div class="page-button">
-      <button class="secondary" type="button" onclick="showFlowerPage()">
-        ← กลับไปเลือกดอกไม้
+    <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
+      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7m0-3c-1.5-1.8-3-2-4.2-1.6"/></svg>
+        <span>เลือกดอกไม้</span>
       </button>
-    </div>
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showWrappingPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
+        <span>เลือกวัสดุห่อ</span>
+      </button>
+    </nav>
 
     <h2>Wrapping Options</h2>
     <p class="note">เลือกรูปแบบการห่อที่คุณชอบ</p>
