@@ -450,9 +450,100 @@ input::placeholder{color:#998a7e}
 .pp-finished-stock-history ul{margin:6px 0;padding-left:16px;line-height:1.6}
 @media(max-width:700px){.pp-schedule-card{grid-template-columns:68px minmax(0,1fr);}.pp-schedule-card-main{gap:7px}.pp-schedule-thumb{flex-basis:42px;width:42px;height:42px}.pp-finished-stock-history{padding-left:0}}
 
+
+/* Sticky owner header: compact navigation and lazy notification center */
+header{z-index:200;min-height:66px;flex-wrap:nowrap}
+.pp-header-brand{min-width:0}
+.pp-header-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pp-header-control{position:relative}
+.pp-header-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid #5a473b;border-radius:11px;background:#30251f;color:#f0e9e2;font-size:12px;font-weight:700;white-space:nowrap}
+.pp-header-button:hover{background:#3a2d25;border-color:#79bce8}
+.pp-bell-button{border-color:#9d5058;background:#572c31;color:#ffe9eb}
+.pp-bell-button:hover{background:#71383f;border-color:#d58b92}
+.pp-notification-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#e04452;color:white;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+.pp-header-popup{position:absolute;top:calc(100% + 10px);right:0;z-index:300;border:1px solid #5a473b;border-radius:14px;background:#211a16;color:#f0e9e2;box-shadow:0 16px 45px rgba(0,0,0,.38)}
+.pp-menu-panel{width:min(290px,calc(100vw - 20px));padding:10px;display:grid;gap:5px}
+.pp-popup-title{padding:7px 9px 10px;color:#cbb8a8;font-size:12px}
+.pp-menu-panel>button{width:100%;min-height:39px;padding:9px 10px;text-align:left;justify-content:flex-start;background:#29211c;border-color:transparent;color:#f0e9e2;font-size:12px;white-space:normal;line-height:1.4}
+.pp-menu-panel>button:hover{background:#35404a;border-color:#79bce8}
+.pp-menu-divider{height:1px;background:#493a31;margin:5px 2px}
+.pp-menu-panel>button.pp-menu-logout{background:#4b2929;border-color:#7a4141;color:#ffd9d9}
+.pp-notifications-panel{width:min(440px,calc(100vw - 20px));max-height:min(76vh,680px);display:flex;flex-direction:column;overflow:hidden}
+.pp-notification-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 15px 11px;border-bottom:1px solid #493a31}
+.pp-notification-heading strong{display:block;font-size:15px}
+.pp-notification-heading small{display:block;margin-top:4px;color:#b6a79b;font-size:10px}
+.pp-popup-close{width:30px;height:30px;padding:0;border-radius:8px;font-size:20px;line-height:1}
+.pp-notification-filters{padding:11px 14px 9px;border-bottom:1px solid #493a31}
+.pp-notification-mode{display:flex;gap:4px;padding:3px;border:1px solid #493a31;border-radius:9px;background:#171310;width:max-content}
+.pp-notification-mode button{padding:6px 12px;border:0;background:transparent;font-size:11px}
+.pp-notification-mode button.is-active{background:#514033;color:#fff}
+.pp-notification-date-row{display:flex;align-items:center;gap:7px;margin-top:9px}
+.pp-notification-date-row button{width:34px;height:34px;padding:0;font-size:18px}
+.pp-notification-date-row input{flex:1;min-width:0;margin:0;padding:8px;background:#29211c;border-color:#5a473b;color:#f0e9e2;font-size:12px}
+.pp-notification-filters>small{display:block;margin-top:6px}
+.pp-notification-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-bottom:1px solid #493a31}
+.pp-notification-actions button{padding:6px 8px;font-size:10px}
+.pp-notification-list{overflow:auto;overscroll-behavior:contain;padding:8px 12px 14px;min-height:100px}
+.pp-notification-day{margin:8px 0 5px;color:#b6a79b;font-size:11px;font-weight:800}
+.pp-notification-item{padding:10px;margin:6px 0;border:1px solid #493a31;border-radius:10px;background:#29211c}
+.pp-notification-item.is-unread{border-left:3px solid #d85d68;background:#302226}
+.pp-notification-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pp-notification-item strong{font-size:12px;line-height:1.4}
+.pp-notification-item time{flex-shrink:0;color:#b6a79b;font-size:10px}
+.pp-notification-item p{margin:5px 0 7px;color:#cbbeb4;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.pp-notification-item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pp-notification-item-foot small{color:#b6a79b;font-size:9px}
+.pp-notification-item-foot button{padding:5px 8px;font-size:10px}
+.pp-notification-empty{padding:24px 10px;text-align:center;color:#b6a79b;font-size:12px}
+#pp-active-timer-section,#pp-orders-section,#pp-stock-section,#pp-planning-section,#pp-workpieces-section,#pp-schedule-details,#pp-history-details{scroll-margin-top:92px}
+@media(max-width:600px){
+ header{padding:9px 10px;min-height:58px;gap:8px}
+ header .note{font-size:8px;letter-spacing:.06em;white-space:nowrap}
+ header>div:first-child strong{font-size:15px}
+ .pp-header-tools{gap:6px}
+ .pp-header-button{min-height:38px;padding:7px 9px;font-size:11px}
+ .pp-header-button span:nth-child(2){display:none}
+ .pp-notifications-panel{position:fixed;top:66px;right:10px;max-height:calc(100dvh - 78px)}
+ .pp-menu-panel{position:fixed;top:66px;right:10px;max-height:calc(100dvh - 78px);overflow:auto}
+}
+@media(max-width:360px){header .note{font-size:7px}.pp-header-button{padding:6px 8px}}
 </style></head><body>
-<header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
-<div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
+<header>
+  <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
+  <div id="planner-header-actions" class="pp-header-tools" hidden>
+    <div class="pp-header-control">
+      <button type="button" id="pp-menu-toggle" class="pp-header-button" aria-expanded="false" aria-controls="pp-menu-panel" onclick="ppToggleHeaderMenu()">☰ <span>เมนู</span></button>
+      <nav id="pp-menu-panel" class="pp-header-popup pp-menu-panel" hidden aria-label="เมนูทางลัด">
+        <strong class="pp-popup-title">ทางลัด Production Planner</strong>
+        <button type="button" onclick="ppNavigateToSection('pp-active-sessions')">⏱ Production Planner-Timer</button>
+        <button type="button" onclick="ppNavigateToSection('pp-orders-section')">▤ คิวคำสั่งผลิต</button>
+        <button type="button" onclick="ppNavigateToSection('pp-stock-section')">✿ งานผลิตสต๊อก</button>
+        <button type="button" onclick="ppNavigateToSection('pp-planning-section')">▦ วางแผนและปฏิทินกำลังการผลิต</button>
+        <button type="button" onclick="ppNavigateToSection('pp-workpieces-section')">✿ ชิ้นงานที่ต้องผลิต</button>
+        <button type="button" onclick="ppNavigateToSection('pp-schedule-details')">▥ ตารางงานผลิต</button>
+        <button type="button" onclick="ppNavigateToSection('pp-history-details')">◷ ประวัติการจับเวลา</button>
+        <div class="pp-menu-divider"></div>
+        <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button>
+        <button type="button" class="pp-menu-logout" onclick="ownerLogout()">ออกจากระบบ</button>
+      </nav>
+    </div>
+    <div class="pp-header-control">
+      <button type="button" id="pp-notifications-toggle" class="pp-header-button pp-bell-button" aria-expanded="false" aria-controls="pp-notifications-panel" onclick="ppToggleNotifications()">
+        <span aria-hidden="true">🔔</span><span>แจ้งเตือน</span><span id="pp-notification-badge" class="pp-notification-badge" hidden>0</span>
+      </button>
+      <section id="pp-notifications-panel" class="pp-header-popup pp-notifications-panel" hidden aria-label="ศูนย์แจ้งเตือน">
+        <div class="pp-notification-heading"><div><strong>ศูนย์แจ้งเตือน</strong><small id="pp-notification-unread-label">กำลังตรวจสอบรายการที่ยังไม่อ่าน…</small></div><button type="button" class="pp-popup-close" aria-label="ปิด" onclick="ppToggleNotifications(false)">×</button></div>
+        <div class="pp-notification-filters">
+          <div class="pp-notification-mode"><button type="button" id="pp-notification-week-mode" class="is-active" onclick="ppSetNotificationMode('week')">สัปดาห์</button><button type="button" id="pp-notification-day-mode" onclick="ppSetNotificationMode('day')">เลือกวัน</button></div>
+          <div class="pp-notification-date-row"><button type="button" id="pp-notification-prev" aria-label="ช่วงก่อนหน้า" onclick="ppMoveNotificationRange(-1)">‹</button><input id="pp-notification-date" type="date" aria-label="เลือกวันที่แจ้งเตือน" onchange="ppNotificationDateChanged()"><button type="button" id="pp-notification-next" aria-label="ช่วงถัดไป" onclick="ppMoveNotificationRange(1)">›</button></div>
+          <small id="pp-notification-range-label" class="note"></small>
+        </div>
+        <div class="pp-notification-actions"><span id="pp-notification-count" class="note">—</span><button type="button" onclick="ppMarkAllNotificationsRead()">ทำเครื่องหมายว่าอ่านแล้วทั้งหมด</button></div>
+        <div id="pp-notification-list" class="pp-notification-list" aria-live="polite"><p class="note">กำลังโหลด…</p></div>
+      </section>
+    </div>
+  </div>
+</header>
 <main>
 <section id="owner-panel" class="admin-window">
 <h1>Owner Admin</h1><p class="note">เข้าสู่ระบบเจ้าของร้านเพื่อใช้งาน Production Planner</p>
@@ -474,16 +565,16 @@ input::placeholder{color:#998a7e}
     <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
     <div class="panel"><strong>สินค้าสำเร็จรูปในสต๊อก</strong><div id="pp-count-stock">—</div></div>
   </div>
-  <section class="pp-dashboard-panel pp-active-panel">
+  <section id="pp-active-timer-section" class="pp-dashboard-panel pp-active-panel">
     <h3 style="margin-top:4px">Timer ที่กำลังทำงาน</h3>
   <div id="pp-active-sessions" class="panel">ยังไม่มีข้อมูล Timer</div>
   </section>
   <div class="pp-dashboard-layout">
-    <section class="pp-dashboard-panel pp-orders-panel">
+    <section id="pp-orders-section" class="pp-dashboard-panel pp-orders-panel">
       <div class="pp-section-heading"><div><h3>คิวคำสั่งผลิต</h3><p class="note">งานลูกค้าและความคืบหน้าการผลิต</p></div></div>
       <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
     </section>
-    <section class="pp-dashboard-panel pp-stock-panel">
+    <section id="pp-stock-section" class="pp-dashboard-panel pp-stock-panel">
       <div class="pp-section-heading"><div><h3>งานผลิตสต๊อก</h3><p class="note">เพิ่มงานที่ทำในระบบ หรือบันทึกงานที่ทำเสร็จนอกระบบ</p></div></div>
       <details id="pp-stock-create-panel" class="panel pp-stock-create-panel">
     <summary><span><strong>＋ เพิ่มงานผลิตสต๊อก</strong><small>ไม่ผูกกับออเดอร์ลูกค้า · เปิดเมื่อจะเพิ่มงาน</small></span><span class="pp-stock-summary-arrow">＋</span></summary>
@@ -517,7 +608,7 @@ input::placeholder{color:#998a7e}
   <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div></details>
     </section>
   </div>
-  <section class="pp-dashboard-panel pp-planning-panel">
+  <section id="pp-planning-section" class="pp-dashboard-panel pp-planning-panel">
     <div class="pp-section-heading"><div><h3>วางแผนและปฏิทินกำลังการผลิต</h3><p class="note">คำขอเปลี่ยนกำหนดส่ง ตารางงาน และความจุรายวัน</p></div></div>
     <details id="pp-due-date-change-requests" class="pp-due-date-requests">
     <summary>คำขอเปลี่ยนกำหนดส่ง <span id="pp-due-date-change-count" class="note">กำลังโหลด…</span></summary>
@@ -537,7 +628,7 @@ input::placeholder{color:#998a7e}
   </div>
   <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
-  <details id="pp-calendar-day-details" class="pp-calendar-day-details"><summary>รายละเอียดงานของวันที่เลือก · กดเพื่อเปิด/ปิด</summary><div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div></details><section class="pp-workpiece-overview">
+  <details id="pp-calendar-day-details" class="pp-calendar-day-details"><summary>รายละเอียดงานของวันที่เลือก · กดเพื่อเปิด/ปิด</summary><div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div></details><section id="pp-workpieces-section" class="pp-workpiece-overview">
 <div class="pp-section-heading"><div><h3>ชิ้นงาน · QC</h3><p class="note">สถานะแยกรายชิ้น กดการ์ดเพื่อดูงานของชิ้นนั้น</p></div></div>
 <div id="pp-workpieces-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div></section>
 <section id="pp-finished-stock-page" class="pp-finished-stock-page" hidden>
@@ -553,7 +644,7 @@ input::placeholder{color:#998a7e}
 <div id="pp-schedule-body" class="pp-schedule-groups"><div class="pp-orders-empty">กำลังโหลดตาราง…</div></div></section>
   </section>
   <section class="pp-dashboard-panel pp-history-panel">
-    <details class="pp-history-details"><summary><strong>ประวัติการจับเวลา</strong><span class="note">เปิดดูเมื่อจำเป็น</span></summary>
+    <details id="pp-history-details" class="pp-history-details"><summary><strong>ประวัติการจับเวลา</strong><span class="note">เปิดดูเมื่อจำเป็น</span></summary>
       <div class="pp-history-content">
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:560px">
@@ -575,11 +666,11 @@ async function showPlannerIfOwner(){
  if(!session){showLogin();return;}
  if(session.user.id!==OWNER_UID){await supabaseClient.auth.signOut();showLogin("บัญชีนี้ไม่มีสิทธิ์เจ้าของร้าน");return;}
  document.getElementById("owner-panel").hidden=true;document.getElementById("planner-app").hidden=false;
- document.getElementById("planner-header-actions").hidden=false;await loadProductionPlanner();
+ document.getElementById("planner-header-actions").hidden=false;await loadProductionPlanner();await ppRefreshNotificationBadge();
 }
 function showLogin(message=""){
  document.getElementById("owner-panel").hidden=false;document.getElementById("planner-app").hidden=true;
- document.getElementById("planner-header-actions").hidden=true;document.getElementById("owner-status").textContent=message;
+ document.getElementById("planner-header-actions").hidden=true;ppCloseHeaderPanels();document.getElementById("owner-status").textContent=message;
 }
 async function ownerLogin(){
  const email=document.getElementById("owner-email").value.trim(),password=document.getElementById("owner-password").value,status=document.getElementById("owner-status");
@@ -589,6 +680,165 @@ async function ownerLogin(){
  await showPlannerIfOwner();}catch(error){status.textContent=error.message||"เข้าสู่ระบบไม่สำเร็จ";}
 }
 async function ownerLogout(){await supabaseClient.auth.signOut();showLogin("ออกจากระบบแล้ว");}
+
+let ppNotificationMode = "week";
+let ppNotificationRows = [];
+function ppCloseHeaderPanels(){
+  const menu=document.getElementById("pp-menu-panel");
+  const notifications=document.getElementById("pp-notifications-panel");
+  const menuButton=document.getElementById("pp-menu-toggle");
+  const bellButton=document.getElementById("pp-notifications-toggle");
+  if(menu)menu.hidden=true;
+  if(notifications)notifications.hidden=true;
+  if(menuButton)menuButton.setAttribute("aria-expanded","false");
+  if(bellButton)bellButton.setAttribute("aria-expanded","false");
+}
+function ppToggleHeaderMenu(force){
+  const panel=document.getElementById("pp-menu-panel");
+  const button=document.getElementById("pp-menu-toggle");
+  if(!panel)return;
+  const open=typeof force==="boolean"?force:panel.hidden;
+  ppCloseHeaderPanels();
+  panel.hidden=!open;
+  if(button)button.setAttribute("aria-expanded",String(open));
+}
+function ppToggleNotifications(force){
+  const panel=document.getElementById("pp-notifications-panel");
+  const button=document.getElementById("pp-notifications-toggle");
+  if(!panel)return;
+  const open=typeof force==="boolean"?force:panel.hidden;
+  ppCloseHeaderPanels();
+  panel.hidden=!open;
+  if(button)button.setAttribute("aria-expanded",String(open));
+  if(open){
+    const dateInput=document.getElementById("pp-notification-date");
+    if(dateInput&&!dateInput.value)dateInput.value=ppIsoDate(ppBangkokTodayDate());
+    ppRefreshNotificationBadge();
+    ppLoadNotificationFeed();
+  }
+}
+function ppNavigateToSection(id){
+  ppCloseHeaderPanels();
+  const target=document.getElementById(id);
+  if(!target)return;
+  if(id==="pp-history-details"||id==="pp-stock-queue-details"||id==="pp-calendar-day-details")target.open=true;
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function ppAddIsoDays(value,days){
+  const date=new Date(value+"T00:00:00");
+  date.setDate(date.getDate()+days);
+  return ppIsoDate(date);
+}
+function ppNotificationRange(){
+  const date=document.getElementById("pp-notification-date")?.value||ppIsoDate(ppBangkokTodayDate());
+  if(ppNotificationMode==="day")return {from_date:date,to_date:ppAddIsoDays(date,1),label:date};
+  const d=new Date(date+"T00:00:00");
+  d.setDate(d.getDate()-((d.getDay()+6)%7));
+  const start=ppIsoDate(d),end=ppAddIsoDays(start,7);
+  return {from_date:start,to_date:end,label:start+" ถึง "+ppAddIsoDays(end,-1)};
+}
+function ppSetNotificationMode(mode){
+  ppNotificationMode=mode==="day"?"day":"week";
+  document.getElementById("pp-notification-week-mode")?.classList.toggle("is-active",ppNotificationMode==="week");
+  document.getElementById("pp-notification-day-mode")?.classList.toggle("is-active",ppNotificationMode==="day");
+  ppLoadNotificationFeed();
+}
+function ppNotificationDateChanged(){ppLoadNotificationFeed();}
+function ppMoveNotificationRange(direction){
+  const input=document.getElementById("pp-notification-date");
+  const current=input?.value||ppIsoDate(ppBangkokTodayDate());
+  if(input)input.value=ppAddIsoDays(current,ppNotificationMode==="day"?direction:direction*7);
+  ppLoadNotificationFeed();
+}
+async function ppRefreshNotificationBadge(){
+  const badge=document.getElementById("pp-notification-badge");
+  const label=document.getElementById("pp-notification-unread-label");
+  if(!badge)return;
+  try{
+    const count=Number(await callProductionPlanner({action:"notification_badge"}))||0;
+    badge.textContent=count>99?"99+":String(count);
+    badge.hidden=count<=0;
+    if(label)label.textContent=count?("ยังไม่อ่าน "+count+" รายการ · ย้อนหลัง 90 วัน"):"ไม่มีรายการที่ยังไม่อ่าน";
+  }catch(error){
+    badge.hidden=true;
+    if(label)label.textContent="ตรวจสอบจำนวนแจ้งเตือนไม่สำเร็จ";
+  }
+}
+function ppNotificationDateLabel(value){
+  return new Intl.DateTimeFormat("th-TH",{timeZone:"Asia/Bangkok",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(value+"T12:00:00+07:00"));
+}
+function ppNotificationCategoryLabel(value){
+  return ({alert:"แจ้งเตือนระบบ",production:"ความคืบหน้าผลิต",order:"ออเดอร์",calendar:"ปฏิทิน / OT",stock:"สต๊อก",payment:"การชำระเงิน",tracking:"ติดตามออเดอร์",planning:"การวางแผน"})[value]||"กิจกรรมระบบ";
+}
+async function ppLoadNotificationFeed(){
+  const list=document.getElementById("pp-notification-list");
+  const count=document.getElementById("pp-notification-count");
+  const rangeLabel=document.getElementById("pp-notification-range-label");
+  if(!list)return;
+  const range=ppNotificationRange();
+  if(rangeLabel)rangeLabel.textContent=ppNotificationMode==="day"?"วันที่ "+ppNotificationDateLabel(range.from_date):"สัปดาห์ "+range.label;
+  list.innerHTML='<p class="note">กำลังโหลดประวัติแจ้งเตือน…</p>';
+  try{
+    ppNotificationRows=await callProductionPlanner({action:"notification_feed",from_date:range.from_date,to_date:range.to_date})||[];
+    const unread=ppNotificationRows.filter(row=>!row.is_read).length;
+    if(count)count.textContent=ppNotificationRows.length+" รายการ · ยังไม่อ่าน "+unread;
+    if(!ppNotificationRows.length){list.innerHTML='<div class="pp-notification-empty">ไม่มีรายการแจ้งเตือนในช่วงวันที่เลือก</div>';return;}
+    const groups=new Map();
+    ppNotificationRows.forEach(row=>{
+      const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.event_at));
+      if(!groups.has(date))groups.set(date,[]);
+      groups.get(date).push(row);
+    });
+    list.innerHTML=Array.from(groups.entries()).map(([date,rows])=>{
+      const items=rows.map(row=>{
+        const time=new Intl.DateTimeFormat("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"}).format(new Date(row.event_at));
+        const order=row.order_number?("ออเดอร์ "+ppEscape(row.order_number)):(row.order_id?("ออเดอร์ #"+ppEscape(row.order_id)):"");
+        return '<article class="pp-notification-item '+(row.is_read?"":"is-unread")+'"><div class="pp-notification-item-top"><strong>'+ppEscape(row.title||"แจ้งเตือน")+'</strong><time>'+time+'</time></div><p>'+ppEscape(row.summary||"")+'</p><div class="pp-notification-item-foot"><small>'+ppNotificationCategoryLabel(row.category)+(order?" · "+order:"")+'</small>'+(row.is_read?'<small>อ่านแล้ว</small>':'<button type="button" onclick="ppMarkNotificationRead(\''+ppEscape(row.event_key)+'\')">ทำเครื่องหมายว่าอ่านแล้ว</button>')+'</div></article>';
+      }).join("");
+      return '<div class="pp-notification-day">'+ppNotificationDateLabel(date)+'</div>'+items;
+    }).join("");
+  }catch(error){
+    list.innerHTML='<div class="pp-notification-empty">โหลดประวัติไม่สำเร็จ · '+ppEscape(error.message||error)+'</div>';
+    if(count)count.textContent="โหลดไม่สำเร็จ";
+  }
+}
+async function ppMarkNotificationRead(eventKey){
+  try{
+    await callProductionPlanner({action:"mark_notifications_read",event_keys:[eventKey]});
+    ppNotificationRows=ppNotificationRows.map(row=>row.event_key===eventKey?{...row,is_read:true}:row);
+    ppRenderNotificationRows();
+    await ppRefreshNotificationBadge();
+  }catch(error){alert("บันทึกสถานะอ่านแล้วไม่สำเร็จ: "+(error.message||error));}
+}
+function ppRenderNotificationRows(){
+  const list=document.getElementById("pp-notification-list");
+  const count=document.getElementById("pp-notification-count");
+  if(!list)return;
+  const unread=ppNotificationRows.filter(row=>!row.is_read).length;
+  if(count)count.textContent=ppNotificationRows.length+" รายการ · ยังไม่อ่าน "+unread;
+  const groups=new Map();
+  ppNotificationRows.forEach(row=>{
+    const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.event_at));
+    if(!groups.has(date))groups.set(date,[]);
+    groups.get(date).push(row);
+  });
+  list.innerHTML=Array.from(groups.entries()).map(([date,rows])=>'<div class="pp-notification-day">'+ppNotificationDateLabel(date)+'</div>'+rows.map(row=>{
+    const time=new Intl.DateTimeFormat("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"}).format(new Date(row.event_at));
+    const order=row.order_number?("ออเดอร์ "+ppEscape(row.order_number)):(row.order_id?("ออเดอร์ #"+ppEscape(row.order_id)):"");
+    return '<article class="pp-notification-item '+(row.is_read?"":"is-unread")+'"><div class="pp-notification-item-top"><strong>'+ppEscape(row.title||"แจ้งเตือน")+'</strong><time>'+time+'</time></div><p>'+ppEscape(row.summary||"")+'</p><div class="pp-notification-item-foot"><small>'+ppNotificationCategoryLabel(row.category)+(order?" · "+order:"")+'</small>'+(row.is_read?'<small>อ่านแล้ว</small>':'<button type="button" onclick="ppMarkNotificationRead(\''+ppEscape(row.event_key)+'\')">ทำเครื่องหมายว่าอ่านแล้ว</button>')+'</div></article>';
+  }).join("")).join("")||'<div class="pp-notification-empty">ไม่มีรายการแจ้งเตือนในช่วงวันที่เลือก</div>';
+}
+async function ppMarkAllNotificationsRead(){
+  const keys=ppNotificationRows.filter(row=>!row.is_read).map(row=>row.event_key).slice(0,500);
+  if(!keys.length)return;
+  try{
+    await callProductionPlanner({action:"mark_notifications_read",event_keys:keys});
+    ppNotificationRows=ppNotificationRows.map(row=>({...row,is_read:true}));
+    ppRenderNotificationRows();
+    await ppRefreshNotificationBadge();
+  }catch(error){alert("ทำเครื่องหมายอ่านแล้วไม่สำเร็จ: "+(error.message||error));}
+}
+
 // ===== PRODUCTION PLANNER UI =====
 
 function ppBangkokTodayDate(){
