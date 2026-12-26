@@ -1,6 +1,6 @@
 # Admin Dashboard Dependency Map
 
-Status: source inspection on `refactor/admin-dashboard-safe-start`; no application code changed in this step.
+Status: implementation dependency map for `refactor/admin-dashboard-safe-start`.
 
 ## Source boundaries observed
 
@@ -13,7 +13,8 @@ Status: source inspection on `refactor/admin-dashboard-safe-start`; no applicati
 ## Existing dashboard sections and shared IDs
 
 - `flower-admin`: flower data form, overview image upload, product list.
-- `flower-image-manager`: gallery/detail image upload, crop editor, image management.
+- `flower-upload-admin`: flower gallery/detail image upload and crop editor.
+- `flower-image-manager`: manage existing flower images, crop, replace, and delete.
 - `wrapping-admin`: wrapping material CRUD and overview image upload.
 - `wrapping-image-admin`: wrapping image upload and management.
 - `shipping-admin`: Flash and EMS rates/settings.
