@@ -67,3 +67,8 @@ Status: implementation dependency map for `refactor/admin-dashboard-safe-start`.
 - Customer-only startup data requests are gated off on `admin.html`. Admin data loading remains in `showAdminSection()` and is triggered only for the selected section, with flower product dropdown data loaded only for flower upload/image management.
 - The original admin markup has been removed from `index.html`. The shared runtime keeps admin functions available, but all top-level admin DOM event bindings are guarded so the storefront can load without dashboard markup.
 - `production-planner.html` remains its own app and only received navigation links to `admin.html` and `index.html`.
+
+
+## Auth restoration verification update — 2026-12-27
+
+- `restoreOwnerAdminSession()` now requires a successful Supabase Auth `getUser()` server check before showing the Admin Dashboard on a restored session. A locally stored session alone is not treated as sufficient to reveal owner-only UI. A failed server verification leaves the dashboard hidden and allows the owner to retry; it does not automatically sign out the session.
