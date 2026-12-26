@@ -50,8 +50,8 @@ await checkPage('index.html', async page => {
   if (!(await page.locator('#flower-page').count())) throw new Error('Storefront flower section is missing');
   if (!(await page.locator('#flowerGallery').count())) throw new Error('Flower gallery mount is missing');
   if (!(await page.locator('#wrappingGallery').count())) throw new Error('Wrapping gallery mount is missing');
-  const adminLink = page.locator('a[href="admin.html"]').first();
-  if (!(await adminLink.count())) throw new Error('Storefront has no Admin Dashboard entry');
+  const ownerLoginButton = page.locator('button[onclick*="ownerLogin"]');
+  if (!(await ownerLoginButton.count())) throw new Error('Storefront has no owner login entry');
 });
 
 await checkPage('admin.html', async (page, appRequests) => {
@@ -69,7 +69,7 @@ await checkPage('admin.html', async (page, appRequests) => {
 await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
-  if (!(await page.locator('a[href="admin.html"]').count())) throw new Error('Planner has no Admin Dashboard link');
+  if (!(await page.locator('button[onclick*="admin.html"]').count())) throw new Error('Planner has no Admin Dashboard navigation button');
   if (!(await page.locator('a[href="index.html"]').count())) throw new Error('Planner has no storefront link');
 });
 
