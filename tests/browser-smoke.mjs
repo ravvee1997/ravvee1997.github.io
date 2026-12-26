@@ -88,6 +88,25 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
 
   const ownerLoginIcon = page.locator('.owner-login-icon[href="admin.html"]');
   if (!(await ownerLoginIcon.count())) throw new Error('Storefront has no central owner login icon');
+
+  const readyMadeSwitch = page.locator('#flower-page .shop-page-switch button[onclick="showReadyMadePage()"]');
+  if (!(await readyMadeSwitch.count())) throw new Error('Storefront has no Ready-made Bouquet page switch');
+  await readyMadeSwitch.click();
+  if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Ready-made Bouquet page did not open');
+  if (!(await page.locator('#ready-made-page').getByText('กำลังเตรียมคอลเลกชันช่อสำเร็จรูป').isVisible())) {
+    throw new Error('Ready-made Bouquet entry page content is missing');
+  }
+  await page.locator('#ready-made-page .shop-page-switch button[onclick="showFlowerPage()"]').click();
+  if (!(await page.locator('#flower-page').isVisible())) throw new Error('Flower page did not reopen from Ready-made Bouquet');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const readyMadeBottomNav = page.locator('.mobile-bottom-nav [data-bottom-nav="ready-made"]');
+  if (!(await readyMadeBottomNav.isVisible())) throw new Error('Mobile bottom navigation has no Ready-made Bouquet item');
+  if (await page.locator('.mobile-bottom-nav [data-bottom-nav="tracking"], .mobile-bottom-nav [data-bottom-nav="contact"]').count()) {
+    throw new Error('Tracking or Contact should not appear in the mobile bottom navigation');
+  }
+  await readyMadeBottomNav.click();
+  if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Mobile Ready-made Bouquet navigation did not open its page');
 });
 
 await checkPage('admin.html', async (page, appRequests) => {
