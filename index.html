@@ -2547,7 +2547,8 @@ body.print-admin-order-bill
 .admin-amendment-options{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(220px,1.3fr);gap:12px}
 .admin-amendment-options label{display:grid;gap:7px;color:#756b61;font-size:13px}
 .admin-amendment-options textarea{resize:vertical}
-.admin-amendment-add,.admin-amendment-remove,.admin-amendment-preview,.admin-amendment-submit{padding:10px 14px;border:1px solid #d9cec2;border-radius:8px;background:#fff;color:#66564c;font:inherit;font-size:13px;cursor:pointer}
+.admin-amendment-add,.admin-amendment-remove,.admin-amendment-preview,.admin-amendment-reset,.admin-amendment-submit{padding:10px 14px;border:1px solid #d9cec2;border-radius:8px;background:#fff;color:#66564c;font:inherit;font-size:13px;cursor:pointer}
+.admin-amendment-reset{color:#9a6256;border-color:#dfc9c2}
 .admin-amendment-add{margin-top:10px}
 .admin-amendment-remove{padding:8px 10px;color:#9a6256}
 .admin-amendment-actions{display:flex;flex-wrap:wrap;gap:9px}
@@ -7064,10 +7065,12 @@ window.addEventListener('afterprint', () => {
     const amendmentActions = element('div', '', 'admin-amendment-actions');
     const previewButton = element('button', 'ดูตัวอย่างยอดใหม่', 'admin-amendment-preview');
     previewButton.type = 'button';
+    const resetButton = element('button', 'ยกเลิกการเปลี่ยนแปลง', 'admin-amendment-reset');
+    resetButton.type = 'button';
     const requestButton = element('button', 'ส่งคำขออนุมัติ', 'admin-amendment-submit');
     requestButton.type = 'button';
     requestButton.disabled = true;
-    amendmentActions.append(previewButton, requestButton);
+    amendmentActions.append(resetButton, previewButton, requestButton);
 
     const previewBox = element('div', '', 'admin-amendment-preview-box');
     previewBox.hidden = true;
@@ -7241,6 +7244,21 @@ window.addEventListener('afterprint', () => {
     });
     shippingSelect.addEventListener('change', amendmentChanged);
     reasonInput.addEventListener('input', amendmentChanged);
+
+    resetButton.addEventListener('click', () => {
+      if (!window.confirm('ยกเลิกการเปลี่ยนแปลงที่กำลังแก้ไข และคืนข้อมูลเป็นออเดอร์เดิมหรือไม่?')) return;
+      flowerRowsList.replaceChildren();
+      wrappingRowsList.replaceChildren();
+      initialFlowers.forEach(item => flowerRowsList.appendChild(buildFlowerRow(item)));
+      initialWrapping.forEach(item => wrappingRowsList.appendChild(buildWrappingRow(item)));
+      shippingSelect.value = order.shipping_provider || '';
+      reasonInput.value = '';
+      previewBox.replaceChildren();
+      previewBox.hidden = true;
+      amendmentPreviewReady = false;
+      requestButton.disabled = true;
+      amendmentStatus.textContent = 'คืนข้อมูลเป็นออเดอร์เดิมแล้ว';
+    });
 
     const collectAmendmentItems = () => {
       const flowers = Array.from(flowerRowsList.children).map(row => {
