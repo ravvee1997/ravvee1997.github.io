@@ -9158,16 +9158,36 @@ async function saveManagedImageCrop(prefix) {
     if (authData.user?.id !== OWNER_UID) throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่บันทึกรูปได้');
 
     button.disabled = true;
-    status.textContent = 'กำลังสำรองต้นฉบับและบันทึกรูปที่ปรับแล้ว...';
+    status.textContent = 'กำลังตรวจสอบภาพต้นฉบับและบันทึกรูปที่ปรับแล้ว...';
     const mime = ['image/jpeg', 'image/png', 'image/webp'].includes(s.mimeType) ? s.mimeType : 'image/jpeg';
     const croppedBlob = await new Promise((resolve, reject) => {
       s.canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('สร้างภาพที่ครอบแล้วไม่สำเร็จ')), mime, 0.92);
     });
     const filename = s.storagePath.split('/').pop();
-    const backupPath = 'originals/' + Date.now() + '-' + filename;
-    const { error: backupError } = await supabaseClient.storage.from('flower-images').upload(backupPath, s.originalBlob, { upsert: false, contentType: s.mimeType });
-    if (backupError) throw new Error('สำรองภาพต้นฉบับไม่สำเร็จ: ' + backupError.message);
-    const { error: saveError } = await supabaseClient.storage.from('flower-images').upload(s.storagePath, croppedBlob, { upsert: true, contentType: mime });
+
+    // สำรองต้นฉบับเพียงครั้งเดียวต่อไฟล์ โดยตรวจพบทั้งชื่อสำรองแบบใหม่และแบบเก่า
+    const { data: existingBackups, error: backupListError } = await supabaseClient.storage
+      .from('flower-images')
+      .list('originals', { search: filename, limit: 1000 });
+    if (backupListError) throw new Error('ตรวจสอบภาพสำรองไม่สำเร็จ: ' + backupListError.message);
+
+    const hasOriginalBackup = (existingBackups || []).some(file =>
+      file.name === filename || file.name.endsWith('-' + filename)
+    );
+
+    if (!hasOriginalBackup) {
+      status.textContent = 'กำลังสำรองภาพต้นฉบับครั้งแรก...';
+      const backupPath = 'originals/' + filename;
+      const { error: backupError } = await supabaseClient.storage
+        .from('flower-images')
+        .upload(backupPath, s.originalBlob, { upsert: false, contentType: s.mimeType });
+      if (backupError) throw new Error('สำรองภาพต้นฉบับไม่สำเร็จ: ' + backupError.message);
+    }
+
+    status.textContent = 'กำลังบันทึกภาพที่ครอบแล้ว...';
+    const { error: saveError } = await supabaseClient.storage
+      .from('flower-images')
+      .upload(s.storagePath, croppedBlob, { upsert: true, contentType: mime });
     if (saveError) throw saveError;
 
     URL.revokeObjectURL(s.objectUrl);
