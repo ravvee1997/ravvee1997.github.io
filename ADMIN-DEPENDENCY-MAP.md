@@ -1,6 +1,6 @@
 # Admin Dashboard Dependency Map
 
-Status: implementation dependency map for `refactor/admin-dashboard-safe-start`.
+Status: implementation dependency map for `refactor/admin-dashboard-safe-start`. The `main` branch remains unchanged. A separately documented Supabase function-ACL hardening change was applied to the live project: direct EXECUTE on `public.rls_auto_enable()` was revoked from PUBLIC, anon, authenticated, and service_role; no RLS policies, Storage policies, schema, or Edge Function source were changed.
 
 ## Source boundaries observed
 
