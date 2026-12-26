@@ -65,5 +65,5 @@ Status: implementation dependency map for `refactor/admin-dashboard-safe-start`.
 - The dedicated `admin.html` now contains the existing login and dashboard UI, split into ten menu categories. Flower upload and flower image management are separate sections.
 - Shared JavaScript is now loaded from `app-core.js` on both the storefront and admin page. This is an interim shared runtime: it preserves existing interdependent functions while the customer/admin logic is further separated.
 - Customer-only startup data requests are gated off on `admin.html`. Admin data loading remains in `showAdminSection()` and is triggered only for the selected section, with flower product dropdown data loaded only for flower upload/image management.
-- The original admin markup remains hidden in `index.html` as a compatibility fallback because the current shared script still has admin DOM bindings. Do not delete it until those bindings are moved behind a dedicated admin runtime and browser regression tests pass.
+- The original admin markup has been removed from `index.html`. The shared runtime keeps admin functions available, but all top-level admin DOM event bindings are guarded so the storefront can load without dashboard markup.
 - `production-planner.html` remains its own app and only received navigation links to `admin.html` and `index.html`.
