@@ -2796,14 +2796,64 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 #upload-area{padding-bottom:30px}
 @media(max-width:600px){.admin-page-header{padding:12px}.admin-page-header strong{font-size:17px}.admin-page-links{width:100%}.admin-page-links a{flex:1;justify-content:center;font-size:13px}}
 </style>
+
+<style>
+/* ===== DARK ADMIN DASHBOARD ===== */
+html[data-page="admin"] body{background:#101316!important;background-image:none!important;color:#e7eaec!important}
+html[data-page="admin"] .admin-page-header{position:sticky;top:0;z-index:1200;width:100%;margin:0;padding:12px clamp(14px,3vw,28px);border:0;border-bottom:1px solid #30383e;border-radius:0;background:rgba(22,27,31,.97);color:#f1f3f4;box-shadow:0 5px 20px rgba(0,0,0,.28);backdrop-filter:blur(14px)}
+html[data-page="admin"] .admin-page-header .note{color:#aeb7bd;text-align:left}
+html[data-page="admin"] .admin-page-header strong{color:#f1e8ed;letter-spacing:.06em}
+html[data-page="admin"] #owner-panel{background:#1b2024;border:1px solid #343d43;color:#e7eaec;box-shadow:0 18px 55px rgba(0,0,0,.25)}
+html[data-page="admin"] #owner-panel h2{color:#f0dce8}
+html[data-page="admin"] #owner-panel input,
+html[data-page="admin"] #upload-area input,
+html[data-page="admin"] #upload-area select,
+html[data-page="admin"] #upload-area textarea{background:#11171b!important;color:#e7eaec!important;border-color:#3a454c!important}
+html[data-page="admin"] #owner-panel input::placeholder,
+html[data-page="admin"] #upload-area input::placeholder,
+html[data-page="admin"] #upload-area textarea::placeholder{color:#89949b}
+html[data-page="admin"] #owner-panel button,
+html[data-page="admin"] #upload-area button{background:#a98b9d;color:#17151a;border:1px solid #b99daf}
+html[data-page="admin"] #upload-area button.secondary{background:#303940;color:#e3e8eb;border-color:#465159}
+html[data-page="admin"] #upload-area .admin-window,
+html[data-page="admin"] #upload-area .panel,
+html[data-page="admin"] #upload-area .admin-menu-group,
+html[data-page="admin"] #upload-area .shipping-rate-card{background:#1a2024!important;color:#e3e8eb!important;border-color:#343e44!important}
+html[data-page="admin"] #upload-area h2,
+html[data-page="admin"] #upload-area h3,
+html[data-page="admin"] #upload-area h4{color:#e8d9e1}
+html[data-page="admin"] #upload-area .note,
+html[data-page="admin"] #upload-area small{color:#aab4ba}
+html[data-page="admin"] #upload-area .admin-menu-group h3{color:#e8d9e1}
+html[data-page="admin"] #upload-area .admin-menu-buttons button{background:#252d32;color:#e3e8eb;border-color:#3b464d}
+html[data-page="admin"] #upload-area .admin-menu-buttons button:hover{background:#343d43;border-color:#a98b9d}
+html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active{background:#a98b9d;color:#17151a;border-color:#c2a7b6}
+html[data-page="admin"] #upload-area [style*="background:#fff"],
+html[data-page="admin"] #upload-area [style*="background: #fff"],
+html[data-page="admin"] #upload-area [style*="background: rgb(255"]{background:#222a2f!important;color:#e4e8ea!important;border-color:#3c474e!important}
+html[data-page="admin"] #upload-area [style*="border:1px solid #eadfd8"],
+html[data-page="admin"] #upload-area [style*="border: 1px solid #eadfd8"]{border-color:#3c474e!important}
+html[data-page="admin"] .admin-menu-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:92px;min-height:42px;padding:8px 13px;border:1px solid #465159;border-radius:11px;background:#252d32;color:#f0e7ec;font-size:13px}
+html[data-page="admin"] .admin-menu-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+html[data-page="admin"] .admin-quick-menu{display:none;position:fixed;top:70px;right:14px;z-index:1150;width:min(430px,calc(100vw - 28px));max-height:calc(100vh - 86px);overflow:auto;margin:0;padding:14px;background:#171d21!important;border:1px solid #3b464d!important;border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.55)}
+html[data-page="admin"] .admin-quick-menu.is-open{display:block}
+html[data-page="admin"] #upload-area section.admin-window{scroll-margin-top:88px}
+html[data-page="admin"] .admin-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(1100px,calc(100% - 28px));margin:18px auto 14px}
+html[data-page="admin"] .admin-summary-card{display:flex;align-items:center;gap:12px;min-width:0;padding:13px 16px;background:#1b2226;border:1px solid #354148;border-radius:14px;box-shadow:0 7px 20px rgba(0,0,0,.16)}
+html[data-page="admin"] .admin-summary-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#30343b;font-size:19px}
+html[data-page="admin"] .admin-summary-label{display:block;color:#aab4ba;font-size:12px;line-height:1.4}
+html[data-page="admin"] .admin-summary-card strong{display:block;margin-top:3px;color:#f2e6ec;font-size:22px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+@media(max-width:520px){html[data-page="admin"] .admin-summary-grid{gap:8px;width:calc(100% - 20px);margin:12px auto}html[data-page="admin"] .admin-summary-card{gap:8px;padding:10px 9px}html[data-page="admin"] .admin-summary-icon{width:32px;height:32px;flex-basis:32px;font-size:16px}html[data-page="admin"] .admin-summary-label{font-size:10px}html[data-page="admin"] .admin-summary-card strong{font-size:19px}html[data-page="admin"] .admin-quick-menu{top:64px;right:10px;width:calc(100vw - 20px)}}
+@media(min-width:700px){html[data-page="admin"] .admin-quick-menu .admin-menu-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header class="admin-page-header">
-  <div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · ADMIN DASHBOARD</div></div>
-  <nav class="admin-page-links" aria-label="เมนูหลัก">
-    <a href="index.html">หน้าร้าน</a>
-    <a href="production-planner.html">Production Planner</a>
-  </nav>
+  <div class="admin-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · ADMIN</div></div>
+  <button type="button" id="admin-menu-toggle" class="admin-menu-toggle" aria-label="เปิดเมนูทางลัด" aria-controls="admin-navigation" aria-expanded="false" hidden onclick="toggleAdminQuickMenu()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <span>เมนู</span>
+  </button>
 </header>
 <section class="panel" id="owner-panel">
   <h2>Owner Admin</h2>
@@ -2821,8 +2871,18 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 </section>  
   
 <div id="upload-area" hidden>
+<div id="admin-dashboard-summary" class="admin-summary-grid" aria-label="ภาพรวมระบบ">
+  <article class="admin-summary-card">
+    <span class="admin-summary-icon" aria-hidden="true">📦</span>
+    <div><span class="admin-summary-label">คำสั่งซื้อในระบบ</span><strong id="admin-total-orders">—</strong></div>
+  </article>
+  <article class="admin-summary-card">
+    <span class="admin-summary-icon" aria-hidden="true">🔗</span>
+    <div><span class="admin-summary-label">คำขอกู้คืนลิงก์</span><strong id="admin-total-recovery">—</strong></div>
+  </article>
+</div>
 <!-- ADMIN NAVIGATION -->
-<nav id="admin-navigation" class="admin-window" aria-label="เมนูจัดการร้าน">
+<nav id="admin-navigation" class="admin-window admin-quick-menu" aria-label="เมนูจัดการร้าน">
 <h2>จัดการร้าน ravvee1997</h2>
 <p class="note">เลือกหมวดที่ต้องการจัดการ ระบบจะเลื่อนไปยังส่วนนั้นให้อัตโนมัติ</p>
 <div class="admin-menu-group"><h3>🌷 สินค้าและรูปภาพ</h3><div class="admin-menu-buttons">
