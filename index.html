@@ -3501,6 +3501,8 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   <div id="flower-managed-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
     <strong>ปรับครอบรูปดอกไม้</strong>
     <p id="flower-managed-crop-ratio" class="note"></p>
+    <label for="flower-managed-crop-aspect">อัตราส่วนภาพ</label>
+    <select id="flower-managed-crop-aspect"><option value="1">1:1 · จัตุรัส</option><option value="1.3333333333">4:3 · แนวนอน</option><option value="0.75">4:3 · แนวตั้ง</option></select>
     <canvas id="flower-managed-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
     <label for="flower-managed-crop-zoom">ซูมภาพ</label>
     <input id="flower-managed-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
@@ -3654,6 +3656,8 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   <div id="wrapping-managed-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
     <strong>ปรับครอบรูปวัสดุห่อ</strong>
     <p id="wrapping-managed-crop-ratio" class="note"></p>
+    <label for="wrapping-managed-crop-aspect">อัตราส่วนภาพ</label>
+    <select id="wrapping-managed-crop-aspect"><option value="1">1:1 · จัตุรัส</option><option value="1.3333333333">4:3 · แนวนอน</option><option value="0.75">4:3 · แนวตั้ง</option></select>
     <canvas id="wrapping-managed-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
     <label for="wrapping-managed-crop-zoom">ซูมภาพ</label>
     <input id="wrapping-managed-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
@@ -9031,6 +9035,11 @@ function setupFlowerCropEditor() {
 // ===== MANAGED IMAGE CROP EDITOR =====
 let managedCropState = null;
 
+function getManagedCropRatioLabel(ratio) {
+  if (Math.abs(ratio - 1) < 0.0001) return 'สัดส่วนภาพ: 1:1 · จัตุรัส';
+  return ratio > 1 ? 'สัดส่วนภาพ: 4:3 · แนวนอน' : 'สัดส่วนภาพ: 4:3 · แนวตั้ง';
+}
+
 function drawManagedImageCrop() {
   if (!managedCropState) return;
   const s = managedCropState;
@@ -9063,41 +9072,49 @@ async function openManagedImageCrop(kind, storagePath, imageUrl, ratio, statusId
     const { data: authData, error: authError } = await supabaseClient.auth.getUser();
     if (authError) throw authError;
     if (authData.user?.id !== OWNER_UID) throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่ปรับรูปได้');
-
     status.textContent = 'กำลังเปิดภาพสำหรับปรับครอบ...';
     const { data: originalBlob, error } = await supabaseClient.storage.from('flower-images').download(storagePath);
     if (error) throw error;
 
     const canvas = document.getElementById(prefix + '-canvas');
-    canvas.width = 800;
-    canvas.height = Math.round(800 / ratio);
+    const aspect = document.getElementById(prefix + '-aspect');
+    const initialRatio = Number(aspect?.value) || ratio || 1;
+    if (aspect) aspect.value = String(initialRatio);
+    canvas.width = 1200;
+    canvas.height = Math.round(1200 / initialRatio);
+
     const image = new Image();
     const objectUrl = URL.createObjectURL(originalBlob);
     image.onload = () => {
-      managedCropState = { kind, prefix, storagePath, originalBlob, mimeType: originalBlob.type || 'image/jpeg', canvas, image, objectUrl, ratio, zoom: 1, x: 0, y: 0, statusId };
-      document.getElementById(prefix + '-ratio').textContent = 'สัดส่วนภาพ: ' + (ratio === 1 ? '1:1' : '4:3');
+      managedCropState = { kind, prefix, storagePath, originalBlob, mimeType: originalBlob.type || 'image/jpeg', canvas, image, objectUrl, ratio: initialRatio, zoom: 1, x: 0, y: 0, statusId };
+      document.getElementById(prefix + '-ratio').textContent = getManagedCropRatioLabel(initialRatio);
       document.getElementById(prefix + '-editor').style.display = 'block';
       resetManagedImageCrop();
       document.getElementById(prefix + '-editor').scrollIntoView({ behavior: 'smooth', block: 'center' });
       status.textContent = 'จัดตำแหน่งภาพได้เลยค่ะ';
     };
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      status.textContent = 'เปิดภาพไม่สำเร็จ';
-    };
+    image.onerror = () => { URL.revokeObjectURL(objectUrl); status.textContent = 'เปิดภาพไม่สำเร็จ'; };
     image.src = objectUrl;
 
     const zoom = document.getElementById(prefix + '-zoom');
     if (!zoom.dataset.bound) {
       zoom.dataset.bound = '1';
+      aspect?.addEventListener('change', event => {
+        if (!managedCropState || managedCropState.prefix !== prefix) return;
+        const nextRatio = Number(event.target.value);
+        if (![1, 4 / 3, 3 / 4].some(value => Math.abs(value - nextRatio) < 0.0001)) return;
+        managedCropState.ratio = nextRatio;
+        managedCropState.canvas.width = 1200;
+        managedCropState.canvas.height = Math.round(1200 / nextRatio);
+        document.getElementById(prefix + '-ratio').textContent = getManagedCropRatioLabel(nextRatio);
+        resetManagedImageCrop();
+      });
       zoom.addEventListener('input', event => {
         if (!managedCropState || managedCropState.prefix !== prefix) return;
-        const s = managedCropState;
-        const next = Number(event.target.value);
-        const factor = next / s.zoom;
-        s.x = s.canvas.width / 2 - (s.canvas.width / 2 - s.x) * factor;
-        s.y = s.canvas.height / 2 - (s.canvas.height / 2 - s.y) * factor;
-        s.zoom = next;
+        const state = managedCropState, next = Number(event.target.value), factor = next / state.zoom;
+        state.x = state.canvas.width / 2 - (state.canvas.width / 2 - state.x) * factor;
+        state.y = state.canvas.height / 2 - (state.canvas.height / 2 - state.y) * factor;
+        state.zoom = next;
         drawManagedImageCrop();
       });
       document.getElementById(prefix + '-reset').addEventListener('click', resetManagedImageCrop);
@@ -9108,20 +9125,17 @@ async function openManagedImageCrop(kind, storagePath, imageUrl, ratio, statusId
         document.getElementById(prefix + '-editor').style.display = 'none';
       });
       document.getElementById(prefix + '-save').addEventListener('click', () => saveManagedImageCrop(prefix));
-      const canvas = document.getElementById(prefix + '-canvas');
       let dragging = false, lastX = 0, lastY = 0;
       canvas.addEventListener('pointerdown', event => {
         if (!managedCropState || managedCropState.prefix !== prefix) return;
-        dragging = true; lastX = event.clientX; lastY = event.clientY;
-        canvas.setPointerCapture(event.pointerId);
+        dragging = true; lastX = event.clientX; lastY = event.clientY; canvas.setPointerCapture(event.pointerId);
       });
       canvas.addEventListener('pointermove', event => {
         if (!dragging || !managedCropState || managedCropState.prefix !== prefix) return;
         const rect = canvas.getBoundingClientRect();
         managedCropState.x += (event.clientX - lastX) * canvas.width / rect.width;
         managedCropState.y += (event.clientY - lastY) * canvas.height / rect.height;
-        lastX = event.clientX; lastY = event.clientY;
-        drawManagedImageCrop();
+        lastX = event.clientX; lastY = event.clientY; drawManagedImageCrop();
       });
       const stop = () => { dragging = false; };
       canvas.addEventListener('pointerup', stop);
@@ -9326,7 +9340,7 @@ card.appendChild(detailButton);
     cropButton.style.cssText = 'width:100%;margin:4px 0;padding:8px;background:#f3eee8;color:#554638;border:1px solid #d8c9bd;border-radius:8px;cursor:pointer;';
     cropButton.onclick = () => openManagedImageCrop(
       'flower', file.name, imageUrl,
-      /-0\.(jpg|jpeg|png|webp)$/i.test(file.name) ? 1 : 4 / 3,
+      1,
       'manage-image-status'
     );
     card.appendChild(cropButton);
@@ -9970,9 +9984,23 @@ async function loadManageWrappingImages() {
         item.image_role === 'main' ? 'รูปหลัก' : 'รูปเพิ่มเติม';
 
       label.style.fontWeight = 'bold';
+      card.append(image, label);
 
-   
-card.append(image, label);
+      const mainButton = document.createElement('button');
+      mainButton.type = 'button';
+      mainButton.textContent = item.image_role === 'main' ? '✓ รูปหลักปัจจุบัน' : 'กำหนดเป็นรูปหลัก';
+      mainButton.disabled = item.image_role === 'main';
+      mainButton.style.cssText = 'display:block;width:100%;margin:6px 0;padding:7px 10px;background:#554638;color:white;border:0;border-radius:6px;cursor:pointer;';
+      mainButton.onclick = () => setManageWrappingImageRole(item.id, 'main');
+      card.appendChild(mainButton);
+
+      const detailButton = document.createElement('button');
+      detailButton.type = 'button';
+      detailButton.textContent = item.image_role === 'detail' ? '✓ รูปเพิ่มเติม' : 'เปลี่ยนเป็นรูปเพิ่มเติม';
+      detailButton.disabled = item.image_role === 'detail';
+      detailButton.style.cssText = 'display:block;width:100%;margin:6px 0;padding:7px 10px;background:#e8dfd2;color:#40372f;border:0;border-radius:6px;cursor:pointer;';
+      detailButton.onclick = () => setManageWrappingImageRole(item.id, 'detail');
+      card.appendChild(detailButton);
 
 const cropButton = document.createElement('button');
 cropButton.type = 'button';
@@ -9980,7 +10008,7 @@ cropButton.textContent = 'ปรับครอบภาพ';
 cropButton.style.cssText = 'display:block;width:100%;margin:8px auto 0;padding:7px 12px;background:#f3eee8;color:#554638;border:1px solid #d8c9bd;border-radius:6px;cursor:pointer;';
 cropButton.onclick = () => openManagedImageCrop(
   'wrapping', item.image_filename, imageData.publicUrl,
-  item.image_role === 'main' ? 1 : 4 / 3,
+  1,
   'manage-wrapping-image-status'
 );
 card.appendChild(cropButton);
@@ -10004,6 +10032,45 @@ list.appendChild(card);
   } catch (error) {
     list.textContent =
       'โหลดรูปไม่สำเร็จ: ' + error.message;
+  }
+}
+
+// تغييرบทบาทรูปวัสดุห่อภายหลัง: รูปหลักหนึ่งรูปต่อวัสดุและสี
+async function setManageWrappingImageRole(imageId, role) {
+  const materialId = Number(document.getElementById('manage-wrapping-material').value);
+  const color = document.getElementById('manage-wrapping-color').value;
+  const status = document.getElementById('manage-wrapping-image-status');
+  try {
+    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+    if (authError) throw authError;
+    if (authData.user?.id !== OWNER_UID) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
+    if (!materialId || !color || !['main', 'detail'].includes(role)) throw new Error('กรุณาเลือกวัสดุ สี และประเภทภาพให้ถูกต้อง');
+
+    if (role === 'main') {
+      const { error } = await supabaseClient.from('wrapping_image_settings').update({ image_role: 'detail' })
+        .eq('material_id', materialId).eq('color', color).eq('image_role', 'main');
+      if (error) throw error;
+    }
+    const { error: updateError } = await supabaseClient.from('wrapping_image_settings').update({ image_role: role })
+      .eq('id', imageId).eq('material_id', materialId).eq('color', color);
+    if (updateError) throw updateError;
+
+    const { data: mainImage, error: mainError } = await supabaseClient.from('wrapping_image_settings')
+      .select('image_filename').eq('material_id', materialId).eq('color', color).eq('image_role', 'main').maybeSingle();
+    if (mainError) throw mainError;
+    if (mainImage?.image_filename) {
+      const { data: publicData } = supabaseClient.storage.from('flower-images').getPublicUrl(mainImage.image_filename);
+      const { error: materialError } = await supabaseClient.from('wrapping_materials')
+        .update({ image_url: publicData.publicUrl }).eq('id', materialId);
+      if (materialError) throw materialError;
+    }
+    status.textContent = role === 'main' ? 'เปลี่ยนรูปหลักเรียบร้อยแล้ว รูปหลักเดิมถูกเก็บเป็นรูปเพิ่มเติม' : 'เปลี่ยนเป็นรูปเพิ่มเติมเรียบร้อยแล้ว';
+    await loadManageWrappingImages();
+    await loadWrappingMaterials();
+    await loadAdminWrappingMaterials();
+  } catch (error) {
+    console.error('เปลี่ยนประเภทภาพวัสดุห่อไม่สำเร็จ:', error);
+    status.textContent = error.message || 'เปลี่ยนประเภทภาพไม่สำเร็จ';
   }
 }
 
