@@ -2573,6 +2573,8 @@ body.print-admin-order-bill
 .admin-amendment-history-card{padding:12px;border:1px solid #e8e1d8;border-radius:10px;background:#fffdfb}
 .admin-amendment-history-card p{margin:6px 0;color:#756b61;font-size:13px}
 .admin-amendment-history-card small{color:#8b8177;font-size:12px}
+.admin-amendment-approve{margin-top:10px;padding:10px 14px;border:1px solid #b8c9b2;border-radius:8px;background:#f3f7f1;color:#526b4d;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.admin-amendment-approve:disabled{opacity:.6;cursor:wait}
 @media(max-width:700px){
  .admin-amendment-row,.admin-amendment-row:has(.admin-amendment-quantity[aria-label="จำนวนวัสดุห่อ"]){grid-template-columns:1fr 1fr}
  .admin-amendment-row .admin-amendment-quantity{grid-column:1}
@@ -7452,6 +7454,26 @@ window.addEventListener('afterprint', () => {
             element('p', record.reason || '-'),
             element('small', `ยอดเดิม ${amendmentMoney(record.before_total)} → ยอดเสนอใหม่ ${amendmentMoney(record.proposed_total)} · ${dateFormat(record.requested_at)}`)
           );
+          if (record.status === 'pending') {
+            card.appendChild(element('p', 'การอนุมัติจะใช้ข้อมูลที่เสนอจริง โดยระบบจะป้องกันการเปลี่ยนแปลงดอกไม้หากยังไม่สามารถรักษางานผลิตเดิมได้', 'admin-amendment-help'));
+            const approveButton = element('button', 'อนุมัติและใช้การเปลี่ยนแปลง', 'admin-amendment-approve');
+            approveButton.type = 'button';
+            approveButton.addEventListener('click', async () => {
+              if (!window.confirm(`ยืนยันอนุมัติคำขอ #${record.id} และนำยอดใหม่ ${amendmentMoney(record.proposed_total)} ไปใช้กับออเดอร์จริงหรือไม่?`)) return;
+              approveButton.disabled = true;
+              approveButton.textContent = 'กำลังอนุมัติ...';
+              try {
+                const approved = await amendmentCall({ action: 'approve', order_id: order.id, amendment_id: record.id });
+                amendmentStatus.textContent = approved.message || 'อนุมัติคำขอแก้ไขเรียบร้อยแล้ว';
+                await loadAdminOrderDetail(orderId);
+              } catch (approvalError) {
+                amendmentStatus.textContent = approvalError.message || 'อนุมัติคำขอไม่สำเร็จ';
+                approveButton.disabled = false;
+                approveButton.textContent = 'อนุมัติและใช้การเปลี่ยนแปลง';
+              }
+            });
+            card.appendChild(approveButton);
+          }
           amendmentHistory.appendChild(card);
         });
       }
