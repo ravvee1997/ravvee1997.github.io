@@ -672,8 +672,30 @@ function ppRenderCalendar(){
  const bufferItems=items.filter(e=>(e.entry_type||"production")==="safety_buffer");
  const visibleItems=items.filter(e=>(e.entry_type||"production")!=="safety_buffer");
  const bufferTotal=bufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
- const detailRows=visibleItems.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppEntryStatus(e,tasks))+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>').join("")+(bufferItems.length?'<div class="pp-calendar-detail-item pp-calendar-buffer-summary"><span>เวลาสำรอง · '+bufferTotal.toLocaleString("th-TH")+' นาที</span><span>กันเวลาไว้ · ไม่ต้องกดทำงาน</span></div>':"");
- const todayKey=ppIsoDate(ppBangkokTodayDate());
+ const taskById=new Map(tasks.map(t=>[String(t.id),t]));
+ const detailRows=visibleItems.map(e=>{
+   const task=taskById.get(String(e.production_task_id));
+   const trulyDone=(e.entry_type||"production")==="production"?(task?.task_status==="completed"):e.entry_status==="completed";
+   const segmentDone=(e.entry_type||"production")==="production"&&e.entry_status==="completed"&&!trulyDone;
+   const status=trulyDone?"เสร็จจริงแล้ว":segmentDone?"จบช่วงงาน · ยังไม่เสร็จทั้งขั้นตอน":ppEntryStatus(e,tasks);
+   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(status)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
+ }).join(""); const todayKey=ppIsoDate(ppBangkokTodayDate());
+ const dailyTaskIds=[...new Set(visibleItems.filter(e=>(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
+ const dailyTasks=dailyTaskIds.map(id=>taskById.get(id)).filter(Boolean);
+ const dailyDone=dailyTasks.filter(t=>t.task_status==="completed").length;
+ const dailyPending=dailyTasks.length-dailyDone;
+ const dayStart=new Date(ppCalendarSelected+"T00:00:00+07:00").getTime(),dayEnd=dayStart+86400000,nowMs=Date.now();
+ const actualSeconds=sessions.reduce((sum,s)=>{
+   const start=new Date(s.started_at).getTime(),end=s.ended_at?new Date(s.ended_at).getTime():nowMs;
+   if(!Number.isFinite(start)||!Number.isFinite(end))return sum;
+   return sum+Math.max(0,Math.min(end,dayEnd)-Math.max(start,dayStart))/1000;
+ },0);
+ const actualMinutes=Math.round(actualSeconds/60);
+ const dailyOrderIds=[...new Set(visibleItems.filter(e=>e.production_order_id!=null&&e.production_task_id!=null).map(e=>Number(e.production_order_id)).filter(Number.isSafeInteger))];
+ const isPastDay=ppCalendarSelected<todayKey;
+ const dailyAlert=(dailyPending>0&&isPastDay)
+  ? '<div class="pp-day-progress-alert"><strong>แผนรายวันนี้ยังไม่เสร็จ · เลยวันที่กำหนดแล้ว</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>จับเวลาในวันนั้น '+actualMinutes+' นาที</span></div><div class="pp-day-progress-track"><i style="width:'+(dailyTasks.length?Math.round(dailyDone/dailyTasks.length*100):0)+'%"></i></div><p>ควรตรวจแผนงานที่เหลือใหม่ โดยพิจารณากระจายงานไปวันว่าง เพิ่ม OT ภายในเพดาน หรือทบทวนกำหนดส่ง ระบบจะไม่เลื่อนงานหรือเพิ่ม OT ให้อัตโนมัติ</p>'+dailyOrderIds.map(id=>'<button type="button" onclick="previewProductionSchedule('+id+')">ตรวจแผนใหม่ · Production #'+id+'</button>').join("")+'</div>'
+  : (dailyPending>0&&ppCalendarSelected===todayKey?'<div class="pp-day-progress-alert is-today"><strong>ความคืบหน้าแผนวันนี้</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>จับเวลา '+actualMinutes+' นาที</span></div></div>':'');
  const overtimeLogs=(d.production_calendar_overtime_log||[]).filter(x=>String(x.work_date).slice(0,10)===ppCalendarSelected);
  const overtimeAdded=overtimeLogs.reduce((sum,x)=>sum+(Number(x.minutes_added)||0),0);
  const usedToday=items.filter(x=>x.entry_status!=="canceled").reduce((sum,x)=>sum+(Number(x.planned_minutes)||0),0);
@@ -703,6 +725,7 @@ function ppRenderCalendar(){
     '<span id="pp-day-save-status" class="note">วันหยุดจะมีความจุ 0 นาที · OT กำหนดเวลาได้สูงสุด 1,440 นาที</span>'+
   '</div>':'')+
   overtimeHtml+
+  dailyAlert+
   (detailRows?'<div class="pp-calendar-detail-list">'+detailRows+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
   (visibleItems.length?'<p class="note">กดรายการงานผลิตด้านบนเพื่อเลื่อนไปยังการ์ดงานและปุ่มจับเวลาในตาราง</p>':'');
 }
