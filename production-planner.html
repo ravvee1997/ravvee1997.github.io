@@ -291,6 +291,11 @@ input::placeholder{color:#998a7e}
 .pp-stock-queue-status.pp-state-stock{background:#174b36;color:#baf3cf}
 .pp-stock-cancel-button{align-self:flex-start;background:#552b2b!important;border-color:#9a5555!important;color:#ffd0d0!important}
 .pp-stock-cancel-button:hover{background:#713535!important}
+.pp-stock-offsystem-submit{background:#174b36!important;border-color:#4c9a70!important;color:#c8f4d7!important}
+.pp-stock-offsystem-submit:hover{background:#1e6044!important}
+.pp-stock-offsystem-note{display:block;flex-basis:100%;max-width:620px;line-height:1.5}
+.pp-stock-create-actions{align-items:flex-start;flex-wrap:wrap}
+
 @media(max-width:900px){.pp-workpiece-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.pp-workpiece-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pp-workpiece-card{padding:7px}}
 
@@ -437,7 +442,9 @@ input::placeholder{color:#998a7e}
         <input id="pp-stock-note" type="text" maxlength="1000" placeholder="เช่น ผลิตสำรองช่วงว่าง">
       </label>
       <div class="pp-stock-create-actions">
-        <button type="button" class="pp-stock-submit" onclick="createProductionStockBatch()">เพิ่มงานสต๊อกเข้าคิว</button>
+        <button type="button" class="pp-stock-submit" onclick="createProductionStockBatch()">เพิ่มงานสต๊อกเข้าคิวผลิต</button>
+        <button type="button" class="pp-stock-offsystem-submit" onclick="recordOffsystemFinishedStock()">บันทึกเป็นสินค้าสำเร็จรูป · ทำเสร็จนอกระบบ</button>
+        <small class="note pp-stock-offsystem-note">ใช้ได้เฉพาะชิ้นที่ทำเสร็จสมบูรณ์และเป็นงานดีเท่านั้น หากยังไม่เสร็จหรือยังไม่มั่นใจคุณภาพ ให้เพิ่มเข้าคิวผลิตตามปกติ</small>
         <span id="pp-stock-create-status" class="note" aria-live="polite"></span>
       </div>
     </div>
@@ -775,6 +782,27 @@ async function createProductionStockBatch() {
     if (status) status.textContent = "สร้างไม่สำเร็จ: " + (error.message || error);
   }
 }
+async function recordOffsystemFinishedStock() {
+  const status = document.getElementById("pp-stock-create-status");
+  const product_slug = document.getElementById("pp-stock-product")?.value || "";
+  const size = document.getElementById("pp-stock-size")?.value || "";
+  const color = document.getElementById("pp-stock-color")?.value || "";
+  const quantity = Number(document.getElementById("pp-stock-quantity")?.value);
+  const note = document.getElementById("pp-stock-note")?.value.trim() || "";
+  if (!product_slug || !size || !color || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+    if (status) status.textContent = "กรุณาเลือกดอกไม้ ขนาด สี และจำนวน 1–100 ชิ้น";
+    return;
+  }
+  if (!confirm("ยืนยันรับเข้าสต๊อก " + quantity + " ชิ้น?\\n\\nคุณยืนยันว่าทุกชิ้นทำเสร็จสมบูรณ์และเป็นงานดี ผ่านการตรวจคุณภาพแล้ว งานนี้จะเข้าสต๊อกพร้อมขายทันที โดยไม่สร้างคิวผลิตหรือ Timer หากยังไม่เป็นงานดี กรุณาเลือกเพิ่มงานเข้าคิวผลิตแทน")) return;
+  try {
+    if (status) status.textContent = "กำลังบันทึกสินค้าสำเร็จรูป…";
+    const result = await callProductionPlanner({action:"record_offsystem_stock",product_slug,size,color,quantity,note});
+    await loadProductionPlanner();
+    if (status) status.textContent = "บันทึกสินค้าสำเร็จรูปแล้ว " + (result.quantity || quantity) + " ชิ้น · ไม่มีคิวผลิตหรือ Timer ย้อนหลัง";
+  } catch (error) {
+    if (status) status.textContent = "บันทึกไม่สำเร็จ: " + (error.message || error);
+  }
+}
 async function skipProductionStockWorkpiece(workpieceId) {
   if (!confirm("ยืนยันบันทึกชิ้นงานสต๊อกนี้เป็นงานดี?\\n\\nระบบจะปิดทุกขั้นตอนโดยไม่สร้าง Timer และบันทึกว่าเจ้าของร้านยืนยันงานที่ทำเสร็จนอกระบบ")) return;
   try {
@@ -996,6 +1024,7 @@ function renderProductionPlanner() {
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
 
   const finishedList = document.getElementById("pp-finished-stock-list");
+  const intakeLogMap = new Map((d.finished_goods_stock_intake_logs || []).map(log => [String(log.id),log]));
   if (finishedList) finishedList.innerHTML = finishedStock.length ? finishedStock.map(item => {
     const status = ({in_stock:{label:"พร้อมขาย",cls:"pp-state-stock"},reserved:{label:"จองแล้ว",cls:"pp-state-active"},
       sold:{label:"ขายแล้ว",cls:"pp-state-pending"},removed:{label:"นำออกจากสต๊อก",cls:"pp-state-canceled"}})[item.stock_status] ||
@@ -1003,10 +1032,15 @@ function renderProductionPlanner() {
     const title = (item.product_name || item.product_slug || "ดอกไม้") + " · " + (item.size || "-") +
       " · " + (ppColorName(item.color) || item.color || "-");
     const targetPiece = workpieces.find(piece => String(piece.id) === String(item.workpiece_id));
-    const action = item.workpiece_id ? 'ppOpenWorkpieceSchedule(' + Number(item.workpiece_id) + ')' : 'ppScrollToScheduleTable()';
+    const intakeLog = item.intake_log_id ? intakeLogMap.get(String(item.intake_log_id)) : null;
+    const sourceNote = item.source_kind === "off_system"
+      ? '<small>' + (intakeLog ? 'ทำเสร็จนอกระบบ · ยืนยันงานดี' + (intakeLog.note ? ' · ' + ppEscape(intakeLog.note) : '') : 'ทำเสร็จนอกระบบ · ยืนยันงานดี') + '</small>'
+      : '';
+    const action = item.workpiece_id ? 'ppOpenWorkpieceSchedule(' + Number(item.workpiece_id) + ')' : 'ppScrollToScheduleTable(' + (item.source_kind === "off_system" ? "'บันทึกงานดีที่ทำเสร็จนอกระบบ · ไม่มีคิวผลิตหรือ Timer ย้อนหลัง'" : "") + ')';
     return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="' + action + '" title="ไปยังประวัติชิ้นงาน">' +
       imageMarkupFor(item,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
       '<small>ชิ้นงาน #' + ppEscape(item.workpiece_id || "-") + (targetPiece?.unit_no ? ' · ชิ้นที่ ' + ppEscape(targetPiece.unit_no) : '') + '</small>' +
+      sourceNote +
       '<span class="pp-workpiece-status ' + status.cls + '">' + ppEscape(status.label) + '</span></span></button></article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
 
