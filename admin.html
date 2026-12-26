@@ -1,0 +1,3521 @@
+<!DOCTYPE html>
+<html lang="th" data-page="admin">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard | ravvee1997</title>
+<style>
+    /* ===== ADMIN WINDOW STANDARD ===== */
+.admin-window {
+  width: min(100% - 32px, 900px);
+  margin: 40px auto;
+  padding: 24px;
+  background: #faf8f4;
+  border: 1px solid #e8e1d8;
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.admin-window h2 {
+  margin-top: 15px;
+}
+
+@media (max-width: 600px) {
+  .admin-window {
+    width: calc(100% - 24px);
+    padding: 16px;
+    margin: 24px auto;
+  }
+}
+    
+/* SHIPPING ADMIN */
+#shipping-admin {
+  width: min(100% - 32px, 900px);
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 24px;
+}
+
+#shipping-admin .panel {
+  padding: 12px 16px;
+  margin: 10px 0;
+}
+
+.shipping-rate-group {
+  padding: 16px;
+  margin: 12px 0;
+  background: #fff;
+  border: 1px solid #e8e1d8;
+  border-radius: 12px;
+}
+
+.shipping-rate-group h4 {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.shipping-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shipping-rate-grid label {
+  display: block;
+  font-size: 13px;
+}
+
+.shipping-price-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.shipping-price-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+}
+
+.shipping-price-input span {
+  font-size: 13px;
+  white-space: nowrap;
+  color: #777;
+}
+.shipping-provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+    
+.shipping-provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e8e1d8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.shipping-provider-row > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.shipping-provider-row input {
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .shipping-rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}    
+*{box-sizing:border-box}
+    
+/* ===== CUSTOMER ORDER SUMMARY ===== */
+.order-summary .total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.order-summary .total .summary-price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.order-summary .shipping-total-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.order-summary .shipping-total-label #shippingBoxSize {
+  font-size: 12px;
+  color: #a39288;
+}
+
+body {
+  margin: 0;
+  background-color: #faf8f5;
+  background-image: url("images/a_clean_minimalist_seamless_pattern_wallpaper_an.png");
+  background-repeat: repeat;
+  background-size: 420px auto;
+  background-attachment: fixed;
+  color: #554b45;
+  font-family: Arial, sans-serif;
+}
+
+    /* ===== SHIPPING SELECTION ===== */
+.shipping-selection {
+  margin: 12px 0;
+}
+
+.shipping-fee-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.shipping-fee-label {
+  font-size: 14px;
+  color: #67564c;
+}
+
+.shipping-fee-label span {
+  font-size: 12px;
+  color: #a39288;
+}
+
+.shipping-fee-price {
+  font-size: 15px;
+  font-weight: 600;
+  color: #806d62;
+  white-space: nowrap;
+}
+    
+/* ===== MODERN MINIMAL STICKY HEADER ===== */
+body > header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+
+  width: 100%;
+  padding: 12px 16px;
+  text-align: center;
+
+  background: #fffdfb;
+  border-bottom: 1px solid #eee7df;
+  isolation: isolate;
+}
+/* ===== END HEADER ===== */
+    
+.logo {
+  font-family: Georgia, serif;
+  font-size: clamp(20px, 2.2vw, 23px);
+  font-weight: normal;
+  letter-spacing: 2px;
+  color: #806d62;
+  line-height: 1.2;
+}
+
+.sub {
+  margin-top: 4px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #ad9b90;
+  line-height: 1.4;
+}
+/* ===== END HEADER ===== */
+
+   
+main{max-width:720px;margin:auto;padding:30px 18px}
+h2{text-align:center;font:normal 25px Georgia,serif;color:#806d62;margin:15px 0}
+.note{text-align:center;font-size:13px;color:#9b8c82;line-height:1.8}
+.panel{background:#fffdfb;border:1px solid #eee7df;border-radius:14px;padding:18px;margin:20px 0}
+    
+/* ===== OWNER LOGIN BAR ===== */
+#owner-panel {
+  display: grid;
+  grid-template-columns: auto minmax(160px, 220px) minmax(160px, 220px) auto;
+  align-items: center;
+  gap: 10px;
+
+  width: min(100% - 32px, 760px);
+  margin: 12px auto 24px;
+  padding: 12px 16px;
+
+  background: #fffdfb;
+  border: 1px solid #eee7df;
+  border-radius: 10px;
+}
+
+#owner-panel h2 {
+  font-size: 13px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+#owner-panel .note {
+  display: none;
+}
+
+#owner-panel label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+#owner-panel input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  font-size: 12px;
+}
+
+#owner-panel button {
+  padding: 9px 14px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#owner-panel #owner-status {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  #owner-panel {
+    grid-template-columns: 1fr;
+  }
+
+  #owner-panel h2 {
+    text-align: center;
+  }
+}
+/* ===== END OWNER LOGIN BAR ===== */
+    
+label{display:block;font-size:14px;margin:13px 0 7px}
+select,input{width:100%;padding:13px;border:1px solid #ded4ca;border-radius:8px;background:#fff;color:#554b45;font-size:15px}
+button{border:0;border-radius:8px;padding:13px 18px;background:#8b7669;color:white;font-size:14px;cursor:pointer}
+button.secondary{background:#e9dfd6;color:#67564c}
+.row{display:flex;gap:10px;align-items:end}
+.row>div{flex:1}
+.price{font-size:14px;color:#98877c;margin-top:8px}
+.total{font-size:25px;color:#806d62;text-align:right;margin:15px 0}
+/* ===== CART ITEM ===== */
+.cart-item {
+  padding: 11px 0;
+  border-bottom: 1px solid #eee7df;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* บรรทัดแรก: ชื่อสินค้า + ราคารวม */
+.cart-item{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  column-gap:10px;
+  align-items:center;
+}
+.cart-item-thumb{
+  grid-row:1 / span 2;
+  width:48px;
+  height:48px;
+  object-fit:cover;
+  border-radius:8px;
+  background:#f0e8e0;
+}
+.cart-item-top,
+.cart-item-bottom{
+  grid-column:2;
+}
+
+.cart-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.cart-item-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #554b45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cart-item-total {
+  font-size: 15px;
+  font-weight: 700;
+  color: #806d62;
+  white-space: nowrap;
+}
+
+/* บรรทัดที่สอง: ปุ่มควบคุม */
+.cart-item-bottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.cart-item-controls button {
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 1px solid #d8d0c5;
+  border-radius: 50%;
+  background: #fff;
+  color: #5b5148;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-item-controls span {
+  min-width: 45px;
+  text-align: center;
+  font-size: 12px;
+  color: #67564c;
+}
+
+/* ปุ่มลบ */
+.cart-item .cart-delete {
+  padding: 3px 9px;
+  margin-left: 0;
+  border-radius: 5px;
+  background: #f1ece7;
+  color: #8b7669;
+  font-size: 11px;
+}
+footer {
+  text-align: center;
+  padding: 18px 16px 8px;
+  background: transparent;
+  color: #a39288;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+@media(max-width:420px){h1{font-size:32px}.row{gap:8px}}
+ /* ===== FORCE SUMMARY PRICE ALIGNMENT ===== */
+.order-summary .total {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  text-align: left !important;
+  width: 100%;
+}
+
+.order-summary .total .summary-price {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
+.order-summary .total .summary-price > span {
+  display: inline !important;
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+  text-align: right !important;
+}   
+
+/* ===== 3 COLUMN SHOP LAYOUT ===== */
+
+main{
+  max-width:1500px;
+  margin:auto;
+  padding:30px 24px;
+}
+
+.shop-layout{
+  display:grid;
+  grid-template-columns:minmax(260px,1.1fr) minmax(300px,1fr) minmax(300px,0.9fr);
+  gap:22px;
+  align-items:start;
+}
+.shop-layout > .cart-summary {
+  grid-column: 3;
+}
+.gallery-panel,
+.product-panel,
+.cart-summary{
+  background:#fffdfb;
+  border:1px solid #eee7df;
+  border-radius:14px;
+  padding:20px;
+  min-width:0;
+}
+    
+/* ===== FLOWER COLLECTION STICKY HEADING ===== */
+.product-panel-heading {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  isolation: isolate;
+  
+  margin: -20px -20px 16px;
+  padding: 20px 20px 12px;
+
+  background: #fffdfb;
+  border-radius: 14px;
+  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.04);
+}
+
+.product-panel-heading::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  left: 0;
+  right: 0;
+  bottom: -16px;
+  z-index: -1;
+  background: #fffdfb;
+  border-radius: 14px;
+}
+/* ===== END STICKY HEADING ===== */
+    
+.gallery-panel{
+  position:sticky;
+  top:20px;
+}
+
+.gallery-list{
+  max-height:720px;
+  overflow-y:auto;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+
+/* Desktop: flower and wrapping galleries use the same three-column layout */
+@media (min-width:1001px){
+  #flowerGallery,
+  #wrappingGallery{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+}
+
+#flower-page .product-image-area{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+}
+
+#mainFlowerImage{
+  display:block;
+  width:100%;
+  max-width:320px;
+  max-height:300px;
+  margin:0 auto;
+  object-fit:contain;
+}
+
+#flowerThumbnails{
+  justify-content:center;
+  width:100%;
+  gap:8px !important;
+}
+.gallery-item{
+  width:100%;
+  aspect-ratio:1/1;
+  object-fit:cover;
+  border-radius:9px;
+  background:#f0e8e0;
+  cursor:pointer;
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.gallery-item:active{transform:scale(.97)}
+.gallery-item.is-selected{
+  outline:2px solid #9a8172;
+  outline-offset:2px;
+}
+
+.gallery-item{
+  width:100%;
+  aspect-ratio:1/1;
+  height:auto;
+  object-fit:cover;
+  border-radius:10px;
+  background:#f0e8e0;
+}
+#wrappingGallery img{width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;}
+
+.cart-summary{
+  position:sticky;
+  top:20px;
+}
+
+.cart-summary .total{
+  font-size:18px;
+}
+
+.wrap-page[hidden]{
+  display:none;
+}
+
+.shop-page-switch{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin:0 0 18px;
+  padding:5px;
+  border:1px solid #e8dfd6;
+  border-radius:14px;
+  background:#f4f0eb;
+}
+.shop-switch-button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:48px;
+  padding:9px 8px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:#75665c;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.shop-switch-button svg{
+  width:21px;
+  height:21px;
+  flex:0 0 21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.shop-switch-button.is-active{
+  background:#fffdfb;
+  color:#806d62;
+  border-color:#e5d9ce;
+  box-shadow:0 1px 4px rgba(70,50,35,.08);
+}
+.shop-switch-button:active{transform:scale(.98)}
+@media(max-width:380px){
+  .shop-switch-button{font-size:12px;gap:5px;padding:8px 4px}
+  .shop-switch-button svg{width:18px;height:18px;flex-basis:18px}
+}
+
+/* ===== RESPONSIVE: MEDIUM SCREENS ===== */
+
+@media (max-width: 1000px) {
+  .shop-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .gallery-panel,
+  .cart-summary {
+    position: static;
+  }
+
+  .shop-layout > .cart-summary {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ===== RESPONSIVE: TABLET & FOLDABLE ===== */
+
+@media (max-width: 800px) {
+  main {
+    padding: 18px 12px;
+  }
+
+  .shop-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .shop-layout > .cart-summary {
+    grid-column: 1;
+  }
+
+  .gallery-panel,
+  .product-panel,
+  .cart-summary {
+    width: 100%;
+    min-width: 0;
+    position: static;
+  }
+
+  .gallery-list {
+    max-height: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .gallery-item{
+    border-radius:7px;
+  }
+
+  .product-panel{
+    scroll-margin-top: 90px;
+  }
+
+  .cart-item{
+    display:grid;
+    grid-template-columns:52px minmax(0,1fr);
+    column-gap:10px;
+    align-items:center;
+  }
+  .cart-item-thumb{
+    grid-row:1 / span 2;
+    width:52px;
+    height:52px;
+    object-fit:cover;
+    border-radius:8px;
+    background:#f0e8e0;
+  }
+  .cart-item-top,.cart-item-bottom{
+    grid-column:2;
+  }
+}
+    
+  /* ===== FIXED PRODUCT & CART COLUMNS ===== */
+
+@media(min-width:1001px){
+
+  .shop-layout{
+    align-items:start;
+  }
+
+  .gallery-panel{
+    position:sticky;
+    top:20px;
+    height:calc(100vh - 40px);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .gallery-list{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+  }
+
+  .product-panel,
+  .cart-summary{
+    position:sticky;
+    top:20px;
+    max-height:calc(100vh - 40px);
+    overflow-y:auto;
+  }
+}
+  /* ===== PAGE NAVIGATION ===== */
+
+#flower-page,
+#wrapping-page {
+  display: contents;
+}
+
+#flower-page[hidden],
+#wrapping-page[hidden] {
+  display: none !important;
+}
+
+.page-button {
+  margin: 0 0 20px 0;
+}
+
+#wrapping-page .shop-layout {
+  margin-top: 25px;
+}
+
+ /* ================================
+   SHIPPING ADMIN
+================================ */
+
+#shipping-admin .shipping-rate-card {
+  margin: 20px 0;
+  padding: 20px;
+  background: #fffdfb;
+  border: 1px solid #e8e1d8;
+  border-radius: 14px;
+}
+
+#shipping-admin .shipping-rate-card h4 {
+  margin: 0 0 18px;
+  color: #51483f;
+  font-size: 16px;
+}
+
+.shipping-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.shipping-rate-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #756b61;
+}
+
+.shipping-price-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shipping-price-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #e5ddd3;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+.shipping-price-input input:focus {
+  outline: none;
+  border-color: #b9a48d;
+  box-shadow: 0 0 0 2px rgba(185, 164, 141, 0.12);
+}
+
+.shipping-price-input span {
+  font-size: 13px;
+  color: #8b8177;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  .shipping-rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 400px) {
+  .shipping-rate-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Shipping status - muted reddish brown */
+.shipping-status {
+  color: #9A6256;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.shipping-note {
+  display: block;
+  color: #9A6256;
+  font-size: 0.72rem;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.shipping-waiting {
+  color: #9A6256;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+/* ===== MINIMAL ORDER SUMMARY ===== */
+
+.order-summary {
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid #eee7df;
+}
+
+.order-summary .total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 9px 0;
+  text-align: left;
+  font-size: inherit;
+}
+
+.order-summary .summary-label {
+  color: #67564c;
+  white-space: nowrap;
+}
+
+.order-summary .summary-price {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+  text-align: right;
+  color: #806d62;
+}
+
+.order-summary .shipping-total {
+  align-items: flex-start;
+}
+
+.order-summary .shipping-total-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.order-summary .shipping-total-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.order-summary .shipping-note {
+  margin-top: 2px;
+  text-align: right;
+}
+
+.order-summary .grand-total {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #e8e1d8;
+  color: #806d62;
+}
+
+.order-summary .grand-total .summary-label,
+.order-summary .grand-total .summary-price {
+  font-weight: 700;
+}
+/* =================================
+   ORDER BILL — MODERN EDITORIAL
+================================= */
+
+#orderBillPage {
+  width: 100%;
+  padding: 36px 16px 60px;
+}
+
+.order-bill {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 54px);
+  background: #fffdf8;
+  color: #383b43;
+  border: 1px solid #e8e0d5;
+  box-shadow: 0 12px 45px rgba(60, 45, 35, 0.10);
+}
+
+/* HEADER */
+
+.bill-header {
+  text-align: center;
+  padding-bottom: 30px;
+  border-bottom: 1px solid #ded6ca;
+}
+
+.bill-logo {
+  display: block;
+  width: 155px;
+  max-width: 60%;
+  height: auto;
+  margin: 0 auto 8px;
+  object-fit: contain;
+}
+
+.bill-brand-sub {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #9b8b7d;
+}
+
+.bill-title {
+  margin-top: 36px;
+}
+
+.bill-title > span,
+.bill-order-number > span,
+.bill-total-section > span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #a0806e;
+}
+
+.bill-title h1 {
+  margin: 8px 0 4px;
+  font-family: Georgia, serif;
+  font-size: clamp(29px, 5vw, 40px);
+  font-weight: normal;
+  letter-spacing: -0.5px;
+  color: #303744;
+}
+
+.bill-title p {
+  margin: 0;
+  font-size: 13px;
+  color: #8b8178;
+}
+
+.bill-order-number {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 25px;
+}
+
+.bill-order-number strong {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: #444b57;
+}
+
+/* SECTIONS */
+
+.bill-section {
+  padding: 28px 0;
+  border-bottom: 1px solid #e8e0d5;
+}
+
+.bill-section-heading {
+  margin-bottom: 20px;
+}
+
+.bill-section-heading > span {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #a0806e;
+}
+
+.bill-section-heading h2 {
+  margin: 6px 0 0;
+  text-align: left;
+  font-family: Georgia, serif;
+  font-size: 23px;
+  font-weight: normal;
+  color: #303744;
+}
+
+/* SUBTOTAL */
+
+.bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px dashed #d8cfc2;
+  font-size: 13px;
+  color: #6f665e;
+}
+
+.bill-subtotal-row strong {
+  color: #303744;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* SHIPPING AND DISCOUNT CONTENT */
+
+#billFlowerItems,
+#billWrappingItems,
+#billDiscountDetails,
+#billShippingDetails {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #615c57;
+}
+
+/* GRAND TOTAL */
+
+.bill-total-section {
+  margin: 28px 0;
+  padding: 25px 20px;
+  text-align: center;
+  background: #f3eee6;
+  border: 1px solid #e7ddd0;
+}
+
+.bill-total-section > span {
+  display: block;
+}
+
+.bill-total-section p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #74695f;
+}
+
+.bill-total-section strong {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: clamp(28px, 5vw, 36px);
+  font-weight: normal;
+  color: #303744;
+}
+
+/* ACTION BUTTONS */
+
+.bill-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.bill-actions button {
+  min-height: 46px;
+  padding: 12px 22px;
+  border: 1px solid #303744;
+  border-radius: 3px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bill-actions button:last-child {
+  background: #303744;
+  color: #fff;
+}
+
+.bill-actions button:first-child {
+  background: transparent;
+  color: #303744;
+}
+
+/* FOOTER */
+
+.bill-footer-note {
+  margin: 35px 0 0;
+  text-align: center;
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-style: italic;
+  color: #a0806e;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+  #orderBillPage {
+    padding: 18px 10px 35px;
+  }
+
+  .order-bill {
+    padding: 24px 18px;
+  }
+
+  .bill-section {
+    padding: 22px 0;
+  }
+
+  .bill-actions {
+    flex-direction: column-reverse;
+  }
+
+  .bill-actions button {
+    width: 100%;
+  }
+
+}
+
+/* ===== ORDER BILL TYPOGRAPHY & ALIGNMENT ===== */
+
+/* รายการสินค้า */
+#billFlowerItems,
+#billWrappingItems {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* หนึ่งรายการสินค้า */
+.bill-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid #eee9e1;
+  line-height: 1.5;
+}
+
+/* ชื่อสินค้าและจำนวน */
+.bill-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bill-item-info strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #414650;
+  overflow-wrap: anywhere;
+}
+
+.bill-item-info span {
+  font-size: 12px;
+  color: #958a80;
+}
+
+/* ราคาสินค้า */
+.bill-item-price {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303744;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* สรุปยอดสินค้า */
+.bill-product-summary {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed #d8cfc2;
+}
+
+.bill-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: #756b63;
+}
+
+.bill-summary-row strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #414650;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bill-summary-total {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e8e0d5;
+  color: #303744;
+  font-weight: 600;
+}
+
+.bill-summary-total strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* รายละเอียดส่วนลดและค่าจัดส่ง */
+#billDiscountDetails,
+#billShippingDetails {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #756b63;
+}
+
+/* ยอดรวมค่าจัดส่ง */
+.bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #d8cfc2;
+  font-size: 13px;
+  color: #756b63;
+}
+
+.bill-subtotal-row strong {
+  font-size: 15px;
+  color: #303744;
+  white-space: nowrap;
+}
+
+/* ยอดสุทธิ */
+.bill-total-section {
+  padding: 24px 18px;
+}
+
+.bill-total-section strong {
+  font-size: clamp(26px, 4vw, 32px);
+  font-weight: 600;
+  font-family: Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+/* หัวข้อแต่ละส่วน */
+.bill-section-heading h2 {
+  font-size: 21px;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .bill-item {
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  .bill-item-info strong {
+    font-size: 13px;
+  }
+
+  .bill-item-price {
+    font-size: 13px;
+  }
+
+  .bill-summary-row {
+    font-size: 12px;
+  }
+
+  .bill-summary-total strong {
+    font-size: 15px;
+  }
+}   
+
+/* ===== ORDER BILL CUSTOMER FORM ===== */
+
+.bill-customer-form {
+  margin-top: 24px;
+}
+
+.bill-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 18px;
+}
+
+.bill-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bill-field-full {
+  grid-column: 1 / -1;
+}
+
+.bill-field label {
+  margin-bottom: 8px;
+  color: #292521;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bill-field label span {
+  color: #a65349;
+}
+
+.bill-field input,
+.bill-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #ded7ce;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.65);
+  color: #292521;
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.bill-field input {
+  min-height: 44px;
+}
+
+.bill-field textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.bill-field input::placeholder,
+.bill-field textarea::placeholder {
+  color: #aaa19a;
+  font-size: 0.82rem;
+}
+
+.bill-field input:focus,
+.bill-field textarea:focus {
+  border-color: #9a6256;
+  background: #fff;
+}
+
+.bill-field input:invalid:not(:placeholder-shown) {
+  border-color: #c47a70;
+}
+
+.bill-required-note {
+  margin-top: 18px;
+  color: #9a6256;
+  font-size: 0.76rem;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .bill-form-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .bill-field-full {
+    grid-column: auto;
+  }
+
+  .bill-field input,
+  .bill-field textarea {
+    font-size: 16px;
+  }
+}
+
+/* ===== END ORDER BILL CUSTOMER FORM ===== */
+
+/* ===== ADMIN ORDER DETAIL DESIGN ===== */
+.admin-order-detail-card {
+  background: #fffdf9;
+  border: 1px solid #eadfd8;
+  border-radius: 18px;
+  padding: 24px;
+  margin-top: 22px;
+  color: #55463e;
+  box-shadow: 0 5px 20px rgba(80, 55, 40, 0.05);
+}
+
+.admin-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #eee5de;
+}
+
+.admin-detail-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 1.5px;
+  color: #a68b7b;
+  margin-bottom: 7px;
+}
+
+.admin-detail-header h2 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+}
+
+.admin-detail-header p {
+  color: #927f73;
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.admin-order-status-badge {
+  background: #f3e9df;
+  color: #896b59;
+  border-radius: 30px;
+  padding: 9px 16px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.admin-detail-section {
+  padding: 24px 0;
+  border-bottom: 1px solid #eee5de;
+}
+
+.admin-detail-heading {
+  margin-bottom: 17px;
+}
+
+.admin-detail-heading h3 {
+  font-size: 1.05rem;
+  color: #57453a;
+  margin: 0 0 5px;
+}
+
+.admin-detail-heading p {
+  font-size: 0.78rem;
+  color: #a18d80;
+  margin: 0;
+}
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-info-card {
+  background: #faf6f1;
+  border: 1px solid #f0e7df;
+  border-radius: 10px;
+  padding: 13px;
+  min-width: 0;
+}
+
+.admin-info-card span,
+.admin-address-card span {
+  display: block;
+  font-size: 0.75rem;
+  color: #9a8374;
+  margin-bottom: 6px;
+}
+
+.admin-info-card strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.admin-address-card {
+  background: #faf6f1;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 12px;
+}
+
+.admin-address-card p {
+  font-size: 0.88rem;
+  line-height: 1.8;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Product cards */
+
+.admin-order-item-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-order-item {
+  display: flex;
+  gap: 14px;
+  padding: 13px;
+  border: 1px solid #eee5de;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+}
+
+.admin-order-item > img {
+  width: 105px;
+  height: 125px;
+  object-fit: cover;
+  border-radius: 9px;
+  flex-shrink: 0;
+  background: #f5eee8;
+}
+
+.admin-order-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-order-item-content h4 {
+  font-size: 0.95rem;
+  margin: 5px 0 12px;
+  color: #59483e;
+  overflow-wrap: anywhere;
+}
+
+.admin-item-attributes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-item-attributes span {
+  background: #f7f0e9;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+  color: #806c5e;
+}
+
+.admin-item-price {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #eee8e2;
+  margin-top: 13px;
+  padding-top: 10px;
+}
+
+.admin-item-price span {
+  font-size: 0.72rem;
+  color: #99877b;
+}
+
+.admin-item-price strong {
+  font-size: 0.9rem;
+  color: #795c4b;
+}
+
+/* Payment */
+
+.admin-payment-summary {
+  background: #faf6f1;
+  border-radius: 12px;
+  padding: 17px;
+}
+
+.admin-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 0.85rem;
+  border-bottom: 1px solid #eee5de;
+}
+
+.admin-summary-row span {
+  color: #89776b;
+}
+
+.admin-summary-row strong {
+  font-weight: 500;
+  text-align: right;
+}
+
+.admin-shipping-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 13px 0;
+}
+
+.admin-grand-total {
+  border: none;
+  border-top: 1px solid #dfcfc2;
+  margin-top: 8px;
+  padding-top: 17px;
+}
+
+.admin-grand-total span {
+  font-weight: 600;
+  color: #6d5142;
+}
+
+.admin-grand-total strong {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #a16f55;
+}
+
+/* Customer note */
+
+.admin-customer-note {
+  background: #faf6f1;
+  border-left: 3px solid #c6a58e;
+  border-radius: 5px;
+  padding: 15px;
+  font-size: 0.88rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Timeline */
+
+.admin-order-timeline {
+  padding-left: 8px;
+}
+
+.admin-timeline-item {
+  display: flex;
+  gap: 14px;
+  position: relative;
+  padding-bottom: 23px;
+}
+
+.admin-timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 13px;
+  bottom: 0;
+  width: 1px;
+  background: #e6d6ca;
+}
+
+.admin-timeline-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #b58d73;
+  border: 2px solid #f3e8df;
+  margin-top: 4px;
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.admin-timeline-content {
+  min-width: 0;
+}
+
+.admin-timeline-content strong {
+  display: block;
+  font-size: 0.88rem;
+  color: #654f42;
+  margin-bottom: 4px;
+}
+
+.admin-timeline-content small {
+  color: #a18d80;
+  font-size: 0.73rem;
+}
+
+.admin-timeline-content p {
+  font-size: 0.83rem;
+  line-height: 1.7;
+  margin: 7px 0 0;
+}
+
+.admin-timeline-content img {
+  display: block;
+  max-width: 180px;
+  width: 100%;
+  border-radius: 9px;
+  margin-top: 10px;
+}
+
+.admin-private-note {
+  display: inline-block;
+  background: #f3e9df;
+  color: #92745f;
+  font-size: 0.7rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  margin-top: 7px;
+}
+
+.admin-detail-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+  .admin-order-detail-card {
+    padding: 16px;
+    border-radius: 13px;
+  }
+
+  .admin-detail-header {
+    align-items: flex-start;
+  }
+
+  .admin-detail-grid,
+  .admin-order-item-grid,
+  .admin-shipping-info {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-order-item {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .admin-order-item > img {
+    width: 85px;
+    height: 105px;
+  }
+
+  .admin-item-price {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-grand-total strong {
+    font-size: 1.15rem;
+  }
+}
+
+/* ===== END ADMIN ORDER DETAIL DESIGN ===== */
+
+/* ===== ADMIN ORDER STATUS FORM ===== */
+
+.admin-status-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 600px;
+}
+
+.admin-status-form > label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #76564d;
+  margin-top: 8px;
+}
+
+.admin-status-form select,
+.admin-status-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #e5d8d0;
+  border-radius: 10px;
+  background: #fffdfb;
+  color: #59443d;
+  font: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.admin-status-form select:focus,
+.admin-status-form textarea:focus {
+  border-color: #b98b7d;
+  box-shadow: 0 0 0 3px rgba(185, 139, 125, 0.12);
+}
+
+.admin-status-form textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.admin-status-visibility {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.82rem;
+  color: #806b62;
+  cursor: pointer;
+  margin: 5px 0;
+}
+
+.admin-status-visibility input {
+  accent-color: #a87969;
+  width: 16px;
+  height: 16px;
+}
+
+.admin-status-form button {
+  align-self: flex-start;
+  padding: 11px 24px;
+  border: none;
+  border-radius: 10px;
+  background: #a87969;
+  color: white;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.admin-status-form button:hover {
+  background: #8e6254;
+}
+
+.admin-status-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-status-message {
+  font-size: 0.82rem;
+  color: #b45d52;
+  margin: 0;
+  min-height: 18px;
+}
+/* ===== END ADMIN ORDER STATUS FORM ===== */
+
+/* ========================================== */
+/* ADMIN SAVED ORDER BILL */
+/* ========================================== */
+
+#adminSavedOrderBill[hidden] {
+  display: none !important;
+}
+
+#adminSavedOrderBill .order-bill {
+  width: min(100%, 760px);
+  margin: 25px auto;
+  padding: 45px;
+  background: #fffdf8;
+  border: 1px solid #e8dfd5;
+  border-radius: 4px;
+  color: #40372f;
+  font-family: Arial, sans-serif;
+}
+
+#adminSavedOrderBill .bill-header {
+  text-align: center;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #e8dfd5;
+}
+
+#adminSavedOrderBill .bill-logo {
+  display: block;
+  width: 100px;
+  max-height: 100px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+}
+
+#adminSavedOrderBill .bill-brand-sub {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #998b7e;
+}
+
+#adminSavedOrderBill .bill-title {
+  margin-top: 28px;
+}
+
+#adminSavedOrderBill .bill-title span,
+#adminSavedOrderBill .bill-order-number span,
+#adminSavedOrderBill .bill-total-section > span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #a98272;
+}
+
+#adminSavedOrderBill .bill-title h1 {
+  margin: 8px 0;
+  font-size: 27px;
+  font-weight: normal;
+  letter-spacing: 1px;
+}
+
+#adminSavedOrderBill .bill-title p {
+  margin: 0;
+  font-size: 13px;
+  color: #998b7e;
+}
+
+#adminSavedOrderBill .bill-order-number {
+  margin-top: 25px;
+}
+
+#adminSavedOrderBill .bill-order-number strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 17px;
+  letter-spacing: 1px;
+}
+
+#adminSavedOrderBill .admin-saved-bill-date {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #998b7e;
+}
+
+#adminSavedOrderBill .bill-section {
+  padding: 25px 0;
+  border-bottom: 1px solid #e8dfd5;
+}
+
+#adminSavedOrderBill .bill-section-heading {
+  margin-bottom: 18px;
+}
+
+#adminSavedOrderBill .bill-section-heading span {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: #a98272;
+}
+
+#adminSavedOrderBill .bill-section-heading h2 {
+  margin: 5px 0 0;
+  font-size: 17px;
+  font-weight: normal;
+}
+
+#adminSavedOrderBill .bill-product-row,
+#adminSavedOrderBill .bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 10px 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#adminSavedOrderBill .bill-product-row strong,
+#adminSavedOrderBill .bill-subtotal-row strong {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+#adminSavedOrderBill .bill-product-summary {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e8dfd5;
+}
+
+#adminSavedOrderBill .bill-subtotal-row {
+  border-top: 1px solid #e8dfd5;
+}
+
+#adminSavedOrderBill .bill-discount,
+#adminSavedOrderBill .bill-shipping,
+#adminSavedOrderBill .bill-customer {
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+#adminSavedOrderBill .bill-discount p,
+#adminSavedOrderBill .bill-shipping p,
+#adminSavedOrderBill .bill-customer p {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+#adminSavedOrderBill .bill-total-section {
+  margin: 25px 0;
+  padding: 25px 15px;
+  background: #f7f2ec;
+  text-align: center;
+}
+
+#adminSavedOrderBill .bill-total-section p {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #88796b;
+}
+
+#adminSavedOrderBill .bill-total-section strong {
+  display: block;
+  font-size: 27px;
+  color: #8f6657;
+}
+
+#adminSavedOrderBill .bill-footer-note {
+  margin: 30px 0 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #998b7e;
+}
+
+#adminSavedOrderBill .saved-bill-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+#adminSavedOrderBill .saved-bill-actions button {
+  padding: 12px 20px;
+  border: 1px solid #a98272;
+  border-radius: 7px;
+  background: #fff;
+  color: #8f6657;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#adminSavedOrderBill .saved-bill-actions button:last-child {
+  background: #a98272;
+  color: #fff;
+}
+
+/* ========================================== */
+/* ADMIN BILL RESPONSIVE */
+/* ========================================== */
+
+@media (max-width: 600px) {
+
+  #adminSavedOrderBill .order-bill {
+    padding: 28px 18px;
+  }
+
+  #adminSavedOrderBill .bill-title h1 {
+    font-size: 23px;
+  }
+
+  #adminSavedOrderBill .bill-total-section strong {
+    font-size: 24px;
+  }
+
+  #adminSavedOrderBill .saved-bill-actions {
+    flex-direction: column;
+  }
+
+  #adminSavedOrderBill .saved-bill-actions button {
+    width: 100%;
+  }
+
+}
+
+/* ========================================== */
+/* ADMIN BILL PRINT — A4 */
+/* ========================================== */
+
+@media print {
+
+  body.print-admin-order-bill {
+    background: #fff !important;
+    min-height: auto !important;
+  }
+
+  body.print-admin-order-bill * {
+    visibility: hidden !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill,
+  body.print-admin-order-bill #adminSavedOrderBill * {
+    visibility: visible !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill .order-bill {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: #fff;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill .saved-bill-actions {
+    display: none !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill .bill-section,
+  body.print-admin-order-bill #adminSavedOrderBill .bill-total-section,
+  body.print-admin-order-bill #adminSavedOrderBill .bill-header {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+}
+
+/* ===== ADMIN SAVED ORDER BILL ===== */
+
+.admin-saved-bill {
+  width: min(100%, 760px);
+  margin: 24px auto;
+  padding: 42px;
+  background: #fffdf8;
+  color: #443b35;
+  font-family: inherit;
+  box-sizing: border-box;
+  border: 1px solid #eee5dc;
+}
+
+.admin-saved-bill * {
+  box-sizing: border-box;
+}
+
+.admin-saved-bill .bill-header {
+  text-align: center;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #e9dfd5;
+}
+
+.admin-saved-bill .bill-logo {
+  width: 105px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.admin-saved-bill .bill-brand-sub {
+  margin: 8px 0 28px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9a8172;
+}
+
+.admin-saved-bill .bill-title span,
+.admin-saved-bill .bill-order-number span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #a17c6c;
+}
+
+.admin-saved-bill .bill-title h1 {
+  margin: 8px 0;
+  font-size: 27px;
+  font-weight: 500;
+}
+
+.admin-saved-bill .bill-title p {
+  margin: 0;
+  color: #947e70;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-order-number {
+  margin-top: 24px;
+}
+
+.admin-saved-bill .bill-order-number strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+.admin-saved-bill #adminSavedBillDate {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #927f73;
+}
+
+.admin-saved-bill .bill-section {
+  padding: 25px 0;
+  border-bottom: 1px solid #eee5dc;
+}
+
+.admin-saved-bill .bill-section-heading {
+  margin-bottom: 18px;
+}
+
+.admin-saved-bill .bill-section-heading span {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #ad8875;
+}
+
+.admin-saved-bill .bill-section-heading h2 {
+  margin: 5px 0 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.admin-saved-bill .bill-product-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1ebe5;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-product-row strong {
+  white-space: nowrap;
+}
+
+.admin-saved-bill .bill-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 15px;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-product-summary {
+  padding-top: 12px;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-total-section {
+  margin: 24px 0;
+  padding: 24px;
+  text-align: center;
+  background: #f5eee7;
+}
+
+.admin-saved-bill .bill-total-section span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9a7867;
+}
+
+.admin-saved-bill .bill-total-section p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.admin-saved-bill .bill-total-section strong {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.admin-saved-bill .bill-customer-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1ebe5;
+  font-size: 13px;
+}
+
+.admin-saved-bill .bill-customer-row span:first-child {
+  color: #947e70;
+  flex-shrink: 0;
+}
+
+.admin-saved-bill .bill-customer-row span:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.admin-saved-bill .bill-footer-note {
+  padding: 25px 0 5px;
+  text-align: center;
+  color: #a18474;
+  font-size: 12px;
+}
+
+.admin-saved-bill-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px auto;
+}
+
+.admin-saved-bill-actions button {
+  padding: 11px 20px;
+  border: 1px solid #cbb6a7;
+  background: #fffdf8;
+  color: #665044;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-saved-bill-actions button:hover {
+  background: #f5eee7;
+}
+
+@media (max-width: 600px) {
+  .admin-saved-bill {
+    padding: 24px 17px;
+    margin: 12px auto;
+  }
+
+  .admin-saved-bill .bill-title h1 {
+    font-size: 23px;
+  }
+
+  .admin-saved-bill .bill-product-row,
+  .admin-saved-bill .bill-customer-row {
+    font-size: 12px;
+  }
+
+  .admin-saved-bill-actions {
+    flex-direction: column;
+  }
+
+  .admin-saved-bill-actions button {
+    width: 100%;
+  }
+}
+
+/* ADMIN BILL - A4 PRINT */
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  body.print-admin-order-bill {
+    background: #fff !important;
+  }
+
+  body.print-admin-order-bill * {
+    visibility: hidden !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill,
+  body.print-admin-order-bill #adminSavedOrderBill * {
+    visibility: visible !important;
+  }
+
+  body.print-admin-order-bill #adminSavedOrderBill {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #fff !important;
+  }
+
+ body.print-admin-order-bill #adminSavedOrderBill .admin-saved-bill {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: #fff !important;
+  box-shadow: none !important;
+
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+}
+  /* Compact layout for A4 */
+
+body.print-admin-order-bill .admin-saved-bill .bill-header {
+  padding-bottom: 12px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-logo {
+  width: 65px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-brand-sub {
+  margin: 4px 0 12px !important;
+  font-size: 8px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-title h1 {
+  font-size: 20px !important;
+  margin: 4px 0 !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-order-number {
+  margin-top: 10px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-section {
+  padding: 12px 0 !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-section-heading {
+  margin-bottom: 8px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-section-heading h2 {
+  font-size: 13px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-product-row {
+  padding: 6px 0 !important;
+  font-size: 10px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-subtotal-row,
+body.print-admin-order-bill .admin-saved-bill .bill-customer-row {
+  padding: 4px 0 !important;
+  font-size: 10px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-total-section {
+  margin: 12px 0 !important;
+  padding: 12px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-total-section strong {
+  font-size: 21px !important;
+}
+
+body.print-admin-order-bill .admin-saved-bill .bill-footer-note {
+  padding: 12px 0 0 !important;
+}
+  
+  body.print-admin-order-bill .admin-saved-bill-actions {
+    display: none !important;
+  }
+
+  body.print-admin-order-bill .admin-saved-bill .bill-header,
+  body.print-admin-order-bill .admin-saved-bill .bill-section,
+  body.print-admin-order-bill .admin-saved-bill .bill-total-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Two columns when there are more than 10 items */
+body.print-admin-order-bill
+#adminSavedOrderBill.admin-bill-two-columns
+#adminSavedBillFlowerItems,
+body.print-admin-order-bill
+#adminSavedOrderBill.admin-bill-two-columns
+#adminSavedBillWrappingItems {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  align-items: start;
+}
+
+body.print-admin-order-bill
+#adminSavedOrderBill.admin-bill-two-columns
+.bill-product-row {
+  break-inside: avoid;
+  page-break-inside: avoid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  }
+}
+
+/* ===== MEDIUM SCREEN: COLLECTION HEADING ===== */
+@media (max-width: 1000px) {
+  .product-panel-heading {
+    top: 0;
+  }
+}
+/* ===== END COLLECTION HEADING ===== */
+
+/* ===== CONTACT ICONS ===== */
+
+.contact-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin-top: 11px;
+}
+
+.contact-title {
+  color: #806d62;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.contact-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  color: #806d62;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.contact-links a svg {
+  width: 21px;
+  height: 21px;
+}
+
+.contact-links a:hover {
+  color: #b58d78;
+  transform: translateY(-2px);
+}
+
+.contact-links .header-tracking-link {
+  width: auto;
+  height: 30px;
+  display: inline-flex;
+  flex-direction: row;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid #e6dcd2;
+  border-radius: 999px;
+  background: #faf8f5;
+  color: #806d62;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.contact-links .header-tracking-link svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.contact-links .header-tracking-link:hover {
+  border-color: #b9a394;
+  background: #f3eee8;
+  color: #67564c;
+}
+
+@media (max-width: 430px) {
+  .contact-links { gap: 10px; flex-wrap: wrap; }
+  .contact-links .header-tracking-link { gap: 4px; padding: 0 8px; font-size: 10px; }
+}
+/* ===== END CONTACT ICONS ===== */
+
+/* ===== SHIPPING RATE ADMIN ===== */
+
+.shipping-rate-card {
+  background: #fff;
+  border: 1px solid #e8ddd5;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.shipping-provider-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.shipping-rate-card h3 {
+  font-size: 14px;
+  color: #806d62;
+  margin: 12px 0;
+}
+
+.shipping-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shipping-rate-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.shipping-rate-grid input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #ddd0c7;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .shipping-rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ===== END SHIPPING RATE ADMIN ===== */
+
+    /* ===== ORDER ARCHIVE PREVIEW TABLE ===== */
+
+#archive-preview {
+  margin-top: 24px;
+  width: 100%;
+  overflow-x: auto;
+}
+
+#archive-preview > p {
+  margin: 18px 0;
+  line-height: 1.8;
+}
+
+.archive-preview-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-top: 16px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid #e4d9cf;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.archive-preview-table th,
+.archive-preview-table td {
+  padding: 16px 18px;
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.8;
+  border-bottom: 1px solid #eee5dc;
+  white-space: nowrap;
+}
+
+.archive-preview-table th {
+  background: #eee6df;
+  color: #68564b;
+  font-weight: 600;
+}
+
+.archive-preview-table td {
+  color: #62564f;
+}
+
+.archive-preview-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.archive-preview-table tbody tr:hover {
+  background: rgba(238, 230, 223, 0.45);
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .archive-preview-table th,
+  .archive-preview-table td {
+    padding: 13px 15px;
+  }
+}
+
+/* ===== ORDER AMENDMENT EDITOR ===== */
+.admin-amendment-toggle{margin-top:12px;padding:8px 12px;border:1px solid #d9cec2;border-radius:8px;background:#fffdfb;color:#66564c;font:inherit;font-size:13px;cursor:pointer}
+.admin-amendment-toggle:hover{background:#f7f1eb}
+.admin-amendment-editor[hidden]{display:none}
+.admin-amendment-editor{display:grid;gap:14px}
+.admin-amendment-help{margin:0;color:#756b61;font-size:13px;line-height:1.6}
+.admin-amendment-group{padding:14px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:12px}
+.admin-amendment-group h4,.admin-amendment-preview-box h4,.admin-amendment-history h4{margin:0 0 12px;color:#51483f;font-size:14px}
+.admin-amendment-row-list{display:grid;gap:9px}
+.admin-amendment-row{display:grid;grid-template-columns:1.25fr .8fr 1fr 82px auto;gap:8px;align-items:center;margin-bottom:8px}
+.admin-amendment-row:has(.admin-amendment-quantity[aria-label="จำนวนวัสดุห่อ"]){grid-template-columns:1.4fr 1fr 82px auto}
+.admin-amendment-control{width:100%;min-width:0;padding:10px;border:1px solid #e5ddd3;border-radius:8px;background:#fff;color:#51483f;font:inherit;font-size:13px}
+.admin-amendment-options{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(220px,1.3fr);gap:12px}
+.admin-amendment-options label{display:grid;gap:7px;color:#756b61;font-size:13px}
+.admin-amendment-options textarea{resize:vertical}
+.admin-amendment-add,.admin-amendment-remove,.admin-amendment-preview,.admin-amendment-reset,.admin-amendment-submit{padding:10px 14px;border:1px solid #d9cec2;border-radius:8px;background:#fff;color:#66564c;font:inherit;font-size:13px;cursor:pointer}
+.admin-amendment-reset{color:#9a6256;border-color:#dfc9c2}
+.admin-amendment-add{margin-top:10px}
+.admin-amendment-remove{padding:8px 10px;color:#9a6256}
+.admin-amendment-actions{display:flex;flex-wrap:wrap;gap:9px}
+.admin-amendment-preview{background:#f7f2ec}
+.admin-amendment-submit{background:#806d62;color:#fff;border-color:#806d62}
+.admin-amendment-actions button:disabled{opacity:.45;cursor:not-allowed}
+.admin-amendment-message{margin:0;color:#806d62;font-size:13px;line-height:1.5}
+.admin-amendment-preview-box{padding:15px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:12px}
+.admin-amendment-total-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.admin-amendment-snapshot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.admin-amendment-snapshot{min-width:0;padding:12px;border:1px solid #e8e1d8;border-radius:9px;background:#fff}
+.admin-amendment-snapshot h5{margin:0 0 9px;color:#66564c;font-size:13px}
+.admin-amendment-snapshot-line{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f0ebe5;font-size:12px;color:#756b61}
+.admin-amendment-snapshot-line span{min-width:0}
+.admin-amendment-snapshot-line strong{white-space:nowrap;color:#51483f}
+.admin-amendment-snapshot-line.is-changed{margin:2px -6px;padding:8px 6px;background:#fff4e8;border:1px solid #ead2b8;border-radius:7px;color:#76513a}
+.admin-amendment-snapshot-line.is-changed strong{color:#9a6242}
+.admin-amendment-change-tag{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:10px;background:#f1dfcc;color:#8a5b3d;font-size:10px;white-space:nowrap}
+.admin-amendment-snapshot-footer{margin:10px 0 0;color:#8b8177;font-size:11px;line-height:1.5}
+.admin-amendment-warning{color:#9a6256;font-size:13px}
+.admin-amendment-history{display:grid;gap:9px}
+.admin-amendment-history-card{padding:12px;border:1px solid #e8e1d8;border-radius:10px;background:#fffdfb}
+.admin-amendment-history-card p{margin:6px 0;color:#756b61;font-size:13px}
+.admin-amendment-history-card small{color:#8b8177;font-size:12px}
+.admin-amendment-approve{margin-top:10px;padding:10px 14px;border:1px solid #b8c9b2;border-radius:8px;background:#f3f7f1;color:#526b4d;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.admin-amendment-approve:disabled{opacity:.6;cursor:wait}
+@media(max-width:700px){
+ .admin-amendment-row,.admin-amendment-row:has(.admin-amendment-quantity[aria-label="จำนวนวัสดุห่อ"]){grid-template-columns:1fr 1fr}
+ .admin-amendment-row .admin-amendment-quantity{grid-column:1}
+ .admin-amendment-row .admin-amendment-remove{grid-column:2;justify-self:end}
+ .admin-amendment-options{grid-template-columns:1fr}
+ .admin-amendment-total-grid{grid-template-columns:1fr}
+ .admin-amendment-snapshot-grid{grid-template-columns:1fr}
+}
+
+/* Admin navigation: grouped, responsive and easy to tap */
+#admin-navigation{scroll-margin-top:16px}
+.admin-menu-group{margin:16px 0;padding:14px;border:1px solid #e9e1d8;border-radius:14px;background:#fffdfb}
+.admin-menu-group h3{margin:0 0 10px;color:#6f5e52;font-size:15px}
+.admin-menu-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-menu-buttons button{width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid #e4dbd1;border-radius:11px;background:#faf8f5;color:#51463e;text-align:left;font:inherit;font-size:14px;line-height:1.35;cursor:pointer}
+.admin-menu-buttons button:hover{border-color:#a89584;background:#f3eee8}
+.admin-menu-buttons button.is-active{border-color:#806d62;background:#806d62;color:#fff}
+@media(max-width:560px){.admin-menu-buttons{grid-template-columns:1fr}.admin-menu-group{padding:11px}.admin-menu-buttons button{min-height:46px}}
+
+/* ===== MOBILE / TABLET BOTTOM NAVIGATION ===== */
+.mobile-bottom-nav{display:none}
+@media(max-width:1000px){
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom, 0px))}
+  .mobile-bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:3000;
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    align-items:stretch;gap:0;
+    min-height:60px;
+    padding:5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+    background:rgba(255,253,251,.97);
+    border-top:1px solid #e8dfd6;
+    box-shadow:0 -4px 16px rgba(70,50,35,.07);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+  }
+  .mobile-bottom-nav a,.mobile-bottom-nav button{
+    position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;min-width:0;min-height:48px;padding:3px 1px;
+    border:0;border-radius:9px;background:transparent;color:#8c7c71;
+    text-decoration:none;font:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mobile-bottom-nav svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .mobile-bottom-nav .nav-label{font-size:10px;line-height:1.15;white-space:nowrap;letter-spacing:-.2px}
+  .mobile-bottom-nav .is-active{color:#806d62;background:#f3eee8;font-weight:600}
+  .mobile-bottom-nav .nav-count{
+    position:absolute;top:0;right:calc(50% - 20px);
+    min-width:15px;height:15px;padding:0 4px;border-radius:10px;
+    display:none;align-items:center;justify-content:center;
+    background:#9a6256;color:#fff;font-size:9px;line-height:1;
+  }
+  .mobile-bottom-nav .nav-count.has-items{display:flex}
+  .mobile-bottom-nav a:active,.mobile-bottom-nav button:active{transform:scale(.96)}
+}
+@media(max-width:360px){
+  .mobile-bottom-nav{padding-left:2px;padding-right:2px}
+  .mobile-bottom-nav .nav-label{font-size:9px}
+  .mobile-bottom-nav svg{width:18px;height:18px;flex-basis:18px}
+}
+@media print{.mobile-bottom-nav{display:none!important}}
+
+/* Hide navigation while the printable order bill is open */
+body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important}
+</style>
+<style>
+.admin-page-header{width:min(1100px,calc(100% - 28px));margin:20px auto 0;padding:16px 20px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-page-header strong{font-size:20px;letter-spacing:.04em}
+.admin-page-links{display:flex;gap:8px;flex-wrap:wrap}
+.admin-page-links a{display:inline-flex;align-items:center;padding:8px 12px;border:1px solid #e8e1d8;border-radius:9px;color:#66564c;text-decoration:none;background:#fff}
+#owner-panel{width:min(100% - 28px,480px);margin:42px auto}
+#upload-area{padding-bottom:30px}
+@media(max-width:600px){.admin-page-header{padding:12px}.admin-page-header strong{font-size:17px}.admin-page-links{width:100%}.admin-page-links a{flex:1;justify-content:center;font-size:13px}}
+</style>
+</head>
+<body>
+<header class="admin-page-header">
+  <div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · ADMIN DASHBOARD</div></div>
+  <nav class="admin-page-links" aria-label="เมนูหลัก">
+    <a href="index.html">หน้าร้าน</a>
+    <a href="production-planner.html">Production Planner</a>
+  </nav>
+</header>
+<section class="panel" id="owner-panel">
+  <h2>Owner Admin</h2>
+  <p class="note">ระบบจัดการรูปดอกไม้สำหรับเจ้าของร้าน</p>
+
+  <label for="owner-email"
+    >อีเมล</label>
+  <input id="owner-email" type="email" placeholder="อีเมลเจ้าของร้าน">
+
+  <label for="owner-password">รหัสผ่าน</label>
+  <input id="owner-password" type="password" placeholder="รหัสผ่าน">
+
+  <button type="button" onclick="ownerLogin()">เข้าสู่ระบบ</button>
+  <p id="owner-status" class="note"></p>
+</section>  
+  
+<div id="upload-area" hidden>
+<!-- ADMIN NAVIGATION -->
+<nav id="admin-navigation" class="admin-window" aria-label="เมนูจัดการร้าน">
+<h2>จัดการร้าน ravvee1997</h2>
+<p class="note">เลือกหมวดที่ต้องการจัดการ ระบบจะเลื่อนไปยังส่วนนั้นให้อัตโนมัติ</p>
+<div class="admin-menu-group"><h3>🌷 สินค้าและรูปภาพ</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="flower-admin" onclick="showAdminSection('flower-admin')">🌸 ข้อมูลดอกไม้</button>
+<button type="button" data-admin-section="flower-upload-admin" onclick="showAdminSection('flower-upload-admin')">⬆️ อัปโหลดรูปดอกไม้</button>
+<button type="button" data-admin-section="flower-image-manager" onclick="showAdminSection('flower-image-manager')">▧ จัดการรูปภาพดอกไม้</button>
+<button type="button" data-admin-section="wrapping-admin" onclick="showAdminSection('wrapping-admin')">🎁 วัสดุห่อดอกไม้</button>
+<button type="button" data-admin-section="wrapping-image-admin" onclick="showAdminSection('wrapping-image-admin')">▧ จัดการรูปภาพวัสดุห่อ</button>
+</div></div>
+<div class="admin-menu-group"><h3>⚙️ ตั้งค่าร้าน</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="shipping-admin" onclick="showAdminSection('shipping-admin')">🚚 บริการขนส่ง</button>
+<button type="button" data-admin-section="discount-admin" onclick="showAdminSection('discount-admin')">🏷️ จัดการส่วนลด</button>
+</div></div>
+<div class="admin-menu-group"><h3>📦 คำสั่งซื้อและประวัติ</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="order-admin" onclick="showAdminSection('order-admin')">📋 จัดการคำสั่งซื้อ</button>
+<button type="button" data-admin-section="tracking-recovery-admin" onclick="showAdminSection('tracking-recovery-admin')">🔗 คำขอกู้คืนลิงก์ติดตาม</button>
+<button type="button" data-admin-section="order-archive-admin" onclick="showAdminSection('order-archive-admin')">🗂️ จัดเก็บประวัติคำสั่งซื้อ</button>
+<button type="button" onclick="location.href='index.html'">🏠 กลับหน้าร้าน</button>
+<button type="button" onclick="location.href='production-planner.html'">🗓️ Production Planner · วางแผนการผลิต ↗</button>
+<button type="button" onclick="ownerLogout()">ออกจากระบบ</button>
+</div></div></nav>
+<!-- END ADMIN NAVIGATION -->
+  
+  <!-- OWNER PRODUCT MANAGEMENT -->
+<section id="flower-admin" class="admin-window" hidden>
+  <h2>จัดการข้อมูลดอกไม้</h2>
+  <p>เพิ่ม แก้ไข และจัดการข้อมูลสินค้า ravvee1997</p>
+
+  <form id="flower-form">
+    <input type="hidden" id="edit-flower-id">
+
+    <label>ชื่อดอกไม้ (ภาษาไทย)</label>
+    <input id="admin-name-th" type="text" required placeholder="เช่น ดอกชบา">
+
+    <label>ชื่อดอกไม้ (ภาษาอังกฤษ)</label>
+    <input id="admin-name-en" type="text" placeholder="เช่น Hibiscus">
+
+    <label>ชื่อสำหรับระบบ (ภาษาอังกฤษ ไม่มีเว้นวรรค)</label>
+    <input id="admin-slug" type="text" required placeholder="เช่น hibiscus">
+
+    <label>ความหมายของดอกไม้</label>
+    <textarea id="admin-meaning" rows="3" placeholder="ความหมายของดอกไม้"></textarea>
+
+    <label>สีที่มี (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
+    <input id="admin-colors" type="text" placeholder="เช่น pink, red, yellow">
+
+    <hr>
+    <h3>ขนาดและราคา</h3>
+    <p>กรอกหนึ่งขนาดต่อหนึ่งบรรทัด รูปแบบ: ชื่อขนาด | ประเภทการวัด | ตัวเลข | หน่วย | ราคา</p>
+    <p>ประเภทการวัดใช้ diameter, length, height หรือ none</p>
+    <textarea id="admin-sizes" rows="6" placeholder="L | diameter | 9 | cm | 119&#10;M | diameter | 7 | cm | 89&#10;S | diameter | 4 | cm | 50"></textarea>
+
+    <hr>
+      <div class="flower-image-tool">
+        <h3>ภาพหลักดอกไม้ · ภาพหน้าปกแกลเลอรี</h3>
+        <p class="note">ภาพรวม 1 ภาพต่อดอกไม้ ไม่แยกสี ใช้แสดงเป็นภาพหน้าปกในแกลเลอรีหน้าร้าน</p>
+        <input id="admin-flower-overview-image" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="button" id="upload-flower-overview">อัปโหลดภาพหลัก</button>
+        <div id="admin-flower-overview-preview" style="margin-top:10px;"></div>
+        <div id="overview-managed-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
+          <strong>ปรับครอบภาพหน้าปก</strong>
+          <p id="overview-managed-crop-ratio" class="note"></p>
+          <label for="overview-managed-crop-aspect">อัตราส่วนภาพ</label>
+          <select id="overview-managed-crop-aspect"><option value="1">1:1 · จัตุรัส</option><option value="1.3333333333">4:3 · แนวนอน</option><option value="0.75">4:3 · แนวตั้ง</option></select>
+          <canvas id="overview-managed-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
+          <label for="overview-managed-crop-zoom">ซูมภาพ</label>
+          <input id="overview-managed-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
+          <p class="note">ลากภาพเพื่อจัดตำแหน่ง แล้วบันทึกเพื่อแทนที่ภาพหน้าปกเดิม (ระบบสำรองต้นฉบับให้อัตโนมัติ)</p>
+          <button type="button" id="overview-managed-crop-reset">จัดตำแหน่งใหม่</button>
+          <button type="button" id="overview-managed-crop-save">บันทึกรูปที่ปรับแล้ว</button>
+          <button type="button" id="overview-managed-crop-cancel">ยกเลิก</button>
+        </div>
+        <p id="admin-flower-overview-status" class="note"></p>
+      </div>
+
+    <button type="submit">บันทึกข้อมูลสินค้า</button>
+    <button type="button" id="cancel-edit-flower">ยกเลิกการแก้ไข</button>
+    <p id="admin-flower-status"></p>
+  </form>
+
+  <hr>
+  <h3>รายการดอกไม้ในระบบ</h3>
+  <div id="admin-flower-list"></div>
+</section>
+<!-- END OWNER PRODUCT MANAGEMENT -->
+
+
+
+
+<!-- MANAGE FLOWER IMAGES -->
+<section class="admin-window" id="flower-upload-admin" hidden>
+
+  <h2>อัปโหลดรูปดอกไม้</h2>
+  <p class="note">เลือกดอกไม้ สี และประเภทภาพก่อนอัปโหลดรูปภาพ</p>
+
+  <hr>
+  <div class="flower-image-tool">
+<h3>อัปโหลดรูปแกลเลอรีและรูปเพิ่มเติม</h3>
+
+  <p class="note">เลือกดอกไม้ สี และประเภทภาพก่อนอัปโหลด</p>
+
+  <label for="flower-code">ชื่อดอกไม้</label>
+  <select id="flower-code">
+    <option value="">เลือกดอกไม้</option>
+  </select>
+
+  <label for="flower-color">สี</label>
+  <select id="flower-color">
+    <option value="">เลือกสีก่อน</option>
+  </select>
+
+  <label for="image-role">ประเภทภาพ</label>
+  <select id="image-role">
+    <option value="gallery">รูปแกลเลอรีด้านซ้าย (เลข 0)</option>
+    <option value="detail">รูปเพิ่มเติมตรงกลาง (เลขถัดไปอัตโนมัติ)</option>
+  </select>
+
+  <label for="flower-image">เลือกรูปดอกไม้</label>
+  <input
+    id="flower-image"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+  >
+
+  <div id="flower-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
+    <strong>ปรับตำแหน่งภาพก่อนอัปโหลด</strong>
+    <p id="flower-crop-ratio-label" class="note">สัดส่วน 1:1</p>
+    <canvas id="flower-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
+    <label for="flower-crop-zoom">ซูมภาพ</label>
+    <input id="flower-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
+    <p class="note">ใช้นิ้วหรือเมาส์ลากภาพเพื่อจัดตำแหน่ง แล้วปรับแถบซูมได้</p>
+    <button type="button" id="flower-crop-reset" style="margin:4px;">จัดตำแหน่งใหม่</button>
+  </div>
+
+  <button type="button" onclick="uploadFlowerImage()">
+    อัปโหลดรูป
+  </button>
+
+  <p id="upload-status" class="note"></p>
+
+</div>
+
+
+
+</section>
+<!-- END FLOWER UPLOAD -->
+<section class="admin-window" id="flower-image-manager" hidden>
+  <h2>จัดการรูปภาพดอกไม้</h2>
+  <p class="note">ดูรูปที่อัปโหลดแล้ว เปลี่ยนภาพหลัก ปรับครอบ และลบรูปภาพ</p>
+  <hr>
+  <h3>จัดการรูปภาพที่อัปโหลดแล้ว</h3>
+
+  <label for="manage-flower-code">ชื่อดอกไม้</label>
+  <select id="manage-flower-code">
+    <option value="">เลือกดอกไม้</option>
+  </select>
+
+  <label for="manage-flower-color">สี</label>
+  <select id="manage-flower-color">
+    <option value="">เลือกสีก่อน</option>
+  </select>
+
+  <button type="button" onclick="loadManageImages()">
+    แสดงรูปภาพ
+  </button>
+
+  <div
+    id="manage-image-list"
+    class="admin-image-grid"
+  ></div>
+
+  <div id="flower-managed-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
+    <strong>ปรับครอบรูปดอกไม้</strong>
+    <p id="flower-managed-crop-ratio" class="note"></p>
+    <label for="flower-managed-crop-aspect">อัตราส่วนภาพ</label>
+    <select id="flower-managed-crop-aspect"><option value="1">1:1 · จัตุรัส</option><option value="1.3333333333">4:3 · แนวนอน</option><option value="0.75">4:3 · แนวตั้ง</option></select>
+    <canvas id="flower-managed-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
+    <label for="flower-managed-crop-zoom">ซูมภาพ</label>
+    <input id="flower-managed-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
+    <p class="note">ลากภาพเพื่อจัดตำแหน่ง แล้วกดบันทึกเพื่อแทนที่รูปเดิม (ระบบสำรองต้นฉบับให้อัตโนมัติ)</p>
+    <button type="button" id="flower-managed-crop-reset">จัดตำแหน่งใหม่</button>
+    <button type="button" id="flower-managed-crop-save">บันทึกรูปที่ปรับแล้ว</button>
+    <button type="button" id="flower-managed-crop-cancel">ยกเลิก</button>
+  </div>
+  <p id="manage-image-status" class="note"></p>
+
+
+</section>
+<!-- END MANAGE FLOWER IMAGES -->
+  
+  
+<!-- WRAPPING MATERIAL ADMIN -->
+<section id="wrapping-admin" class="admin-window" hidden>
+
+
+<h2>จัดการวัสดุห่อดอกไม้</h2>
+<p>เพิ่ม แก้ไข และจัดการวัสดุห่อของร้าน ravvee1997</p>
+<hr>
+
+<!-- ฟอร์มจัดการวัสดุ -->
+<form id="wrapping-form">
+  <input type="hidden" id="edit-wrapping-id">
+
+  <label for="admin-wrapping-name">ชื่อวัสดุห่อ</label>
+  <input
+    id="admin-wrapping-name"
+    type="text"
+    required
+    placeholder="เช่น กระดาษคราฟต์"
+  >
+
+  <label>ชื่อสำหรับระบบ (Slug)</label>
+  <input
+    id="admin-wrapping-slug"
+    type="text"
+    placeholder="เช่น paper-craftpaper"
+    pattern="[a-z0-9\-]+"
+    title="ใช้ภาษาอังกฤษตัวพิมพ์เล็ก ตัวเลข และเครื่องหมาย - เท่านั้น"
+    required
+  >
+
+  <label>รายละเอียด / หน่วย</label>
+  <input
+    id="admin-wrapping-description"
+    type="text"
+    placeholder="เช่น 1 แผ่น"
+  >
+
+  <label>สีของวัสดุ (คั่นแต่ละสีด้วยเครื่องหมายจุลภาค)</label>
+  <input
+    id="admin-wrapping-colors"
+    type="text"
+    placeholder="เช่น ขาว, ชมพู, ฟ้า, น้ำตาล"
+  >
+
+  <label>ราคา (บาท)</label>
+  <input
+    id="admin-wrapping-price"
+    type="number"
+    min="0"
+    step="0.01"
+    required
+    placeholder="เช่น 3"
+  >
+
+<hr>
+<h4>ภาพรวมวัสดุห่อ</h4>
+<p class="note">อัปโหลดภาพวัสดุห่อ 1 ภาพ เพื่อแสดงเป็นภาพรวมก่อนลูกค้าเลือกสี</p>
+
+<label for="admin-wrapping-overview-image">
+  เลือกภาพรวมวัสดุ
+</label>
+
+<input
+  type="file"
+  id="admin-wrapping-overview-image"
+  accept="image/jpeg,image/png,image/webp"
+>
+
+<div id="admin-wrapping-overview-preview"></div>
+
+<button type="button" id="upload-wrapping-overview">
+  อัปโหลดภาพรวมวัสดุ
+</button>
+
+<p id="admin-wrapping-overview-status" class="note"></p>
+
+<hr>
+  <button type="submit">บันทึกข้อมูลวัสดุ</button>
+  <button type="button" id="cancel-edit-wrapping">
+    ยกเลิกการแก้ไข
+  </button>
+
+  <p id="admin-wrapping-status" class="note"></p>
+</form>
+
+<hr>
+
+<h3>รายการวัสดุห่อในระบบ</h3>
+<div id="admin-wrapping-list"></div>
+
+<hr>
+</section> <!-- END WRAPPING MATERIAL ADMIN -->
+
+  <!-- WRAPPING IMAGE ADMIN -->
+<section id="wrapping-image-admin" class="admin-window" hidden>
+
+  <h2>จัดการรูปภาพวัสดุห่อ</h2>
+  <p class="note">จัดการรูปภาพวัสดุห่อแยกตามสี</p>
+
+  <label>เลือกวัสดุห่อ</label>
+  <select id="manage-wrapping-material">
+    <option value="">เลือกวัสดุห่อ</option>
+  </select>
+
+  <label>เลือกสีวัสดุ</label>
+  <select id="manage-wrapping-color">
+    <option value="">เลือกสี</option>
+  </select>
+
+  <label>ประเภทของรูปภาพ</label>
+  <select id="manage-wrapping-image-role">
+    <option value="main">ภาพหลัก (รูป -0)</option>
+    <option value="detail">ภาพรายละเอียด (รูป -1 เป็นต้นไป)</option>
+  </select>
+
+  <label>เลือกรูปภาพ (เลือกได้หลายรูป)</label>
+  <input
+    type="file"
+    id="manage-wrapping-images"
+    accept="image/jpeg,image/png,image/webp"
+    multiple
+  >
+
+  <button type="button" onclick="uploadWrappingImages()">
+    อัปโหลดรูปภาพ
+  </button>
+
+  <p id="manage-wrapping-image-status" class="note"></p>
+
+  <h3>รูปภาพของวัสดุที่เลือก</h3>
+
+  <div
+    id="manage-wrapping-image-list"
+    style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;"
+  ></div>
+
+  <div id="wrapping-managed-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
+    <strong>ปรับครอบรูปวัสดุห่อ</strong>
+    <p id="wrapping-managed-crop-ratio" class="note"></p>
+    <label for="wrapping-managed-crop-aspect">อัตราส่วนภาพ</label>
+    <select id="wrapping-managed-crop-aspect"><option value="1">1:1 · จัตุรัส</option><option value="1.3333333333">4:3 · แนวนอน</option><option value="0.75">4:3 · แนวตั้ง</option></select>
+    <canvas id="wrapping-managed-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
+    <label for="wrapping-managed-crop-zoom">ซูมภาพ</label>
+    <input id="wrapping-managed-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
+    <p class="note">ลากภาพเพื่อจัดตำแหน่ง แล้วกดบันทึกเพื่อแทนที่รูปเดิม (ระบบสำรองต้นฉบับให้อัตโนมัติ)</p>
+    <button type="button" id="wrapping-managed-crop-reset">จัดตำแหน่งใหม่</button>
+    <button type="button" id="wrapping-managed-crop-save">บันทึกรูปที่ปรับแล้ว</button>
+    <button type="button" id="wrapping-managed-crop-cancel">ยกเลิก</button>
+  </div>
+
+
+</section>
+<!-- END WRAPPING IMAGE ADMIN -->
+
+
+<!-- ORDER MANAGEMENT -->
+<section id="order-admin" class="admin-window" hidden>
+
+  <h2>จัดการคำสั่งซื้อ</h2>
+
+  <p class="note">
+    ตรวจสอบคำสั่งซื้อและจัดการสถานะออเดอร์ของร้าน ravvee1997
+  </p>
+
+  <!-- ORDER PAGE NAVIGATION -->
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+
+    <button
+      type="button"
+      id="show-active-orders"
+    >
+      Active Orders
+    </button>
+
+    <button
+      type="button"
+      class="secondary"
+      id="show-order-history"
+    >
+      Order History
+    </button>
+
+  </div>
+
+  <!-- ACTIVE ORDERS PAGE -->
+  <div id="active-orders-page">
+
+    <h3>Active Orders · คำสั่งซื้อที่กำลังดำเนินการ</h3>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
+
+      <input
+        type="text"
+        id="admin-active-search"
+        placeholder="ค้นหาหมายเลขคำสั่งซื้อ"
+        style="flex:1;min-width:200px;"
+      >
+
+      <button type="button" id="admin-active-search-button">
+        ค้นหา
+      </button>
+
+      <button
+        type="button"
+        class="secondary"
+        id="admin-active-refresh-button"
+      >
+        โหลดรายการใหม่
+      </button>
+
+    </div>
+
+    <div id="admin-active-status" class="note">
+      พร้อมโหลดรายการคำสั่งซื้อ
+    </div>
+
+    <div id="admin-active-list"></div>
+
+  </div>
+  <!-- END ACTIVE ORDERS PAGE -->
+
+
+  <!-- ORDER HISTORY PAGE -->
+  <div id="order-history-page" hidden>
+
+    <h3>Order History · ประวัติคำสั่งซื้อ</h3>
+
+    <p class="note">
+      ประวัติคำสั่งซื้อที่จัดส่งสำเร็จหรือยกเลิกแล้ว
+    </p>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
+
+      <input
+        type="text"
+        id="admin-history-search"
+        placeholder="ค้นหาหมายเลขคำสั่งซื้อ"
+        style="flex:1;min-width:200px;"
+      >
+
+      <button type="button" id="admin-history-search-button">
+        ค้นหา
+      </button>
+
+      <button
+        type="button"
+        class="secondary"
+        id="admin-history-refresh-button"
+      >
+        โหลดรายการใหม่
+      </button>
+
+    </div>
+
+    <div id="admin-history-status" class="note">
+      พร้อมโหลดประวัติคำสั่งซื้อ
+    </div>
+
+    <div id="admin-history-list"></div>
+
+  </div>
+  <!-- END ORDER HISTORY PAGE -->
+
+
+  <!-- ORDER DETAIL -->
+  <div id="admin-order-detail"></div>
+
+  <!-- ADMIN SAVED ORDER BILL -->
+  <div id="admin-saved-order-bill" hidden></div>
+
+</section>
+<!-- END ORDER MANAGEMENT -->
+
+
+  <!-- TRACKING RECOVERY MANAGEMENT -->
+<section
+  id="tracking-recovery-admin"
+  class="admin-window"
+  hidden
+>
+
+  <h2>คำขอกู้คืนลิงก์ติดตาม</h2>
+
+  <p class="note">
+    ตรวจสอบคำขอจากลูกค้าและจัดการส่งลิงก์ติดตามคำสั่งซื้อ
+  </p>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+
+  <button
+  type="button"
+  id="tracking-recovery-refresh"
+  onclick="loadTrackingRecoveryRequests()"
+>
+  โหลดคำขอใหม่
+</button>
+
+  </div>
+
+  <div
+    id="tracking-recovery-status"
+    class="note"
+  >
+    พร้อมโหลดคำขอกู้คืน
+  </div>
+
+  <div id="tracking-recovery-list"></div>
+
+</section>
+<!-- END TRACKING RECOVERY MANAGEMENT -->
+
+<!-- ORDER ARCHIVE -->
+<section id="order-archive-admin" class="admin-window" hidden>
+
+  <h2>Order Archive</h2>
+
+  <p class="note">
+    ดาวน์โหลดและจัดเก็บประวัติคำสั่งซื้อที่จัดส่งสำเร็จหรือยกเลิกแล้ว
+  </p>
+
+  <label for="archive-month">เลือกเดือนที่ต้องการจัดเก็บ</label>
+  <input type="month" id="archive-month">
+
+  <button type="button" id="archive-preview-button">
+    ตรวจสอบคำสั่งซื้อ
+  </button>
+
+  <div id="archive-status" class="note">
+    กรุณาเลือกเดือนที่ต้องการจัดเก็บ
+  </div>
+
+  <div id="archive-preview"></div>
+
+  <div id="archive-actions" hidden>
+    
+    <div id="archive-verify" hidden style="margin-top:15px;">
+
+  <label>
+    <input type="checkbox" id="archive-verified-checkbox">
+
+    ฉันแตกไฟล์ ZIP และตรวจสอบข้อมูล CSV รวมถึงรูปภาพครบถ้วนแล้ว
+  </label>
+
+</div>
+    
+    <button type="button" id="archive-download-button">
+      Download Archive · ดาวน์โหลด ZIP
+    </button>
+
+    <button type="button" id="archive-delete-button" disabled>
+      Delete Archived Orders · ลบข้อมูลที่จัดเก็บแล้ว
+    </button>
+
+  </div>
+
+</section>
+<!-- END ORDER ARCHIVE -->
+    
+ <!-- SHIPPING ADMIN -->
+<section id="shipping-admin" class="admin-window" hidden>
+
+  <h2>บริการขนส่ง</h2>
+  <p class="note">ตั้งค่าบริการขนส่งของร้าน ravvee1997</p>
+
+  <!-- FLASH EXPRESS -->
+  <div class="shipping-rate-card">
+
+    <label class="shipping-provider-row">
+      <strong>Flash Express</strong>
+      <span>
+        <input type="checkbox" id="shipping-flash-enabled">
+        เปิดใช้งาน
+      </span>
+    </label>
+
+    <h3>ค่าจัดส่ง Flash Express</h3>
+
+    <div class="shipping-rate-grid">
+
+      <label>กล่อง S
+        <input type="number" id="flash-rate-s" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง M
+        <input type="number" id="flash-rate-m" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง L
+        <input type="number" id="flash-rate-l" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง XL
+        <input type="number" id="flash-rate-xl" min="0" step="0.01">
+      </label>
+
+    </div>
+  </div>
+
+  <!-- EMS -->
+  <div class="shipping-rate-card">
+
+    <label class="shipping-provider-row">
+      <strong>ไปรษณีย์ไทย EMS</strong>
+      <span>
+        <input type="checkbox" id="shipping-ems-enabled">
+        เปิดใช้งาน
+      </span>
+    </label>
+
+    <h3>ค่าจัดส่งไปรษณีย์ไทย EMS</h3>
+
+    <div class="shipping-rate-grid">
+
+      <label>กล่อง S
+        <input type="number" id="ems-rate-s" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง M
+        <input type="number" id="ems-rate-m" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง L
+        <input type="number" id="ems-rate-l" min="0" step="0.01">
+      </label>
+
+      <label>กล่อง XL
+        <input type="number" id="ems-rate-xl" min="0" step="0.01">
+      </label>
+
+    </div>
+  </div>
+
+  <p class="note">หน่วยราคาเป็นบาท (THB)</p>
+
+  <button type="button" onclick="saveShippingRates()">
+    บันทึกการตั้งค่าขนส่ง
+  </button>
+
+  <p id="shipping-admin-status" class="note"></p>
+
+</section>
+<!-- END SHIPPING ADMIN -->
+
+<!-- DISCOUNT ADMIN -->
+<section id="discount-admin" class="admin-window" hidden>
+
+  <h2>จัดการส่วนลด</h2>
+  <p class="note">ตั้งค่าส่วนลดสำหรับลูกค้าร้าน ravvee1997</p>
+
+  <div class="panel">
+
+    <label for="discount-name">ชื่อส่วนลด</label>
+    <input
+      type="text"
+      id="discount-name"
+      placeholder="เช่น ส่วนลดพิเศษ"
+    >
+
+    <label class="discount-enabled-row">
+      <input type="checkbox" id="discount-enabled">
+      เปิดใช้งานส่วนลด
+    </label>
+
+    <label for="discount-type">ประเภทส่วนลด</label>
+    <select id="discount-type">
+      <option value="percentage">Percentage · เปอร์เซ็นต์ (%)</option>
+      <option value="fixed">Fixed Amount · จำนวนเงิน (บาท)</option>
+    </select>
+
+    <label for="discount-value">มูลค่าส่วนลด</label>
+    <input
+      type="number"
+      id="discount-value"
+      min="0"
+      step="0.01"
+      value="0"
+    >
+
+    <p class="note">
+      ส่วนลดคำนวณจากยอดรวมดอกไม้และวัสดุห่อเท่านั้น
+      ไม่รวมค่าจัดส่ง
+    </p>
+
+    <button type="button" onclick="saveDiscountSettings()">
+      บันทึกการตั้งค่าส่วนลด
+    </button>
+
+    <p id="discount-admin-status" class="note"></p>
+
+  </div>
+
+</section>
+<!-- END DISCOUNT ADMIN -->
+  
+</div> <!-- END UPLOAD AREA -->
+<footer>© 2026 ravvee1997</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app-core.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  await restoreOwnerAdminSession();
+});
+</script>
+</body>
+</html>
