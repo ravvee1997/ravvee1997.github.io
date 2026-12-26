@@ -70,7 +70,7 @@ await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
   if (!(await page.locator('button[onclick*="admin.html"]').count())) throw new Error('Planner has no Admin Dashboard navigation button');
-  if (!(await page.locator('a[href="index.html"]').count())) throw new Error('Planner has no storefront link');
+  if (!(await page.locator('button[onclick*="index.html"]').count())) throw new Error('Planner has no storefront navigation button');
 });
 
 await checkPage('status.html', async page => {
