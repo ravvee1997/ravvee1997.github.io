@@ -57,3 +57,12 @@ Status: source inspection on `refactor/admin-dashboard-safe-start`; no applicati
 - Do not load dashboard data or subscribe to Realtime before verifying the owner session.
 - Stop dashboard Realtime subscriptions on logout and page teardown.
 - Do not merge this branch into `main` until login/session refresh, all dashboard categories, checkout, tracking, payments, order archive, and Planner have been regression-tested.
+
+
+## Implemented extraction state
+
+- The dedicated `admin.html` now contains the existing login and dashboard UI, split into ten menu categories. Flower upload and flower image management are separate sections.
+- Shared JavaScript is now loaded from `app-core.js` on both the storefront and admin page. This is an interim shared runtime: it preserves existing interdependent functions while the customer/admin logic is further separated.
+- Customer-only startup data requests are gated off on `admin.html`. Admin data loading remains in `showAdminSection()` and is triggered only for the selected section, with flower product dropdown data loaded only for flower upload/image management.
+- The original admin markup remains hidden in `index.html` as a compatibility fallback because the current shared script still has admin DOM bindings. Do not delete it until those bindings are moved behind a dedicated admin runtime and browser regression tests pass.
+- `production-planner.html` remains its own app and only received navigation links to `admin.html` and `index.html`.
