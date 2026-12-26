@@ -509,9 +509,10 @@ main{
   gap:10px;
 }
 
-/* Desktop: smaller gallery tiles with three items per row */
+/* Desktop: flower and wrapping galleries use the same three-column layout */
 @media (min-width:1001px){
-  #flowerGallery{
+  #flowerGallery,
+  #wrappingGallery{
     grid-template-columns:repeat(3,minmax(0,1fr));
     gap:8px;
   }
