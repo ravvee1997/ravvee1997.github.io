@@ -64,7 +64,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
     return flowers && wrapping &&
       !flowers.textContent.includes('กำลังโหลด') &&
       !wrapping.textContent.includes('กำลังโหลด');
-  }, { timeout: 15000 });
+  }, null, { timeout: 15000 });
 
   const requiredBackendPaths = [
     '/rest/v1/flowers',
