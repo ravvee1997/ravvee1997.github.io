@@ -1037,7 +1037,7 @@ function renderProductionPlanner() {
   ppRenderStockControls();
   document.getElementById("pp-count-orders").textContent = orders.length;
   document.getElementById("pp-count-tasks").textContent = tasks.length;
-  document.getElementById("pp-count-entries").textContent = entries.length;
+  document.getElementById("pp-count-entries").textContent = entries.filter(entry => (entry.entry_type || "production") !== "safety_buffer").length;
   document.getElementById("pp-count-active").textContent = active.length;
   const stockCount = document.getElementById("pp-count-stock");
   if (stockCount) stockCount.textContent = finishedStock.filter(x => x.stock_status === "in_stock").length;
