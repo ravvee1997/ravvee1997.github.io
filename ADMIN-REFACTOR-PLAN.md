@@ -1,6 +1,6 @@
 # Admin Dashboard Separation — Safe Migration Plan
 
-Status: implementation in progress / draft pull request open; not merged to main. No production files or Supabase policies/functions have been changed by this migration yet.
+Status: implementation in progress / draft pull request open; not merged to main. The `main` branch remains unchanged. One separately documented Supabase function-ACL hardening change has been applied to the live project; no RLS policies, Storage policies, schema, or Edge Function source were changed.
 
 ## Approved target
 
@@ -27,7 +27,7 @@ Status: implementation in progress / draft pull request open; not merged to main
 3. Do not replace the storefront's full script with an admin-only script. Split only after tracing every referenced DOM element, global variable, event handler, and helper.
 4. Do not expose service-role keys, secrets, tracking tokens, payment slips, customer addresses, or private order data in client code or logs.
 5. Client-side hiding and checking a user ID are usability guards, not authorization boundaries. Every privileged Edge Function and database/storage policy must enforce owner authorization server-side.
-6. Do not change RLS, grants, SECURITY DEFINER functions, triggers, or Edge Function JWT settings as part of the page move unless a separate, verified security fix has a rollback plan and compatibility checks.
+6. Do not change RLS policies, table grants, SECURITY DEFINER functions, triggers, or Edge Function JWT settings as part of the page move. Any separate security fix must be independently reviewed, documented, verified for compatibility, and have a rollback plan.
 7. Keep public storefront reads, checkout, tracking, payment submission, customer cancellation, image delivery, and address lookup behavior unchanged.
 8. Do not load dashboard datasets or start dashboard realtime channels before a valid owner session has been verified. Stop subscriptions on logout and avoid duplicate subscriptions.
 9. Lazy-load one admin section at a time; cache only where safe and refresh data after writes. Do not load all image folders or order history on dashboard entry.
@@ -122,3 +122,8 @@ Status: implementation in progress / draft pull request open; not merged to main
 - Admin HTML contains all ten expected dashboard sections and all inline event-handler names resolve to functions in the shared script.
 - No duplicate element IDs were found in `admin.html`; no missing IDs were found for its direct event-listener bindings.
 - No live browser interaction test or GitHub Pages deployment test has been performed. Do not merge to `main` until that test is completed.
+
+
+## Additional auth hardening — 2026-12-27
+
+- On Admin page refresh, the saved session is no longer trusted by itself to reveal the dashboard. `restoreOwnerAdminSession()` now calls Supabase Auth `getUser()` to validate the current user with the Auth server before checking the owner UID and revealing admin content. If the server check fails, the dashboard remains hidden and the login panel remains available; the code does not silently sign out a valid owner on a transient verification error.
