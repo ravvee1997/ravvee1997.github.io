@@ -3455,6 +3455,16 @@ body.print-admin-order-bill
     accept="image/jpeg,image/png,image/webp"
   >
 
+  <div id="flower-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
+    <strong>ปรับตำแหน่งภาพก่อนอัปโหลด</strong>
+    <p id="flower-crop-ratio-label" class="note">สัดส่วน 1:1</p>
+    <canvas id="flower-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
+    <label for="flower-crop-zoom">ซูมภาพ</label>
+    <input id="flower-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
+    <p class="note">ใช้นิ้วหรือเมาส์ลากภาพเพื่อจัดตำแหน่ง แล้วปรับแถบซูมได้</p>
+    <button type="button" id="flower-crop-reset" style="margin:4px;">จัดตำแหน่งใหม่</button>
+  </div>
+
   <button type="button" onclick="uploadFlowerImage()">
     อัปโหลดรูป
   </button>
@@ -8837,115 +8847,178 @@ function playAdminOrderNotificationSound() {
 // ===== END OWNER LOGIN =====
 
 
+let flowerCropState = null;
+
+function getFlowerCropRatio() {
+  return document.getElementById('image-role')?.value === 'gallery'
+    ? { width: 1, height: 1, label: 'สี่เหลี่ยมจัตุรัส 1:1' }
+    : { width: 4, height: 3, label: 'สี่เหลี่ยมผืนผ้า 4:3' };
+}
+
+function drawFlowerCrop() {
+  if (!flowerCropState) return;
+  const { image, canvas, zoom, x, y, ratio } = flowerCropState;
+  const ctx = canvas.getContext('2d');
+  const base = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+  const scale = base * zoom;
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  const minX = canvas.width - width;
+  const minY = canvas.height - height;
+  flowerCropState.x = Math.min(0, Math.max(minX, x));
+  flowerCropState.y = Math.min(0, Math.max(minY, y));
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, flowerCropState.x, flowerCropState.y, width, height);
+}
+
+function resetFlowerCrop() {
+  if (!flowerCropState) return;
+  const { image, canvas } = flowerCropState;
+  const base = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+  flowerCropState.zoom = 1;
+  flowerCropState.x = (canvas.width - image.naturalWidth * base) / 2;
+  flowerCropState.y = (canvas.height - image.naturalHeight * base) / 2;
+  document.getElementById('flower-crop-zoom').value = '1';
+  drawFlowerCrop();
+}
+
+function setupFlowerCropEditor() {
+  const input = document.getElementById('flower-image');
+  const role = document.getElementById('image-role');
+  const canvas = document.getElementById('flower-crop-canvas');
+  if (!input || !role || !canvas || input.dataset.cropBound) return;
+  input.dataset.cropBound = '1';
+
+  const loadPreview = () => {
+    const file = input.files?.[0];
+    const editor = document.getElementById('flower-crop-editor');
+    if (!file) {
+      editor.style.display = 'none';
+      flowerCropState = null;
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return;
+    const ratio = getFlowerCropRatio();
+    canvas.width = 800;
+    canvas.height = Math.round(800 * ratio.height / ratio.width);
+    canvas.style.aspectRatio = ratio.width + ' / ' + ratio.height;
+    document.getElementById('flower-crop-ratio-label').textContent = 'สัดส่วนภาพ: ' + ratio.label;
+    const image = new Image();
+    image.onload = () => {
+      flowerCropState = { image, canvas, zoom: 1, x: 0, y: 0, ratio };
+      editor.style.display = 'block';
+      resetFlowerCrop();
+    };
+    image.onerror = () => {
+      editor.style.display = 'none';
+      document.getElementById('upload-status').textContent = 'เปิดไฟล์ภาพตัวอย่างไม่สำเร็จ';
+    };
+    image.src = URL.createObjectURL(file);
+  };
+
+  input.addEventListener('change', loadPreview);
+  role.addEventListener('change', () => {
+    if (input.files?.[0]) loadPreview();
+  });
+  document.getElementById('flower-crop-zoom').addEventListener('input', event => {
+    if (!flowerCropState) return;
+    const oldZoom = flowerCropState.zoom;
+    const nextZoom = Number(event.target.value);
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const factor = nextZoom / oldZoom;
+    flowerCropState.x = cx - (cx - flowerCropState.x) * factor;
+    flowerCropState.y = cy - (cy - flowerCropState.y) * factor;
+    flowerCropState.zoom = nextZoom;
+    drawFlowerCrop();
+  });
+  document.getElementById('flower-crop-reset').addEventListener('click', resetFlowerCrop);
+
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', event => {
+    if (!flowerCropState) return;
+    dragging = true;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!dragging || !flowerCropState) return;
+    const rect = canvas.getBoundingClientRect();
+    flowerCropState.x += (event.clientX - lastX) * canvas.width / rect.width;
+    flowerCropState.y += (event.clientY - lastY) * canvas.height / rect.height;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    drawFlowerCrop();
+  });
+  const stopDrag = () => { dragging = false; };
+  canvas.addEventListener('pointerup', stopDrag);
+  canvas.addEventListener('pointercancel', stopDrag);
+}
+
 async function uploadFlowerImage() {
   const status = document.getElementById('upload-status');
   const fileInput = document.getElementById('flower-image');
-  const selectedFiles = fileInput.files;
-  const file = selectedFiles[0];
+  const file = fileInput.files?.[0];
+  const flowerCode = document.getElementById('flower-code').value.trim().toLowerCase();
+  const flowerColor = document.getElementById('flower-color').value.trim().toLowerCase();
+  const imageRole = document.getElementById('image-role').value;
 
-  const flowerCode = document.getElementById('flower-code').value
-    .trim().toLowerCase();
-
-  const flowerColor = document.getElementById('flower-color').value
-    .trim().toLowerCase();
-
-
-const imageRole = document.getElementById('image-role').value;
-
-try {
-  if (
-    imageRole === 'main' &&
-    document.getElementById('flower-image').files.length > 1
-  ) {
-    throw new Error('กรุณาเลือกภาพหลักเพียง 1 รูป');
-  }
-
-
-    const { data: sessionData } =
-      await supabaseClient.auth.getSession();
-
+  try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
     const user = sessionData.session?.user;
+    if (!user || user.id !== OWNER_UID) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
+    if (!/^[a-z0-9-]+$/.test(flowerCode)) throw new Error('กรุณาใส่ชื่อดอกไม้ภาษาอังกฤษ เช่น hibiscus');
+    if (!/^[a-z0-9-]+$/.test(flowerColor)) throw new Error('กรุณาใส่สีภาษาอังกฤษ เช่น pink, red หรือ mix');
+    if (!file) throw new Error('กรุณาเลือกรูปก่อน');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
+    if (file.size > 5 * 1024 * 1024) throw new Error('รูปต้นฉบับต้องมีขนาดไม่เกิน 5 MB');
+    if (!flowerCropState) throw new Error('กรุณารอให้ภาพตัวอย่างพร้อมก่อนอัปโหลด');
 
-    if (!user || user.id !== OWNER_UID) {
-      throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
-    }
-
-    if (!/^[a-z0-9-]+$/.test(flowerCode)) {
-      throw new Error('กรุณาใส่ชื่อดอกไม้ภาษาอังกฤษ เช่น hibiscus');
-    }
-
-    if (!/^[a-z0-9-]+$/.test(flowerColor)) {
-      throw new Error('กรุณาใส่สีภาษาอังกฤษ เช่น pink, red หรือ mix');
-    }
-
-    if (!file) {
-      throw new Error('กรุณาเลือกรูปก่อน');
-    }
-
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      throw new Error('รูปต้องมีขนาดไม่เกิน 5 MB');
-    }
-
-    status.textContent = 'กำลังตรวจสอบและอัปโหลด...';
-
-    const { data: storageFiles, error: listError } =
-      await supabaseClient.storage
-        .from('flower-images')
-        .list('', { limit: 1000 });
-
+    status.textContent = 'กำลังเตรียมภาพและสำรองต้นฉบับ...';
+    const { data: storageFiles, error: listError } = await supabaseClient.storage.from('flower-images').list('', { limit: 1000 });
     if (listError) throw listError;
 
     const extension = file.name.split('.').pop().toLowerCase();
     const prefix = `${flowerCode}-`;
-
-    const flowerFiles = storageFiles.filter(item =>
-      item.name.startsWith(prefix)
-    );
-
+    const flowerFiles = (storageFiles || []).filter(item => item.name.startsWith(prefix));
     let imageNumber;
 
     if (imageRole === 'gallery') {
-      const hasGallery = flowerFiles.some(item =>
-        /-0\.(jpg|jpeg|png|webp)$/i.test(item.name)
-      );
-
-      if (hasGallery) {
+      if (flowerFiles.some(item => new RegExp('-0\\.(jpg|jpeg|png|webp)$', 'i').test(item.name))) {
         throw new Error('ดอกไม้นี้มีรูปแกลเลอรีเลข 0 แล้วค่ะ');
       }
-
       imageNumber = 0;
     } else {
       const existingNumbers = flowerFiles.map(item => {
-        const match = item.name.match(/-(\d+)\.[^.]+$/);
+        const match = item.name.match(/-(\\d+)\\.[^.]+$/);
         return match ? Number(match[1]) : 0;
       });
-
       imageNumber = Math.max(0, ...existingNumbers) + 1;
     }
 
-    const filename =
-      `${flowerCode}-${flowerColor}-${imageNumber}.${extension}`;
+    const filename = `${flowerCode}-${flowerColor}-${imageNumber}.${extension}`;
+    if (flowerFiles.some(item => item.name === filename)) throw new Error('มีชื่อไฟล์นี้อยู่แล้ว กรุณาตรวจสอบอีกครั้งค่ะ');
 
-    if (storageFiles.some(item => item.name === filename)) {
-      throw new Error('มีชื่อไฟล์นี้อยู่แล้ว กรุณาตรวจสอบอีกครั้งค่ะ');
-    }
+    const backupPath = `originals/${Date.now()}-${filename}`;
+    const { error: backupError } = await supabaseClient.storage.from('flower-images').upload(backupPath, file, { upsert: false, contentType: file.type });
+    if (backupError) throw new Error('สำรองภาพต้นฉบับไม่สำเร็จ จึงยังไม่ได้อัปโหลดภาพที่ปรับแล้ว: ' + backupError.message);
 
-    const { error } = await supabaseClient.storage
-      .from('flower-images')
-      .upload(filename, file);
+    const mime = file.type;
+    const croppedBlob = await new Promise((resolve, reject) => {
+      document.getElementById('flower-crop-canvas').toBlob(blob => blob ? resolve(blob) : reject(new Error('สร้างภาพที่ครอบแล้วไม่สำเร็จ')), mime, 0.94);
+    });
 
-    if (error) throw error;
+    status.textContent = 'กำลังอัปโหลดภาพที่ปรับตำแหน่งแล้ว...';
+    const croppedFile = new File([croppedBlob], filename, { type: mime, lastModified: Date.now() });
+    const { error: uploadError } = await supabaseClient.storage.from('flower-images').upload(filename, croppedFile, { upsert: false, contentType: mime });
+    if (uploadError) throw uploadError;
 
-    status.textContent = `อัปโหลดสำเร็จค่ะ 🌷 ชื่อไฟล์: ${filename}`;
-
+    status.textContent = `อัปโหลดสำเร็จค่ะ 🌷 ภาพต้นฉบับสำรองไว้ที่ ${backupPath}`;
     fileInput.value = '';
-
+    document.getElementById('flower-crop-editor').style.display = 'none';
+    flowerCropState = null;
     await loadFlowerImages();
-
   } catch (err) {
     console.error('อัปโหลดรูปดอกไม้ไม่สำเร็จ:', err);
     status.textContent = err.message || 'อัปโหลดไม่สำเร็จ';
@@ -10214,6 +10287,7 @@ async function loadFlowerImages() {
   }
 }
 
+setupFlowerCropEditor();
 loadFlowerImages();
 loadFlowerProducts();
 loadWrappingMaterials();
