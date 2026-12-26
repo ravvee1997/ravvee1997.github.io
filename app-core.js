@@ -2817,7 +2817,7 @@ if (sectionId === 'flower-admin') {
   await loadAdminFlowers();
 }
 
-if (sectionId === 'flower-image-manager' && IS_ADMIN_PAGE) {
+if ((sectionId === 'flower-upload-admin' || sectionId === 'flower-image-manager') && IS_ADMIN_PAGE) {
   await loadFlowerProducts();
 }
 
