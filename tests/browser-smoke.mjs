@@ -8,8 +8,14 @@ async function checkPage(path, checks) {
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   const pageErrors = [];
   const appRequests = [];
+  const supabaseResponses = [];
 
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('response', response => {
+    if (response.url().includes('baahpqngdxapttwbdvwt.supabase.co')) {
+      supabaseResponses.push({ url: response.url(), status: response.status() });
+    }
+  });
   page.on('request', request => {
     if (request.url().includes('/functions/v1/')) {
       appRequests.push(request.url());
@@ -23,7 +29,7 @@ async function checkPage(path, checks) {
     }
 
     await page.waitForTimeout(3500);
-    await checks(page, appRequests);
+    await checks(page, appRequests, supabaseResponses);
 
     // Verify the same entry state remains usable at a common mobile viewport.
     await page.setViewportSize({ width: 390, height: 844 });
@@ -45,11 +51,34 @@ async function checkPage(path, checks) {
   }
 }
 
-await checkPage('index.html', async page => {
+await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#flower-page').count())) throw new Error('Storefront flower section is missing');
   if (!(await page.locator('#flowerGallery').count())) throw new Error('Flower gallery mount is missing');
   if (!(await page.locator('#wrappingGallery').count())) throw new Error('Wrapping gallery mount is missing');
+
+  // Confirm that the public storefront actually reaches its live Supabase data.
+  await page.waitForFunction(() => {
+    const flowers = document.querySelector('#flowerGallery');
+    const wrapping = document.querySelector('#wrappingGallery');
+    return flowers && wrapping &&
+      !flowers.textContent.includes('กำลังโหลด') &&
+      !wrapping.textContent.includes('กำลังโหลด');
+  }, { timeout: 15000 });
+
+  const requiredBackendPaths = [
+    '/rest/v1/flowers',
+    '/rest/v1/wrapping_materials',
+    '/storage/v1/object/list/flower-images'
+  ];
+  for (const path of requiredBackendPaths) {
+    const response = supabaseResponses.find(item => item.url.includes(path));
+    if (!response) throw new Error(`Storefront did not request Supabase endpoint: ${path}`);
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`Supabase endpoint ${path} returned HTTP ${response.status}`);
+    }
+  }
+
   const ownerLoginButton = page.locator('button[onclick*="ownerLogin"]');
   if (!(await ownerLoginButton.count())) throw new Error('Storefront has no owner login entry');
 });
