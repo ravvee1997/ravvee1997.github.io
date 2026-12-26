@@ -34,7 +34,10 @@ async function checkPage(path, checks) {
     // Verify the same entry state remains usable at a common mobile viewport.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(250);
-    if (path !== 'status.html' && !(await page.locator('#owner-panel').isVisible())) {
+    const mobileEntry = path === 'index.html'
+      ? page.locator('.owner-login-icon')
+      : page.locator('#owner-panel');
+    if (path !== 'status.html' && !(await mobileEntry.isVisible())) {
       throw new Error('Owner/login entry is not visible at the mobile viewport');
     }
 
@@ -52,7 +55,8 @@ async function checkPage(path, checks) {
 }
 
 await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
-  await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('.owner-login-icon').waitFor({ state: 'visible', timeout: 10000 });
+  if (await page.locator('#owner-panel').count()) throw new Error('Storefront should not show the owner login form');
   if (!(await page.locator('#flower-page').count())) throw new Error('Storefront flower section is missing');
   if (!(await page.locator('#flowerGallery').count())) throw new Error('Flower gallery mount is missing');
   if (!(await page.locator('#wrappingGallery').count())) throw new Error('Wrapping gallery mount is missing');
@@ -79,12 +83,13 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
     }
   }
 
-  const ownerLoginButton = page.locator('button[onclick*="ownerLogin"]');
-  if (!(await ownerLoginButton.count())) throw new Error('Storefront has no owner login entry');
+  const ownerLoginIcon = page.locator('.owner-login-icon[href="admin.html"]');
+  if (!(await ownerLoginIcon.count())) throw new Error('Storefront has no central owner login icon');
 });
 
 await checkPage('admin.html', async (page, appRequests) => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
+  if (!(await page.locator('#admin-menu-toggle').isHidden())) throw new Error('Quick menu is visible without an owner session');
   if (!(await page.locator('#upload-area').isHidden())) throw new Error('Dashboard content is visible without an owner session');
   if (appRequests.some(url => /admin-orders|admin-order-detail|admin-tracking-recovery|admin-order-archive/.test(url))) {
     throw new Error('An owner-only Edge Function was called without an owner session');
@@ -92,7 +97,7 @@ await checkPage('admin.html', async (page, appRequests) => {
   for (const section of ['flower-admin','flower-upload-admin','flower-image-manager','wrapping-admin','wrapping-image-admin','shipping-admin','discount-admin','order-admin','tracking-recovery-admin','order-archive-admin']) {
     if (!(await page.locator(`#${section}`).count())) throw new Error(`Missing dashboard section: ${section}`);
   }
-  if (!(await page.locator('a[href="production-planner.html"]').count())) throw new Error('Admin page has no Production Planner link');
+  if (!(await page.locator('button[onclick*="production-planner.html"]').count())) throw new Error('Admin page has no Production Planner navigation action');
 });
 
 await checkPage('production-planner.html', async page => {

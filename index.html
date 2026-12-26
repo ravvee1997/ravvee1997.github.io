@@ -2790,12 +2790,27 @@ body.print-admin-order-bill
 body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important}
 </style>
   
+
+<style>
+.owner-login-icon{position:absolute;top:12px;right:16px;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #e8dfd6;border-radius:50%;background:#fffdfb;color:#806d62;text-decoration:none;z-index:5}
+.owner-login-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.owner-login-icon:focus-visible{outline:2px solid #806d62;outline-offset:3px}
+@media(max-width:600px){.owner-login-icon{top:8px;right:10px;width:34px;height:34px}.owner-login-icon svg{width:18px;height:18px}}
+</style>
 </head>
 <body>
 
 <header>
   <div class="logo">ravvee1997</div>
   <div class="sub">HANDMADE BEADED FLOWERS</div>
+  <a class="owner-login-icon" href="admin.html" aria-label="เข้าสู่ระบบเจ้าของร้าน" title="เข้าสู่ระบบเจ้าของร้าน">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 21a8 8 0 0 0-16 0"/>
+      <circle cx="12" cy="8" r="4"/>
+      <path d="M17.5 13.5 20 16l-2.5 2.5"/>
+      <path d="M20 16h-4"/>
+    </svg>
+  </a>
 
 <div class="contact-links">
   <span class="contact-title">Contact Us</span>
@@ -3424,21 +3439,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 </section>
 <!-- ===== END ORDER BILL PAGE ===== -->  
 <footer>© 2026 ravvee1997</footer>
-<section class="panel" id="owner-panel">
-  <h2>Owner Admin</h2>
-  <p class="note">ระบบจัดการรูปดอกไม้สำหรับเจ้าของร้าน</p>
-
-  <label for="owner-email"
-    >อีเมล</label>
-  <input id="owner-email" type="email" placeholder="อีเมลเจ้าของร้าน">
-
-  <label for="owner-password">รหัสผ่าน</label>
-  <input id="owner-password" type="password" placeholder="รหัสผ่าน">
-
-  <button type="button" onclick="ownerLogin()">เข้าสู่ระบบ</button>
-  <p id="owner-status" class="note"></p>
-  <button type="button" onclick="location.href='admin.html'">เปิด Admin Dashboard ↗</button>
-</section>  
+<!-- Owner login is available from the header icon and opens the central Admin login page. -->  
   
 <!-- Admin Dashboard is maintained in admin.html -->
   

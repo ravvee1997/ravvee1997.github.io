@@ -2772,8 +2772,66 @@ document.getElementById('admin-history-refresh-button')
   
 
 
+// ===== ADMIN QUICK MENU =====
+function toggleAdminQuickMenu() {
+  const menu = document.getElementById('admin-navigation');
+  const button = document.getElementById('admin-menu-toggle');
+  if (!menu || !button) return;
+  const open = !menu.classList.contains('is-open');
+  menu.classList.toggle('is-open', open);
+  button.setAttribute('aria-expanded', String(open));
+  button.setAttribute('aria-label', open ? 'ปิดเมนูทางลัด' : 'เปิดเมนูทางลัด');
+}
+function closeAdminQuickMenu() {
+  const menu = document.getElementById('admin-navigation');
+  const button = document.getElementById('admin-menu-toggle');
+  menu?.classList.remove('is-open');
+  button?.setAttribute('aria-expanded', 'false');
+  button?.setAttribute('aria-label', 'เปิดเมนูทางลัด');
+}
+
+// ===== ADMIN DASHBOARD SUMMARY =====
+async function loadAdminDashboardSummary() {
+  if (!IS_ADMIN_PAGE) return;
+  const orderCount = document.getElementById('admin-total-orders');
+  const recoveryCount = document.getElementById('admin-total-recovery');
+  if (!orderCount || !recoveryCount) return;
+  orderCount.textContent = '…';
+  recoveryCount.textContent = '…';
+  try {
+    const [activeResult, historyResult, recoveryResult] = await Promise.all([
+      supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'active' } }),
+      supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'history' } }),
+      supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} })
+    ]);
+    const results = [activeResult, historyResult, recoveryResult];
+    results.forEach(({data,error}) => {
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.message || 'โหลดข้อมูลสรุปไม่สำเร็จ');
+    });
+    const activeOrders = activeResult.data.orders || [];
+    const historyOrders = historyResult.data.orders || [];
+    const requests = recoveryResult.data.requests || [];
+    const activeCount = Number(activeResult.data.total_count ?? activeOrders.length);
+    const historyCount = Number(historyResult.data.total_count ?? historyOrders.length);
+    const recoveryTotal = Number(recoveryResult.data.total_count ?? requests.length);
+    orderCount.textContent = (activeCount + historyCount).toLocaleString('th-TH');
+    recoveryCount.textContent = recoveryTotal.toLocaleString('th-TH');
+  } catch (error) {
+    console.warn('โหลดภาพรวม Dashboard ไม่สำเร็จ:', error);
+    orderCount.textContent = '—';
+    recoveryCount.textContent = '—';
+  }
+}
+// ===== END ADMIN QUICK MENU =====
+
 // ===== ADMIN SECTION NAVIGATION =====
 async function showAdminSection(sectionId) {
+
+  closeAdminQuickMenu();
+  if (sectionId === 'order-admin' || sectionId === 'tracking-recovery-admin') {
+    void loadAdminDashboardSummary();
+  }
 
 const adminSections = [
   'flower-admin',
@@ -2901,7 +2959,9 @@ async function restoreOwnerAdminSession() {
     if (!uploadArea) throw new Error('ไม่พบพื้นที่ Dashboard');
     ownerPanel.hidden = true;
     if (uploadArea) uploadArea.hidden = false;
-    await showAdminSection('flower-admin');
+    const menuToggle = document.getElementById('admin-menu-toggle');
+    if (menuToggle) menuToggle.hidden = false;
+    await showAdminSection('order-admin');
     startAdminOrderNotifications();
   } catch (err) {
     console.error('ตรวจสอบ Admin Session ไม่สำเร็จ:', err);
@@ -2946,8 +3006,10 @@ async function ownerLogin() {
 
     ownerPanel.hidden = true;
     if (uploadArea) uploadArea.hidden = false;
+    const menuToggle = document.getElementById('admin-menu-toggle');
+    if (menuToggle) menuToggle.hidden = false;
 
-    await showAdminSection('flower-admin');
+    await showAdminSection('order-admin');
 
     if ('Notification' in window) {
       if (Notification.permission === 'default') {
@@ -2984,6 +3046,9 @@ async function ownerLogout() {
   const uploadArea = document.getElementById('upload-area');
   if (uploadArea) uploadArea.hidden = true;
   if (ownerPanel) ownerPanel.hidden = false;
+  const menuToggle = document.getElementById('admin-menu-toggle');
+  if (menuToggle) menuToggle.hidden = true;
+  closeAdminQuickMenu();
   const status = document.getElementById('owner-status');
   if (status) status.textContent = error ? 'ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง' : 'ออกจากระบบแล้วค่ะ';
 }
@@ -2995,6 +3060,9 @@ supabaseClient.auth.onAuthStateChange((event) => {
     const uploadArea = document.getElementById('upload-area');
     if (uploadArea) uploadArea.hidden = true;
     if (ownerPanel) ownerPanel.hidden = false;
+    const menuToggle = document.getElementById('admin-menu-toggle');
+    if (menuToggle) menuToggle.hidden = true;
+    closeAdminQuickMenu();
   }
 });
 window.addEventListener('pagehide', () => { void stopAdminOrderNotifications(); }, { once: true });
@@ -3033,6 +3101,9 @@ function startAdminOrderNotifications() {
     // โหลดรายการออเดอร์ใหม่
     if (typeof loadAdminOrders === 'function') {
       await loadAdminOrders('active');
+    }
+    if (typeof loadAdminDashboardSummary === 'function') {
+      void loadAdminDashboardSummary();
     }
 
     // แจ้งเตือนบนหน้าจอ
