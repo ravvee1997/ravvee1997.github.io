@@ -260,6 +260,40 @@ input::placeholder{color:#998a7e}
 .pp-workpiece-card .note{margin:3px 0}
 .pp-workpiece-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
 .pp-workpiece-actions button{font-size:12px;padding:7px 10px}
+/* ===== WORKPIECE SQUARE IMAGE CARDS + DISTINCT STATUS COLORS ===== */
+.pp-workpiece-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pp-workpiece-card{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:9px;border:1px solid var(--pp-line);border-radius:13px;background:#29211c}
+.pp-workpiece-card-main{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;transform:none!important}
+.pp-workpiece-card-main:hover{background:transparent;border-color:transparent;transform:none!important}
+.pp-workpiece-image{display:block;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:9px;background:#382d25}
+.pp-workpiece-image img{display:block;width:100%;height:100%;object-fit:cover}
+.pp-workpiece-image-placeholder{display:grid;place-items:center;width:100%;height:100%;color:#cbb8a8;font-size:34px}
+.pp-workpiece-copy{display:grid;gap:4px;min-width:0}
+.pp-workpiece-copy strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.pp-workpiece-copy small{font-size:10px;line-height:1.45;color:var(--pp-muted);overflow-wrap:anywhere}
+.pp-workpiece-status{display:inline-flex;align-items:center;align-self:flex-start;padding:4px 7px;border-radius:7px;font-size:10px;font-weight:750;line-height:1.3}
+.pp-state-pending{background:#45413d;color:#e4ddd6}
+.pp-state-active{background:#173e59;color:#a9dcfa}
+.pp-state-qc{background:#59401d;color:#ffe0a1}
+.pp-state-passed{background:#244c3b;color:#b8edc9}
+.pp-state-failed{background:#5b2929;color:#ffc0c0}
+.pp-state-stock{background:#174b36;color:#baf3cf}
+.pp-state-canceled{background:#493b35;color:#c9b9ad}
+.pp-workpiece-actions{margin-top:2px}
+.pp-workpiece-actions button{width:100%;font-size:10px;padding:7px 8px}
+.pp-workpiece-card-main:focus-visible{outline:2px solid #79bce8;outline-offset:3px;border-radius:9px}
+#pp-schedule-heading{scroll-margin-top:100px}
+#pp-schedule-body tr.pp-row-workpiece-focused td{background:#4a3b27!important;outline:1px solid #ffd27a}
+#pp-schedule-body tr.pp-row-workpiece-focused td:first-child{border-left:4px solid #ffd27a}
+#pp-schedule-jump-note{margin:8px 0;color:#ffd27a;font-size:11px}
+.pp-stock-queue-status.pp-state-pending{background:#45413d;color:#e4ddd6}
+.pp-stock-queue-status.pp-state-active{background:#173e59;color:#a9dcfa}
+.pp-stock-queue-status.pp-state-stock{background:#174b36;color:#baf3cf}
+.pp-stock-cancel-button{align-self:flex-start;background:#552b2b!important;border-color:#9a5555!important;color:#ffd0d0!important}
+.pp-stock-cancel-button:hover{background:#713535!important}
+@media(max-width:900px){.pp-workpiece-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.pp-workpiece-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pp-workpiece-card{padding:7px}}
+
 
 
 
@@ -409,8 +443,8 @@ input::placeholder{color:#998a7e}
     </div>
   </details><h3>คิวผลิตสต๊อก</h3>
   <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div><h3>ชิ้นงาน · QC · สินค้าสำเร็จรูป</h3>
-  <div id="pp-workpieces-list" class="pp-orders-list"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div><h3>สินค้าสำเร็จรูปในสต๊อก</h3>
-  <div id="pp-finished-stock-list" class="pp-orders-list"><div class="pp-orders-empty">กำลังโหลดสต๊อก…</div></div>
+  <div id="pp-workpieces-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div><h3>สินค้าสำเร็จรูปในสต๊อก</h3>
+  <div id="pp-finished-stock-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดสต๊อก…</div></div>
     </section>
   </div>
   <section class="pp-dashboard-panel pp-planning-panel">
@@ -433,7 +467,7 @@ input::placeholder{color:#998a7e}
   </div>
   <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
-  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div><h3>ตารางงานผลิต</h3>
+  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div><h3 id="pp-schedule-heading">ตารางงานผลิต</h3><p id="pp-schedule-jump-note" hidden aria-live="polite"></p>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:680px">
       <thead><tr>
@@ -504,6 +538,26 @@ function ppSelectCalendarDate(date){
  ppCalendarSelected=date;
  renderProductionPlanner();
  requestAnimationFrame(()=>document.getElementById("pp-calendar-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
+}
+function ppScrollToScheduleTable(message="") {
+ const heading=document.getElementById("pp-schedule-heading");
+ const note=document.getElementById("pp-schedule-jump-note");
+ if(note){note.textContent=message;note.hidden=!message;}
+ heading?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function ppOpenWorkpieceSchedule(workpieceId) {
+ const rows=[...document.querySelectorAll('#pp-schedule-body tr[data-workpiece-id="' + Number(workpieceId) + '"]')];
+ const row=rows.find(item=>["planned","in_progress"].includes(item.dataset.entryStatus)) || rows[0];
+ document.querySelectorAll("#pp-schedule-body tr.pp-row-workpiece-focused").forEach(item=>item.classList.remove("pp-row-workpiece-focused"));
+ if(row){
+   row.classList.add("pp-row-workpiece-focused");
+   row.scrollIntoView({behavior:"smooth",block:"center"});
+   const note=document.getElementById("pp-schedule-jump-note");
+   if(note){note.textContent="กำลังแสดงตารางของชิ้นงาน #" + Number(workpieceId);note.hidden=false;}
+   setTimeout(()=>row.classList.remove("pp-row-workpiece-focused"),3200);
+ }else{
+   ppScrollToScheduleTable("ชิ้นงาน #" + Number(workpieceId) + " ยังไม่มีรายการจองในช่วงตารางที่แสดง · ตรวจสอบสถานะและวางแผนได้จากส่วนนี้");
+ }
 }
 function ppOpenScheduleEntry(entryId){
  const row=document.getElementById("pp-schedule-entry-"+Number(entryId));
@@ -728,6 +782,24 @@ async function skipProductionStockWorkpiece(workpieceId) {
     await loadProductionPlanner();
   } catch (error) { alert("บันทึกงานสต๊อกไม่สำเร็จ: " + (error.message || error)); }
 }
+async function cancelProductionStockBatch(stockBatchId) {
+ if(!confirm("ยืนยันยกเลิกคิวผลิตสต๊อก Batch #" + stockBatchId + " ?\n\nระบบจะลบ Batch, Production Order, ชิ้นงาน และขั้นตอนที่สร้างจากคิวนี้ทั้งหมด โดยอนุญาตเฉพาะงานที่ยังไม่จองตารางและยังไม่เริ่มผลิตเท่านั้น ข้อมูลการผลิตที่เริ่มแล้วจะไม่ถูกลบ")) return;
+ try{
+   await callProductionPlanner({action:"cancel_stock_batch",stock_batch_id:stockBatchId});
+   await loadProductionPlanner();
+   alert("ยกเลิกคิวผลิตสต๊อกและล้างข้อมูลที่เกี่ยวข้องแล้ว");
+ }catch(error){
+   const messages={
+     stock_batch_already_scheduled:"งานนี้มีรายการจองตารางแล้ว จึงไม่สามารถล้างข้อมูลได้",
+     stock_batch_already_started:"งานนี้เริ่มผลิตแล้ว จึงไม่สามารถล้างข้อมูลได้",
+     stock_batch_has_timer_history:"งานนี้มีประวัติ Timer จึงไม่สามารถล้างข้อมูลได้",
+     stock_batch_workpiece_already_processed:"มีชิ้นงานที่ถูกดำเนินการแล้ว จึงไม่สามารถล้างข้อมูลได้",
+     stock_batch_has_finished_goods:"มีสินค้าสำเร็จรูปจาก Batch นี้แล้ว จึงไม่สามารถล้างข้อมูลได้",
+     stock_batch_has_quality_history:"มีประวัติ QC แล้ว จึงไม่สามารถล้างข้อมูลได้"
+   };
+   alert(messages[error.message] || ("ยกเลิกคิวไม่สำเร็จ: " + (error.message || error)));
+ }
+}
 async function recordProductionWorkpieceQC(workpieceId, result) {
   const labels = {passed:"ผ่าน QC และเพิ่มเข้าสต๊อก",failed:"ไม่ผ่าน QC",rework:"ต้องแก้ไขงาน"};
   if (!confirm("ยืนยันผลตรวจชิ้นงานนี้: " + labels[result] + " ?")) return;
@@ -842,61 +914,101 @@ function renderProductionPlanner() {
   const stockList = document.getElementById("pp-stock-batches-list");
   if (stockList) stockList.innerHTML = stockBatches.length ? stockBatches.map(batch => {
     const po = orders.find(x => String(x.stock_batch_id) === String(batch.id));
-    const stockStatus = batch.status === "pending" || batch.status === "planned"
-      ? "รอเริ่ม" : ppStatus(batch.status);
+    const poTasks = po ? tasks.filter(task => String(task.production_order_id) === String(po.id)) : [];
+    const batchPieces = workpieces.filter(piece => String(piece.stock_batch_id) === String(batch.id));
+    const hasSchedule = po ? entries.some(entry => String(entry.production_order_id) === String(po.id)) : true;
+    const taskIds = new Set(poTasks.map(task => String(task.id)));
+    const hasTimerHistory = po ? sessions.some(session => String(session.production_order_id) === String(po.id) ||
+      (session.production_task_id != null && taskIds.has(String(session.production_task_id)))) : true;
+    const untouchedTasks = poTasks.length > 0 && poTasks.every(task =>
+      task.task_status === "pending" && !task.started_at && !task.completed_at);
+    const untouchedPieces = batchPieces.length > 0 && batchPieces.every(piece =>
+      piece.workpiece_status === "pending" && piece.qc_status === "not_checked" && piece.stock_status === "not_eligible");
+    const canCancel = Boolean(po && ["pending","planned"].includes(batch.status) &&
+      !hasSchedule && !hasTimerHistory && untouchedTasks && untouchedPieces);
+    const stockStatus = ["pending","planned"].includes(batch.status) ? "รอเริ่ม" : ppStatus(batch.status);
+    const stateClass = ["pending","planned"].includes(batch.status) ? "pp-state-pending" :
+      ["in_progress","working"].includes(batch.status) ? "pp-state-active" :
+      ["completed","finished"].includes(batch.status) ? "pp-state-stock" : "pp-state-canceled";
     return '<article class="pp-order-card pp-stock-queue-card">' +
       '<div class="pp-stock-queue-main"><div class="pp-stock-queue-title">' +
       ppEscape(batch.product_name) + ' · ' + ppEscape(batch.size) + '</div>' +
       '<div class="pp-stock-queue-meta">สี ' + ppEscape(ppColorName(batch.color) || batch.color || 'ไม่ระบุ') +
       ' · ' + ppEscape(batch.quantity) + ' ชิ้น · Batch #' + ppEscape(batch.id) + '</div></div>' +
-      '<span class="pp-stock-queue-status">' + ppEscape(stockStatus) + '</span>' +
-      (po ? '<button type="button" class="pp-stock-queue-action" onclick="previewProductionSchedule(' +
-        Number(po.id) + ')">ดูแผน / ตรวจเวลาว่าง</button>' :
-        '<div class="pp-stock-queue-unavailable">ยังไม่พบรายการวางแผนของ Batch นี้</div>') +
+      '<span class="pp-stock-queue-status pp-workpiece-status ' + stateClass + '">' + ppEscape(stockStatus) + '</span>' +
+      (!po ? '<div class="pp-stock-queue-unavailable">ยังไม่พบรายการวางแผนของ Batch นี้</div>' :
+        canCancel ? '<button type="button" class="pp-stock-cancel-button" onclick="cancelProductionStockBatch(' +
+          Number(batch.id) + ')">ยกเลิกคิว · ล้างข้อมูล</button>' :
+          '<div class="note">งานนี้เริ่มจองตารางหรือเริ่มดำเนินการแล้ว · ไม่สามารถล้างคิวได้</div>') +
       '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div>';
 
   const workpieceList = document.getElementById("pp-workpieces-list");
+  const imageSettings = d.flower_image_settings || [];
+  const workpieceStatusMeta = w => {
+    if (w.qc_status === "failed") return {label:"QC ไม่ผ่าน",cls:"pp-state-failed"};
+    if (w.qc_status === "rework") return {label:"ต้องแก้ไขงาน",cls:"pp-state-qc"};
+    if (w.qc_status === "passed" && w.stock_status === "in_stock") return {label:"สินค้าสำเร็จรูป",cls:"pp-state-stock"};
+    if (w.qc_status === "passed") return {label:"QC ผ่าน",cls:"pp-state-passed"};
+    if (w.workpiece_status === "completed") return {label:"รอ QC",cls:"pp-state-qc"};
+    if (w.workpiece_status === "in_progress") return {label:"กำลังผลิต",cls:"pp-state-active"};
+    if (w.workpiece_status === "canceled") return {label:"ยุติการผลิต",cls:"pp-state-canceled"};
+    return {label:"รอเริ่ม",cls:"pp-state-pending"};
+  };
+  const imageUrlFor = item => {
+    if (item?.image_url) return item.image_url;
+    const colorKey = String(item?.color || "").toLowerCase();
+    const image = imageSettings.find(x => x.flower_slug === item?.product_slug && x.color_slug === colorKey) ||
+      imageSettings.find(x => x.flower_slug === item?.product_slug);
+    return image?.image_filename ? SUPABASE_URL + "/storage/v1/object/public/flower-images/" + encodeURIComponent(image.image_filename) : "";
+  };
+  const imageMarkupFor = (item, title) => {
+    const url = imageUrlFor(item);
+    return '<span class="pp-workpiece-image">' +
+      (url ? '<img src="' + ppEscape(url) + '" alt="' + ppEscape(title) + '" loading="lazy">' :
+        '<span class="pp-workpiece-image-placeholder" aria-hidden="true">✿</span>') + '</span>';
+  };
   if (workpieceList) workpieceList.innerHTML = workpieces.length ? workpieces.map(w => {
     const title = (w.product_name || w.product_slug || 'ดอกไม้') + ' · ' + (w.size || '-') +
       ' · ' + (ppColorName(w.color) || w.color || '-') + ' · ชิ้นที่ ' + w.unit_no;
     const source = w.stock_batch_id ? 'งานสต๊อก Batch #' + w.stock_batch_id : 'Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว');
     const pieceTasks = tasks.filter(t => String(t.workpiece_id) === String(w.id));
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
-    const statusLabel = ({pending:"ยังไม่เริ่ม",in_progress:"กำลังผลิต",completed:"ผลิตครบแล้ว",canceled:"ยุติ · ไม่ต้องผลิตต่อ"})[w.workpiece_status] || w.workpiece_status;
+    const meta = workpieceStatusMeta(w);
     const latestQc = (d.production_workpiece_quality_checks || []).find(check => String(check.workpiece_id) === String(w.id));
     const qcNoteHtml = latestQc?.note ? '<div class="note pp-qc-audit-note">' + ppEscape(latestQc.note) + '</div>' : '';
-    const qcLabel = w.qc_status === "passed" ? "ผ่าน QC · อยู่ในสต๊อก" :
-      w.qc_status === "failed" ? "ไม่ผ่าน QC · ห้ามเข้าสต๊อก" :
-      w.qc_status === "rework" ? "ต้องแก้ไขงาน · ยังไม่เข้าสต๊อก" : "ยังไม่ผ่าน QC";
+    const qcLabel = w.qc_status === "passed" ? "ผ่าน QC" : w.qc_status === "failed" ? "ไม่ผ่าน QC" :
+      w.qc_status === "rework" ? "ต้องแก้ไขงาน" : "ยังไม่ผ่าน QC";
     const hasTimerHistory = sessions.some(session => pieceTasks.some(task => String(task.id) === String(session.production_task_id)));
-    const canSkipStock = w.source_kind === "stock" && w.workpiece_status === "pending" && w.qc_status === "not_checked" && pieceTasks.length > 0 && pieceTasks.every(task => task.task_status === "pending" && !task.started_at) && !hasTimerHistory;
+    const canSkipStock = w.source_kind === "stock" && w.workpiece_status === "pending" &&
+      w.qc_status === "not_checked" && pieceTasks.length > 0 &&
+      pieceTasks.every(task => task.task_status === "pending" && !task.started_at) && !hasTimerHistory;
     const actions = canSkipStock
       ? '<div class="pp-workpiece-actions"><button type="button" class="pp-stock-skip-button" onclick="skipProductionStockWorkpiece(' + Number(w.id) + ')">ข้ามเวลา · บันทึกเป็นงานดี</button></div>'
       : w.workpiece_status === "completed" && w.qc_status !== "passed"
-        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'passed\')">ผ่าน QC · เพิ่มสต๊อก</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'failed\')">ไม่ผ่าน QC</button></div>'
+        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">ผ่าน QC · เพิ่มสต๊อก</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
         : '';
-    return '<article class="pp-workpiece-card"><strong>' + ppEscape(title) + '</strong><div class="note">' +
-      ppEscape(source) + ' · ' + ppEscape(statusLabel) + ' · ขั้นตอน ' + completedStages + '/' + pieceTasks.length +
-      ' · ' + ppEscape(qcLabel) + '</div>' + qcNoteHtml + actions + '</article>';
+    return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
+      imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
+      '<small>' + ppEscape(source) + '</small><small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
+      '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
+      qcNoteHtml + actions + '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
 
   const finishedList = document.getElementById("pp-finished-stock-list");
-  const groupedStock = new Map();
-  finishedStock.forEach(item => {
-    const key = [item.product_slug,item.size,item.color,item.stock_status].join("|");
-    const current = groupedStock.get(key) || {...item,quantity:0};
-    current.quantity += 1;
-    groupedStock.set(key,current);
-  });
-  const stockRows = [...groupedStock.values()];
-  if (finishedList) finishedList.innerHTML = stockRows.length ? stockRows.map(item =>
-    '<article class="pp-workpiece-card"><strong>' + ppEscape(item.product_name) + ' · ' +
-    ppEscape(item.size) + ' · ' + ppEscape(ppColorName(item.color) || item.color || '-') +
-    '</strong><div class="note">จำนวน ' + item.quantity + ' ชิ้น · ' +
-    ppEscape(({in_stock:"พร้อมขาย",reserved:"จองแล้ว",sold:"ขายแล้ว",removed:"นำออกจากสต๊อก"})[item.stock_status] || item.stock_status) +
-    '</div></article>'
-  ).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
+  if (finishedList) finishedList.innerHTML = finishedStock.length ? finishedStock.map(item => {
+    const status = ({in_stock:{label:"พร้อมขาย",cls:"pp-state-stock"},reserved:{label:"จองแล้ว",cls:"pp-state-active"},
+      sold:{label:"ขายแล้ว",cls:"pp-state-pending"},removed:{label:"นำออกจากสต๊อก",cls:"pp-state-canceled"}})[item.stock_status] ||
+      {label:item.stock_status,cls:"pp-state-pending"};
+    const title = (item.product_name || item.product_slug || "ดอกไม้") + " · " + (item.size || "-") +
+      " · " + (ppColorName(item.color) || item.color || "-");
+    const targetPiece = workpieces.find(piece => String(piece.id) === String(item.workpiece_id));
+    const action = item.workpiece_id ? 'ppOpenWorkpieceSchedule(' + Number(item.workpiece_id) + ')' : 'ppScrollToScheduleTable()';
+    return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="' + action + '" title="ไปยังประวัติชิ้นงาน">' +
+      imageMarkupFor(item,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
+      '<small>ชิ้นงาน #' + ppEscape(item.workpiece_id || "-") + (targetPiece?.unit_no ? ' · ชิ้นที่ ' + ppEscape(targetPiece.unit_no) : '') + '</small>' +
+      '<span class="pp-workpiece-status ' + status.cls + '">' + ppEscape(status.label) + '</span></span></button></article>';
+  }).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
 
   ppRenderCalendar();
 
@@ -949,7 +1061,7 @@ function renderProductionPlanner() {
         : !entryCalendarDay.is_working_day ? '<span class="note">วันนี้ไม่ได้กำหนดเป็นวันทำงาน</span>'
         : !calendarAllowsWork ? '<span class="note">วันนี้ถูกล็อก · ยังเริ่มงานไม่ได้</span>'
         : entry.entry_status === "completed" && entryTask?.task_status !== "completed" ? '<span class="note">ช่วงงานนี้จบแล้ว · ต้องจัดตารางใหม่เพื่อทำต่อ</span>' : "—";
-      return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" class="' + (isActive ? 'pp-row-active' : '') + '" ' + (isActive ? 'onclick="ppScrollToActiveTimer()" title="คลิกเพื่อไปยัง Timer ที่กำลังทำงาน" style="cursor:pointer;border-top:1px solid #e8e1db"' : 'style="border-top:1px solid #e8e1db"') + '>' +
+      return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" data-workpiece-id="' + ppEscape(entryTask?.workpiece_id || "") + '" data-entry-status="' + ppEscape(entry.entry_status || "") + '" class="' + (isActive ? 'pp-row-active' : '') + '" ' + (isActive ? 'onclick="ppScrollToActiveTimer()" title="คลิกเพื่อไปยัง Timer ที่กำลังทำงาน" style="cursor:pointer;border-top:1px solid #e8e1db"' : 'style="border-top:1px solid #e8e1db"') + '>' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
         '<td style="padding:8px">' + ppEscape(ppEntryType(type)) + '</td>' +
         '<td style="padding:8px">' + (isActive ? '<strong>' + ppEscape(label) + '</strong>' : ppEscape(label)) + '</td>' +
