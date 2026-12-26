@@ -331,6 +331,22 @@ input::placeholder{color:#998a7e}
 #pp-preview-result .pp-preview-details{margin-top:12px;border-top:1px solid #e8ded5;padding-top:10px}
 #pp-preview-result .pp-preview-details>summary{cursor:pointer;font-size:12px;font-weight:650;color:#6e5d50}
 #pp-preview-result pre{max-height:360px;overflow:auto;padding:12px;border-radius:9px;background:#f7f3ef;color:#443a33;font-size:11px}
+
+#pp-preview-result .pp-preview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+#pp-preview-result .pp-preview-metrics>div{padding:10px;border:1px solid #e8ded5;border-radius:9px;background:#faf7f3;min-width:0}
+#pp-preview-result .pp-preview-metrics span{display:block;font-size:10px;color:#817267;margin-bottom:5px}
+#pp-preview-result .pp-preview-metrics strong{font-size:13px;color:#40352e;overflow-wrap:anywhere}
+#pp-preview-result .pp-preview-days{margin-top:14px}
+#pp-preview-result .pp-preview-days>strong{display:block;margin-bottom:8px}
+#pp-preview-result .pp-preview-day{padding:11px 0;border-top:1px solid #eee5dd}
+#pp-preview-result .pp-preview-day-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px;font-size:11px}
+#pp-preview-result .pp-preview-day-head span{color:#786b61}
+#pp-preview-result .pp-preview-capacity{height:7px;background:#eee8e2;border-radius:99px;overflow:hidden;margin-bottom:8px}
+#pp-preview-result .pp-preview-capacity i{display:block;height:100%;background:#8caa91;border-radius:99px}
+#pp-preview-result .pp-preview-task{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:11px;color:#66594f}
+#pp-preview-result .pp-preview-task strong{white-space:nowrap;color:#4b4038}
+#pp-preview-result .pp-preview-blockers{margin:10px 0;padding:10px 10px 10px 28px;border-radius:8px;background:#fff5ef;color:#8c4936;font-size:12px}
+@media(max-width:600px){#pp-preview-result .pp-preview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#pp-preview-result{padding:12px!important}}
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -1041,9 +1057,38 @@ async function previewProductionSchedule(productionOrderId) {
     const summary = result?.ready === true
       ? '<p class="pp-preview-status pp-preview-ready">แผนพร้อม · ตรวจเวลาว่างแล้ว ยังไม่ได้จองตาราง</p>'
       : '<p class="pp-preview-status pp-preview-blocked">ยังไม่พร้อมจัดตาราง · ตรวจสอบสาเหตุด้านล่าง</p>';
+    const dailyRows = (result?.daily_capacity_summary || []).map(day => {
+      const dayEntries = (result?.preview_entries || []).filter(entry => entry.work_date === day.work_date);
+      const pct = Number(day.capacity_minutes) > 0
+        ? Math.min(100, Math.round(Number(day.total_used_minutes || 0) / Number(day.capacity_minutes) * 100)) : 0;
+      const tasksHtml = dayEntries.map(entry => {
+        const label = entry.entry_type === "production" ? (entry.stage_name || "ผลิตงาน")
+          : entry.entry_type === "safety_buffer" ? "เวลาสำรอง"
+          : entry.entry_type === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย"
+          : entry.entry_type === "packing" ? "แพ็กสินค้า" : ppEntryType(entry.entry_type);
+        return '<div class="pp-preview-task"><span>' + ppEscape(label) + '</span><strong>' +
+          ppEscape(entry.planned_minutes) + ' นาที' +
+          (entry.safety_buffer_minutes ? ' + Buffer ' + ppEscape(entry.safety_buffer_minutes) : '') +
+          '</strong></div>';
+      }).join("");
+      return '<section class="pp-preview-day"><div class="pp-preview-day-head"><strong>' +
+        ppEscape(day.work_date) + '</strong><span>ใช้ ' + ppEscape(day.total_used_minutes) + ' / ' +
+        ppEscape(day.capacity_minutes) + ' นาที · เหลือ ' + ppEscape(day.remaining_minutes) + ' นาที</span></div>' +
+        '<div class="pp-preview-capacity"><i style="width:' + pct + '%"></i></div>' +
+        tasksHtml + '</section>';
+    }).join("") || '<p class="note">ไม่มีรายการจัดสรรเวลาใน Preview</p>';
+    const blockersHtml = (result?.blockers || result?.readiness?.blockers || []).length
+      ? '<ul class="pp-preview-blockers">' + (result.blockers || result.readiness.blockers).map(item => '<li>' + ppEscape(item) + '</li>').join("") + '</ul>'
+      : (result?.reason ? '<p class="note">เหตุผล: ' + ppEscape(result.reason) + '</p>' : '');
+    const metricsHtml = '<div class="pp-preview-metrics">' +
+      '<div><span>เวลาผลิต</span><strong>' + ppEscape(result?.planned_minutes ?? result?.readiness?.planned_minutes ?? '-') + ' นาที</strong></div>' +
+      '<div><span>Safety Buffer</span><strong>' + ppEscape(result?.safety_buffer_minutes ?? result?.buffer_minutes ?? '-') + ' นาที</strong></div>' +
+      '<div><span>เวลาที่ต้องจองรวม</span><strong>' + ppEscape(result?.total_reserved_minutes ?? '-') + ' นาที</strong></div>' +
+      '<div><span>กำหนดเสร็จ / Ship-by</span><strong>' + ppEscape(result?.ship_by || result?.due_date || '-') + '</strong></div></div>';
     box.innerHTML = '<div class="pp-preview-heading"><strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' + summary + '</div>' +
-      decisionHtml + bookButton +
-      '<details class="pp-preview-details" open><summary>รายละเอียดผลคำนวณแผน</summary>' +
+      decisionHtml + bookButton + metricsHtml + blockersHtml +
+      '<div class="pp-preview-days"><strong>แผนใช้เวลารายวัน</strong>' + dailyRows + '</div>' +
+      '<details class="pp-preview-details"><summary>ข้อมูลเทคนิค (สำหรับตรวจสอบ)</summary>' +
       '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' + ppEscape(JSON.stringify(result, null, 2)) + '</pre></details>' +
       '<p class="note">' + (result?.ready === true ? 'Preview ผ่านแล้ว แต่ยังไม่สร้างตารางผลิตจริงจนกว่าร้านจะกดยืนยัน' : 'การดูแผนเป็นการคำนวณตัวอย่างเท่านั้น ยังไม่สร้างรายการลงตารางผลิต') + '</p>';
     box.scrollIntoView({ behavior: "smooth", block: "center" });
