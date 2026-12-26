@@ -807,7 +807,7 @@ function ppRenderNotificationRows(){
     const order=row.order_number?("ออเดอร์ "+ppEscape(row.order_number)):(row.order_id?("ออเดอร์ #"+ppEscape(row.order_id)):"");
     const key=ppEscape(row.event_key);
     const category=ppEscape(row.category);
-    return '<article class="pp-notification-item '+(row.is_read?"":"is-unread")+'"><div class="pp-notification-item-top"><strong>'+ppEscape(row.title||"แจ้งเตือน")+'</strong><time>'+time+'</time></div><p>'+ppEscape(row.summary||"")+'</p><div class="pp-notification-item-foot"><small>'+ppNotificationCategoryLabel(row.category)+(order?" · "+order:"")+'</small><span><button type="button" onclick="ppNavigateNotification(\\''+category+'\\')">ดูส่วนที่เกี่ยวข้อง</button> '+(row.is_read?'<small>อ่านแล้ว</small>':'<button type="button" onclick="ppMarkNotificationRead(\\''+key+'\\')">อ่านแล้ว</button>')+'</span></div></article>';
+    return '<article class="pp-notification-item '+(row.is_read?"":"is-unread")+'"><div class="pp-notification-item-top"><strong>'+ppEscape(row.title||"แจ้งเตือน")+'</strong><time>'+time+'</time></div><p>'+ppEscape(row.summary||"")+'</p><div class="pp-notification-item-foot"><small>'+ppNotificationCategoryLabel(row.category)+(order?" · "+order:"")+'</small><span><button type="button" onclick="ppNavigateNotification(&quot;'+category+'&quot;)">ดูส่วนที่เกี่ยวข้อง</button> '+(row.is_read?'<small>อ่านแล้ว</small>':'<button type="button" onclick="ppMarkNotificationRead(&quot;'+key+'&quot;)">อ่านแล้ว</button>')+'</span></div></article>';
   }).join("")).join("")||'<div class="pp-notification-empty">ไม่มีรายการแจ้งเตือนในช่วงวันที่เลือก</div>';
 }
 async function ppMarkNotificationRead(eventKey){
