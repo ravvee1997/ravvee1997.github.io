@@ -417,6 +417,39 @@ input::placeholder{color:#998a7e}
 .pp-calendar-day-details .pp-calendar-detail{margin:0;border:0;border-radius:0}
 .pp-schedule-card.pp-row-focused{outline:2px solid #79bce8;outline-offset:-2px;background:#263744}
 
+
+/* Production planner: clearer image, daily progress and stock aggregation */
+.pp-schedule-card{grid-template-columns:88px minmax(0,1fr) minmax(125px,auto)}
+.pp-schedule-card-main{display:flex;align-items:center;gap:9px;min-width:0}
+.pp-schedule-thumb{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;overflow:hidden;border-radius:8px;background:#382d25;color:#cbb8a8}
+.pp-schedule-thumb:empty:before{content:"✿";font-size:22px}
+.pp-schedule-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pp-schedule-card-copy{min-width:0}
+.pp-schedule-card.is-segment{border-left-color:#c6a15f;background:#332a20}
+.pp-schedule-status.is-segment{background:#59401d;color:#ffe0a1}
+.pp-schedule-step.pp-genuinely-done,.pp-calendar-entry-button.is-genuinely-done>span:first-child{text-decoration:line-through;opacity:.62}
+.pp-calendar-entry-button.is-genuinely-done{opacity:.72}
+.pp-day-progress-alert{margin:12px 0;padding:12px;border:1px solid #b97960;border-radius:10px;background:rgba(185,121,96,.10);color:#f0d8ce;font-size:12px}
+.pp-day-progress-alert.is-today{border-color:#8d9d77;background:rgba(141,157,119,.09)}
+.pp-day-progress-alert strong{display:block;font-size:13px}
+.pp-day-progress-stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pp-day-progress-stats span{padding:5px 8px;border-radius:7px;background:rgba(0,0,0,.16);font-size:11px}
+.pp-day-progress-track{height:7px;border-radius:8px;background:#493a31;overflow:hidden}
+.pp-day-progress-track i{display:block;height:100%;background:#83c99b;border-radius:8px}
+.pp-day-progress-alert p{margin:8px 0;color:#ddc9bc}
+.pp-day-progress-alert button{margin:3px 5px 0 0;padding:7px 10px;font-size:11px}
+.pp-overdue-label{color:#f0b49f!important;font-weight:700}
+.pp-finished-stock-card{padding:9px!important;gap:7px!important}
+.pp-finished-stock-main{display:flex;align-items:center;gap:10px;min-width:0}
+.pp-finished-stock-card .pp-workpiece-image{width:52px;height:52px;flex:0 0 52px;aspect-ratio:1;border-radius:7px}
+.pp-finished-stock-card .pp-workpiece-copy{display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap}
+.pp-finished-stock-card .pp-workpiece-copy strong{font-size:11px}
+.pp-stock-quantity{font-size:12px;font-weight:800;color:#b8edc9}
+.pp-finished-stock-history{font-size:10px;color:var(--pp-muted);padding-left:62px}
+.pp-finished-stock-history summary{cursor:pointer}
+.pp-finished-stock-history ul{margin:6px 0;padding-left:16px;line-height:1.6}
+@media(max-width:700px){.pp-schedule-card{grid-template-columns:68px minmax(0,1fr);}.pp-schedule-card-main{gap:7px}.pp-schedule-thumb{flex-basis:42px;width:42px;height:42px}.pp-finished-stock-history{padding-left:0}}
+
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -732,14 +765,20 @@ function ppRenderCalendar(){
 
 let productionPlannerData = null;
 
-let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleView="piece";
+let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
+function ppScheduleImageUrl(item){
+ if(item?.image_url)return item.image_url;
+ const color=String(item?.color||"").toLowerCase();
+ const image=ppScheduleImageSettings.find(x=>x.flower_slug===item?.product_slug&&x.color_slug===color&&x.image_role==="main")||ppScheduleImageSettings.find(x=>x.flower_slug===item?.product_slug&&x.image_role==="main");
+ return image?.image_filename?SUPABASE_URL+"/storage/v1/object/public/flower-images/"+encodeURIComponent(image.image_filename):"";
+}
 function ppSetScheduleView(v){ppScheduleView=v==="step"?"step":"piece";document.getElementById("pp-schedule-piece-view")?.classList.toggle("is-active",ppScheduleView==="piece");document.getElementById("pp-schedule-step-view")?.classList.toggle("is-active",ppScheduleView==="step");ppRenderScheduleView();}
 function ppRenderScheduleView(){
  const host=document.getElementById("pp-schedule-body");if(!host)return;
  const filter=document.getElementById("pp-schedule-filter")?.value||"all",sort=document.getElementById("pp-schedule-sort")?.value||"date";
  const tasks=ppScheduleTasks,pieces=ppScheduleWorkpieces,entries=ppScheduleEntries,active=ppScheduleSessions;
  const tm=new Map(tasks.map(t=>[String(t.id),t])),pm=new Map(pieces.map(p=>[String(p.id),p]));
- const rows=entries.filter(e=>filter==="all"||e.entry_status===filter).map(entry=>({entry,task:tm.get(String(entry.production_task_id)),piece:tm.get(String(entry.production_task_id))?pm.get(String(tm.get(String(entry.production_task_id)).workpiece_id)):null}));
+ const rows=entries.filter(e=>(e.entry_type||"production")!=="safety_buffer"&&(filter==="all"||e.entry_status===filter)).map(entry=>({entry,task:tm.get(String(entry.production_task_id)),piece:tm.get(String(entry.production_task_id))?pm.get(String(tm.get(String(entry.production_task_id)).workpiece_id)):null}));
  const rank={in_progress:0,planned:1,completed:2};
  rows.sort((a,b)=>sort==="stage"?(Number(a.task?.stage_order)||0)-(Number(b.task?.stage_order)||0)||String(a.entry.work_date).localeCompare(String(b.entry.work_date)):sort==="status"?(rank[a.entry.entry_status]??9)-(rank[b.entry.entry_status]??9)||String(a.entry.work_date).localeCompare(String(b.entry.work_date)):String(a.entry.work_date).localeCompare(String(b.entry.work_date))||(Number(a.entry.sequence_no)||0)-(Number(b.entry.sequence_no)||0));
  if(!rows.length){host.innerHTML='<div class="pp-orders-empty">ไม่มีงานที่ตรงกับตัวกรอง</div>';return;}
@@ -754,15 +793,19 @@ function ppRenderScheduleView(){
   const start=["planned","in_progress"].includes(e.entry_status)&&today&&allowed&&!running&&type!=="safety_buffer"&&!earlier;
   const action=running?'<span class="pp-live-label">● กำลังจับเวลา · ใช้แถบ Timer ด้านบน</span>':resume?'<button type="button" onclick="resumeProductionPlannerEntry('+Number(e.id)+')">ทำต่อ</button>':start?'<button type="button" onclick="startProductionPlannerTimer('+Number(e.id)+')">เริ่มจับเวลา</button>':earlier?'<span class="note">รอขั้นตอนก่อนหน้า</span>':!today?'<span class="note">ทำได้ในวันที่กำหนด</span>':!day?'<span class="note">ไม่มีข้อมูลปฏิทิน</span>':!day.is_working_day?'<span class="note">วันหยุด</span>':!allowed?'<span class="note">วันถูกล็อก</span>':'<span class="note">—</span>';
   const product=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color].filter(Boolean).join(" · "):t?[t.product_name||t.product_slug,t.size].filter(Boolean).join(" · "):"งานระบบ";
-  const state=running?"is-active":e.entry_status==="completed"?"is-done":"is-waiting";
-  return '<article class="pp-schedule-card '+state+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryType(type))+'</span></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
+  const genuinelyDone=type==="production"?(t?.task_status==="completed"):e.entry_status==="completed";
+  const segmentDone=type==="production"&&e.entry_status==="completed"&&!genuinelyDone;
+  const state=running?"is-active":genuinelyDone?"is-done":segmentDone?"is-segment":"is-waiting";
+  const imageUrl=p?ppScheduleImageUrl(p):"";
+  const imageHtml=p?'<span class="pp-schedule-thumb">'+(imageUrl?'<img src="'+ppEscape(imageUrl)+'" alt="'+ppEscape(product)+'" loading="lazy" onerror="this.remove()">':'')+'</span>':'';
+  return '<article class="pp-schedule-card '+state+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryType(type))+'</span></div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
  };
  const groups=new Map();for(const x of rows){const key=ppScheduleView==="piece"?(x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id):"s:"+(x.task?.stage_order||999)+":"+(x.task?.stage_name||x.entry.entry_type);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
  host.innerHTML=[...groups.values()].map(items=>{const x=items[0],p=x.piece,t=x.task;const heading=ppScheduleView==="piece"?(p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id):((t?.stage_order?"ขั้นที่ "+t.stage_order+" · ":"")+(t?.stage_name||ppEntryType(x.entry.entry_type||"production")));return '<section class="pp-schedule-group"><h4>'+ppEscape(heading)+'<small>'+items.length+' รายการตามตาราง</small></h4>'+items.map(renderCard).join("")+'</section>';}).join("");
 }
 function ppScrollToCalendar(){document.querySelector(".pp-calendar-heading")?.scrollIntoView({behavior:"smooth",block:"start"});}
 function ppShowFinishedStockPage(show){const p=document.getElementById("pp-finished-stock-page");if(!p)return;p.hidden=!show;window.scrollTo({top:0,behavior:"smooth"});if(show)document.getElementById("pp-finished-stock-search")?.focus();}
-function ppFilterFinishedStock(){const q=(document.getElementById("pp-finished-stock-search")?.value||"").trim().toLocaleLowerCase("th");document.querySelectorAll("#pp-finished-stock-list .pp-workpiece-card").forEach(x=>x.hidden=!(x.dataset.search||"").includes(q));}
+function ppFilterFinishedStock(){const q=(document.getElementById("pp-finished-stock-search")?.value||"").trim().toLocaleLowerCase("th");document.querySelectorAll("#pp-finished-stock-list [data-search]").forEach(x=>x.hidden=!(x.dataset.search||"").includes(q));}
 
 let ppDueDatePreview = null;
 
@@ -1055,6 +1098,7 @@ function renderProductionPlanner() {
 
   const workpieceList = document.getElementById("pp-workpieces-list");
   const imageSettings = d.flower_image_settings || [];
+  ppScheduleImageSettings = imageSettings;
   const workpieceStatusMeta = w => {
     if (w.qc_status === "failed") return {label:"QC ไม่ผ่าน",cls:"pp-state-failed"};
     if (w.qc_status === "rework") return {label:"ต้องแก้ไขงาน",cls:"pp-state-qc"};
@@ -1107,40 +1151,35 @@ function renderProductionPlanner() {
 
   const finishedList = document.getElementById("pp-finished-stock-list");
   const intakeLogMap = new Map((d.finished_goods_stock_intake_logs || []).map(log => [String(log.id),log]));
-  if (finishedList) finishedList.innerHTML = finishedStock.length ? finishedStock.map(item => {
+  const stockGroups=new Map();
+  finishedStock.forEach(item=>{
+    const key=[item.product_slug||item.product_name,item.size,item.color,item.stock_status].join("|");
+    if(!stockGroups.has(key))stockGroups.set(key,[]);
+    stockGroups.get(key).push(item);
+  });
+  if (finishedList) finishedList.innerHTML = stockGroups.size ? [...stockGroups.values()].map(group => {
+    const item=group[0],quantity=group.length;
     const status = ({in_stock:{label:"พร้อมขาย",cls:"pp-state-stock"},reserved:{label:"จองแล้ว",cls:"pp-state-active"},
       sold:{label:"ขายแล้ว",cls:"pp-state-pending"},removed:{label:"นำออกจากสต๊อก",cls:"pp-state-canceled"}})[item.stock_status] ||
       {label:item.stock_status,cls:"pp-state-pending"};
-    const title = (item.product_name || item.product_slug || "ดอกไม้") + " · " + (item.size || "-") +
-      " · " + (ppColorName(item.color) || item.color || "-");
-    const targetPiece = workpieces.find(piece => String(piece.id) === String(item.workpiece_id));
-    const intakeLog = item.intake_log_id ? intakeLogMap.get(String(item.intake_log_id)) : null;
-    const intakeDate = intakeLog?.created_at
-      ? new Date(intakeLog.created_at).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",dateStyle:"short",timeStyle:"short"})
-      : "";
-    const sourceNote = item.source_kind === "off_system"
-      ? '<small>' + (intakeLog
-        ? 'ทำเสร็จนอกระบบ · รับเข้า ' + ppEscape(intakeLog.quantity || 1) + ' ชิ้น · บันทึก #' + ppEscape(intakeLog.id) +
-          (intakeDate ? ' · ' + ppEscape(intakeDate) : '') + ' · ยืนยันงานดี' +
-          (intakeLog.note ? ' · ' + ppEscape(intakeLog.note) : '')
-        : 'ทำเสร็จนอกระบบ · ยืนยันงานดี') + '</small>'
-      : '';
-    const action = item.workpiece_id ? 'ppOpenWorkpieceSchedule(' + Number(item.workpiece_id) + ')' : 'ppScrollToScheduleTable(' + (item.source_kind === "off_system" ? "'บันทึกงานดีที่ทำเสร็จนอกระบบ · ไม่มีคิวผลิตหรือ Timer ย้อนหลัง'" : "") + ')';
-    const recordLabel = item.workpiece_id
-      ? 'ชิ้นงาน #' + ppEscape(item.workpiece_id) + (targetPiece?.unit_no ? ' · ชิ้นที่ ' + ppEscape(targetPiece.unit_no) : '')
-      : intakeLog ? 'บันทึกรับเข้าสต๊อก #' + ppEscape(intakeLog.id) + ' · ไม่มีคิวผลิต' : 'ไม่มีรหัสชิ้นงานผลิต';
-    const cardTitle = item.workpiece_id ? 'ไปยังประวัติชิ้นงาน' : 'ดูข้อมูลการรับเข้าสต๊อก';
-    const searchText=[title,recordLabel,item.stock_status,item.source_kind].join(" ").toLocaleLowerCase("th");
-    return '<article class="pp-workpiece-card" data-search="' + ppEscape(searchText) + '"><button type="button" class="pp-workpiece-card-main" onclick="' + action + '" title="' + cardTitle + '">' +
-      imageMarkupFor(item,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
-      '<small>' + recordLabel + '</small>' +
-      sourceNote +
-      '<span class="pp-workpiece-status ' + status.cls + '">' + ppEscape(status.label) + '</span></span></button></article>';
+    const title=(item.product_name||item.product_slug||"ดอกไม้")+" · "+(item.size||"-")+" · "+(ppColorName(item.color)||item.color||"-");
+    const details=group.map(record=>{
+      const targetPiece=workpieces.find(piece=>String(piece.id)===String(record.workpiece_id));
+      const log=record.intake_log_id?intakeLogMap.get(String(record.intake_log_id)):null;
+      const date=log?.created_at?new Date(log.created_at).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",dateStyle:"short",timeStyle:"short"}):"";
+      const source=record.source_kind==="off_system"?"ทำเสร็จนอกระบบ · รับเข้า #"+(log?.id||"—")+(date?" · "+date:"")+(log?.note?" · "+log.note:""):"จากการผลิต · Workpiece #"+(record.workpiece_id||"—");
+      return '<li>Stock #'+ppEscape(record.id)+' · '+(record.workpiece_id?'ชิ้นงาน #'+ppEscape(record.workpiece_id)+(targetPiece?.unit_no?' · ชิ้นที่ '+ppEscape(targetPiece.unit_no):''):'รับเข้าสต๊อก')+' · '+ppEscape(source)+'</li>';
+    }).join("");
+    const searchText=[title,item.stock_status,...group.map(x=>x.id)].join(" ").toLocaleLowerCase("th");
+    return '<article class="pp-workpiece-card pp-finished-stock-card" data-search="'+ppEscape(searchText)+'"><div class="pp-finished-stock-main">'+
+      imageMarkupFor(item,title)+'<div class="pp-workpiece-copy"><strong>'+ppEscape(title)+'</strong><span class="pp-stock-quantity">× '+quantity+' ชิ้น</span>'+
+      '<span class="pp-workpiece-status '+status.cls+'">'+ppEscape(status.label)+'</span></div></div>'+
+      '<details class="pp-finished-stock-history"><summary>ประวัติรายชิ้น ('+quantity+')</summary><ul>'+details+'</ul></details></article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
 
   ppRenderCalendar();
 
-  ppScheduleEntries=entries; ppScheduleTasks=tasks; ppScheduleWorkpieces=workpieces; ppScheduleSessions=active;
+  ppScheduleEntries=entries; ppScheduleTasks=tasks; ppScheduleWorkpieces=workpieces; ppScheduleSessions=active; ppScheduleImageSettings=imageSettings;
   ppRenderScheduleView();
 
   const activeBox = document.getElementById("pp-active-sessions");
