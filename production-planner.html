@@ -1282,6 +1282,7 @@ function ppOpenOvertimeDate(date) {
   const d = new Date(date + "T00:00:00");
   ppCalendarCursor = new Date(d.getFullYear(), d.getMonth(), 1);
   loadProductionPlanner().then(() => document.getElementById("pp-calendar-detail")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+   const dayPanel=document.getElementById("pp-calendar-day-details");if(dayPanel)dayPanel.open=true;
 }
 async function ppSaveProductionDueDate(productionOrderId) {
   const dueDate = document.getElementById("pp-new-due-date")?.value;
