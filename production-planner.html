@@ -516,7 +516,8 @@ function ppTaskName(taskId, tasks) {
   const product = task.product_name || task.product_slug || "";
   const stage = task.stage_name || task.task_name || task.stage || task.name || "";
   const color = ppColorName(task.product_color);
-  return [product, task.size, color, stage].filter(Boolean).join(" · ") || ("Task #" + task.id);
+  const piece = task.workpiece_no ? "ชิ้นที่ " + task.workpiece_no : "";
+  return [product, task.size, color, piece, stage].filter(Boolean).join(" · ") || ("Task #" + task.id);
 }
 function ppEntryType(value) {
   return ({
@@ -634,7 +635,7 @@ function renderProductionPlanner() {
       const isActive = Boolean(activeSession);
       const entryTask = tasks.find(t => String(t.id) === String(entry.production_task_id));
       const previousTaskIncomplete = type === "production" && entryTask && tasks.some(t =>
-        String(t.order_item_id) === String(entryTask.order_item_id) &&
+        String(t.workpiece_id) === String(entryTask.workpiece_id) &&
         Number(t.stage_order) < Number(entryTask.stage_order) &&
         t.task_status !== "completed"
       );
