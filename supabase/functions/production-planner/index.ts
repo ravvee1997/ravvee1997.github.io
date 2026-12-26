@@ -431,6 +431,22 @@ Deno.serve(async (req) => {
       return json({ success: true, data });
     }
 
+    if (action === "record_workpiece_qc") {
+      const workpieceId = Number(body?.workpiece_id);
+      const result = String(body?.result || "");
+      if (!Number.isSafeInteger(workpieceId) || workpieceId <= 0 ||
+          !["passed", "failed", "rework"].includes(result)) {
+        return json({ success: false, error: "invalid_workpiece_qc_request" }, 400);
+      }
+      const { data, error } = await admin.rpc("record_production_workpiece_qc", {
+        p_workpiece_id: workpieceId,
+        p_result: result,
+        p_note: body?.note == null ? null : String(body.note).slice(0, 1000),
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: data?.success === true, data });
+    }
+
     if (action === "dashboard") {
       const isIsoDate = (value: unknown): value is string =>
         typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -440,16 +456,17 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar, overtimeLogs] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
         admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
         admin.from("production_calendar_overtime_log").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("created_at", { ascending: false }).limit(1000),
+        admin.from("production_workpieces").select("id,production_order_id,order_item_id,unit_no,workpiece_status,qc_status,stock_status,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
@@ -471,16 +488,25 @@ Deno.serve(async (req) => {
         orderItems = itemRows || [];
       }
       const colorByOrderItemId = new Map(orderItems.map((item: any) => [String(item.id), item.color]));
-      const tasksWithColor = (tasks.data || []).map((task: any) => ({
-        ...task,
-        product_color: colorByOrderItemId.get(String(task.order_item_id)) || null,
-      }));
+      const workpieceById = new Map((workpieces.data || []).map((piece: any) => [String(piece.id), piece]));
+      const tasksWithColor = (tasks.data || []).map((task: any) => {
+        const piece = workpieceById.get(String(task.workpiece_id));
+        return {
+          ...task,
+          product_color: piece?.color || colorByOrderItemId.get(String(task.order_item_id)) || null,
+          workpiece_no: piece?.unit_no || null,
+          workpiece_status: piece?.workpiece_status || null,
+          qc_status: piece?.qc_status || null,
+          stock_status: piece?.stock_status || null,
+        };
+      });
 
       return json({
         success: true,
         data: {
           production_orders: orders.data || [],
           production_tasks: tasksWithColor,
+          production_workpieces: workpieces.data || [],
           production_schedule_entries: entries.data || [],
           production_work_sessions: sessions.data || [],
           production_calendar_days: calendar.data || [],
