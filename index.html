@@ -2562,35 +2562,6 @@ body.print-admin-order-bill
   color: #67564c;
 }
 
-.desktop-header-nav {
-  display: none;
-}
-@media (min-width: 1001px) {
-  body > header {
-    padding: 10px 20px 12px;
-  }
-  .desktop-header-nav {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 10px auto 0;
-  }
-  .desktop-header-nav button {
-    padding: 7px 14px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: transparent;
-    color: #806d62;
-    font-size: 12px;
-  }
-  .desktop-header-nav button:hover,
-  .desktop-header-nav button.is-active {
-    border-color: #e8dfd6;
-    background: #f5f0eb;
-  }
-}
 @media (max-width: 430px) {
   .contact-links { gap: 10px; flex-wrap: wrap; }
   .contact-links .header-tracking-link { gap: 4px; padding: 0 8px; font-size: 10px; }
@@ -2892,13 +2863,6 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   </a>
 </div>
 
-<nav class="desktop-header-nav" aria-label="เมนูหลัก">
-  <button type="button" data-bottom-nav="flowers" class="is-active" onclick="bottomNavGo('flowers')">ดอกไม้</button>
-  <button type="button" data-bottom-nav="wrapping" onclick="bottomNavGo('wrapping')">วัสดุห่อ</button>
-  <button type="button" data-bottom-nav="cart" onclick="bottomNavGo('cart')">ตะกร้าสินค้า</button>
-  <button type="button" data-bottom-nav="admin" onclick="bottomNavGo('admin')">เข้าสู่ระบบแอดมิน</button>
-</nav>
-  
 </header>
 
 <main>
