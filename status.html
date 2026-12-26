@@ -344,6 +344,11 @@
 }
 
 /* ===== END ORDER STATUS TIMELINE ===== */
+.tracking-payment-toggle{display:block;width:100%;margin:14px 0 4px;padding:11px 14px;border:1px solid #9a6256;border-radius:10px;background:#fff8f4;color:#9a6256;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.tracking-payment-toggle:focus-visible{outline:2px solid #9a6256;outline-offset:2px}
+.payment-box{margin-top:12px;padding:16px;background:#faf5ef;border:1px solid #e7d8c8;border-radius:12px;text-align:center}
+.payment-submission-box{margin-top:16px;padding-top:14px;border-top:1px solid #e7d8c8}
+.payment-submission-box h3,.payment-submission-box>p{display:none}
 .tracking-refresh-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:520px;margin:24px auto 8px}
 .tracking-refresh-button{padding:10px 16px;border:1px solid #b99a88;border-radius:9px;background:#fffaf6;color:#806d62;font-size:12px;cursor:pointer}
 .tracking-refresh-button:disabled{opacity:.6;cursor:wait}
@@ -1271,6 +1276,7 @@
 <span class="tracking-updated-at" id="trackingUpdatedAt" aria-live="polite"></span>
 </div>
 <div class="status-list" id="statusList"></div>
+<div id="paymentBoxMount" hidden></div>
 
 <!-- CUSTOMER CANCEL ORDER -->
 <section id="customerCancelBox" class="customer-cancel-box" hidden>
@@ -1325,17 +1331,8 @@
     <p style="margin:12px 0 6px;font-size:13px;color:#9a6256;font-weight:600;">
       กรุณาส่งหลักฐานการโอนเงินหลังชำระเรียบร้อยแล้ว
     </p>
-    <button type="button" id="openPaymentSubmissionButton">
-      ส่งหลักฐานการโอนเงิน
-    </button>
-
-<!-- CUSTOMER PAYMENT SUBMISSION -->
 
 <div id="paymentSubmissionBox" class="payment-submission-box">
-
-  <h3>♡ แจ้งชำระเงิน</h3>
-
-  <p>หลังจากชำระเงินเรียบร้อยแล้ว กรุณาแนบรูปหลักฐานการโอนเงินค่ะ</p>
 
   <label for="paymentSlip">
     รูปหลักฐานการชำระเงิน
@@ -1370,6 +1367,7 @@
 </div>
 
 </section>
+</div>
 
     <!-- ========================================== -->
     <!-- SAVED ORDER BILL -->
@@ -1695,17 +1693,10 @@ updateCustomerCancelBox(data.order);
     document.getElementById('paymentSubmissionBox').style.display = 'none';
 
     if (order.status === 'awaiting_payment') {
-    document.getElementById('paymentSubmissionBox').style.display = 'block';
-
-      paymentBox.style.display = 'block';
+      document.getElementById('paymentSubmissionBox').style.display = 'block';
+      paymentBox.style.display = 'none';
       document.getElementById('submitPaymentButton').onclick =
         submitCustomerPayment;
-
-      document.getElementById('openPaymentSubmissionButton').onclick = () => {
-        const submissionBox = document.getElementById('paymentSubmissionBox');
-        submissionBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => document.getElementById('paymentSlip')?.focus(), 350);
-      };
 
       paymentAmount.textContent =
         `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
@@ -2708,6 +2699,9 @@ function printSavedOrderBill() {
 function renderOrderTimeline(order, history) {
 
   const statusList = document.getElementById('statusList');
+  const paymentBox = document.getElementById('paymentBox');
+  const paymentBoxMount = document.getElementById('paymentBoxMount');
+  if (paymentBox && paymentBoxMount) paymentBoxMount.appendChild(paymentBox);
   statusList.innerHTML = '';
 
   const steps = [
@@ -2932,6 +2926,24 @@ function renderOrderTimeline(order, history) {
 
     text.append(en, th);
 
+    let paymentToggle = null;
+    if (step.key === 'awaiting_payment' && order.status === 'awaiting_payment') {
+      paymentToggle = document.createElement('button');
+      paymentToggle.type = 'button';
+      paymentToggle.className = 'tracking-payment-toggle';
+      paymentToggle.textContent = '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน';
+      paymentToggle.setAttribute('aria-expanded', 'false');
+      paymentToggle.addEventListener('click', () => {
+        const isOpen = paymentBox.style.display === 'block';
+        paymentBox.style.display = isOpen ? 'none' : 'block';
+        paymentToggle.setAttribute('aria-expanded', String(!isOpen));
+        paymentToggle.textContent = isOpen
+          ? '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน'
+          : '♡ ซ่อนรายละเอียดการชำระเงิน';
+      });
+      text.appendChild(paymentToggle);
+    }
+
     // ==================================
     // ORDER INFORMATION
     // ==================================
@@ -2988,6 +3000,10 @@ function renderOrderTimeline(order, history) {
 
     item.append(icon, text);
     statusList.appendChild(item);
+    if (paymentToggle && paymentBox) {
+      paymentBox.style.display = 'none';
+      text.appendChild(paymentBox);
+    }
   });
 
   // ======================================
