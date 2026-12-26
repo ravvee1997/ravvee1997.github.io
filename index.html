@@ -3511,13 +3511,23 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   <hr>
   <div class="flower-image-tool">
     <h3>ภาพหลักดอกไม้ · ภาพหน้าปกแกลเลอรี</h3>
-    <p class="note">เลือกดอกไม้จากรายการอัปโหลดด้านล่าง แล้วอัปโหลดภาพรวม 1 ภาพต่อดอกไม้ (ไม่แยกสี)</p>
-    <hr>
-    <h3>ภาพหลักดอกไม้ · ภาพหน้าปกแกลเลอรี่</h3>
-    <p class="note">ภาพรวม 1 ภาพต่อดอกไม้ ไม่แยกสี ใช้แสดงในแกลเลอรี่หน้าร้าน</p>
+    <p class="note">ภาพรวม 1 ภาพต่อดอกไม้ ไม่แยกสี ใช้แสดงเป็นภาพหน้าปกในแกลเลอรีหน้าร้าน</p>
     <input id="admin-flower-overview-image" type="file" accept="image/jpeg,image/png,image/webp">
     <button type="button" id="upload-flower-overview">อัปโหลดภาพหลัก</button>
     <div id="admin-flower-overview-preview" style="margin-top:10px;"></div>
+    <div id="overview-managed-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #e8e1d8;border-radius:14px;background:#fffdfb;">
+      <strong>ปรับครอบภาพหน้าปก</strong>
+      <p id="overview-managed-crop-ratio" class="note"></p>
+      <label for="overview-managed-crop-aspect">อัตราส่วนภาพ</label>
+      <select id="overview-managed-crop-aspect"><option value="1">1:1 · จัตุรัส</option><option value="1.3333333333">4:3 · แนวนอน</option><option value="0.75">4:3 · แนวตั้ง</option></select>
+      <canvas id="overview-managed-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
+      <label for="overview-managed-crop-zoom">ซูมภาพ</label>
+      <input id="overview-managed-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;">
+      <p class="note">ลากภาพเพื่อจัดตำแหน่ง แล้วบันทึกเพื่อแทนที่ภาพหน้าปกเดิม (ระบบสำรองต้นฉบับให้อัตโนมัติ)</p>
+      <button type="button" id="overview-managed-crop-reset">จัดตำแหน่งใหม่</button>
+      <button type="button" id="overview-managed-crop-save">บันทึกรูปที่ปรับแล้ว</button>
+      <button type="button" id="overview-managed-crop-cancel">ยกเลิก</button>
+    </div>
     <p id="admin-flower-overview-status" class="note"></p>
   </div>
 
@@ -9239,8 +9249,14 @@ async function saveManagedImageCrop(prefix) {
     document.getElementById(prefix + '-editor').style.display = 'none';
     managedCropState = null;
     status.textContent = 'บันทึกรูปที่ปรับแล้วเรียบร้อยค่ะ (สำรองต้นฉบับไว้ใน originals แล้ว)';
-    if (prefix.startsWith('flower-')) await loadManageImages();
-    else await loadManageWrappingImages();
+    if (s.kind === 'flower') await loadManageImages();
+    else if (s.kind === 'wrapping') await loadManageWrappingImages();
+    else if (s.kind === 'overview') {
+      const slug = filename.replace(/-\\d+\\.(jpg|jpeg|png|webp)$/i, '');
+      await loadFlowerOverviewPreview(slug);
+      await loadFlowerImages();
+      await loadAdminFlowers();
+    }
   } catch (error) {
     console.error('บันทึกรูปที่ครอบแล้วไม่สำเร็จ:', error);
     status.textContent = error.message || 'บันทึกรูปไม่สำเร็จ';
@@ -10726,6 +10742,14 @@ async function loadFlowerOverviewPreview(slug) {
     preview.appendChild(image);
     const label = document.createElement('p'); label.className = 'note';
     label.textContent = 'ภาพหลักปัจจุบัน'; preview.appendChild(label);
+    const cropButton = document.createElement('button');
+    cropButton.type = 'button';
+    cropButton.textContent = 'ปรับครอบภาพหน้าปก';
+    cropButton.style.cssText = 'margin-top:6px;padding:8px 12px;background:#e9dfd6;color:#67564c;';
+    cropButton.onclick = () => openManagedImageCrop(
+      'overview', path, url, 1, 'admin-flower-overview-status'
+    );
+    preview.appendChild(cropButton);
   } catch (error) { status.textContent = 'โหลดภาพหลักไม่สำเร็จ: ' + error.message; }
 }
 
