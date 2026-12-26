@@ -2870,8 +2870,8 @@ async function restoreOwnerAdminSession() {
   const ownerPanel = document.getElementById('owner-panel');
   const uploadArea = document.getElementById('upload-area');
   const status = document.getElementById('owner-status');
-  if (!ownerPanel || !uploadArea) return;
-  uploadArea.hidden = true;
+  if (!ownerPanel) return;
+  if (uploadArea) uploadArea.hidden = true;
   try {
     const { data: { session }, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
@@ -2886,17 +2886,17 @@ async function restoreOwnerAdminSession() {
     }
     if (!IS_ADMIN_PAGE) {
       ownerPanel.hidden = false;
-      uploadArea.hidden = true;
       if (status) status.textContent = 'เข้าสู่ระบบแล้วค่ะ เปิด Admin Dashboard เพื่อจัดการร้าน';
       return;
     }
+    if (!uploadArea) throw new Error('ไม่พบพื้นที่ Dashboard');
     ownerPanel.hidden = true;
-    uploadArea.hidden = false;
+    if (uploadArea) uploadArea.hidden = false;
     await showAdminSection('flower-admin');
     startAdminOrderNotifications();
   } catch (err) {
     console.error('ตรวจสอบ Admin Session ไม่สำเร็จ:', err);
-    uploadArea.hidden = true;
+    if (uploadArea) uploadArea.hidden = true;
     ownerPanel.hidden = false;
     if (status) status.textContent = 'กรุณาเข้าสู่ระบบใหม่ค่ะ';
   }
@@ -2912,7 +2912,7 @@ async function ownerLogin() {
   const uploadArea = document.getElementById('upload-area');
 
   status.textContent = 'กำลังเข้าสู่ระบบ...';
-  uploadArea.hidden = true;
+  if (uploadArea) uploadArea.hidden = true;
 
   try {
 
@@ -2936,7 +2936,7 @@ async function ownerLogin() {
     }
 
     ownerPanel.hidden = true;
-    uploadArea.hidden = false;
+    if (uploadArea) uploadArea.hidden = false;
 
     await showAdminSection('flower-admin');
 
@@ -2952,7 +2952,7 @@ async function ownerLogin() {
 
     status.textContent = err.message || 'เกิดข้อผิดพลาด';
     ownerPanel.hidden = false;
-    uploadArea.hidden = true;
+    if (uploadArea) uploadArea.hidden = true;
 
   }
 }
@@ -3783,13 +3783,15 @@ async function loadFlowerProducts() {
   fillColorSelect('flower-code', 'flower-color');
   fillColorSelect('manage-flower-code', 'manage-flower-color');
 
-  document.getElementById('flower-code').onchange = () => {
-    fillColorSelect('flower-code', 'flower-color');
-  };
+  const flowerCodeSelect = document.getElementById('flower-code');
+  if (flowerCodeSelect) {
+    flowerCodeSelect.onchange = () => fillColorSelect('flower-code', 'flower-color');
+  }
 
-  document.getElementById('manage-flower-code').onchange = () => {
-    fillColorSelect('manage-flower-code', 'manage-flower-color');
-  };
+  const manageFlowerCodeSelect = document.getElementById('manage-flower-code');
+  if (manageFlowerCodeSelect) {
+    manageFlowerCodeSelect.onchange = () => fillColorSelect('manage-flower-code', 'manage-flower-color');
+  }
 }
 // ===== END LOAD FLOWER PRODUCT DATA =====
 
@@ -5118,7 +5120,7 @@ async function deleteFlower(id) {
   await loadAdminFlowers();
 }
 
-flowerForm.addEventListener('submit', async event => {
+flowerForm?.addEventListener('submit', async event => {
   event.preventDefault();
 
   try {
@@ -5212,10 +5214,9 @@ flowerForm.addEventListener('submit', async event => {
   }
 });
 
-document.getElementById('cancel-edit-flower')
-  .addEventListener('click', resetFlowerForm);
+document.getElementById('cancel-edit-flower')?.addEventListener('click', resetFlowerForm);
 
-document.getElementById('upload-flower-overview').addEventListener('click', async () => {
+document.getElementById('upload-flower-overview')?.addEventListener('click', async () => {
   const status = document.getElementById('admin-flower-overview-status');
   const input = document.getElementById('admin-flower-overview-image');
   try {
@@ -5628,14 +5629,12 @@ async function loadManageWrappingColors(materialId) {
 }
 
 // เมื่อเลือกวัสดุ ให้โหลดสีของวัสดุนั้น
-document.getElementById('manage-wrapping-material')
-  .addEventListener('change', event => {
+document.getElementById('manage-wrapping-material')?.addEventListener('change', event => {
     loadManageWrappingColors(event.target.value);
   });
 
 // เมื่อเลือกสี ให้โหลดรายการรูปภาพของสีนั้น
-document.getElementById('manage-wrapping-color')
-  .addEventListener('change', () => {
+document.getElementById('manage-wrapping-color')?.addEventListener('change', () => {
     loadManageWrappingImages();
   });
 
@@ -5722,11 +5721,10 @@ async function deleteWrappingMaterial(id) {
 }
 
 // ปุ่มยกเลิกการแก้ไข
-document.getElementById('cancel-edit-wrapping')
-  .addEventListener('click', resetWrappingForm);
+document.getElementById('cancel-edit-wrapping')?.addEventListener('click', resetWrappingForm);
 
 // เพิ่มหรือแก้ไขข้อมูลวัสดุ
-wrappingForm.addEventListener('submit', async event => {
+wrappingForm?.addEventListener('submit', async event => {
   event.preventDefault();
 
   try {
@@ -5808,8 +5806,7 @@ let result;
 
 // ===== WRAPPING OVERVIEW IMAGE UPLOAD =====
 
-document.getElementById('upload-wrapping-overview')
-  .addEventListener('click', async () => {
+document.getElementById('upload-wrapping-overview')?.addEventListener('click', async () => {
 
     const status = document.getElementById(
       'admin-wrapping-overview-status'
