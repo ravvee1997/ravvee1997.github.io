@@ -2692,6 +2692,51 @@ body.print-admin-order-bill
 .admin-menu-buttons button:hover{border-color:#a89584;background:#f3eee8}
 .admin-menu-buttons button.is-active{border-color:#806d62;background:#806d62;color:#fff}
 @media(max-width:560px){.admin-menu-buttons{grid-template-columns:1fr}.admin-menu-group{padding:11px}.admin-menu-buttons button{min-height:46px}}
+
+/* ===== MOBILE / TABLET BOTTOM NAVIGATION ===== */
+.mobile-bottom-nav{display:none}
+@media(max-width:1000px){
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom, 0px))}
+  .mobile-bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:3000;
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    align-items:stretch;gap:0;
+    min-height:60px;
+    padding:5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+    background:rgba(255,253,251,.97);
+    border-top:1px solid #e8dfd6;
+    box-shadow:0 -4px 16px rgba(70,50,35,.07);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+  }
+  .mobile-bottom-nav a,.mobile-bottom-nav button{
+    position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;min-width:0;min-height:48px;padding:3px 1px;
+    border:0;border-radius:9px;background:transparent;color:#8c7c71;
+    text-decoration:none;font:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mobile-bottom-nav svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .mobile-bottom-nav .nav-label{font-size:10px;line-height:1.15;white-space:nowrap;letter-spacing:-.2px}
+  .mobile-bottom-nav .is-active{color:#806d62;background:#f3eee8;font-weight:600}
+  .mobile-bottom-nav .nav-count{
+    position:absolute;top:0;right:calc(50% - 20px);
+    min-width:15px;height:15px;padding:0 4px;border-radius:10px;
+    display:none;align-items:center;justify-content:center;
+    background:#9a6256;color:#fff;font-size:9px;line-height:1;
+  }
+  .mobile-bottom-nav .nav-count.has-items{display:flex}
+  .mobile-bottom-nav a:active,.mobile-bottom-nav button:active{transform:scale(.96)}
+}
+@media(max-width:360px){
+  .mobile-bottom-nav{padding-left:2px;padding-right:2px}
+  .mobile-bottom-nav .nav-label{font-size:9px}
+  .mobile-bottom-nav svg{width:18px;height:18px;flex-basis:18px}
+}
+@media print{.mobile-bottom-nav{display:none!important}}
+
+/* Hide navigation while the printable order bill is open */
+body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important}
 </style>
   
 </head>
@@ -3965,17 +4010,59 @@ body.print-admin-order-bill
   
 <script>
 const cart = [];
+
+// ===== MOBILE / TABLET BOTTOM NAVIGATION =====
+function setBottomNavActive(key) {
+  document.querySelectorAll('.mobile-bottom-nav [data-bottom-nav]').forEach(item => {
+    const active = item.dataset.bottomNav === key;
+    item.classList.toggle('is-active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
+}
+
+function updateBottomNavCartCount() {
+  const badge = document.getElementById('bottomNavCartCount');
+  if (!badge) return;
+  const total = [...(Array.isArray(cart) ? cart : []), ...(Array.isArray(wrappingCart) ? wrappingCart : [])]
+    .reduce((sum, item) => sum + Math.max(0, Number(item.qty) || 0), 0);
+  badge.textContent = total > 99 ? '99+' : String(total);
+  badge.classList.toggle('has-items', total > 0);
+}
+
+function bottomNavGo(destination) {
+  if (destination === 'flowers') {
+    showFlowerPage();
+    setBottomNavActive('flowers');
+    document.getElementById('flower-page')?.scrollIntoView({behavior:'smooth', block:'start'});
+  } else if (destination === 'wrapping') {
+    showWrappingPage();
+    setBottomNavActive('wrapping');
+    document.getElementById('wrapping-page')?.scrollIntoView({behavior:'smooth', block:'start'});
+  } else if (destination === 'cart') {
+    setBottomNavActive('cart');
+    document.querySelector('.cart-summary')?.scrollIntoView({behavior:'smooth', block:'start'});
+  } else if (destination === 'admin') {
+    setBottomNavActive('admin');
+    document.getElementById('owner-panel')?.scrollIntoView({behavior:'smooth', block:'center'});
+    document.getElementById('owner-email')?.focus({preventScroll:true});
+  }
+}
+// ===== END MOBILE / TABLET BOTTOM NAVIGATION =====
+
   // ===== PAGE NAVIGATION =====
 
 function showWrappingPage() {
   document.getElementById('flower-page').hidden = true;
   document.getElementById('wrapping-page').hidden = false;
+  setBottomNavActive('wrapping');
   window.scrollTo(0, 0);
 }
 
 function showFlowerPage() {
   document.getElementById('wrapping-page').hidden = true;
   document.getElementById('flower-page').hidden = false;
+  setBottomNavActive('flowers');
   window.scrollTo(0, 0);
 }
 // ===== END PAGE NAVIGATION =====
@@ -4124,6 +4211,7 @@ function renderCart() {
 
  // ===== UPDATE CART TOTAL =====
 updateTotal();
+updateBottomNavCartCount();
 }
   
 function changeFlowerQty(index, change) {
@@ -9342,6 +9430,7 @@ function renderWrappingCart() {
   }
 
   updateTotal();
+  updateBottomNavCartCount();
 }
 // ลบวัสดุออกจากตะกร้า
 function removeWrapping(index) {
@@ -11523,6 +11612,35 @@ async function openOrderBill() {
 }
   
 </script>
+
+
+<nav class="mobile-bottom-nav" aria-label="เมนูหลักสำหรับมือถือและแท็บเล็ต">
+  <button type="button" data-bottom-nav="flowers" class="is-active" onclick="bottomNavGo('flowers')" aria-label="เลือกดอกไม้">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg>
+    <span class="nav-label">ดอกไม้</span>
+  </button>
+  <button type="button" data-bottom-nav="wrapping" onclick="bottomNavGo('wrapping')" aria-label="เลือกวัสดุห่อ">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
+    <span class="nav-label">วัสดุห่อ</span>
+  </button>
+  <button type="button" data-bottom-nav="cart" onclick="bottomNavGo('cart')" aria-label="ดูตะกร้าสินค้า">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+    <span class="nav-count" id="bottomNavCartCount">0</span>
+    <span class="nav-label">ตะกร้า</span>
+  </button>
+  <a href="status.html" data-bottom-nav="tracking" aria-label="ติดตามคำสั่งซื้อ">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M7 10h4m-4 3h3"/></svg>
+    <span class="nav-label">ติดตาม</span>
+  </a>
+  <a href="https://lin.ee/xyKrGUT" target="_blank" rel="noopener noreferrer" data-bottom-nav="contact" aria-label="ติดต่อร้านทาง LINE">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.8 3 2.5 6.5 2.5 10.8c0 3.8 3.2 7 7.5 7.6.4.1.7.3.7.7v1.5c0 .4.3.5.6.3 2.2-1.2 4.2-2.8 5.7-4.5 2.5-1.4 4-3.4 4-5.8C21 6.3 17 3 12 3Z"/><path d="M7.5 10h9m-9 3h6"/></svg>
+    <span class="nav-label">ติดต่อ</span>
+  </a>
+  <button type="button" data-bottom-nav="admin" onclick="bottomNavGo('admin')" aria-label="เข้าสู่ระบบแอดมิน">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.4 3.1-5.2 7-5.2s6.4 1.8 7 5.2"/></svg>
+    <span class="nav-label">แอดมิน</span>
+  </button>
+</nav>
 
 </body>
 </html>
