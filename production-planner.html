@@ -349,14 +349,19 @@ async function ownerLogin(){
 async function ownerLogout(){await supabaseClient.auth.signOut();showLogin("ออกจากระบบแล้ว");}
 // ===== PRODUCTION PLANNER UI =====
 
-let ppCalendarCursor = new Date();
+function ppBangkokTodayDate(){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const part=key=>parts.find(x=>x.type===key)?.value;
+ return new Date(Number(part("year")),Number(part("month"))-1,Number(part("day")));
+}
+let ppCalendarCursor = ppBangkokTodayDate();
 ppCalendarCursor = new Date(ppCalendarCursor.getFullYear(), ppCalendarCursor.getMonth(), 1);
 let ppCalendarView = "month";
 let ppCalendarSelected = "";
 function ppIsoDate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
-ppCalendarSelected = ppIsoDate(new Date());
+ppCalendarSelected = ppIsoDate(ppBangkokTodayDate());
 function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);loadProductionPlanner();}
-function ppCalendarToday(){const n=new Date();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);loadProductionPlanner();}
+function ppCalendarToday(){const n=ppBangkokTodayDate();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);loadProductionPlanner();}
 function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
 function ppSelectCalendarDate(date){
  ppCalendarSelected=date;
@@ -414,7 +419,7 @@ function ppRenderCalendar(){
    title.textContent=start.toLocaleDateString("th-TH",{day:"numeric",month:"short"})+" – "+end.toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"});
  }
  let html=weekdays.map(w=>'<div class="pp-weekday">'+w+'</div>').join("");
- const today=ppIsoDate(new Date());
+ const today=ppIsoDate(ppBangkokTodayDate());
  for(let dt=new Date(start);dt<=end;dt.setDate(dt.getDate()+1)){
    const key=ppIsoDate(dt),day=dayMap.get(key),list=entryMap.get(key)||[];
    const isCurrent=dt.getMonth()===ppCalendarCursor.getMonth();
@@ -441,7 +446,7 @@ function ppRenderCalendar(){
  const visibleItems=items.filter(e=>(e.entry_type||"production")!=="safety_buffer");
  const bufferTotal=bufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const detailRows=visibleItems.map(e=>'<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(ppEntryStatus(e,tasks))+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>').join("")+(bufferItems.length?'<div class="pp-calendar-detail-item pp-calendar-buffer-summary"><span>เวลาสำรอง · '+bufferTotal.toLocaleString("th-TH")+' นาที</span><span>กันเวลาไว้ · ไม่ต้องกดทำงาน</span></div>':"");
- const todayKey=ppIsoDate(new Date());
+ const todayKey=ppIsoDate(ppBangkokTodayDate());
  const overtimeLogs=(d.production_calendar_overtime_log||[]).filter(x=>String(x.work_date).slice(0,10)===ppCalendarSelected);
  const overtimeAdded=overtimeLogs.reduce((sum,x)=>sum+(Number(x.minutes_added)||0),0);
  const usedToday=items.filter(x=>x.entry_status!=="canceled").reduce((sum,x)=>sum+(Number(x.planned_minutes)||0),0);
@@ -457,7 +462,7 @@ function ppRenderCalendar(){
     (overtimeLogs.length?'<div class="note" style="margin-top:8px">ประวัติการเพิ่ม OT: '+overtimeLogs.map(x=>ppEscape(x.minutes_added)+' นาที ('+ppEscape(new Date(x.created_at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))+')').join(' · ')+'</div>':'')
    +'</div>' : "";
  detail.innerHTML='<h4>'+niceDate+'</h4>'+
-  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้')+' · '+items.length+' รายการในตาราง</div>'+
+  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้ · ระบบจะไม่สมมติว่าวันนี้เป็นวันทำงาน')+' · '+items.length+' รายการในตาราง</div>'+
   (chosen&&ppCalendarSelected!==todayKey?'<div class="pp-calendar-day-editor">'+
     '<label for="pp-day-type">สถานะวันนี้</label>'+
     '<select id="pp-day-type" onchange="ppCalendarDayTypeChanged()">'+
@@ -556,8 +561,8 @@ async function loadProductionPlanner() {
   if (status) status.textContent = "กำลังโหลดข้อมูล...";
   try {
     const rangeCenter = new Date(ppCalendarCursor);
-     const rangeFrom = new Date(rangeCenter); rangeFrom.setDate(rangeFrom.getDate() - 42);
-     const rangeTo = new Date(rangeCenter); rangeTo.setDate(rangeTo.getDate() + 42);
+     const rangeFrom = new Date(rangeCenter); rangeFrom.setDate(rangeFrom.getDate() - 90);
+     const rangeTo = new Date(rangeCenter); rangeTo.setDate(rangeTo.getDate() + 90);
      productionPlannerData = await callProductionPlanner({
        action: "dashboard", from_date: ppIsoDate(rangeFrom), to_date: ppIsoDate(rangeTo)
      });
@@ -633,10 +638,15 @@ function renderProductionPlanner() {
         Number(t.stage_order) < Number(entryTask.stage_order) &&
         t.task_status !== "completed"
       );
-      const isToday = String(entry.work_date) === new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+      const isToday = String(entry.work_date).slice(0,10) === ppIsoDate(ppBangkokTodayDate());
+      const entryCalendarDay = (d.production_calendar_days || []).find(day => String(day.work_date).slice(0,10) === String(entry.work_date).slice(0,10));
+      const calendarAllowsWork = Boolean(entryCalendarDay && entryCalendarDay.is_working_day === true &&
+        (entryCalendarDay.lock_status === "unlocked" ||
+          (entryCalendarDay.lock_status === "locked" && entryCalendarDay.lock_reason === "capacity_full")));
       const canResume = type === "production" && entry.entry_status === "completed" &&
-        entryTask?.task_status === "in_progress" && isToday && !isActive && !previousTaskIncomplete;
-      const canStart = ["planned", "in_progress"].includes(entry.entry_status) && !isActive && type !== "safety_buffer" && !previousTaskIncomplete;
+        entryTask?.task_status === "in_progress" && isToday && calendarAllowsWork && !isActive && !previousTaskIncomplete;
+      const canStart = ["planned", "in_progress"].includes(entry.entry_status) && isToday &&
+        calendarAllowsWork && !isActive && type !== "safety_buffer" && !previousTaskIncomplete;
       const otherTaskEntries = entries.filter(other =>
         String(other.production_task_id) === String(entry.production_task_id) &&
         other.entry_type === "production" &&
@@ -649,6 +659,10 @@ function renderProductionPlanner() {
         : canResume ? '<button type="button" onclick="resumeProductionPlannerEntry(' + Number(entry.id) + ')">ทำต่อ</button>'
         : canStart ? '<button type="button" onclick="startProductionPlannerTimer(' + Number(entry.id) + ')">เริ่มจับเวลา</button>'
         : previousTaskIncomplete ? '<span class="note">รอขั้นตอนก่อนหน้าเสร็จสิ้น</span>'
+        : !isToday && ["planned","in_progress","completed"].includes(entry.entry_status) ? '<span class="note">เริ่ม/ทำต่อได้ในวันที่กำหนด</span>'
+        : !entryCalendarDay ? '<span class="note">ไม่มีข้อมูลปฏิทินวันนี้ · ยังเริ่มงานไม่ได้</span>'
+        : !entryCalendarDay.is_working_day ? '<span class="note">วันนี้ไม่ได้กำหนดเป็นวันทำงาน</span>'
+        : !calendarAllowsWork ? '<span class="note">วันนี้ถูกล็อก · ยังเริ่มงานไม่ได้</span>'
         : entry.entry_status === "completed" && entryTask?.task_status !== "completed" ? '<span class="note">ช่วงงานนี้จบแล้ว · ต้องจัดตารางใหม่เพื่อทำต่อ</span>' : "—";
       return '<tr id="pp-schedule-entry-' + Number(entry.id) + '" class="' + (isActive ? 'pp-row-active' : '') + '" ' + (isActive ? 'onclick="ppScrollToActiveTimer()" title="คลิกเพื่อไปยัง Timer ที่กำลังทำงาน" style="cursor:pointer;border-top:1px solid #e8e1db"' : 'style="border-top:1px solid #e8e1db"') + '>' +
         '<td style="padding:8px">' + ppEscape(entry.work_date) + '</td>' +
@@ -866,7 +880,7 @@ async function ppAddTodayOvertime() {
   const input=document.getElementById("pp-today-overtime-minutes");
   const status=document.getElementById("pp-today-overtime-status");
   const minutes=Number(input?.value);
-  const day=(productionPlannerData?.production_calendar_days||[]).find(x=>String(x.work_date).slice(0,10)===ppIsoDate(new Date()));
+  const day=(productionPlannerData?.production_calendar_days||[]).find(x=>String(x.work_date).slice(0,10)===ppIsoDate(ppBangkokTodayDate()));
   const current=Number(day?.capacity_minutes)||0;
   if(!Number.isSafeInteger(minutes)||minutes<=0||current+minutes>1440){
     if(status)status.textContent="กรุณาระบุนาทีที่เพิ่มเป็นจำนวนเต็ม และความจุรวมต้องไม่เกิน 1,440 นาที";
