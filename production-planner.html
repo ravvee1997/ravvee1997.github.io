@@ -513,6 +513,20 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 .pp-live-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:11px;padding:13px 14px;background:#fffdfb;border:1px solid #ddcfc3;border-left:4px solid #c58f98;border-radius:12px;box-shadow:0 10px 30px rgba(45,35,28,.14)}
 .pp-live-toast strong{display:block;font-size:13px;margin-bottom:4px}.pp-live-toast p{font-size:12px;line-height:1.5;margin:0;color:#75695f;overflow-wrap:anywhere}.pp-live-toast button{margin-left:auto;padding:3px 7px;line-height:1;font-size:16px;border:0;background:transparent;color:#887d74}
 @media(max-width:600px){#pp-live-notifications{top:70px;right:10px;width:calc(100vw - 20px)}}
+
+/* Mobile finished-goods page: keep its heading above the sticky planner header. */
+.pp-finished-stock-page{z-index:220;padding-top:calc(18px + env(safe-area-inset-top));}
+@media(max-width:700px){
+ .pp-finished-stock-page{padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
+ .pp-finished-stock-page .pp-section-heading{align-items:flex-start;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+ .pp-finished-stock-page .pp-section-heading>div{flex:1 1 100%;min-width:0}
+ .pp-finished-stock-page .pp-section-heading h3{font-size:18px;line-height:1.4;margin:0}
+ .pp-finished-stock-page .pp-section-heading p{margin:5px 0 0;line-height:1.5}
+ .pp-finished-stock-page .pp-section-heading>button{width:100%;min-height:44px}
+ .pp-finished-stock-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .pp-finished-stock-tools input{width:100%;max-width:none}
+}
+
 </style></head><body>
 <header>
   <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
