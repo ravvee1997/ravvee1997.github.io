@@ -2530,6 +2530,71 @@ body.print-admin-order-bill
   color: #b58d78;
   transform: translateY(-2px);
 }
+
+.contact-links .header-tracking-link {
+  width: auto;
+  height: 30px;
+  display: inline-flex;
+  flex-direction: row;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid #e6dcd2;
+  border-radius: 999px;
+  background: #faf8f5;
+  color: #806d62;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.contact-links .header-tracking-link svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.contact-links .header-tracking-link:hover {
+  border-color: #b9a394;
+  background: #f3eee8;
+  color: #67564c;
+}
+
+.desktop-header-nav {
+  display: none;
+}
+@media (min-width: 1001px) {
+  body > header {
+    padding: 10px 20px 12px;
+  }
+  .desktop-header-nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px auto 0;
+  }
+  .desktop-header-nav button {
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #806d62;
+    font-size: 12px;
+  }
+  .desktop-header-nav button:hover,
+  .desktop-header-nav button.is-active {
+    border-color: #e8dfd6;
+    background: #f5f0eb;
+  }
+}
+@media (max-width: 430px) {
+  .contact-links { gap: 10px; flex-wrap: wrap; }
+  .contact-links .header-tracking-link { gap: 4px; padding: 0 8px; font-size: 10px; }
+}
 /* ===== END CONTACT ICONS ===== */
 
 /* ===== SHIPPING RATE ADMIN ===== */
@@ -2814,7 +2879,25 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
         stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </a>
+
+  <!-- ORDER TRACKING -->
+  <a class="header-tracking-link" href="status.html" aria-label="ติดตามออเดอร์" title="ติดตามออเดอร์">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/>
+      <circle cx="7.5" cy="18" r="2"/>
+      <circle cx="17.5" cy="18" r="2"/>
+      <path d="M7 10h4m-4 3h3"/>
+    </svg>
+    <span>ติดตามออเดอร์</span>
+  </a>
 </div>
+
+<nav class="desktop-header-nav" aria-label="เมนูหลัก">
+  <button type="button" data-bottom-nav="flowers" class="is-active" onclick="bottomNavGo('flowers')">ดอกไม้</button>
+  <button type="button" data-bottom-nav="wrapping" onclick="bottomNavGo('wrapping')">วัสดุห่อ</button>
+  <button type="button" data-bottom-nav="cart" onclick="bottomNavGo('cart')">ตะกร้าสินค้า</button>
+  <button type="button" data-bottom-nav="admin" onclick="bottomNavGo('admin')">เข้าสู่ระบบแอดมิน</button>
+</nav>
   
 </header>
 
