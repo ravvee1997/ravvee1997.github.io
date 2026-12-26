@@ -10427,7 +10427,7 @@ async function loadAdminFlowers() {
       : '');
     thumb.alt = '';
     thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
-    if (!flower.image_url) thumb.style.display = 'none';
+    if (!thumb.src) thumb.style.display = 'none';
     const title = document.createElement('span');
     title.textContent = flower.name_th + ' (' + flower.name_en + ')';
     summary.append(thumb, title);
