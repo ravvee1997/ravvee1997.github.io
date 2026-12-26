@@ -2776,19 +2776,28 @@ document.getElementById('admin-history-refresh-button')
 function toggleAdminQuickMenu() {
   const menu = document.getElementById('admin-navigation');
   const button = document.getElementById('admin-menu-toggle');
+  const backdrop = document.getElementById('admin-menu-backdrop');
   if (!menu || !button) return;
   const open = !menu.classList.contains('is-open');
   menu.classList.toggle('is-open', open);
+  if (backdrop) backdrop.hidden = !open;
+  document.body.classList.toggle('admin-menu-open', open);
   button.setAttribute('aria-expanded', String(open));
   button.setAttribute('aria-label', open ? 'ปิดเมนูทางลัด' : 'เปิดเมนูทางลัด');
 }
 function closeAdminQuickMenu() {
   const menu = document.getElementById('admin-navigation');
   const button = document.getElementById('admin-menu-toggle');
+  const backdrop = document.getElementById('admin-menu-backdrop');
   menu?.classList.remove('is-open');
+  if (backdrop) backdrop.hidden = true;
+  document.body.classList.remove('admin-menu-open');
   button?.setAttribute('aria-expanded', 'false');
   button?.setAttribute('aria-label', 'เปิดเมนูทางลัด');
 }
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeAdminQuickMenu();
+});
 
 // ===== ADMIN DASHBOARD SUMMARY =====
 async function loadAdminDashboardSummary() {
