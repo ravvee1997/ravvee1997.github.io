@@ -780,35 +780,15 @@ async function ppLoadNotificationFeed(){
   list.innerHTML='<p class="note">กำลังโหลดประวัติแจ้งเตือน…</p>';
   try{
     ppNotificationRows=await callProductionPlanner({action:"notification_feed",from_date:range.from_date,to_date:range.to_date})||[];
-    const unread=ppNotificationRows.filter(row=>!row.is_read).length;
-    if(count)count.textContent=ppNotificationRows.length+" รายการ · ยังไม่อ่าน "+unread;
-    if(!ppNotificationRows.length){list.innerHTML='<div class="pp-notification-empty">ไม่มีรายการแจ้งเตือนในช่วงวันที่เลือก</div>';return;}
-    const groups=new Map();
-    ppNotificationRows.forEach(row=>{
-      const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.event_at));
-      if(!groups.has(date))groups.set(date,[]);
-      groups.get(date).push(row);
-    });
-    list.innerHTML=Array.from(groups.entries()).map(([date,rows])=>{
-      const items=rows.map(row=>{
-        const time=new Intl.DateTimeFormat("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"}).format(new Date(row.event_at));
-        const order=row.order_number?("ออเดอร์ "+ppEscape(row.order_number)):(row.order_id?("ออเดอร์ #"+ppEscape(row.order_id)):"");
-        return '<article class="pp-notification-item '+(row.is_read?"":"is-unread")+'"><div class="pp-notification-item-top"><strong>'+ppEscape(row.title||"แจ้งเตือน")+'</strong><time>'+time+'</time></div><p>'+ppEscape(row.summary||"")+'</p><div class="pp-notification-item-foot"><small>'+ppNotificationCategoryLabel(row.category)+(order?" · "+order:"")+'</small>'+(row.is_read?'<small>อ่านแล้ว</small>':'<button type="button" onclick="ppMarkNotificationRead(\''+ppEscape(row.event_key)+'\')">ทำเครื่องหมายว่าอ่านแล้ว</button>')+'</div></article>';
-      }).join("");
-      return '<div class="pp-notification-day">'+ppNotificationDateLabel(date)+'</div>'+items;
-    }).join("");
+    ppRenderNotificationRows();
   }catch(error){
     list.innerHTML='<div class="pp-notification-empty">โหลดประวัติไม่สำเร็จ · '+ppEscape(error.message||error)+'</div>';
     if(count)count.textContent="โหลดไม่สำเร็จ";
   }
 }
-async function ppMarkNotificationRead(eventKey){
-  try{
-    await callProductionPlanner({action:"mark_notifications_read",event_keys:[eventKey]});
-    ppNotificationRows=ppNotificationRows.map(row=>row.event_key===eventKey?{...row,is_read:true}:row);
-    ppRenderNotificationRows();
-    await ppRefreshNotificationBadge();
-  }catch(error){alert("บันทึกสถานะอ่านแล้วไม่สำเร็จ: "+(error.message||error));}
+function ppNavigateNotification(category){
+  const target=({alert:"pp-planning-section",production:"pp-workpieces-section",order:"pp-orders-section",calendar:"pp-planning-section",stock:"pp-stock-section",payment:"pp-orders-section",tracking:"pp-orders-section",planning:"pp-planning-section"})[category]||"pp-active-sessions";
+  ppNavigateToSection(target);
 }
 function ppRenderNotificationRows(){
   const list=document.getElementById("pp-notification-list");
@@ -825,8 +805,18 @@ function ppRenderNotificationRows(){
   list.innerHTML=Array.from(groups.entries()).map(([date,rows])=>'<div class="pp-notification-day">'+ppNotificationDateLabel(date)+'</div>'+rows.map(row=>{
     const time=new Intl.DateTimeFormat("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"}).format(new Date(row.event_at));
     const order=row.order_number?("ออเดอร์ "+ppEscape(row.order_number)):(row.order_id?("ออเดอร์ #"+ppEscape(row.order_id)):"");
-    return '<article class="pp-notification-item '+(row.is_read?"":"is-unread")+'"><div class="pp-notification-item-top"><strong>'+ppEscape(row.title||"แจ้งเตือน")+'</strong><time>'+time+'</time></div><p>'+ppEscape(row.summary||"")+'</p><div class="pp-notification-item-foot"><small>'+ppNotificationCategoryLabel(row.category)+(order?" · "+order:"")+'</small>'+(row.is_read?'<small>อ่านแล้ว</small>':'<button type="button" onclick="ppMarkNotificationRead(\''+ppEscape(row.event_key)+'\')">ทำเครื่องหมายว่าอ่านแล้ว</button>')+'</div></article>';
+    const key=ppEscape(row.event_key);
+    const category=ppEscape(row.category);
+    return '<article class="pp-notification-item '+(row.is_read?"":"is-unread")+'"><div class="pp-notification-item-top"><strong>'+ppEscape(row.title||"แจ้งเตือน")+'</strong><time>'+time+'</time></div><p>'+ppEscape(row.summary||"")+'</p><div class="pp-notification-item-foot"><small>'+ppNotificationCategoryLabel(row.category)+(order?" · "+order:"")+'</small><span><button type="button" onclick="ppNavigateNotification(\\''+category+'\\')">ดูส่วนที่เกี่ยวข้อง</button> '+(row.is_read?'<small>อ่านแล้ว</small>':'<button type="button" onclick="ppMarkNotificationRead(\\''+key+'\\')">อ่านแล้ว</button>')+'</span></div></article>';
   }).join("")).join("")||'<div class="pp-notification-empty">ไม่มีรายการแจ้งเตือนในช่วงวันที่เลือก</div>';
+}
+async function ppMarkNotificationRead(eventKey){
+  try{
+    await callProductionPlanner({action:"mark_notifications_read",event_keys:[eventKey]});
+    ppNotificationRows=ppNotificationRows.map(row=>row.event_key===eventKey?{...row,is_read:true}:row);
+    ppRenderNotificationRows();
+    await ppRefreshNotificationBadge();
+  }catch(error){alert("บันทึกสถานะอ่านแล้วไม่สำเร็จ: "+(error.message||error));}
 }
 async function ppMarkAllNotificationsRead(){
   const keys=ppNotificationRows.filter(row=>!row.is_read).map(row=>row.event_key).slice(0,500);
@@ -1785,5 +1775,5 @@ async function stopProductionPlannerTimer(sessionId, finishEntry, completeTask) 
   }
 }
 // ===== END PRODUCTION PLANNER UI =====
-document.addEventListener("DOMContentLoaded",async()=>{try{await showPlannerIfOwner();}catch(error){console.error("Production Planner session:",error);showLogin("ตรวจสอบ Session ไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่");}});
+document.addEventListener("DOMContentLoaded",async()=>{document.addEventListener("click",event=>{const tools=document.getElementById("planner-header-actions");if(tools&&!tools.contains(event.target))ppCloseHeaderPanels();});document.addEventListener("keydown",event=>{if(event.key==="Escape")ppCloseHeaderPanels();});try{await showPlannerIfOwner();}catch(error){console.error("Production Planner session:",error);showLogin("ตรวจสอบ Session ไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่");}});
 </script></body></html>
