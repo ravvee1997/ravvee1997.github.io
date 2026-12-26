@@ -10720,6 +10720,7 @@ async function loadAdminFlowers() {
 
   flowerList.innerHTML = '';
   let flowerImageFiles = [];
+  let flowerOverviewFiles = [];
 
   try {
     const { data: files, error: filesError } = await supabaseClient.storage
@@ -10727,6 +10728,11 @@ async function loadAdminFlowers() {
       .list('', { limit: 1000 });
     if (filesError) throw filesError;
     flowerImageFiles = files || [];
+    const { data: overviewFiles, error: overviewError } = await supabaseClient.storage
+      .from('flower-images')
+      .list('flower-overview', { limit: 1000 });
+    if (overviewError) throw overviewError;
+    flowerOverviewFiles = overviewFiles || [];
   } catch (imageError) {
     console.warn('โหลดภาพย่อดอกไม้ไม่สำเร็จ:', imageError);
   }
@@ -10744,11 +10750,20 @@ async function loadAdminFlowers() {
     summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
 
     const thumb = document.createElement('img');
+    const overviewImage = flowerOverviewFiles
+      .filter(file => file.name.startsWith(String(flower.slug || '') + '-') &&
+        /\.(jpg|jpeg|png|webp)$/i.test(file.name))
+      .sort((a, b) => String(b.created_at || b.updated_at || '')
+        .localeCompare(String(a.created_at || a.updated_at || '')))[0];
     const flowerImage = flowerImageFiles.find(file =>
       file.name.startsWith(String(flower.slug || '') + '-') &&
       /-0\.(jpg|jpeg|png|webp)$/i.test(file.name)
     );
-    const imageUrl = flower.image_url || (flowerImage
+    const overviewUrl = overviewImage
+      ? supabaseClient.storage.from('flower-images')
+          .getPublicUrl('flower-overview/' + overviewImage.name).data.publicUrl
+      : '';
+    const imageUrl = overviewUrl || (flowerImage
       ? supabaseClient.storage.from('flower-images').getPublicUrl(flowerImage.name).data.publicUrl
       : '');
 
