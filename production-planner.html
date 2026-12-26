@@ -565,6 +565,8 @@ function ppSelectCalendarDate(date){
  requestAnimationFrame(()=>document.getElementById("pp-calendar-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
 }
 function ppScrollToScheduleTable(message="") {
+ const scheduleDetails=document.getElementById("pp-schedule-details");
+ if(scheduleDetails) scheduleDetails.open=true;
  const heading=document.getElementById("pp-schedule-heading");
  const note=document.getElementById("pp-schedule-jump-note");
  if(note){note.textContent=message;note.hidden=!message;}
@@ -1057,8 +1059,15 @@ function renderProductionPlanner() {
       " · " + (ppColorName(item.color) || item.color || "-");
     const targetPiece = workpieces.find(piece => String(piece.id) === String(item.workpiece_id));
     const intakeLog = item.intake_log_id ? intakeLogMap.get(String(item.intake_log_id)) : null;
+    const intakeDate = intakeLog?.created_at
+      ? new Date(intakeLog.created_at).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",dateStyle:"short",timeStyle:"short"})
+      : "";
     const sourceNote = item.source_kind === "off_system"
-      ? '<small>' + (intakeLog ? 'ทำเสร็จนอกระบบ · ยืนยันงานดี' + (intakeLog.note ? ' · ' + ppEscape(intakeLog.note) : '') : 'ทำเสร็จนอกระบบ · ยืนยันงานดี') + '</small>'
+      ? '<small>' + (intakeLog
+        ? 'ทำเสร็จนอกระบบ · รับเข้า ' + ppEscape(intakeLog.quantity || 1) + ' ชิ้น · บันทึก #' + ppEscape(intakeLog.id) +
+          (intakeDate ? ' · ' + ppEscape(intakeDate) : '') + ' · ยืนยันงานดี' +
+          (intakeLog.note ? ' · ' + ppEscape(intakeLog.note) : '')
+        : 'ทำเสร็จนอกระบบ · ยืนยันงานดี') + '</small>'
       : '';
     const action = item.workpiece_id ? 'ppOpenWorkpieceSchedule(' + Number(item.workpiece_id) + ')' : 'ppScrollToScheduleTable(' + (item.source_kind === "off_system" ? "'บันทึกงานดีที่ทำเสร็จนอกระบบ · ไม่มีคิวผลิตหรือ Timer ย้อนหลัง'" : "") + ')';
     return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="' + action + '" title="ไปยังประวัติชิ้นงาน">' +
