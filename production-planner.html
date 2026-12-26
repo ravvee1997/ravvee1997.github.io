@@ -276,7 +276,6 @@ input::placeholder{color:#998a7e}
   <p class="note">จัดคิวงาน ดูตาราง และจับเวลาการผลิตจริง โดยไม่เริ่มงานให้อัตโนมัติ</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
     <button type="button" onclick="loadProductionPlanner()">รีเฟรชข้อมูล</button>
-    <button type="button" onclick="generateTestProductionOrder()">สร้างรายการผลิตจากออเดอร์ทดลอง #21</button>
     <span id="production-planner-status" class="note" aria-live="polite"></span>
   </div>
   <div id="production-planner-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">
@@ -290,7 +289,7 @@ input::placeholder{color:#998a7e}
   <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
   <section class="panel pp-stock-create-panel" style="margin:14px 0">
     <h3 style="margin-top:0">เพิ่มงานผลิตสต๊อก · ไม่ผูกกับออเดอร์ลูกค้า</h3>
-    <p class="note">ระบบจะคำนวณเวลาต่อชิ้นและเสนอแผนจากกำลังการผลิตที่เหลือ โดยงานลูกค้ามีลำดับความสำคัญก่อนเสมอ</p>
+    <p class="note">ระบบจะคำนวณเวลาต่อชิ้นและเสนอแผนจากกำลังการผลิตที่เหลือ โดยงานลูกค้ามีลำดับความสำคัญก่อนเสมอ หากมีออเดอร์ลูกค้าใหม่ ระบบจะคืนตารางของงานสต๊อกที่ยังไม่เริ่มให้ก่อน ส่วนชิ้นที่เริ่มแล้วจะคงตารางและประวัติ Timer เดิม</p>
     <div class="pp-stock-grid">
       <label>ดอกไม้
         <select id="pp-stock-product" onchange="ppRenderStockSizes()"><option value="">กำลังโหลดสินค้า…</option></select>
@@ -734,7 +733,7 @@ function renderProductionPlanner() {
       w.qc_status === "failed" ? 'ไม่ผ่าน QC · ห้ามเข้าสต๊อก' :
       w.qc_status === "rework" ? 'ต้องแก้ไขงาน · ยังไม่เข้าสต๊อก' : 'ผลิตครบแล้ว · รอตรวจ QC';
     const actions = w.workpiece_status === "completed" && w.qc_status !== "passed"
-      ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'passed\')">ผ่าน QC · เพิ่มสต๊อก</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'failed\')">ไม่ผ่าน QC</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'rework\')">ต้องแก้ไข</button></div>'
+      ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'passed\')">ผ่าน QC · เพิ่มสต๊อก</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'failed\')">ไม่ผ่าน QC</button></div>'
       : '';
     return '<article class="pp-workpiece-card"><strong>' + ppEscape(title) + '</strong><div class="note">' +
       ppEscape(source) + ' · ' + ppEscape(state) + '</div>' + actions + '</article>';
