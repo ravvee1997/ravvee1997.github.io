@@ -37,6 +37,9 @@ async function checkPage(path, checks) {
     const mobileEntry = path === 'index.html'
       ? page.locator('.owner-login-icon')
       : page.locator('#owner-panel');
+    if (path === 'index.html' && !(await page.locator('.mobile-bottom-nav a[data-bottom-nav="admin"][href="admin.html"]').isVisible())) {
+      throw new Error('Mobile bottom navigation has no working Admin login link');
+    }
     if (path !== 'status.html' && !(await mobileEntry.isVisible())) {
       throw new Error('Owner/login entry is not visible at the mobile viewport');
     }
