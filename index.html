@@ -2683,6 +2683,15 @@ body.print-admin-order-bill
  .admin-amendment-snapshot-grid{grid-template-columns:1fr}
 }
 
+/* Admin navigation: grouped, responsive and easy to tap */
+#admin-navigation{scroll-margin-top:16px}
+.admin-menu-group{margin:16px 0;padding:14px;border:1px solid #e9e1d8;border-radius:14px;background:#fffdfb}
+.admin-menu-group h3{margin:0 0 10px;color:#6f5e52;font-size:15px}
+.admin-menu-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-menu-buttons button{width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid #e4dbd1;border-radius:11px;background:#faf8f5;color:#51463e;text-align:left;font:inherit;font-size:14px;line-height:1.35;cursor:pointer}
+.admin-menu-buttons button:hover{border-color:#a89584;background:#f3eee8}
+.admin-menu-buttons button.is-active{border-color:#806d62;background:#806d62;color:#fff}
+@media(max-width:560px){.admin-menu-buttons{grid-template-columns:1fr}.admin-menu-group{padding:11px}.admin-menu-buttons button{min-height:46px}}
 </style>
   
 </head>
@@ -3329,61 +3338,26 @@ body.print-admin-order-bill
   
 <div id="upload-area" hidden>
 <!-- ADMIN NAVIGATION -->
-<nav id="admin-navigation" class="admin-window">
-
-  <h2>จัดการร้าน ravvee1997</h2>
-
-  <div class="admin-menu-buttons">
-    <button type="button" onclick="showAdminSection('flower-admin')">
-      จัดการข้อมูลดอกไม้
-    </button>
-
-    <button type="button" onclick="showAdminSection('flower-upload-admin')">
-      อัปโหลดรูปดอกไม้
-    </button>
-
-    <button type="button" onclick="showAdminSection('flower-image-manager')">
-      จัดการรูปภาพดอกไม้
-    </button>
-
-    <button type="button" onclick="showAdminSection('wrapping-admin')">
-      จัดการวัสดุห่อดอกไม้
-    </button>
-
-    <button type="button" onclick="showAdminSection('wrapping-image-admin')">
-      จัดการรูปภาพวัสดุห่อ
-    </button>
-    
-    <button type="button" onclick="showAdminSection('shipping-admin')">
-      บริการขนส่ง
-    </button>
-    
-  <button type="button" onclick="showAdminSection('discount-admin')">
-    จัดการส่วนลด
-</button>
-
-<button type="button" onclick="showAdminSection('order-admin')">
-    จัดการคำสั่งซื้อ
-</button>
-    
-  <button
-  type="button"
-  onclick="showAdminSection('tracking-recovery-admin')"
->
-  คำขอกู้คืนลิงก์ติดตาม
-</button>
-    <button type="button" onclick="location.href='production-planner.html'">
-      Production Planner · วางแผนการผลิต ↗
-    </button>
-  </div>
-<button
-  type="button"
-  onclick="showAdminSection('order-archive-admin')"
->
-  Order Archive · จัดเก็บประวัติคำสั่งซื้อ
-</button>
-  
-</nav>
+<nav id="admin-navigation" class="admin-window" aria-label="เมนูจัดการร้าน">
+<h2>จัดการร้าน ravvee1997</h2>
+<p class="note">เลือกหมวดที่ต้องการจัดการ ระบบจะเลื่อนไปยังส่วนนั้นให้อัตโนมัติ</p>
+<div class="admin-menu-group"><h3>🌷 สินค้าและรูปภาพ</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="flower-admin" onclick="showAdminSection('flower-admin')">🌸 ข้อมูลดอกไม้</button>
+<button type="button" data-admin-section="flower-upload-admin" onclick="showAdminSection('flower-upload-admin')">＋ อัปโหลดรูปดอกไม้</button>
+<button type="button" data-admin-section="flower-image-manager" onclick="showAdminSection('flower-image-manager')">▧ จัดการรูปภาพดอกไม้</button>
+<button type="button" data-admin-section="wrapping-admin" onclick="showAdminSection('wrapping-admin')">🎁 วัสดุห่อดอกไม้</button>
+<button type="button" data-admin-section="wrapping-image-admin" onclick="showAdminSection('wrapping-image-admin')">▧ จัดการรูปภาพวัสดุห่อ</button>
+</div></div>
+<div class="admin-menu-group"><h3>⚙️ ตั้งค่าร้าน</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="shipping-admin" onclick="showAdminSection('shipping-admin')">🚚 บริการขนส่ง</button>
+<button type="button" data-admin-section="discount-admin" onclick="showAdminSection('discount-admin')">🏷️ จัดการส่วนลด</button>
+</div></div>
+<div class="admin-menu-group"><h3>📦 คำสั่งซื้อและประวัติ</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="order-admin" onclick="showAdminSection('order-admin')">📋 จัดการคำสั่งซื้อ</button>
+<button type="button" data-admin-section="tracking-recovery-admin" onclick="showAdminSection('tracking-recovery-admin')">🔗 คำขอกู้คืนลิงก์ติดตาม</button>
+<button type="button" data-admin-section="order-archive-admin" onclick="showAdminSection('order-archive-admin')">🗂️ จัดเก็บประวัติคำสั่งซื้อ</button>
+<button type="button" onclick="location.href='production-planner.html'">🗓️ Production Planner · วางแผนการผลิต ↗</button>
+</div></div></nav>
 <!-- END ADMIN NAVIGATION -->
   
   < <!-- OWNER PRODUCT MANAGEMENT -->
@@ -8475,7 +8449,15 @@ if (sectionId === 'tracking-recovery-admin') {
 if (sectionId === 'order-archive-admin') {
   initOrderArchive();
 }
-  window.scrollTo(0, 0);
+  document.querySelectorAll('#admin-navigation [data-admin-section]').forEach(button => {
+    const active = button.dataset.adminSection === sectionId;
+    button.classList.toggle('is-active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  requestAnimationFrame(() => {
+    selectedSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 // ===== END ADMIN SECTION NAVIGATION =====
 
