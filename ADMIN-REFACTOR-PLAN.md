@@ -114,7 +114,7 @@ Status: implementation in progress / draft pull request open; not merged to main
 - Consolidated duplicate `restoreOwnerAdminSession()` definitions and removed the duplicate archive initializer call.
 - Added a shared logout/realtime cleanup path for sign-out and page exit.
 - Added navigation between storefront, admin dashboard, and the standalone production planner.
-- The old dashboard markup remains in `index.html` as a hidden compatibility fallback for now. It will not be removed until live regression testing of the dedicated page is possible.
+- The old dashboard markup has now been removed from `index.html`; that page retains only the owner login entry and link to `admin.html`. Admin event bindings in the shared runtime are null-safe when those elements are absent.
 
 ## Verification performed
 
