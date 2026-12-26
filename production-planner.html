@@ -889,7 +889,7 @@ async function ppAddTodayOvertime() {
   if(!confirm("ยืนยันเพิ่ม OT วันนี้อีก "+minutes+" นาที? ความจุรวมจะเป็น "+(current+minutes)+" นาที โดยไม่ย้ายงานเดิมและไม่แก้ประวัติ Timer"))return;
   if(status)status.textContent="กำลังเพิ่ม OT...";
   try{
-    const today=ppIsoDate(new Date());
+    const today=ppIsoDate(ppBangkokTodayDate());
     ppCalendarSelected=today;
     const todayDate=new Date(today+"T00:00:00");
     ppCalendarCursor=new Date(todayDate.getFullYear(),todayDate.getMonth(),1);
