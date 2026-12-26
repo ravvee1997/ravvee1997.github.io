@@ -9551,7 +9551,6 @@ if (nameElement) {
     colorOptions.textContent = 'วัสดุนี้ไม่มีตัวเลือกสี';
 
     await loadWrappingMaterialImages(material, null);
-    document.getElementById('wrappingPurchaseControls')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
@@ -9564,7 +9563,7 @@ if (nameElement) {
   button.style.cssText =
     'padding:8px 16px;border:1px solid #d8cfc5;border-radius:20px;background:white;color:#555;cursor:pointer;';
 
-  button.onclick = async () => {
+  button.onclick = async event => {
     // แสดงสีที่กำลังเลือก
     Array.from(colorOptions.children).forEach(item => {
       item.style.background = 'white';
@@ -9579,7 +9578,9 @@ if (nameElement) {
     selectedWrappingColor = color;
 
     await loadWrappingMaterialImages(material, color);
-    document.getElementById('wrappingPurchaseControls')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (event?.isTrusted) {
+      document.getElementById('wrappingPurchaseControls')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   };
 
   colorOptions.appendChild(button);
@@ -10397,6 +10398,15 @@ async function loadAdminFlowers() {
 
   flowerList.innerHTML = '';
 
+  let flowerImageFiles = [];
+  try {
+    const { data: files } = await supabaseClient.storage
+      .from('flower-images').list('', { limit: 1000 });
+    flowerImageFiles = files || [];
+  } catch (imageError) {
+    console.warn('โหลดภาพย่อดอกไม้ไม่สำเร็จ:', imageError);
+  }
+
   if (!data.length) {
     flowerList.textContent = 'ยังไม่มีข้อมูลสินค้า';
     return;
@@ -10408,7 +10418,1271 @@ async function loadAdminFlowers() {
     const summary = document.createElement('summary');
     summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
     const thumb = document.createElement('img');
-    thumb.src = flower.image_url || '';
+    const flowerImage = flowerImageFiles.find(file =>
+      new RegExp('^' + String(flower.slug || '').replace(/[.*+?^${}()|[\]\\]/g, '\\    thumb.src = flower.image_url || '';
+    thumb.alt = '';') + '-[a-z0-9-]+-0\\.(jpg|jpeg|png|webp)
+    thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
+    if (!flower.image_url) thumb.style.display = 'none';
+    const title = document.createElement('span');
+    title.textContent = flower.name_th + ' (' + flower.name_en + ')';
+    summary.append(thumb, title);
+    const info = document.createElement('p');
+    info.textContent = 'สี: ' + (flower.colors || []).join(', ');
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.textContent = 'แก้ไข';
+    editButton.onclick = () => editFlower(flower);
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'ลบ';
+    deleteButton.style.marginLeft = '8px';
+    deleteButton.onclick = () => deleteFlower(flower.id);
+
+    const expanded = document.createElement('div');
+    expanded.style.cssText = 'padding:10px 0 2px;';
+    expanded.append(info, editButton, deleteButton);
+    item.append(summary, expanded);
+    flowerList.appendChild(item);
+  });
+}
+
+function editFlower(flower) {
+  document.getElementById('edit-flower-id').value = flower.id;
+  document.getElementById('admin-name-th').value = flower.name_th || '';
+  document.getElementById('admin-name-en').value = flower.name_en || '';
+  document.getElementById('admin-slug').value = flower.slug || '';
+  document.getElementById('admin-meaning').value = flower.meaning || '';
+  document.getElementById('admin-colors').value =
+    (flower.colors || []).join(', ');
+
+  document.getElementById('admin-sizes').value =
+    (flower.sizes || []).map(size =>
+      [
+        size.name,
+        size.measurement_type,
+        size.value ?? '',
+        size.unit ?? '',
+        size.price
+      ].join(' | ')
+    ).join('\n');
+
+  flowerStatus.textContent = 'กำลังแก้ไข: ' + flower.name_th;
+  flowerForm.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function deleteFlower(id) {
+  if (!confirm('ยืนยันลบข้อมูลดอกไม้นี้หรือไม่?')) return;
+
+  const { error } = await supabaseClient
+    .from('flowers')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    flowerStatus.textContent = 'ลบไม่สำเร็จ: ' + error.message;
+    return;
+  }
+
+  flowerStatus.textContent = 'ลบข้อมูลสำเร็จค่ะ';
+  await loadAdminFlowers();
+}
+
+flowerForm.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  try {
+    const id = document.getElementById('edit-flower-id').value;
+
+    const slug = document.getElementById('admin-slug')
+      .value.trim().toLowerCase();
+
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      throw new Error('ชื่อสำหรับระบบต้องเป็นภาษาอังกฤษ ตัวเลข หรือ - เท่านั้น');
+    }
+
+    const colors = document.getElementById('admin-colors')
+      .value.split(',')
+      .map(color => color.trim())
+      .filter(Boolean);
+
+    const sizeLines = document.getElementById('admin-sizes')
+      .value.split('\n')
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    const sizes = sizeLines.map(line => {
+      const parts = line.split('|').map(part => part.trim());
+
+      if (parts.length !== 5) {
+        throw new Error('ข้อมูลขนาดต้องมี 5 ส่วน คั่นด้วย |');
+      }
+
+      const [name, measurement_type, value, unit, price] = parts;
+      const validTypes = ['diameter', 'length', 'height', 'none'];
+
+      if (!name || !validTypes.includes(measurement_type)) {
+        throw new Error('กรุณาตรวจสอบชื่อขนาดและประเภทการวัด');
+      }
+
+      if (measurement_type !== 'none' &&
+          (!value || Number(value) <= 0 || !unit)) {
+        throw new Error('กรุณากรอกตัวเลขและหน่วยของขนาดให้ถูกต้อง');
+      }
+
+      if (!price || !Number.isFinite(Number(price)) || Number(price) < 0) {
+        throw new Error('กรุณากรอกราคาให้ถูกต้อง');
+      }
+
+      return {
+        name,
+        measurement_type,
+        value: measurement_type === 'none' ? null : Number(value),
+        unit: measurement_type === 'none' ? null : unit,
+        price: Number(price)
+      };
+    });
+
+    const product = {
+      slug,
+      name_th: document.getElementById('admin-name-th').value.trim(),
+      name_en: document.getElementById('admin-name-en').value.trim(),
+      meaning: document.getElementById('admin-meaning').value.trim(),
+      colors,
+      sizes
+    };
+
+    if (!product.name_th) {
+      throw new Error('กรุณากรอกชื่อดอกไม้ภาษาไทย');
+    }
+
+    flowerStatus.textContent = 'กำลังบันทึกข้อมูล...';
+
+    let result;
+
+    if (id) {
+      result = await supabaseClient
+        .from('flowers')
+        .update(product)
+        .eq('id', id);
+    } else {
+      result = await supabaseClient
+        .from('flowers')
+        .insert(product);
+    }
+
+    if (result.error) throw result.error;
+
+    flowerStatus.textContent = 'บันทึกข้อมูลสำเร็จค่ะ 🌷';
+    resetFlowerForm();
+    await loadAdminFlowers();
+
+  } catch (error) {
+    flowerStatus.textContent = error.message || 'เกิดข้อผิดพลาด';
+  }
+});
+
+document.getElementById('cancel-edit-flower')
+  .addEventListener('click', resetFlowerForm);
+
+// ===== SAVE SHIPPING SETTINGS =====
+async function saveShippingRates() {
+  const status = document.getElementById('shipping-admin-status');
+
+  try {
+    const { data: { user }, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (!user || user.id !== OWNER_UID) {
+      throw new Error('ไม่มีสิทธิ์บันทึกค่าจัดส่ง');
+    }
+
+    status.textContent = 'กำลังบันทึกการตั้งค่าขนส่ง...';
+
+    const providers = ['flash', 'ems'];
+
+    for (const prefix of providers) {
+
+      const rates = {
+        rate_s: Number(document.getElementById(`${prefix}-rate-s`).value),
+        rate_m: Number(document.getElementById(`${prefix}-rate-m`).value),
+        rate_l: Number(document.getElementById(`${prefix}-rate-l`).value),
+        rate_xl: Number(document.getElementById(`${prefix}-rate-xl`).value)
+      };
+
+      for (const [key, value] of Object.entries(rates)) {
+        if (!Number.isFinite(value) || value < 0) {
+          throw new Error(`กรุณาตรวจสอบราคา ${prefix.toUpperCase()} ${key}`);
+        }
+      }
+
+      const isEnabled = document.getElementById(
+        `shipping-${prefix}-enabled`
+      ).checked;
+
+      const { error } = await supabaseClient
+        .from('shipping_settings')
+        .update({
+          is_enabled: isEnabled,
+          ...rates,
+          updated_at: new Date().toISOString()
+        })
+        .eq('provider', prefix);
+
+      if (error) throw error;
+    }
+
+    status.textContent = 'บันทึกการตั้งค่าขนส่งเรียบร้อยแล้วค่ะ 🌷';
+
+  } catch (err) {
+    console.error('Save shipping settings error:', err);
+    status.textContent =
+      err.message || 'ไม่สามารถบันทึกการตั้งค่าขนส่งได้';
+  }
+}
+  
+// ===== LOAD SHIPPING SETTINGS =====
+async function loadAdminShippingSettings() {
+  const status = document.getElementById('shipping-admin-status');
+
+  try {
+    status.textContent = 'กำลังโหลดการตั้งค่าขนส่ง...';
+
+    const { data, error } = await supabaseClient
+      .from('shipping_settings')
+      .select('provider, is_enabled, rate_s, rate_m, rate_l, rate_xl');
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      status.textContent = 'ยังไม่มีข้อมูลการตั้งค่าขนส่ง';
+      return;
+    }
+
+    data.forEach(item => {
+      const prefix = item.provider;
+
+      if (prefix !== 'flash' && prefix !== 'ems') return;
+
+      document.getElementById(
+        `shipping-${prefix}-enabled`
+      ).checked = item.is_enabled;
+
+      document.getElementById(`${prefix}-rate-s`).value =
+        item.rate_s ?? 0;
+
+      document.getElementById(`${prefix}-rate-m`).value =
+        item.rate_m ?? 0;
+
+      document.getElementById(`${prefix}-rate-l`).value =
+        item.rate_l ?? 0;
+
+      document.getElementById(`${prefix}-rate-xl`).value =
+        item.rate_xl ?? 0;
+    });
+
+    status.textContent = 'โหลดค่าจัดส่งเรียบร้อยแล้วค่ะ';
+
+  } catch (err) {
+    console.error('Load shipping settings error:', err);
+    status.textContent =
+      err.message || 'ไม่สามารถโหลดการตั้งค่าขนส่งได้';
+  }
+}
+  
+// ===== DISCOUNT ADMIN SYSTEM =====
+// โหลดการตั้งค่าส่วนลด
+async function loadAdminDiscountSettings() {
+  const status = document.getElementById('discount-admin-status');
+
+  try {
+    status.textContent = 'กำลังโหลดการตั้งค่าส่วนลด...';
+
+    const { data, error } = await supabaseClient
+      .from('discount_settings')
+      .select('id, discount_name, is_enabled, discount_type, discount_value')
+      .eq('id', 1)
+      .single();
+
+    if (error) throw error;
+
+    document.getElementById('discount-name').value =
+      data.discount_name || '';
+
+    document.getElementById('discount-enabled').checked =
+      data.is_enabled === true;
+
+    document.getElementById('discount-type').value =
+      data.discount_type || 'percentage';
+
+    document.getElementById('discount-value').value =
+      data.discount_value ?? 0;
+
+    status.textContent = 'โหลดการตั้งค่าส่วนลดเรียบร้อยแล้วค่ะ';
+
+  } catch (error) {
+    console.error('Load discount settings error:', error);
+
+    status.textContent =
+      error.message || 'ไม่สามารถโหลดการตั้งค่าส่วนลดได้';
+  }
+}
+
+
+// บันทึกการตั้งค่าส่วนลด
+async function saveDiscountSettings() {
+  const status = document.getElementById('discount-admin-status');
+
+  try {
+    status.textContent = 'กำลังบันทึกการตั้งค่าส่วนลด...';
+
+    // ตรวจสอบสิทธิ์เจ้าของร้าน
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (authData.user?.id !== OWNER_UID) {
+      throw new Error('คุณไม่มีสิทธิ์จัดการส่วนลด');
+    }
+
+    const discountName = document
+      .getElementById('discount-name')
+      .value.trim();
+
+    const discountEnabled = document
+      .getElementById('discount-enabled')
+      .checked;
+
+    const discountType = document
+      .getElementById('discount-type')
+      .value;
+
+    const discountValue = Number(
+      document.getElementById('discount-value').value
+    );
+
+    if (!discountName) {
+      throw new Error('กรุณากรอกชื่อส่วนลด');
+    }
+
+    if (!['percentage', 'fixed'].includes(discountType)) {
+      throw new Error('ประเภทส่วนลดไม่ถูกต้อง');
+    }
+
+    if (!Number.isFinite(discountValue) || discountValue < 0) {
+      throw new Error('กรุณากรอกมูลค่าส่วนลดให้ถูกต้อง');
+    }
+
+    if (discountType === 'percentage' && discountValue > 100) {
+      throw new Error('ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100%');
+    }
+
+    const { error } = await supabaseClient
+      .from('discount_settings')
+      .update({
+        discount_name: discountName,
+        is_enabled: discountEnabled,
+        discount_type: discountType,
+        discount_value: discountValue,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', 1);
+
+    if (error) throw error;
+
+    status.textContent = 'บันทึกการตั้งค่าส่วนลดเรียบร้อยแล้วค่ะ 🌷';
+
+  } catch (error) {
+    console.error('Save discount settings error:', error);
+
+    status.textContent =
+      error.message || 'ไม่สามารถบันทึกการตั้งค่าส่วนลดได้';
+  }
+}
+// ===== END DISCOUNT ADMIN SYSTEM =====
+
+// ===== WRAPPING MATERIAL ADMIN SYSTEM =====
+const wrappingForm = document.getElementById('wrapping-form');
+const wrappingStatus = document.getElementById('admin-wrapping-status');
+const wrappingList = document.getElementById('admin-wrapping-list');
+
+
+async function loadAdminWrappingMaterials() {
+  const { data, error } = await supabaseClient
+    .from('wrapping_materials')
+    .select('*')
+    .order('id', { ascending: true });
+
+  if (error) {
+    wrappingStatus.textContent =
+      'โหลดวัสดุไม่สำเร็จ: ' + error.message;
+    return;
+  }
+
+  wrappingList.innerHTML = '';
+
+  // เติมรายชื่อวัสดุลง Dropdown
+  const select = document.getElementById(
+    'manage-wrapping-material'
+  );
+
+  if (select) {
+    const oldValue = select.value;
+
+    select.innerHTML =
+      '<option value="">เลือกวัสดุห่อ</option>';
+
+    (data || []).forEach(material => {
+      const option = document.createElement('option');
+      option.value = material.id;
+      option.textContent = material.name;
+      select.appendChild(option);
+    });
+
+    if (oldValue) {
+      select.value = oldValue;
+    }
+  }
+
+  if (!data || data.length === 0) {
+    wrappingList.textContent = 'ยังไม่มีข้อมูลวัสดุห่อ';
+    return;
+  }
+
+  data.forEach(material => {
+    const item = document.createElement('details');
+    item.style.cssText = 'padding:10px 12px;margin:8px 0;background:white;border:1px solid #e8e1d8;border-radius:10px;';
+    const summary = document.createElement('summary');
+    summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
+    const title = document.createElement('strong');
+    title.textContent = material.name;
+    const thumb = document.createElement('img');
+    thumb.src = material.image_url || '';
+    thumb.alt = '';
+    thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
+    if (material.image_url) summary.appendChild(thumb);
+    summary.appendChild(title);
+ const info = document.createElement('p');
+info.textContent =
+  (material.description || '') +
+  ' | ราคา ' + material.price + ' บาท' +
+  ' | สี: ' + ((material.colors || []).join(', ') || 'ยังไม่ได้กำหนดสี');
+
+    item.append(title, info);
+
+    if (material.image_url) {
+      const image = document.createElement('img');
+      image.src = material.image_url;
+      image.alt = material.name;
+      image.style.cssText =
+        'width:100px;height:100px;object-fit:cover;border-radius:8px;';
+      item.appendChild(image);
+    }
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.textContent = 'แก้ไข';
+    editButton.onclick = () => editWrappingMaterial(material);
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'ลบ';
+    deleteButton.style.marginLeft = '8px';
+    deleteButton.onclick = () =>
+      deleteWrappingMaterial(material.id);
+
+    const expanded = document.createElement('div');
+    expanded.style.cssText = 'padding:10px 0 2px;';
+    expanded.append(info);
+    if (material.image_url) expanded.appendChild(image);
+    expanded.append(editButton, deleteButton);
+    item.append(summary, expanded);
+    wrappingList.appendChild(item);
+  });
+}
+
+// โหลดสีของวัสดุที่เลือกในระบบจัดการรูปภาพ
+async function loadManageWrappingColors(materialId) {
+  const colorSelect = document.getElementById(
+    'manage-wrapping-color'
+  );
+
+  const imageList = document.getElementById(
+    'manage-wrapping-image-list'
+  );
+
+  if (!colorSelect) return;
+
+  colorSelect.innerHTML =
+    '<option value="">กำลังโหลดสี...</option>';
+
+  if (imageList) {
+    imageList.innerHTML = '';
+  }
+
+  if (!materialId) {
+    colorSelect.innerHTML =
+      '<option value="">เลือกสี</option>';
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('wrapping_materials')
+      .select('colors')
+      .eq('id', Number(materialId))
+      .single();
+
+    if (error) throw error;
+
+    const colors = Array.isArray(data.colors)
+      ? data.colors
+      : [];
+
+    colorSelect.innerHTML =
+      '<option value="">เลือกสี</option>';
+
+    if (colors.length === 0) {
+      colorSelect.innerHTML =
+        '<option value="">วัสดุนี้ยังไม่มีสี</option>';
+      return;
+    }
+
+    colors.forEach(color => {
+      const option = document.createElement('option');
+      option.value = color;
+      option.textContent = color;
+      colorSelect.appendChild(option);
+    });
+
+  } catch (error) {
+    console.error('โหลดสีวัสดุไม่สำเร็จ:', error);
+
+    colorSelect.innerHTML =
+      '<option value="">โหลดสีไม่สำเร็จ</option>';
+  }
+}
+
+// เมื่อเลือกวัสดุ ให้โหลดสีของวัสดุนั้น
+document.getElementById('manage-wrapping-material')
+  .addEventListener('change', event => {
+    loadManageWrappingColors(event.target.value);
+  });
+
+// เมื่อเลือกสี ให้โหลดรายการรูปภาพของสีนั้น
+document.getElementById('manage-wrapping-color')
+  .addEventListener('change', () => {
+    loadManageWrappingImages();
+  });
+
+// แก้ไขข้อมูลวัสดุ
+
+function editWrappingMaterial(material) {
+  document.getElementById('edit-wrapping-id').value = material.id;
+
+  document.getElementById('admin-wrapping-name').value =
+    material.name || '';
+
+  document.getElementById('admin-wrapping-slug').value =
+    material.slug || '';
+
+  document.getElementById('admin-wrapping-colors').value =
+    (material.colors || []).join(', ');
+
+  document.getElementById('admin-wrapping-description').value =
+    material.description || '';
+
+  document.getElementById('admin-wrapping-price').value =
+    material.price ?? 0;
+
+  // แสดงภาพรวมวัสดุที่เคยอัปโหลดไว้
+  const preview = document.getElementById(
+    'admin-wrapping-overview-preview'
+  );
+
+  if (material.image_url) {
+    preview.innerHTML = '';
+
+    const image = document.createElement('img');
+    image.src = material.image_url;
+    image.alt = 'ภาพรวม ' + material.name;
+    image.style.cssText =
+      'width:120px;height:120px;object-fit:cover;border-radius:8px;margin-top:10px;';
+
+    preview.appendChild(image);
+  } else {
+    preview.textContent = 'ยังไม่มีภาพรวมวัสดุ';
+  }
+
+  document.getElementById(
+    'admin-wrapping-overview-status'
+  ).textContent = '';
+
+  document.getElementById(
+    'admin-wrapping-overview-image'
+  ).value = '';
+
+  wrappingStatus.textContent = 'กำลังแก้ไข: ' + material.name;
+  wrappingForm.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ล้างฟอร์มวัสดุ
+function resetWrappingForm() {
+  wrappingForm.reset();
+
+  document.getElementById('edit-wrapping-id').value = '';
+  wrappingStatus.textContent = '';
+
+  document.getElementById('admin-wrapping-overview-preview').innerHTML = '';
+  document.getElementById('admin-wrapping-overview-status').textContent = '';
+  document.getElementById('admin-wrapping-overview-image').value = '';
+}
+
+// ลบข้อมูลวัสดุ
+async function deleteWrappingMaterial(id) {
+  if (!confirm('ยืนยันลบวัสดุห่อนี้หรือไม่?')) return;
+
+  const { error } = await supabaseClient
+    .from('wrapping_materials')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    wrappingStatus.textContent = 'ลบไม่สำเร็จ: ' + error.message;
+    return;
+  }
+
+  wrappingStatus.textContent = 'ลบข้อมูลวัสดุสำเร็จค่ะ';
+  await loadAdminWrappingMaterials();
+  await loadWrappingMaterials();
+}
+
+// ปุ่มยกเลิกการแก้ไข
+document.getElementById('cancel-edit-wrapping')
+  .addEventListener('click', resetWrappingForm);
+
+// เพิ่มหรือแก้ไขข้อมูลวัสดุ
+wrappingForm.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  try {
+    const { data: authData } = await supabaseClient.auth.getUser();
+
+    if (authData.user?.id !== OWNER_UID) {
+      throw new Error('คุณไม่มีสิทธิ์จัดการวัสดุ');
+    }
+
+    const id = document.getElementById('edit-wrapping-id').value;
+    const name = document.getElementById('admin-wrapping-name')
+      .value.trim();
+const slug = document
+  .getElementById('admin-wrapping-slug')
+  .value.trim()
+  .toLowerCase();
+
+if (!/^[a-z0-9-]+$/.test(slug)) {
+  throw new Error('Slug ใช้ได้เฉพาะภาษาอังกฤษตัวเล็ก ตัวเลข และ - เท่านั้น');
+}
+    const description = document
+      .getElementById('admin-wrapping-description')
+      .value.trim();
+const colors = document
+  .getElementById('admin-wrapping-colors')
+  .value
+  .split(',')
+  .map(color => color.trim())
+  .filter(color => color !== '');
+    
+const price = Number(
+  document.getElementById('admin-wrapping-price').value
+);
+
+if (!name) {
+  throw new Error('กรุณากรอกชื่อวัสดุห่อ');
+}
+
+if (!Number.isFinite(price) || price < 0) {
+  throw new Error('กรุณากรอกราคาให้ถูกต้อง');
+}
+
+// เตรียมข้อมูลวัสดุสำหรับบันทึก
+const material = {
+  name,
+  slug,
+  description,
+  colors,
+  price
+};
+
+let result;
+
+    if (id) {
+      result = await supabaseClient
+        .from('wrapping_materials')
+        .update(material)
+        .eq('id', id);
+    } else {
+      result = await supabaseClient
+        .from('wrapping_materials')
+        .insert(material);
+    }
+
+    if (result.error) throw result.error;
+
+    wrappingStatus.textContent = 'บันทึกข้อมูลวัสดุสำเร็จค่ะ 🌷';
+
+    resetWrappingForm();
+
+    await loadAdminWrappingMaterials();
+    await loadWrappingMaterials();
+
+  } catch (error) {
+    wrappingStatus.textContent =
+      error.message || 'เกิดข้อผิดพลาดในการบันทึก';
+  }
+});
+
+// ===== WRAPPING OVERVIEW IMAGE UPLOAD =====
+
+document.getElementById('upload-wrapping-overview')
+  .addEventListener('click', async () => {
+
+    const status = document.getElementById(
+      'admin-wrapping-overview-status'
+    );
+
+    const fileInput = document.getElementById(
+      'admin-wrapping-overview-image'
+    );
+
+    try {
+      const { data: authData } =
+        await supabaseClient.auth.getUser();
+
+      if (authData.user?.id !== OWNER_UID) {
+        throw new Error('คุณไม่มีสิทธิ์จัดการวัสดุ');
+      }
+
+      const id = document.getElementById(
+        'edit-wrapping-id'
+      ).value;
+
+      if (!id) {
+        throw new Error(
+          'กรุณาบันทึกวัสดุห่อก่อน แล้วเลือกแก้ไขวัสดุนั้นเพื่ออัปโหลดภาพ'
+        );
+      }
+
+      const file = fileInput.files[0];
+
+      if (!file) {
+        throw new Error('กรุณาเลือกรูปภาพก่อน');
+      }
+
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        throw new Error('รองรับเฉพาะ JPG, PNG และ WebP');
+      }
+
+      status.textContent = 'กำลังอัปโหลดภาพ...';
+
+      const fileExt = file.name.split('.').pop().toLowerCase();
+      const filePath =
+        `wrapping-overview/${id}-${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } =
+        await supabaseClient.storage
+          .from('flower-images')
+          .upload(filePath, file, {
+            upsert: true
+          });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } =
+        supabaseClient.storage
+          .from('flower-images')
+          .getPublicUrl(filePath);
+
+      const imageUrl = publicData.publicUrl;
+
+      const { error: updateError } =
+        await supabaseClient
+          .from('wrapping_materials')
+          .update({ image_url: imageUrl })
+          .eq('id', id);
+
+      if (updateError) throw updateError;
+
+      status.textContent = 'อัปโหลดภาพรวมสำเร็จแล้ว 🌷';
+
+      document.getElementById(
+        'admin-wrapping-overview-preview'
+      ).innerHTML = `
+        <img
+          src="${imageUrl}"
+          alt="ภาพรวมวัสดุห่อ"
+          style="width:120px;height:120px;object-fit:cover;border-radius:8px;margin-top:10px;"
+        >
+      `;
+
+      fileInput.value = '';
+
+      await loadAdminWrappingMaterials();
+      await loadWrappingMaterials();
+
+    } catch (error) {
+      status.textContent =
+        error.message || 'อัปโหลดภาพไม่สำเร็จ';
+    }
+  });
+
+// ===== END WRAPPING OVERVIEW IMAGE UPLOAD =====
+// ===== END WRAPPING MATERIAL ADMIN SYSTEM =====
+// ===== RENDER ORDER BILL =====
+
+function escapeBillHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[char]);
+}
+
+function formatBillPrice(price) {
+  return Number(price || 0).toLocaleString('th-TH') + ' บาท';
+}
+
+
+// ===== CALCULATE BILL DISCOUNT =====
+function calculateBillDiscount(productSubtotal) {
+
+  billDiscountAmount = 0;
+
+  const discount = customerDiscountSettings;
+
+  if (!discount || !discount.is_enabled) {
+    return 0;
+  }
+
+  const value = Number(discount.discount_value) || 0;
+
+  if (value <= 0 || productSubtotal <= 0) {
+    return 0;
+  }
+
+  if (discount.discount_type === 'percentage') {
+    billDiscountAmount =
+      productSubtotal * value / 100;
+
+  } else if (discount.discount_type === 'fixed') {
+    billDiscountAmount = value;
+  }
+
+  // ป้องกันส่วนลดมากกว่ายอดสินค้า
+  billDiscountAmount = Math.min(
+    productSubtotal,
+    Math.max(0, billDiscountAmount)
+  );
+
+  // ปัดเศษเป็นจำนวนเต็มบาท
+  billDiscountAmount = Math.round(billDiscountAmount);
+
+  return billDiscountAmount;
+}
+
+  
+function renderOrderBill() {
+  const flowerArea = document.getElementById('billFlowerItems');
+  const wrappingArea = document.getElementById('billWrappingItems');
+  const subtotalArea = document.getElementById('billProductSubtotal');
+
+  if (!flowerArea || !wrappingArea || !subtotalArea) {
+    console.error('ไม่พบพื้นที่แสดงรายการในหน้าบิล');
+    return;
+  }
+
+  // ===== FLOWER ITEMS =====
+
+  const flowerSum = cart.reduce(
+    (sum, item) =>
+      sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+
+  if (cart.length === 0) {
+    flowerArea.innerHTML =
+      '<p class="note">ไม่มีรายการดอกไม้</p>';
+  } else {
+    flowerArea.innerHTML = cart.map(item => {
+      const name = escapeBillHTML(item.name);
+      const qty = Number(item.qty || 0);
+      const price = Number(item.price || 0);
+      const total = price * qty;
+
+      return `
+        <div class="bill-item">
+          <div class="bill-item-info">
+            <strong>${name}</strong>
+            <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
+          </div>
+          <strong class="bill-item-price">
+            ${formatBillPrice(total)}
+          </strong>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ===== WRAPPING ITEMS =====
+
+  const wrappingSum = wrappingCart.reduce(
+    (sum, item) =>
+      sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+
+  if (wrappingCart.length === 0) {
+    wrappingArea.innerHTML =
+      '<p class="note">ไม่มีรายการวัสดุห่อ</p>';
+  } else {
+    wrappingArea.innerHTML = wrappingCart.map(item => {
+      const name = escapeBillHTML(item.name);
+      const color = item.color
+        ? ' · ' + escapeBillHTML(item.color)
+        : '';
+
+      const qty = Number(item.qty || 0);
+      const price = Number(item.price || 0);
+      const total = price * qty;
+
+      return `
+        <div class="bill-item">
+          <div class="bill-item-info">
+            <strong>${name}${color}</strong>
+            <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
+          </div>
+          <strong class="bill-item-price">
+            ${formatBillPrice(total)}
+          </strong>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ===== PRODUCT SUBTOTAL =====
+
+  const productSubtotal = flowerSum + wrappingSum;
+
+  // คำนวณส่วนลดจากยอดดอกไม้และวัสดุห่อเท่านั้น
+  const discountAmount =
+    calculateBillDiscount(productSubtotal);
+
+  // แสดงรายละเอียดส่วนลด
+  const discountArea =
+    document.getElementById('billDiscountDetails');
+
+  if (discountArea) {
+    if (discountAmount > 0) {
+      const discountName =
+        escapeBillHTML(
+          customerDiscountSettings.discount_name || 'ส่วนลด'
+        );
+
+      const discountType =
+        customerDiscountSettings.discount_type === 'percentage'
+          ? `${Number(customerDiscountSettings.discount_value)}%`
+          : 'จำนวนเงินคงที่';
+
+      discountArea.innerHTML = `
+        <div class="bill-summary-row">
+          <span>${discountName} (${discountType})</span>
+          <strong>- ${formatBillPrice(discountAmount)}</strong>
+        </div>
+      `;
+    } else {
+      discountArea.innerHTML =
+        '<p class="note">ไม่มีส่วนลด</p>';
+    }
+  }
+
+  // ===== PRODUCT SUMMARY =====
+
+  subtotalArea.innerHTML = `
+    <div class="bill-summary-row">
+      <span>รวมค่าดอกไม้</span>
+      <strong>${formatBillPrice(flowerSum)}</strong>
+    </div>
+
+    <div class="bill-summary-row">
+      <span>รวมค่าวัสดุห่อ</span>
+      <strong>${formatBillPrice(wrappingSum)}</strong>
+    </div>
+
+    <div class="bill-summary-row bill-summary-total">
+      <span>รวมยอดสินค้า</span>
+      <strong>${formatBillPrice(productSubtotal)}</strong>
+    </div>
+
+    <div class="bill-summary-row">
+      <span>ส่วนลด</span>
+      <strong>- ${formatBillPrice(discountAmount)}</strong>
+    </div>
+
+    <div class="bill-summary-row bill-summary-total">
+      <span>ยอดสินค้าหลังหักส่วนลด</span>
+      <strong>${formatBillPrice(productSubtotal - discountAmount)}</strong>
+    </div>
+  `;
+
+  // ===== BILL GRAND TOTAL =====
+
+  const grandTotalArea =
+    document.getElementById('billGrandTotal');
+
+  if (grandTotalArea) {
+    const provider =
+      document.getElementById('shippingProvider')?.value || '';
+
+    const boxSize = calculateShippingBoxSize();
+    const setting = customerShippingSettings[provider];
+
+    let shippingReady = false;
+
+    if (provider && setting?.is_enabled && boxSize) {
+      if (provider === 'ems') {
+        shippingReady = true;
+      } else if (
+        provider === 'flash' &&
+        shippingAreaStatus === 'success' &&
+        shippingAreaRule
+      ) {
+        shippingReady = true;
+      }
+    }
+
+    if (shippingReady) {
+      const shippingTotal =
+        shippingBaseFee + shippingSurcharge;
+
+      const grandTotal =
+        productSubtotal - discountAmount + shippingTotal;
+
+      grandTotalArea.textContent =
+        formatBillPrice(grandTotal);
+    } else {
+      grandTotalArea.textContent = 'รอตรวจสอบค่าจัดส่ง';
+    }
+  }
+}
+
+// ===== VALIDATE BILL CUSTOMER INFORMATION =====
+function validateBillCustomerForm() {
+
+  const requiredFields = [
+    {
+      id: 'billRecipientName',
+      message: 'กรุณากรอกชื่อผู้รับค่ะ'
+    },
+    {
+      id: 'billRecipientPhone',
+      message: 'กรุณากรอกเบอร์โทรศัพท์ค่ะ'
+    },
+    {
+      id: 'billHouseNumber',
+      message: 'กรุณากรอกบ้านเลขที่ค่ะ'
+    },
+    {
+      id: 'billSubdistrict',
+      message: 'กรุณากรอกตำบล / แขวงค่ะ'
+    },
+    {
+      id: 'billDistrict',
+      message: 'กรุณากรอกอำเภอ / เขตค่ะ'
+    },
+    {
+      id: 'billProvince',
+      message: 'กรุณากรอกจังหวัดค่ะ'
+    },
+    {
+      id: 'billPostcode',
+      message: 'กรุณากรอกรหัสไปรษณีย์ค่ะ'
+    }
+  ];
+
+  // ตรวจสอบช่องที่จำเป็น
+  for (const field of requiredFields) {
+    const input = document.getElementById(field.id);
+
+    if (!input || !input.value.trim()) {
+      alert(field.message);
+      input?.focus();
+      return false;
+    }
+  }
+
+  // ตรวจสอบเบอร์โทรศัพท์
+  const phoneInput =
+    document.getElementById('billRecipientPhone');
+
+  const phone = phoneInput.value.replace(/\D/g, '');
+
+  const validPhone =
+    /^0\d{8,9}$/.test(phone) ||
+    /^66\d{8,9}$/.test(phone);
+
+  if (!validPhone) {
+    alert('กรุณาตรวจสอบเบอร์โทรศัพท์อีกครั้งค่ะ');
+    phoneInput.focus();
+    return false;
+  }
+
+  // ตรวจสอบรหัสไปรษณีย์
+  const postcodeInput =
+    document.getElementById('billPostcode');
+
+  const postcode = postcodeInput.value.trim();
+
+  if (!/^\d{5}$/.test(postcode)) {
+    alert('กรุณากรอกรหัสไปรษณีย์เป็นตัวเลข 5 หลักค่ะ');
+    postcodeInput.focus();
+    return false;
+  }
+
+  return true;
+}
+// ===== END VALIDATE BILL CUSTOMER INFORMATION =====
+
+// ===== COPY ADDRESS FROM CART TO BILL =====
+function fillBillAddressFromCart() {
+
+  const addressFields = [
+    {
+      source: 'shippingSubdistrict',
+      target: 'billSubdistrict'
+    },
+    {
+      source: 'shippingDistrict',
+      target: 'billDistrict'
+    },
+    {
+      source: 'shippingProvince',
+      target: 'billProvince'
+    },
+    {
+      source: 'shippingPostcode',
+      target: 'billPostcode'
+    }
+  ];
+
+  addressFields.forEach(field => {
+
+    const sourceInput =
+      document.getElementById(field.source);
+
+    const targetInput =
+      document.getElementById(field.target);
+
+    if (sourceInput && targetInput) {
+
+      // เติมเฉพาะช่องที่ยังว่าง
+      // เพื่อไม่เขียนทับข้อมูลที่ลูกค้าแก้ไขในหน้าบิล
+      if (!targetInput.value.trim()) {
+        targetInput.value = sourceInput.value.trim();
+      }
+
+    }
+
+  });
+
+}
+// ===== END COPY ADDRESS =====
+
+  
+// ===== OPEN ORDER BILL =====
+async function openOrderBill() {
+
+  if (cart.length === 0) {
+    alert('กรุณาเลือกดอกไม้หรือวัสดุห่อก่อนค่ะ');
+    return;
+  }
+
+  const provider =
+    document.getElementById('shippingProvider')?.value || '';
+
+  if (!provider) {
+    alert('กรุณาเลือกบริษัทขนส่งก่อนค่ะ');
+    return;
+  }
+
+  // โหลดส่วนลดล่าสุดจาก Supabase
+  await loadCustomerDiscountSettings();
+
+  // คำนวณยอดและแสดงรายละเอียด
+  updateTotal();
+  fillBillAddressFromCart();
+  renderOrderBill();
+  renderBillShippingDetails();
+
+  const billPage = document.getElementById('orderBillPage');
+
+  if (!billPage) {
+    alert('ไม่พบหน้าบิล กรุณาตรวจสอบ HTML ของหน้าบิลค่ะ');
+    return;
+  }
+
+  document.querySelector('main').hidden = true;
+
+  billPage.hidden = false;
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+}
+  
+</script>
+
+
+<nav class="mobile-bottom-nav" aria-label="เมนูหลักสำหรับมือถือและแท็บเล็ต">
+  <button type="button" data-bottom-nav="flowers" class="is-active" onclick="bottomNavGo('flowers')" aria-label="เลือกดอกไม้">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg>
+    <span class="nav-label">ดอกไม้</span>
+  </button>
+  <button type="button" data-bottom-nav="wrapping" onclick="bottomNavGo('wrapping')" aria-label="เลือกวัสดุห่อ">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
+    <span class="nav-label">วัสดุห่อ</span>
+  </button>
+  <button type="button" data-bottom-nav="cart" onclick="bottomNavGo('cart')" aria-label="ดูตะกร้าสินค้า">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+    <span class="nav-count" id="bottomNavCartCount">0</span>
+    <span class="nav-label">ตะกร้า</span>
+  </button>
+  <a href="status.html" data-bottom-nav="tracking" aria-label="ติดตามคำสั่งซื้อ">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M7 10h4m-4 3h3"/></svg>
+    <span class="nav-label">ติดตาม</span>
+  </a>
+  <a href="https://lin.ee/xyKrGUT" target="_blank" rel="noopener noreferrer" data-bottom-nav="contact" aria-label="ติดต่อร้านทาง LINE">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.8 3 2.5 6.5 2.5 10.8c0 3.8 3.2 7 7.5 7.6.4.1.7.3.7.7v1.5c0 .4.3.5.6.3 2.2-1.2 4.2-2.8 5.7-4.5 2.5-1.4 4-3.4 4-5.8C21 6.3 17 3 12 3Z"/><path d="M7.5 10h9m-9 3h6"/></svg>
+    <span class="nav-label">ติดต่อ</span>
+  </a>
+  <button type="button" data-bottom-nav="admin" onclick="bottomNavGo('admin')" aria-label="เข้าสู่ระบบแอดมิน">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.4 3.1-5.2 7-5.2s6.4 1.8 7 5.2"/></svg>
+    <span class="nav-label">แอดมิน</span>
+  </button>
+</nav>
+
+</body>
+</html>
+, 'i').test(file.name)
+    );
+    thumb.src = flower.image_url || (flowerImage
+      ? supabaseClient.storage.from('flower-images').getPublicUrl(flowerImage.name).data.publicUrl
+      : '');
     thumb.alt = '';
     thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
     if (!flower.image_url) thumb.style.display = 'none';
