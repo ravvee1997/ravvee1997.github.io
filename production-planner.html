@@ -808,9 +808,12 @@ async function ppSaveProductionDueDate(productionOrderId) {
       ppEscape(day.total_used_minutes) + '/' + ppEscape(day.capacity_minutes) +
       ' นาที · เหลือ ' + ppEscape(day.remaining_minutes) + ' นาที</div>'
     ).join("");
+    const oldShipByDate = result.old_due_date ? new Date(result.old_due_date + "T00:00:00Z") : null;
+    if (oldShipByDate) oldShipByDate.setUTCDate(oldShipByDate.getUTCDate() - 2);
+    const oldShipBy = result.old_ship_by || (oldShipByDate ? oldShipByDate.toISOString().slice(0, 10) : "—");
     box.innerHTML = '<strong>ผลตรวจแผนกำหนดส่งใหม่</strong>' +
       '<p class="note">กำหนดส่งเดิม ' + ppEscape(result.old_due_date) + ' → ใหม่ ' + ppEscape(result.new_due_date) +
-      '<br>Ship-by เดิม ' + ppEscape(result.old_ship_by) + ' → ใหม่ ' + ppEscape(result.new_ship_by) +
+      '<br>Ship-by เดิม ' + ppEscape(oldShipBy) + ' → ใหม่ ' + ppEscape(result.new_ship_by) +
       '<br>รายการที่ต้องย้าย ' + ppEscape(result.moved_entries || 0) + ' รายการ</p>' +
       (dailyHtml || '<p class="note">ไม่จำเป็นต้องย้ายรายการงานที่จองไว้</p>') +
       '<p class="note">นี่เป็นเพียง Preview ยังไม่มีการเปลี่ยนตารางจริงหรือกำหนดส่ง</p>' +
