@@ -284,6 +284,7 @@ input::placeholder{color:#998a7e}
     <div class="panel"><strong>ขั้นตอนทั้งหมด</strong><div id="pp-count-tasks">—</div></div>
     <div class="panel"><strong>งานตามตาราง</strong><div id="pp-count-entries">—</div></div>
     <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
+    <div class="panel"><strong>สินค้าสำเร็จรูปในสต๊อก</strong><div id="pp-count-stock">—</div></div>
   </div>
   <h3>คิวคำสั่งผลิต</h3>
   <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
@@ -680,6 +681,8 @@ function renderProductionPlanner() {
   document.getElementById("pp-count-tasks").textContent = tasks.length;
   document.getElementById("pp-count-entries").textContent = entries.length;
   document.getElementById("pp-count-active").textContent = active.length;
+  const stockCount = document.getElementById("pp-count-stock");
+  if (stockCount) stockCount.textContent = finishedStock.filter(x => x.stock_status === "in_stock").length;
 
   const ordersList = document.getElementById("pp-orders-list");
   ordersList.innerHTML = orders.length ? orders.map(order => {
