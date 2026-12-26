@@ -344,6 +344,11 @@
 }
 
 /* ===== END ORDER STATUS TIMELINE ===== */
+.tracking-refresh-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:520px;margin:24px auto 8px}
+.tracking-refresh-button{padding:10px 16px;border:1px solid #b99a88;border-radius:9px;background:#fffaf6;color:#806d62;font-size:12px;cursor:pointer}
+.tracking-refresh-button:disabled{opacity:.6;cursor:wait}
+.tracking-updated-at{color:#998b7e;font-size:11px;text-align:right}
+@media(max-width:480px){.tracking-refresh-bar{align-items:flex-start}.tracking-refresh-button{white-space:nowrap}}
 
     .payment-box {
       display: none;
@@ -1261,6 +1266,10 @@
 
 </div>
 
+<div class="tracking-refresh-bar" id="trackingRefreshBar" hidden>
+<button type="button" class="tracking-refresh-button" id="trackingRefreshButton" onclick="refreshOrderStatus()">↻ รีเฟรชสถานะ</button>
+<span class="tracking-updated-at" id="trackingUpdatedAt" aria-live="polite"></span>
+</div>
 <div class="status-list" id="statusList"></div>
 
 <!-- CUSTOMER CANCEL ORDER -->
@@ -1538,7 +1547,9 @@ document.addEventListener('DOMContentLoaded', function () {
 // ==========================================
 // LOAD ORDER STATUS
 // ==========================================
-async function loadOrderStatus() {
+async function loadOrderStatus(options = {}) {
+  const preserveView = options.preserveView === true;
+  const savedScrollY = preserveView ? window.scrollY : null;
 
   const phoneInput = document.getElementById('trackingPhone');
   const trackingTokenInput = document.getElementById('trackingToken');
@@ -1549,6 +1560,7 @@ async function loadOrderStatus() {
   const trackingError = document.getElementById('trackingError');
   const trackingLoading = document.getElementById('trackingLoading');
   const trackingButton = document.getElementById('trackingButton');
+  const refreshButton = document.getElementById('trackingRefreshButton');
 
   const phone = phoneInput.value.trim();
   const trackingToken = trackingTokenInput.value.trim();
@@ -1565,8 +1577,13 @@ async function loadOrderStatus() {
   }
 
   trackingLoading.style.display = 'block';
-  trackingButton.disabled = true;
-  trackingButton.textContent = 'กำลังตรวจสอบ...';
+  if (!preserveView) {
+    trackingButton.disabled = true;
+    trackingButton.textContent = 'กำลังตรวจสอบ...';
+  } else if (refreshButton) {
+    refreshButton.disabled = true;
+    refreshButton.textContent = 'กำลังอัปเดต...';
+  }
 
   try {
 
@@ -1617,9 +1634,10 @@ async function loadOrderStatus() {
     window.currentOrderHistory = data.history || [];
 
 // ==========================================
-// RESET PAYMENT SUBMISSION FORM
+// RESET PAYMENT SUBMISSION FORM ON NEW LOOKUP ONLY
 // ==========================================
 
+if (!preserveView) {
 const slipInput = document.getElementById('paymentSlip');
 const noteInput = document.getElementById('paymentCustomerNote');
 const submitButton = document.getElementById('submitPaymentButton');
@@ -1636,6 +1654,7 @@ submitButton.textContent = 'Submit Payment · แจ้งชำระเงิ�
 
 paymentMessage.textContent = '';
 paymentMessage.className = '';
+}
 
     // แสดงเลขคำสั่งซื้อหลังตรวจสอบตัวตนสำเร็จ
     orderNumberElement.textContent = data.order.order_number;
@@ -1646,18 +1665,18 @@ paymentMessage.className = '';
       window.currentOrder,
       window.currentOrderHistory
     );
+    document.getElementById('trackingRefreshBar').hidden = false;
+    const updatedAt = document.getElementById('trackingUpdatedAt');
+    if (updatedAt) updatedAt.textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'});
     // แสดงหรือซ่อนปุ่มยกเลิกตามสถานะคำสั่งซื้อ
 updateCustomerCancelBox(data.order);
 
-    // เลื่อนหน้าจอมาที่ Timeline หลังโหลดคำสั่งซื้อ
-setTimeout(() => {
-
-  document.getElementById('statusList').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
-
-}, 300);
+    // เลื่อนเฉพาะการค้นหาครั้งแรก ไม่เลื่อนเมื่อรีเฟรช
+    if (!preserveView) {
+      setTimeout(() => document.getElementById('statusList').scrollIntoView({behavior:'smooth',block:'start'}), 300);
+    } else {
+      requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+    }
 
     // ==========================================
     // PAYMENT QR CODE
@@ -1717,12 +1736,24 @@ setTimeout(() => {
   } finally {
 
     trackingLoading.style.display = 'none';
-    trackingButton.disabled = false;
-    trackingButton.textContent =
-      'Track My Order · ติดตามคำสั่งซื้อ';
+    if (!preserveView) {
+      trackingButton.disabled = false;
+      trackingButton.textContent = 'Track My Order · ติดตามคำสั่งซื้อ';
+    } else if (refreshButton) {
+      refreshButton.disabled = false;
+      refreshButton.textContent = '↻ รีเฟรชสถานะ';
+    }
 
   }
 
+}
+
+// ==========================================
+// CUSTOMER MANUAL STATUS REFRESH
+// ==========================================
+async function refreshOrderStatus() {
+  if (!sessionStorage.getItem('ravvee_tracking_token') || !sessionStorage.getItem('ravvee_recipient_phone')) return;
+  await loadOrderStatus({preserveView:true});
 }
 
 // ==========================================
