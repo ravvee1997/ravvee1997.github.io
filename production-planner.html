@@ -1070,9 +1070,13 @@ function renderProductionPlanner() {
         : 'ทำเสร็จนอกระบบ · ยืนยันงานดี') + '</small>'
       : '';
     const action = item.workpiece_id ? 'ppOpenWorkpieceSchedule(' + Number(item.workpiece_id) + ')' : 'ppScrollToScheduleTable(' + (item.source_kind === "off_system" ? "'บันทึกงานดีที่ทำเสร็จนอกระบบ · ไม่มีคิวผลิตหรือ Timer ย้อนหลัง'" : "") + ')';
-    return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="' + action + '" title="ไปยังประวัติชิ้นงาน">' +
+    const recordLabel = item.workpiece_id
+      ? 'ชิ้นงาน #' + ppEscape(item.workpiece_id) + (targetPiece?.unit_no ? ' · ชิ้นที่ ' + ppEscape(targetPiece.unit_no) : '')
+      : intakeLog ? 'บันทึกรับเข้าสต๊อก #' + ppEscape(intakeLog.id) + ' · ไม่มีคิวผลิต' : 'ไม่มีรหัสชิ้นงานผลิต';
+    const cardTitle = item.workpiece_id ? 'ไปยังประวัติชิ้นงาน' : 'ดูข้อมูลการรับเข้าสต๊อก';
+    return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="' + action + '" title="' + cardTitle + '">' +
       imageMarkupFor(item,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
-      '<small>ชิ้นงาน #' + ppEscape(item.workpiece_id || "-") + (targetPiece?.unit_no ? ' · ชิ้นที่ ' + ppEscape(targetPiece.unit_no) : '') + '</small>' +
+      '<small>' + recordLabel + '</small>' +
       sourceNote +
       '<span class="pp-workpiece-status ' + status.cls + '">' + ppEscape(status.label) + '</span></span></button></article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
