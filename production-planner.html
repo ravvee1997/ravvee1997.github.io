@@ -409,6 +409,14 @@ input::placeholder{color:#998a7e}
 @media(max-width:700px){.pp-schedule-card{grid-template-columns:68px minmax(0,1fr);gap:8px;padding:10px}.pp-schedule-card-action{grid-column:1/-1;justify-content:flex-start;padding-left:76px}.pp-schedule-controls label{flex:1;justify-content:space-between}.pp-schedule-controls select{max-width:125px}}
 @media(max-width:390px){.pp-quick-nav button{flex:1}.pp-schedule-card{grid-template-columns:1fr}.pp-schedule-card-action{padding-left:0}}
 
+
+.pp-calendar-day-details{margin-top:12px;border:1px solid var(--pp-line);border-radius:12px;background:#29211c;overflow:hidden}
+.pp-calendar-day-details>summary{padding:11px 13px;cursor:pointer;font-size:12px;font-weight:700;color:#d8c9bc;list-style:none}
+.pp-calendar-day-details>summary::-webkit-details-marker{display:none}
+.pp-calendar-day-details[open]>summary{border-bottom:1px solid var(--pp-line);background:#30251f}
+.pp-calendar-day-details .pp-calendar-detail{margin:0;border:0;border-radius:0}
+.pp-schedule-card.pp-row-focused{outline:2px solid #79bce8;outline-offset:-2px;background:#263744}
+
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -496,7 +504,7 @@ input::placeholder{color:#998a7e}
   </div>
   <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
-  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div><section class="pp-workpiece-overview">
+  <details id="pp-calendar-day-details" class="pp-calendar-day-details"><summary>รายละเอียดงานของวันที่เลือก · กดเพื่อเปิด/ปิด</summary><div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div></details><section class="pp-workpiece-overview">
 <div class="pp-section-heading"><div><h3>ชิ้นงาน · QC</h3><p class="note">สถานะแยกรายชิ้น กดการ์ดเพื่อดูงานของชิ้นนั้น</p></div></div>
 <div id="pp-workpieces-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div></section>
 <section id="pp-finished-stock-page" class="pp-finished-stock-page" hidden>
@@ -562,7 +570,7 @@ let ppCalendarSelected = "";
 function ppIsoDate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
 ppCalendarSelected = ppIsoDate(ppBangkokTodayDate());
 function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);loadProductionPlanner();}
-function ppCalendarToday(){const n=ppBangkokTodayDate();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);loadProductionPlanner();}
+function ppCalendarToday(){const n=ppBangkokTodayDate();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);const panel=document.getElementById("pp-calendar-day-details");if(panel)panel.open=true;loadProductionPlanner();}
 function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
 function ppSelectCalendarDate(date){
  ppCalendarSelected=date;
@@ -695,7 +703,7 @@ function ppRenderCalendar(){
   '</div>':'')+
   overtimeHtml+
   (detailRows?'<div class="pp-calendar-detail-list">'+detailRows+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
-  (visibleItems.length?'<p class="note">กดรายการงานผลิตด้านบนเพื่อเลื่อนไปยังแถวงานและปุ่มจับเวลาในตารางรายละเอียด</p>':'');
+  (visibleItems.length?'<p class="note">กดรายการงานผลิตด้านบนเพื่อเลื่อนไปยังการ์ดงานและปุ่มจับเวลาในตาราง</p>':'');
 }
 
 let productionPlannerData = null;
