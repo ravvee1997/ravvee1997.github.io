@@ -9089,6 +9089,12 @@ function setupFlowerCropEditor() {
 }
 
 
+// เพิ่มเวอร์ชันให้ URL ภาพ เพื่อป้องกันเบราว์เซอร์/CDN แสดงภาพเก่าหลังแก้ไขไฟล์เดิม
+function withImageVersion(url) {
+  if (!url) return url;
+  return url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+}
+
 // ===== MANAGED IMAGE CROP EDITOR =====
 let managedCropState = null;
 
@@ -9244,7 +9250,7 @@ async function saveManagedImageCrop(prefix) {
     status.textContent = 'กำลังบันทึกภาพที่ครอบแล้ว...';
     const { error: saveError } = await supabaseClient.storage
       .from('flower-images')
-      .upload(s.storagePath, croppedBlob, { upsert: true, contentType: mime });
+      .upload(s.storagePath, croppedBlob, { upsert: true, contentType: mime, cacheControl: '0' });
     if (saveError) throw saveError;
 
     URL.revokeObjectURL(s.objectUrl);
@@ -9739,7 +9745,7 @@ async function loadWrappingMaterials() {
 
       const image = document.createElement('img');
 
-      image.src = material.image_url || '';
+      image.src = withImageVersion(material.image_url || '');
       image.alt = 'Wrapping material';
       image.style.cssText =
         'width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;border-radius:8px;';
@@ -9786,7 +9792,7 @@ if (nameElement) {
   document.getElementById('wrappingProductDetails')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   // เริ่มต้นด้วยภาพรวมของวัสดุห่อ ก่อนเลือกสี
-  mainImage.src = material.image_url || logoUrl;
+  mainImage.src = withImageVersion(material.image_url) || logoUrl;
   mainImage.alt = material.name || 'Wrapping material';
 
   detailGallery.innerHTML = '';
@@ -10452,8 +10458,8 @@ async function loadFlowerImages() {
       const slug = match[1];
       const candidate = {
         createdAt: file.created_at || file.updated_at || '',
-        url: supabaseClient.storage.from('flower-images')
-          .getPublicUrl('flower-overview/' + file.name).data.publicUrl
+        url: withImageVersion(supabaseClient.storage.from('flower-images')
+          .getPublicUrl('flower-overview/' + file.name).data.publicUrl)
       };
       if (!overviewGroups[slug] ||
           String(candidate.createdAt).localeCompare(String(overviewGroups[slug].createdAt)) > 0) {
@@ -10462,9 +10468,9 @@ async function loadFlowerImages() {
     });
 
     const imageUrl = filename => {
-      return supabaseClient.storage
+      return withImageVersion(supabaseClient.storage
         .from('flower-images')
-        .getPublicUrl(filename).data.publicUrl;
+        .getPublicUrl(filename).data.publicUrl);
     };
 
     gallery.innerHTML = '';
@@ -10737,7 +10743,7 @@ async function loadFlowerOverviewPreview(slug) {
       .localeCompare(String(a.created_at || a.updated_at || '')));
     if (!candidates.length) { preview.textContent = 'ยังไม่มีภาพหลักของดอกไม้นี้'; return; }
     const path = 'flower-overview/' + candidates[0].name;
-    const url = supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl;
+    const url = withImageVersion(supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl);
     const image = document.createElement('img');
     image.src = url; image.alt = 'ภาพหลัก ' + slug;
     image.style.cssText = 'width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e8e1d8;';
@@ -10808,11 +10814,11 @@ async function loadAdminFlowers() {
       /-0\.(jpg|jpeg|png|webp)$/i.test(file.name)
     );
     const overviewUrl = overviewImage
-      ? supabaseClient.storage.from('flower-images')
-          .getPublicUrl('flower-overview/' + overviewImage.name).data.publicUrl
+      ? withImageVersion(supabaseClient.storage.from('flower-images')
+          .getPublicUrl('flower-overview/' + overviewImage.name).data.publicUrl)
       : '';
     const imageUrl = overviewUrl || (flowerImage
-      ? supabaseClient.storage.from('flower-images').getPublicUrl(flowerImage.name).data.publicUrl
+      ? withImageVersion(supabaseClient.storage.from('flower-images').getPublicUrl(flowerImage.name).data.publicUrl)
       : '');
 
     if (imageUrl) {
