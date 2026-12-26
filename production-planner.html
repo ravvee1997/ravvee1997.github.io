@@ -317,6 +317,8 @@ input::placeholder{color:#998a7e}
 #production-planner-admin .pp-history-content{padding-top:12px}
 @media(max-width:900px){#production-planner-admin .pp-dashboard-layout{grid-template-columns:1fr}}
 @media(max-width:600px){#production-planner-admin .pp-dashboard-panel{padding:12px;margin:11px 0;border-radius:13px}#production-planner-admin .pp-section-heading h3{font-size:14px}#production-planner-admin .pp-history-details>summary{min-height:42px}}
+
+#production-planner-admin .pp-qc-audit-note{margin-top:7px;padding:8px 10px;border-left:3px solid #79bce8;border-radius:6px;background:#263744;color:#d7eaf5;font-size:11px;line-height:1.5}
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -834,6 +836,8 @@ function renderProductionPlanner() {
     const pieceTasks = tasks.filter(t => String(t.workpiece_id) === String(w.id));
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
     const statusLabel = ({pending:"ยังไม่เริ่ม",in_progress:"กำลังผลิต",completed:"ผลิตครบแล้ว",canceled:"ยุติ · ไม่ต้องผลิตต่อ"})[w.workpiece_status] || w.workpiece_status;
+    const latestQc = (d.production_workpiece_quality_checks || []).find(check => String(check.workpiece_id) === String(w.id));
+    const qcNoteHtml = latestQc?.note ? '<div class="note pp-qc-audit-note">' + ppEscape(latestQc.note) + '</div>' : '';
     const qcLabel = w.qc_status === "passed" ? "ผ่าน QC · อยู่ในสต๊อก" :
       w.qc_status === "failed" ? "ไม่ผ่าน QC · ห้ามเข้าสต๊อก" :
       w.qc_status === "rework" ? "ต้องแก้ไขงาน · ยังไม่เข้าสต๊อก" : "ยังไม่ผ่าน QC";
@@ -846,7 +850,7 @@ function renderProductionPlanner() {
         : '';
     return '<article class="pp-workpiece-card"><strong>' + ppEscape(title) + '</strong><div class="note">' +
       ppEscape(source) + ' · ' + ppEscape(statusLabel) + ' · ขั้นตอน ' + completedStages + '/' + pieceTasks.length +
-      ' · ' + ppEscape(qcLabel) + '</div>' + actions + '</article>';
+      ' · ' + ppEscape(qcLabel) + '</div>' + qcNoteHtml + actions + '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
 
   const finishedList = document.getElementById("pp-finished-stock-list");
