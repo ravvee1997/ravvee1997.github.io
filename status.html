@@ -350,10 +350,13 @@
 .payment-submission-box{margin-top:16px;padding-top:14px;border-top:1px solid #e7d8c8}
 .payment-submission-box h3,.payment-submission-box>p{display:none}
 .tracking-refresh-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:520px;margin:24px auto 8px}
-.tracking-refresh-button{padding:10px 16px;border:1px solid #b99a88;border-radius:9px;background:#fffaf6;color:#806d62;font-size:12px;cursor:pointer}
-.tracking-refresh-button:disabled{opacity:.6;cursor:wait}
-.tracking-updated-at{color:#998b7e;font-size:11px;text-align:right}
-@media(max-width:480px){.tracking-refresh-bar{align-items:flex-start}.tracking-refresh-button{white-space:nowrap}}
+.tracking-refresh-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tracking-refresh-button,.tracking-cancel-shortcut{padding:10px 13px;border:1px solid #b99a88;border-radius:9px;background:#fffaf6;color:#806d62;font-size:12px;cursor:pointer}
+.tracking-cancel-shortcut{border-color:#d8aaa0;background:#fff8f5;color:#a65f50}
+.tracking-refresh-button:disabled,.tracking-cancel-shortcut:disabled{opacity:.6;cursor:wait}
+.tracking-updated-at{color:#998b7e;font-size:11px;text-align:right;white-space:nowrap}
+.tracking-cancel-policy{max-width:520px;margin:4px auto 14px;color:#88796b;font-size:11px;line-height:1.6}
+@media(max-width:480px){.tracking-refresh-bar{align-items:flex-start;flex-direction:column}.tracking-refresh-actions{width:100%}.tracking-refresh-button,.tracking-cancel-shortcut{white-space:normal}.tracking-updated-at{text-align:left}}
 
     .payment-box {
       display: none;
@@ -1258,9 +1261,13 @@
 </div>
 
 <div class="tracking-refresh-bar" id="trackingRefreshBar" hidden>
+<div class="tracking-refresh-actions">
 <button type="button" class="tracking-refresh-button" id="trackingRefreshButton" onclick="refreshOrderStatus()">↻ รีเฟรชสถานะ</button>
+<button type="button" class="tracking-cancel-shortcut" id="trackingCancelShortcut" onclick="goToCustomerCancel()">♡ Cancel Order · ยกเลิกคำสั่งซื้อ</button>
+</div>
 <span class="tracking-updated-at" id="trackingUpdatedAt" aria-live="polite"></span>
 </div>
+<p class="tracking-cancel-policy" id="trackingCancelPolicy" hidden>ลูกค้าสามารถยกเลิกคำสั่งซื้อได้ด้วยตนเองก่อนชำระเงินเท่านั้น หากชำระเงินแล้วและต้องการยกเลิกหรือเปลี่ยนแปลงคำสั่งซื้อ กรุณาติดต่อร้านค้าโดยตรงค่ะ</p>
 <div class="status-list" id="statusList"></div>
 <div id="paymentBoxMount" hidden></div>
 
@@ -1270,7 +1277,7 @@
   <h3>♡ Cancel Order · ยกเลิกคำสั่งซื้อ</h3>
 
   <p>
-    หากต้องการยกเลิกคำสั่งซื้อ กรุณาระบุเหตุผลด้วยค่ะ
+    สามารถยกเลิกคำสั่งซื้อได้ด้วยตนเองก่อนชำระเงินเท่านั้นค่ะ หากชำระเงินแล้วและต้องการยกเลิกหรือเปลี่ยนแปลงคำสั่งซื้อ กรุณาติดต่อร้านค้าโดยตรง
   </p>
 
   <textarea
@@ -1882,12 +1889,19 @@ function updateCustomerCancelBox(order) {
   ];
 
   // แสดงปุ่มเฉพาะสถานะที่ลูกค้ายกเลิกได้
-  if (allowedStatuses.includes(order.status)) {
+  const shortcut = document.getElementById('trackingCancelShortcut');
+  const policy = document.getElementById('trackingCancelPolicy');
+  const canCancel = allowedStatuses.includes(order.status);
+
+  // ปุ่มลัดแสดงเฉพาะสถานะที่ลูกค้ายกเลิกเองได้
+  if (shortcut) shortcut.hidden = !canCancel;
+  if (policy) policy.hidden = false;
+
+  if (canCancel) {
 
     cancelBox.hidden = false;
     cancelButton.disabled = false;
     cancelButton.textContent = 'ยืนยันการยกเลิกคำสั่งซื้อ';
-
     cancelButton.onclick = submitCustomerCancellation;
 
   } else {
@@ -1903,6 +1917,15 @@ function updateCustomerCancelBox(order) {
 
 }
 
+
+// เลื่อนไปยังแบบฟอร์มยกเลิกคำสั่งซื้อเดิม
+function goToCustomerCancel() {
+  const cancelBox = document.getElementById('customerCancelBox');
+  if (!cancelBox || cancelBox.hidden) return;
+  cancelBox.scrollIntoView({behavior:'smooth', block:'center'});
+  const reason = document.getElementById('customerCancelReason');
+  if (reason) setTimeout(() => reason.focus({preventScroll:true}), 450);
+}
 
 // ==========================================
 // SUBMIT CUSTOMER CANCELLATION
