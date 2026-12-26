@@ -10419,8 +10419,13 @@ async function loadAdminFlowers() {
     summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
     const thumb = document.createElement('img');
     const flowerImage = flowerImageFiles.find(file =>
-      new RegExp('^' + String(flower.slug || '').replace(/[.*+?^${}()|[\]\\]/g, '\\    thumb.src = flower.image_url || '';
-    thumb.alt = '';') + '-[a-z0-9-]+-0\\.(jpg|jpeg|png|webp)
+      file.name.startsWith(String(flower.slug || '') + '-') &&
+      /-0\.(jpg|jpeg|png|webp)$/i.test(file.name)
+    );
+    thumb.src = flower.image_url || (flowerImage
+      ? supabaseClient.storage.from('flower-images').getPublicUrl(flowerImage.name).data.publicUrl
+      : '');
+    thumb.alt = '';
     thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
     if (!flower.image_url) thumb.style.display = 'none';
     const title = document.createElement('span');
