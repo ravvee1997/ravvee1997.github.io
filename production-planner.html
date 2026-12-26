@@ -944,10 +944,13 @@ function renderProductionPlanner() {
     const po = orders.find(x => String(x.stock_batch_id) === String(batch.id));
     const poTasks = po ? tasks.filter(task => String(task.production_order_id) === String(po.id)) : [];
     const batchPieces = workpieces.filter(piece => String(piece.stock_batch_id) === String(batch.id));
-    const hasSchedule = po ? entries.some(entry => String(entry.production_order_id) === String(po.id)) : true;
+    const scheduledOrderIds = new Set((d.stock_scheduled_order_ids || []).map(String));
+    const timerOrderIds = new Set((d.stock_timer_order_ids || []).map(String));
+    const hasSchedule = po ? scheduledOrderIds.has(String(po.id)) : true;
     const taskIds = new Set(poTasks.map(task => String(task.id)));
-    const hasTimerHistory = po ? sessions.some(session => String(session.production_order_id) === String(po.id) ||
-      (session.production_task_id != null && taskIds.has(String(session.production_task_id)))) : true;
+    const hasTimerHistory = po ? (timerOrderIds.has(String(po.id)) || sessions.some(session =>
+      String(session.production_order_id) === String(po.id) ||
+      (session.production_task_id != null && taskIds.has(String(session.production_task_id))))) : true;
     const untouchedTasks = poTasks.length > 0 && poTasks.every(task =>
       task.task_status === "pending" && !task.started_at && !task.completed_at);
     const untouchedPieces = batchPieces.length > 0 && batchPieces.every(piece =>
