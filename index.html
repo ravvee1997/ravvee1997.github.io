@@ -508,6 +508,36 @@ main{
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:10px;
 }
+
+/* Desktop: smaller gallery tiles with three items per row */
+@media (min-width:1001px){
+  #flowerGallery{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+}
+
+#flower-page .product-image-area{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+}
+
+#mainFlowerImage{
+  display:block;
+  width:100%;
+  max-width:320px;
+  max-height:300px;
+  margin:0 auto;
+  object-fit:contain;
+}
+
+#flowerThumbnails{
+  justify-content:center;
+  width:100%;
+  gap:8px !important;
+}
 .gallery-item{
   width:100%;
   aspect-ratio:1/1;
@@ -2817,7 +2847,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     id="mainFlowerImage"
     src="images/LOGO_ravvee1997_black.jpg"
     alt="Flower preview"
-    style="width:100%; max-height:420px; object-fit:contain; border-radius:12px;"
+    style="width:100%;max-width:320px;max-height:300px;object-fit:contain;border-radius:12px;"
   >
 
   <div
@@ -10533,18 +10563,45 @@ async function loadFlowerImages() {
         colorArea.innerHTML = '';
         selectedFlowerColor = '';
 
-        // แสดงรูปเพิ่มเติมที่มีอยู่ใน Storage
+        // แสดงภาพเพิ่มเติมทุกสีของดอกไม้นี้ทันที ไม่ต้องเลือกสีก่อน
+        const allDetailImages = new Map();
         images
           .filter(item => item.number !== 0)
-          .sort((a, b) => a.number - b.number)
-          .forEach(item => {
-            addThumbnail(
-              thumbnails,
-              item.name,
-              item.url,
-              isOwner
-            );
+          .forEach(item => allDetailImages.set(item.name, item));
+
+        try {
+          const { data: detailSettings, error: detailError } = await supabaseClient
+            .from('flower_image_settings')
+            .select('image_filename, color_slug, display_order')
+            .eq('flower_slug', flowerCode)
+            .eq('image_role', 'detail')
+            .order('display_order', { ascending: true });
+
+          if (detailError) throw detailError;
+
+          (detailSettings || []).forEach(item => {
+            if (!item.image_filename || allDetailImages.has(item.image_filename)) return;
+            allDetailImages.set(item.image_filename, {
+              name: item.image_filename,
+              number: Number((item.image_filename.match(/-(\d+)\.(jpg|jpeg|png|webp)$/i) || [])[1] || 9999),
+              url: imageUrl(item.image_filename),
+              color: item.color_slug
+            });
           });
+        } catch (detailError) {
+          console.error('โหลดภาพเพิ่มเติมทุกสีไม่สำเร็จ:', detailError);
+        }
+
+        const sortedDetailImages = [...allDetailImages.values()]
+          .sort((a, b) => a.number - b.number || a.name.localeCompare(b.name));
+
+        if (sortedDetailImages.length) {
+          sortedDetailImages.forEach(item => {
+            addThumbnail(thumbnails, item.name, item.url, isOwner);
+          });
+        } else {
+          thumbnails.textContent = 'ยังไม่มีภาพเพิ่มเติมสำหรับดอกไม้นี้';
+        }
 
         // แสดงปุ่มเลือกสี
         if (product?.colors?.length) {
@@ -10582,33 +10639,15 @@ async function loadFlowerImages() {
 
                 if (error) throw error;
 
-                thumbnails.innerHTML = '';
-
-                if (!data || data.length === 0) {
-                  thumbnails.textContent = 'ยังไม่มีรูปเพิ่มเติมสำหรับสีนี้';
-                  return;
-                }
-
-                const main = data.find(
+                // เมื่อเลือกสี เปลี่ยนเฉพาะภาพหลักของสีนั้น
+                // แถบภาพเพิ่มเติมยังคงแสดงออฟชั่นทุกสีไว้ให้เลือกดู
+                const main = (data || []).find(
                   item => item.image_role === 'main'
-                );
-
-                const details = data.filter(
-                  item => item.image_role === 'detail'
                 );
 
                 if (main) {
                   mainImage.src = imageUrl(main.image_filename);
                 }
-
-                details.forEach(item => {
-                  addThumbnail(
-                    thumbnails,
-                    item.image_filename,
-                    imageUrl(item.image_filename),
-                    isOwner
-                  );
-                });
 
               } catch (error) {
                 console.error('โหลดรูปตามสีไม่สำเร็จ:', error);
