@@ -608,7 +608,7 @@ function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp
 function ppSelectCalendarDate(date){
  ppCalendarSelected=date;
  const dayPanel=document.getElementById("pp-calendar-day-details");if(dayPanel)dayPanel.open=true;
- renderProductionPlanner();
+ ppRenderCalendar();
  requestAnimationFrame(()=>document.getElementById("pp-calendar-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
 }
 function ppScrollToScheduleTable(message="") {
@@ -720,7 +720,7 @@ function ppRenderCalendar(){
  const dailyPlannedMinutes=visibleItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const dailyReservedMinutes=items.filter(e=>e.entry_status!=="canceled").reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const dayStart=new Date(ppCalendarSelected+"T00:00:00+07:00").getTime(),dayEnd=dayStart+86400000,nowMs=Date.now();
- const actualSeconds=sessions.reduce((sum,s)=>{
+ const actualSeconds=(d.production_work_sessions||[]).reduce((sum,s)=>{
    const start=new Date(s.started_at).getTime(),end=s.ended_at?new Date(s.ended_at).getTime():nowMs;
    if(!Number.isFinite(start)||!Number.isFinite(end))return sum;
    return sum+Math.max(0,Math.min(end,dayEnd)-Math.max(start,dayStart))/1000;
@@ -769,10 +769,10 @@ let productionPlannerData = null;
 
 let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
 function ppScheduleImageUrl(item){
- if(item?.image_url)return item.image_url;
  const color=String(item?.color||"").toLowerCase();
  const image=ppScheduleImageSettings.find(x=>x.flower_slug===item?.product_slug&&x.color_slug===color&&x.image_role==="main")||ppScheduleImageSettings.find(x=>x.flower_slug===item?.product_slug&&x.image_role==="main");
- return image?.image_filename?SUPABASE_URL+"/storage/v1/object/public/flower-images/"+encodeURIComponent(image.image_filename):"";
+ if(image?.image_filename)return SUPABASE_URL+"/storage/v1/object/public/flower-images/"+encodeURIComponent(image.image_filename);
+ return item?.image_url||"";
 }
 function ppSetScheduleView(v){ppScheduleView=v==="step"?"step":"piece";document.getElementById("pp-schedule-piece-view")?.classList.toggle("is-active",ppScheduleView==="piece");document.getElementById("pp-schedule-step-view")?.classList.toggle("is-active",ppScheduleView==="step");ppRenderScheduleView();}
 function ppRenderScheduleView(){
@@ -1112,11 +1112,11 @@ function renderProductionPlanner() {
     return {label:"รอเริ่ม",cls:"pp-state-pending"};
   };
   const imageUrlFor = item => {
-    if (item?.image_url) return item.image_url;
     const colorKey = String(item?.color || "").toLowerCase();
-    const image = imageSettings.find(x => x.flower_slug === item?.product_slug && x.color_slug === colorKey) ||
-      imageSettings.find(x => x.flower_slug === item?.product_slug);
-    return image?.image_filename ? SUPABASE_URL + "/storage/v1/object/public/flower-images/" + encodeURIComponent(image.image_filename) : "";
+    const image = imageSettings.find(x => x.flower_slug === item?.product_slug && x.color_slug === colorKey && x.image_role === "main") ||
+      imageSettings.find(x => x.flower_slug === item?.product_slug && x.image_role === "main");
+    if (image?.image_filename) return SUPABASE_URL + "/storage/v1/object/public/flower-images/" + encodeURIComponent(image.image_filename);
+    return item?.image_url || "";
   };
   const imageMarkupFor = (item, title) => {
     const url = imageUrlFor(item);
