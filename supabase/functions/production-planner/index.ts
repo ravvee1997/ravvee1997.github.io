@@ -32,6 +32,39 @@ function bangkokDate(offsetDays = 0) {
   }).format(now);
 }
 
+async function validateScheduleEntryStart(admin: any, scheduleEntryId: number) {
+  const { data: entry, error: entryError } = await admin
+    .from("production_schedule_entries")
+    .select("id,production_order_id,production_task_id,work_date,entry_type,entry_status")
+    .eq("id", scheduleEntryId)
+    .maybeSingle();
+  if (entryError) return { ok: false, status: 400, error: entryError.message };
+  if (!entry) return { ok: false, status: 404, error: "schedule_entry_not_found" };
+
+  if (entry.work_date !== bangkokDate()) {
+    return { ok: false, status: 409, error: "work_date_not_today" };
+  }
+
+  const { data: calendar, error: calendarError } = await admin
+    .from("production_calendar_days")
+    .select("work_date,is_working_day,lock_status,lock_reason")
+    .eq("work_date", entry.work_date)
+    .maybeSingle();
+  if (calendarError) return { ok: false, status: 400, error: calendarError.message };
+  if (!calendar) return { ok: false, status: 409, error: "calendar_day_not_found" };
+  if (calendar.is_working_day !== true) {
+    return { ok: false, status: 409, error: "calendar_day_not_working" };
+  }
+
+  const mayWorkOnLockedDay =
+    calendar.lock_status === "locked" && calendar.lock_reason === "capacity_full";
+  if (calendar.lock_status !== "unlocked" && !mayWorkOnLockedDay) {
+    return { ok: false, status: 409, error: "calendar_day_locked" };
+  }
+
+  return { ok: true, entry };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ success: false, error: "method_not_allowed" }, 405);
@@ -62,21 +95,11 @@ Deno.serve(async (req) => {
       if (!Number.isSafeInteger(scheduleEntryId) || scheduleEntryId <= 0) {
         return json({ success: false, error: "invalid_schedule_entry_id" }, 400);
       }
-      const { data: entry, error: entryError } = await admin
-        .from("production_schedule_entries")
-        .select("id,production_order_id,production_task_id,work_date,entry_type,entry_status")
-        .eq("id", scheduleEntryId)
-        .maybeSingle();
-      if (entryError) return json({ success: false, error: entryError.message }, 400);
-      if (!entry) return json({ success: false, error: "schedule_entry_not_found" }, 404);
+      const gate = await validateScheduleEntryStart(admin, scheduleEntryId);
+      if (!gate.ok) return json({ success: false, error: gate.error }, gate.status);
+      const entry = gate.entry;
       if (entry.entry_type !== "production" || entry.entry_status !== "completed" || !entry.production_task_id) {
         return json({ success: false, error: "entry_not_resumable" }, 400);
-      }
-      const today = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit",
-      }).format(new Date());
-      if (entry.work_date !== today) {
-        return json({ success: false, error: "work_date_not_today" }, 400);
       }
       const { data: task, error: taskError } = await admin
         .from("production_tasks")
@@ -122,6 +145,8 @@ Deno.serve(async (req) => {
       if (!Number.isSafeInteger(scheduleEntryId) || scheduleEntryId <= 0) {
         return json({ success: false, error: "invalid_schedule_entry_id" }, 400);
       }
+      const gate = await validateScheduleEntryStart(admin, scheduleEntryId);
+      if (!gate.ok) return json({ success: false, error: gate.error }, gate.status);
       const { data, error } = await admin.rpc("start_production_work_session", {
         p_schedule_entry_id: scheduleEntryId,
         p_note: body.note == null ? null : String(body.note).slice(0, 1000),
