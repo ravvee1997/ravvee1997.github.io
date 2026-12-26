@@ -103,3 +103,22 @@ Status: planning / isolated branch only. No production files or Supabase policie
 - Check duplicate declarations/call paths for owner session restoration and archive initialization during the code split.
 - Review the Supabase Security Advisor findings separately. RLS-enabled tables with no policies are not automatically a defect; public grants plus permissive policies also need operation-by-operation review.
 - Some customer-facing Edge Functions intentionally use token/phone-based authorization rather than a logged-in customer session. Do not force JWT auth onto them without redesigning the customer flow.
+
+
+## Implementation log — current branch
+
+- Added `admin.html` with the existing owner login and all ten dashboard categories, including a separate flower upload category and a separate image manager.
+- Extracted the shared Supabase/client-side application script into `app-core.js`. The same Supabase project, publishable key, and `OWNER_UID` are preserved.
+- `index.html` keeps the storefront and its existing owner-login entry. Successful owner login hands off to `admin.html`; an existing owner session on the storefront does not reveal the legacy dashboard.
+- Storefront data initialization is skipped on the dedicated admin page. Admin category loaders remain selected-section driven; flower catalog data is loaded only when entering flower upload or image management.
+- Consolidated duplicate `restoreOwnerAdminSession()` definitions and removed the duplicate archive initializer call.
+- Added a shared logout/realtime cleanup path for sign-out and page exit.
+- Added navigation between storefront, admin dashboard, and the standalone production planner.
+- The old dashboard markup remains in `index.html` as a hidden compatibility fallback for now. It will not be removed until live regression testing of the dedicated page is possible.
+
+## Verification performed
+
+- JavaScript syntax compilation passed for the extracted shared script and inline scripts in `index.html`, `admin.html`, and `production-planner.html`.
+- Admin HTML contains all ten expected dashboard sections and all inline event-handler names resolve to functions in the shared script.
+- No duplicate element IDs were found in `admin.html`; no missing IDs were found for its direct event-listener bindings.
+- No live browser interaction test or GitHub Pages deployment test has been performed. Do not merge to `main` until that test is completed.
