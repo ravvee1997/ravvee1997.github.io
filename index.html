@@ -2534,6 +2534,42 @@ body.print-admin-order-bill
     padding: 13px 15px;
   }
 }
+
+/* ===== ORDER AMENDMENT EDITOR ===== */
+.admin-amendment-editor{display:grid;gap:14px}
+.admin-amendment-help{margin:0;color:#756b61;font-size:13px;line-height:1.6}
+.admin-amendment-group{padding:14px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:12px}
+.admin-amendment-group h4,.admin-amendment-preview-box h4,.admin-amendment-history h4{margin:0 0 12px;color:#51483f;font-size:14px}
+.admin-amendment-row-list{display:grid;gap:9px}
+.admin-amendment-row{display:grid;grid-template-columns:1.25fr .8fr 1fr 82px auto;gap:8px;align-items:center;margin-bottom:8px}
+.admin-amendment-row:has(.admin-amendment-quantity[aria-label="จำนวนวัสดุห่อ"]){grid-template-columns:1.4fr 1fr 82px auto}
+.admin-amendment-control{width:100%;min-width:0;padding:10px;border:1px solid #e5ddd3;border-radius:8px;background:#fff;color:#51483f;font:inherit;font-size:13px}
+.admin-amendment-options{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(220px,1.3fr);gap:12px}
+.admin-amendment-options label{display:grid;gap:7px;color:#756b61;font-size:13px}
+.admin-amendment-options textarea{resize:vertical}
+.admin-amendment-add,.admin-amendment-remove,.admin-amendment-preview,.admin-amendment-submit{padding:10px 14px;border:1px solid #d9cec2;border-radius:8px;background:#fff;color:#66564c;font:inherit;font-size:13px;cursor:pointer}
+.admin-amendment-add{margin-top:10px}
+.admin-amendment-remove{padding:8px 10px;color:#9a6256}
+.admin-amendment-actions{display:flex;flex-wrap:wrap;gap:9px}
+.admin-amendment-preview{background:#f7f2ec}
+.admin-amendment-submit{background:#806d62;color:#fff;border-color:#806d62}
+.admin-amendment-actions button:disabled{opacity:.45;cursor:not-allowed}
+.admin-amendment-message{margin:0;color:#806d62;font-size:13px;line-height:1.5}
+.admin-amendment-preview-box{padding:15px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:12px}
+.admin-amendment-total-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.admin-amendment-warning{color:#9a6256;font-size:13px}
+.admin-amendment-history{display:grid;gap:9px}
+.admin-amendment-history-card{padding:12px;border:1px solid #e8e1d8;border-radius:10px;background:#fffdfb}
+.admin-amendment-history-card p{margin:6px 0;color:#756b61;font-size:13px}
+.admin-amendment-history-card small{color:#8b8177;font-size:12px}
+@media(max-width:700px){
+ .admin-amendment-row,.admin-amendment-row:has(.admin-amendment-quantity[aria-label="จำนวนวัสดุห่อ"]){grid-template-columns:1fr 1fr}
+ .admin-amendment-row .admin-amendment-quantity{grid-column:1}
+ .admin-amendment-row .admin-amendment-remove{grid-column:2;justify-self:end}
+ .admin-amendment-options{grid-template-columns:1fr}
+ .admin-amendment-total-grid{grid-template-columns:1fr}
+}
+
 </style>
   
 </head>
@@ -6970,8 +7006,369 @@ window.addEventListener('afterprint', () => {
       itemGrid.appendChild(itemCard);
     });
 
+
     itemSection.appendChild(itemGrid);
     wrapper.appendChild(itemSection);
+
+    // ===== ORDER AMENDMENT REQUEST (OWNER ONLY) =====
+    const amendmentSection = section(
+      'แก้ไขคำสั่งซื้อ',
+      'ปรับรายการสินค้าและค่าจัดส่ง พร้อมตรวจสอบยอดใหม่ก่อนส่งคำขออนุมัติ'
+    );
+    const amendmentStatus = element('p', '', 'admin-amendment-message');
+    const amendmentEditor = element('div', '', 'admin-amendment-editor');
+    amendmentEditor.appendChild(element('p',
+      'การแก้ไขในส่วนนี้ยังไม่เปลี่ยนคำสั่งซื้อจริง จนกว่าเจ้าของร้านจะตรวจสอบและอนุมัติคำขอ',
+      'admin-amendment-help'
+    ));
+    const amendmentRows = element('div', '', 'admin-amendment-rows');
+    const flowerRowsBox = element('div', '', 'admin-amendment-group');
+    flowerRowsBox.appendChild(element('h4', 'รายการดอกไม้'));
+    const flowerRowsList = element('div', '', 'admin-amendment-row-list');
+    const addFlowerButton = element('button', '＋ เพิ่มดอกไม้', 'admin-amendment-add');
+    addFlowerButton.type = 'button';
+    flowerRowsBox.append(flowerRowsList, addFlowerButton);
+
+    const wrappingRowsBox = element('div', '', 'admin-amendment-group');
+    wrappingRowsBox.appendChild(element('h4', 'วัสดุห่อ'));
+    const wrappingRowsList = element('div', '', 'admin-amendment-row-list');
+    const addWrappingButton = element('button', '＋ เพิ่มวัสดุห่อ', 'admin-amendment-add');
+    addWrappingButton.type = 'button';
+    wrappingRowsBox.append(wrappingRowsList, addWrappingButton);
+
+    const amendmentOptions = element('div', '', 'admin-amendment-options');
+    const shippingLabel = element('label', 'บริษัทขนส่ง');
+    const shippingSelect = element('select');
+    shippingSelect.className = 'admin-amendment-control';
+    shippingLabel.appendChild(shippingSelect);
+    const reasonLabel = element('label', 'เหตุผลในการแก้ไข (จำเป็น)');
+    const reasonInput = element('textarea');
+    reasonInput.rows = 3;
+    reasonInput.maxLength = 1000;
+    reasonInput.placeholder = 'ระบุเหตุผลหรือรายละเอียดการแก้ไข';
+    reasonInput.className = 'admin-amendment-control';
+    reasonLabel.appendChild(reasonInput);
+    amendmentOptions.append(shippingLabel, reasonLabel);
+
+    const amendmentActions = element('div', '', 'admin-amendment-actions');
+    const previewButton = element('button', 'ดูตัวอย่างยอดใหม่', 'admin-amendment-preview');
+    previewButton.type = 'button';
+    const requestButton = element('button', 'ส่งคำขออนุมัติ', 'admin-amendment-submit');
+    requestButton.type = 'button';
+    requestButton.disabled = true;
+    amendmentActions.append(previewButton, requestButton);
+
+    const previewBox = element('div', '', 'admin-amendment-preview-box');
+    previewBox.hidden = true;
+    const amendmentHistory = element('div', '', 'admin-amendment-history');
+    amendmentEditor.append(
+      amendmentRows,
+      amendmentOptions,
+      amendmentActions,
+      amendmentStatus,
+      previewBox,
+      amendmentHistory
+    );
+    amendmentRows.append(flowerRowsBox, wrappingRowsBox);
+    amendmentSection.appendChild(amendmentEditor);
+    wrapper.appendChild(amendmentSection);
+
+    let amendmentFlowers = [];
+    let amendmentWrapping = [];
+    let amendmentPreviewReady = false;
+    let amendmentCatalogReady = false;
+
+    const amendmentMoney = value => `${Number(value || 0).toLocaleString('th-TH')} บาท`;
+    const amendmentCall = async body => {
+      const result = await supabaseClient.functions.invoke('admin-order-amendments', { body });
+      if (result.error) throw new Error(result.error.message || 'เรียกใช้ระบบแก้ไขออเดอร์ไม่สำเร็จ');
+      if (!result.data?.success) throw new Error(result.data?.error || result.data?.message || 'ดำเนินการไม่สำเร็จ');
+      return result.data;
+    };
+    const amendmentChanged = () => {
+      amendmentPreviewReady = false;
+      requestButton.disabled = true;
+      previewBox.hidden = true;
+      amendmentStatus.textContent = 'มีการเปลี่ยนแปลงข้อมูล กรุณาดูตัวอย่างยอดใหม่อีกครั้ง';
+    };
+    const addSelectOption = (select, value, label) => {
+      const option = element('option', label);
+      option.value = value;
+      select.appendChild(option);
+    };
+    const makeAmendmentSelect = (options, value, placeholder) => {
+      const select = element('select');
+      select.className = 'admin-amendment-control';
+      addSelectOption(select, '', placeholder);
+      options.forEach(option => addSelectOption(select, String(option.value), option.label));
+      if (value && !Array.from(select.options).some(option => option.value === String(value))) {
+        addSelectOption(select, String(value), String(value));
+      }
+      select.value = value == null ? '' : String(value);
+      return select;
+    };
+
+    try {
+      const [flowerResult, wrappingResult, shippingResult] = await Promise.all([
+        supabaseClient.from('flowers').select('slug,name_th,name_en,sizes,colors').eq('is_active', true).order('display_order'),
+        supabaseClient.from('wrapping_materials').select('slug,name,colors,price').order('name'),
+        supabaseClient.from('shipping_settings').select('provider,is_enabled').eq('is_enabled', true)
+      ]);
+      if (flowerResult.error) throw flowerResult.error;
+      if (wrappingResult.error) throw wrappingResult.error;
+      if (shippingResult.error) throw shippingResult.error;
+      amendmentFlowers = flowerResult.data || [];
+      amendmentWrapping = wrappingResult.data || [];
+      const providers = shippingResult.data || [];
+      providers.forEach(provider => addSelectOption(
+        shippingSelect,
+        provider.provider,
+        provider.provider === 'flash' ? 'Flash Express' : provider.provider === 'ems' ? 'ไปรษณีย์ไทย EMS' : provider.provider
+      ));
+      if (!providers.some(provider => provider.provider === order.shipping_provider)) {
+        addSelectOption(shippingSelect, order.shipping_provider, order.shipping_provider || 'บริษัทขนส่งเดิม');
+      }
+      shippingSelect.value = order.shipping_provider || (providers[0]?.provider || '');
+      amendmentCatalogReady = true;
+    } catch (catalogError) {
+      amendmentStatus.textContent = 'โหลดรายการสินค้าเพื่อแก้ไขไม่สำเร็จ: ' + (catalogError.message || 'กรุณาลองใหม่');
+      previewButton.disabled = true;
+      addFlowerButton.disabled = true;
+      addWrappingButton.disabled = true;
+    }
+
+    const buildFlowerRow = (item = {}) => {
+      const row = element('div', '', 'admin-amendment-row');
+      const product = makeAmendmentSelect(
+        amendmentFlowers.map(f => ({ value: f.slug, label: f.name_th || f.name_en || f.slug })),
+        item.product_slug,
+        'เลือกดอกไม้'
+      );
+      const size = makeAmendmentSelect([], item.size, 'เลือกขนาด');
+      const color = makeAmendmentSelect([], item.color, 'เลือกสี');
+      const quantity = element('input');
+      quantity.type = 'number';
+      quantity.min = '1';
+      quantity.max = '1000';
+      quantity.step = '1';
+      quantity.value = String(item.quantity || 1);
+      quantity.className = 'admin-amendment-control admin-amendment-quantity';
+      quantity.setAttribute('aria-label', 'จำนวนดอกไม้');
+      const remove = element('button', 'ลบ', 'admin-amendment-remove');
+      remove.type = 'button';
+
+      const refreshAttributes = (keepValues = true) => {
+        const flower = amendmentFlowers.find(f => f.slug === product.value);
+        const oldSize = keepValues ? size.value : '';
+        const oldColor = keepValues ? color.value : '';
+        size.replaceChildren();
+        color.replaceChildren();
+        addSelectOption(size, '', 'เลือกขนาด');
+        addSelectOption(color, '', 'เลือกสี');
+        (Array.isArray(flower?.sizes) ? flower.sizes : []).forEach(s => addSelectOption(size, s.name, `${s.name} · ${Number(s.price || 0).toLocaleString('th-TH')} บาท`));
+        (Array.isArray(flower?.colors) ? flower.colors : []).forEach(c => addSelectOption(color, c, c));
+        if (oldSize && !Array.from(size.options).some(o => o.value === oldSize)) addSelectOption(size, oldSize, oldSize);
+        if (oldColor && !Array.from(color.options).some(o => o.value === oldColor)) addSelectOption(color, oldColor, oldColor);
+        size.value = oldSize;
+        color.value = oldColor;
+      };
+      refreshAttributes(true);
+      product.addEventListener('change', () => { refreshAttributes(false); amendmentChanged(); });
+      [size, color, quantity].forEach(control => control.addEventListener('change', amendmentChanged));
+      remove.addEventListener('click', () => { row.remove(); amendmentChanged(); });
+      row.append(product, size, color, quantity, remove);
+      return row;
+    };
+
+    const buildWrappingRow = (item = {}) => {
+      const row = element('div', '', 'admin-amendment-row');
+      const product = makeAmendmentSelect(
+        amendmentWrapping.map(w => ({ value: w.slug, label: w.name })),
+        item.product_slug,
+        'เลือกวัสดุห่อ'
+      );
+      const material = amendmentWrapping.find(w => w.slug === item.product_slug);
+      const colors = makeAmendmentSelect(
+        (Array.isArray(material?.colors) ? material.colors : []).map(c => ({ value: c, label: c })),
+        item.color,
+        'เลือกสี (ถ้ามี)'
+      );
+      const quantity = element('input');
+      quantity.type = 'number';
+      quantity.min = '1';
+      quantity.max = '1000';
+      quantity.step = '1';
+      quantity.value = String(item.quantity || 1);
+      quantity.className = 'admin-amendment-control admin-amendment-quantity';
+      quantity.setAttribute('aria-label', 'จำนวนวัสดุห่อ');
+      const remove = element('button', 'ลบ', 'admin-amendment-remove');
+      remove.type = 'button';
+      product.addEventListener('change', () => {
+        const selected = amendmentWrapping.find(w => w.slug === product.value);
+        colors.replaceChildren();
+        addSelectOption(colors, '', 'เลือกสี (ถ้ามี)');
+        (Array.isArray(selected?.colors) ? selected.colors : []).forEach(c => addSelectOption(colors, c, c));
+        amendmentChanged();
+      });
+      [colors, quantity].forEach(control => control.addEventListener('change', amendmentChanged));
+      remove.addEventListener('click', () => { row.remove(); amendmentChanged(); });
+      row.append(product, colors, quantity, remove);
+      return row;
+    };
+
+    const initialFlowers = items.filter(item => item.item_type === 'flower');
+    const initialWrapping = items.filter(item => item.item_type === 'wrapping');
+    initialFlowers.forEach(item => flowerRowsList.appendChild(buildFlowerRow(item)));
+    initialWrapping.forEach(item => wrappingRowsList.appendChild(buildWrappingRow(item)));
+    addFlowerButton.addEventListener('click', () => {
+      flowerRowsList.appendChild(buildFlowerRow());
+      amendmentChanged();
+    });
+    addWrappingButton.addEventListener('click', () => {
+      wrappingRowsList.appendChild(buildWrappingRow());
+      amendmentChanged();
+    });
+    shippingSelect.addEventListener('change', amendmentChanged);
+    reasonInput.addEventListener('input', amendmentChanged);
+
+    const collectAmendmentItems = () => {
+      const flowers = Array.from(flowerRowsList.children).map(row => {
+        const controls = row.querySelectorAll('select, input');
+        return {
+          product_slug: controls[0].value,
+          size: controls[1].value,
+          color: controls[2].value,
+          quantity: Number(controls[3].value)
+        };
+      });
+      const wrapping = Array.from(wrappingRowsList.children).map(row => {
+        const controls = row.querySelectorAll('select, input');
+        return {
+          product_slug: controls[0].value,
+          color: controls[1].value,
+          quantity: Number(controls[2].value),
+          unit: 'ชิ้น'
+        };
+      });
+      if (!flowers.length) throw new Error('ต้องมีดอกไม้อย่างน้อย 1 รายการ');
+      if (flowers.some(x => !x.product_slug || !x.size || !x.color || !Number.isInteger(x.quantity) || x.quantity < 1)) {
+        throw new Error('กรุณาเลือกชนิด ขนาด สี และจำนวนดอกไม้ให้ครบ');
+      }
+      if (wrapping.some(x => !x.product_slug || !Number.isInteger(x.quantity) || x.quantity < 1)) {
+        throw new Error('กรุณาเลือกวัสดุห่อและจำนวนให้ครบ');
+      }
+      return { flowers, wrapping };
+    };
+
+    previewButton.addEventListener('click', async () => {
+      if (!amendmentCatalogReady) return;
+      previewButton.disabled = true;
+      previewButton.textContent = 'กำลังคำนวณ...';
+      requestButton.disabled = true;
+      amendmentStatus.textContent = '';
+      try {
+        const proposedItems = collectAmendmentItems();
+        const data = await amendmentCall({
+          action: 'preview',
+          order_id: order.id,
+          items: proposedItems,
+          shipping_provider: shippingSelect.value
+        });
+        const beforeTotal = Number(data.before_total || 0);
+        const proposedTotal = Number(data.proposed_total || 0);
+        const delta = Number(data.total_delta || 0);
+        const impact = data.production_impact || {};
+        previewBox.replaceChildren();
+        previewBox.appendChild(element('h4', 'เปรียบเทียบยอดคำสั่งซื้อ'));
+        const totalGrid = element('div', '', 'admin-amendment-total-grid');
+        totalGrid.append(
+          infoCard('ยอดเดิม', amendmentMoney(beforeTotal)),
+          infoCard('ยอดใหม่', amendmentMoney(proposedTotal)),
+          infoCard(delta > 0 ? 'ยอดเพิ่มขึ้น' : delta < 0 ? 'ยอดลดลง' : 'ผลต่าง', amendmentMoney(Math.abs(delta)))
+        );
+        previewBox.appendChild(totalGrid);
+        previewBox.appendChild(element('p',
+          delta > 0 ? 'หากอนุมัติ จะมียอดเพิ่มขึ้น ร้านค้าสามารถเลือกเปิดรับชำระส่วนต่างภายหลังได้' :
+          delta < 0 ? 'หากอนุมัติ ยอดรวมจะลดลง ระบบจะคำนวณยอดค้างใหม่ และหากมีเงินเกิน ร้านค้าจะบันทึกการคืนเงินแยกต่างหาก' :
+          'ยอดรวมไม่เปลี่ยนแปลง',
+          'admin-amendment-help'
+        ));
+        previewBox.appendChild(element('h4', 'ผลกระทบต่องานผลิต'));
+        previewBox.appendChild(element('p',
+          `งานที่เสร็จแล้ว ${impact.completed_tasks || 0} · รอดำเนินการ ${impact.pending_tasks || 0} · กำลังทำ ${impact.in_progress_tasks || 0} · ตารางที่ล็อกแล้ว ${impact.locked_schedule_entries || 0}`,
+          'admin-amendment-help'
+        ));
+        if ((impact.active_sessions || []).length) {
+          previewBox.appendChild(element('p', 'มี Timer กำลังทำงาน ต้องหยุด Timer ก่อนส่งคำขอ', 'admin-amendment-warning'));
+        }
+        previewBox.hidden = false;
+        amendmentPreviewReady = true;
+        requestButton.disabled = false;
+        amendmentStatus.textContent = 'คำนวณตัวอย่างสำเร็จ ตรวจสอบข้อมูลแล้วจึงส่งคำขอได้';
+      } catch (previewError) {
+        amendmentPreviewReady = false;
+        requestButton.disabled = true;
+        amendmentStatus.textContent = previewError.message || 'ไม่สามารถคำนวณตัวอย่างได้';
+      } finally {
+        previewButton.disabled = false;
+        previewButton.textContent = 'ดูตัวอย่างยอดใหม่';
+      }
+    });
+
+    requestButton.addEventListener('click', async () => {
+      if (!amendmentPreviewReady) {
+        amendmentStatus.textContent = 'กรุณาดูตัวอย่างยอดใหม่ก่อนค่ะ';
+        return;
+      }
+      if (!reasonInput.value.trim()) {
+        amendmentStatus.textContent = 'กรุณาระบุเหตุผลในการแก้ไข';
+        reasonInput.focus();
+        return;
+      }
+      if (!window.confirm('ยืนยันส่งคำขอแก้ไขออเดอร์ให้ตรวจสอบหรือไม่? ข้อมูลออเดอร์จริงจะยังไม่เปลี่ยนจนกว่าจะอนุมัติ')) return;
+      requestButton.disabled = true;
+      requestButton.textContent = 'กำลังส่งคำขอ...';
+      try {
+        const data = await amendmentCall({
+          action: 'request',
+          order_id: order.id,
+          items: collectAmendmentItems(),
+          shipping_provider: shippingSelect.value,
+          reason: reasonInput.value.trim()
+        });
+        amendmentStatus.textContent = data.message || 'ส่งคำขอแก้ไขเรียบร้อยแล้ว';
+        amendmentPreviewReady = false;
+        await loadAdminOrderDetail(orderId);
+      } catch (requestError) {
+        amendmentStatus.textContent = requestError.message || 'ส่งคำขอไม่สำเร็จ';
+        requestButton.disabled = false;
+      } finally {
+        requestButton.textContent = 'ส่งคำขออนุมัติ';
+      }
+    });
+
+    try {
+      const amendmentData = await amendmentCall({ action: 'list', order_id: order.id });
+      const records = amendmentData.amendments || [];
+      amendmentHistory.appendChild(element('h4', 'ประวัติคำขอแก้ไข'));
+      if (!records.length) {
+        amendmentHistory.appendChild(element('p', 'ยังไม่มีคำขอแก้ไขออเดอร์', 'admin-amendment-help'));
+      } else {
+        records.forEach(record => {
+          const card = element('article', '', 'admin-amendment-history-card');
+          const statusNames = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ', canceled: 'ยกเลิกคำขอ' };
+          card.append(
+            element('strong', `คำขอ #${record.id} · ${statusNames[record.status] || record.status}`),
+            element('p', record.reason || '-'),
+            element('small', `ยอดเดิม ${amendmentMoney(record.before_total)} → ยอดเสนอใหม่ ${amendmentMoney(record.proposed_total)} · ${dateFormat(record.requested_at)}`)
+          );
+          amendmentHistory.appendChild(card);
+        });
+      }
+    } catch (historyError) {
+      amendmentHistory.appendChild(element('p', 'โหลดประวัติคำขอแก้ไขไม่สำเร็จ', 'admin-amendment-warning'));
+    }
+    // ===== END ORDER AMENDMENT REQUEST =====
 
     // ===== PAYMENT SUMMARY =====
 
