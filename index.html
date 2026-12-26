@@ -10397,17 +10397,19 @@ async function loadAdminFlowers() {
   }
 
   flowerList.innerHTML = '';
-
   let flowerImageFiles = [];
+
   try {
-    const { data: files } = await supabaseClient.storage
-      .from('flower-images').list('', { limit: 1000 });
+    const { data: files, error: filesError } = await supabaseClient.storage
+      .from('flower-images')
+      .list('', { limit: 1000 });
+    if (filesError) throw filesError;
     flowerImageFiles = files || [];
   } catch (imageError) {
     console.warn('โหลดภาพย่อดอกไม้ไม่สำเร็จ:', imageError);
   }
 
-  if (!data.length) {
+  if (!data || data.length === 0) {
     flowerList.textContent = 'ยังไม่มีข้อมูลสินค้า';
     return;
   }
@@ -10415,24 +10417,33 @@ async function loadAdminFlowers() {
   data.forEach(flower => {
     const item = document.createElement('details');
     item.style.cssText = 'padding:10px 12px;margin:8px 0;background:white;border:1px solid #e8e1d8;border-radius:10px;';
+
     const summary = document.createElement('summary');
     summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
+
     const thumb = document.createElement('img');
     const flowerImage = flowerImageFiles.find(file =>
       file.name.startsWith(String(flower.slug || '') + '-') &&
       /-0\.(jpg|jpeg|png|webp)$/i.test(file.name)
     );
-    thumb.src = flower.image_url || (flowerImage
+    const imageUrl = flower.image_url || (flowerImage
       ? supabaseClient.storage.from('flower-images').getPublicUrl(flowerImage.name).data.publicUrl
       : '');
-    thumb.alt = '';
-    thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
-    if (!thumb.src) thumb.style.display = 'none';
+
+    if (imageUrl) {
+      thumb.src = imageUrl;
+      thumb.alt = '';
+      thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
+      summary.appendChild(thumb);
+    }
+
     const title = document.createElement('span');
-    title.textContent = flower.name_th + ' (' + flower.name_en + ')';
-    summary.append(thumb, title);
+    title.textContent = (flower.name_th || '') + (flower.name_en ? ' (' + flower.name_en + ')' : '');
+    summary.appendChild(title);
+
     const info = document.createElement('p');
     info.textContent = 'สี: ' + (flower.colors || []).join(', ');
+
     const editButton = document.createElement('button');
     editButton.type = 'button';
     editButton.textContent = 'แก้ไข';
@@ -10822,34 +10833,23 @@ async function loadAdminWrappingMaterials() {
     .order('id', { ascending: true });
 
   if (error) {
-    wrappingStatus.textContent =
-      'โหลดวัสดุไม่สำเร็จ: ' + error.message;
+    wrappingStatus.textContent = 'โหลดวัสดุไม่สำเร็จ: ' + error.message;
     return;
   }
 
   wrappingList.innerHTML = '';
 
-  // เติมรายชื่อวัสดุลง Dropdown
-  const select = document.getElementById(
-    'manage-wrapping-material'
-  );
-
+  const select = document.getElementById('manage-wrapping-material');
   if (select) {
     const oldValue = select.value;
-
-    select.innerHTML =
-      '<option value="">เลือกวัสดุห่อ</option>';
-
+    select.innerHTML = '<option value="">เลือกวัสดุห่อ</option>';
     (data || []).forEach(material => {
       const option = document.createElement('option');
       option.value = material.id;
       option.textContent = material.name;
       select.appendChild(option);
     });
-
-    if (oldValue) {
-      select.value = oldValue;
-    }
+    if (oldValue) select.value = oldValue;
   }
 
   if (!data || data.length === 0) {
@@ -10860,32 +10860,27 @@ async function loadAdminWrappingMaterials() {
   data.forEach(material => {
     const item = document.createElement('details');
     item.style.cssText = 'padding:10px 12px;margin:8px 0;background:white;border:1px solid #e8e1d8;border-radius:10px;';
+
     const summary = document.createElement('summary');
     summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
-    const title = document.createElement('strong');
-    title.textContent = material.name;
-    const thumb = document.createElement('img');
-    thumb.src = material.image_url || '';
-    thumb.alt = '';
-    thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
-    if (material.image_url) summary.appendChild(thumb);
-    summary.appendChild(title);
- const info = document.createElement('p');
-info.textContent =
-  (material.description || '') +
-  ' | ราคา ' + material.price + ' บาท' +
-  ' | สี: ' + ((material.colors || []).join(', ') || 'ยังไม่ได้กำหนดสี');
-
-    item.append(title, info);
 
     if (material.image_url) {
-      const image = document.createElement('img');
-      image.src = material.image_url;
-      image.alt = material.name;
-      image.style.cssText =
-        'width:100px;height:100px;object-fit:cover;border-radius:8px;';
-      item.appendChild(image);
+      const thumb = document.createElement('img');
+      thumb.src = material.image_url;
+      thumb.alt = '';
+      thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
+      summary.appendChild(thumb);
     }
+
+    const title = document.createElement('strong');
+    title.textContent = material.name || '';
+    summary.appendChild(title);
+
+    const info = document.createElement('p');
+    info.textContent =
+      (material.description || '') +
+      ' | ราคา ' + material.price + ' บาท' +
+      ' | สี: ' + ((material.colors || []).join(', ') || 'ยังไม่ได้กำหนดสี');
 
     const editButton = document.createElement('button');
     editButton.type = 'button';
@@ -10896,13 +10891,20 @@ info.textContent =
     deleteButton.type = 'button';
     deleteButton.textContent = 'ลบ';
     deleteButton.style.marginLeft = '8px';
-    deleteButton.onclick = () =>
-      deleteWrappingMaterial(material.id);
+    deleteButton.onclick = () => deleteWrappingMaterial(material.id);
 
     const expanded = document.createElement('div');
     expanded.style.cssText = 'padding:10px 0 2px;';
     expanded.append(info);
-    if (material.image_url) expanded.appendChild(image);
+
+    if (material.image_url) {
+      const image = document.createElement('img');
+      image.src = material.image_url;
+      image.alt = material.name || '';
+      image.style.cssText = 'width:100px;height:100px;object-fit:cover;border-radius:8px;margin-bottom:10px;';
+      expanded.appendChild(image);
+    }
+
     expanded.append(editButton, deleteButton);
     item.append(summary, expanded);
     wrappingList.appendChild(item);
