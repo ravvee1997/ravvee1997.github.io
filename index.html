@@ -338,6 +338,25 @@ button.secondary{background:#e9dfd6;color:#67564c}
 }
 
 /* บรรทัดแรก: ชื่อสินค้า + ราคารวม */
+.cart-item{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  column-gap:10px;
+  align-items:center;
+}
+.cart-item-thumb{
+  grid-row:1 / span 2;
+  width:48px;
+  height:48px;
+  object-fit:cover;
+  border-radius:8px;
+  background:#f0e8e0;
+}
+.cart-item-top,
+.cart-item-bottom{
+  grid-column:2;
+}
+
 .cart-item-top {
   display: flex;
   align-items: center;
