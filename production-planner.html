@@ -854,26 +854,6 @@ function renderProductionPlanner() {
       '</td><td style="padding:8px">' + ppEscape(historyWorkType(s.work_type)) + '</td></tr>';
   }).join("") : '<tr><td colspan="6" style="padding:12px">ยังไม่มีประวัติการจับเวลา</td></tr>';
 }
-async function generateTestProductionOrder() {
-  if (!confirm("ยืนยันสร้าง Production Order และ Tasks จากออเดอร์ทดลอง #21? ระบบจะยังไม่สร้างตารางผลิตและไม่เริ่ม Timer")) return;
-  const status = document.getElementById("production-planner-status");
-  const box = document.getElementById("pp-preview-result");
-  status.textContent = "กำลังสร้างรายการงานผลิต...";
-  try {
-    const result = await callProductionPlanner({ action: "generate", order_id: 21 });
-    await loadProductionPlanner();
-    box.hidden = false;
-    box.innerHTML = '<strong>สร้างรายการงานผลิตเรียบร้อย</strong>' +
-      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' +
-      ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
-      '<p class="note">สร้างเฉพาะ Production Order และ Tasks ยังไม่สร้างตารางผลิตและไม่เริ่ม Timer</p>';
-    status.textContent = "สร้างรายการงานผลิตแล้ว";
-  } catch (error) {
-    status.textContent = "สร้างไม่สำเร็จ: " + (error.message || error);
-    box.hidden = false;
-    box.textContent = "สร้างรายการงานผลิตไม่สำเร็จ: " + (error.message || error);
-  }
-}
 async function previewProductionSchedule(productionOrderId) {
   const box = document.getElementById("pp-preview-result");
   box.hidden = false;
