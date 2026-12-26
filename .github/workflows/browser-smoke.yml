@@ -3,9 +3,11 @@ name: Browser smoke tests
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [refactor/admin-dashboard-safe-start]
   workflow_dispatch:
+
+concurrency:
+  group: browser-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
