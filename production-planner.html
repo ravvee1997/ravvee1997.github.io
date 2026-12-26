@@ -744,7 +744,7 @@ function ppRenderCalendar(){
     (overtimeLogs.length?'<div class="note" style="margin-top:8px">ประวัติการเพิ่ม OT: '+overtimeLogs.map(x=>ppEscape(x.minutes_added)+' นาที ('+ppEscape(new Date(x.created_at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))+')').join(' · ')+'</div>':'')
    +'</div>' : "";
  detail.innerHTML='<h4>'+niceDate+'</h4>'+
-  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้ · ระบบจะไม่สมมติว่าวันนี้เป็นวันทำงาน')+' · '+items.length+' รายการในตาราง</div>'+
+  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้ · ระบบจะไม่สมมติว่าวันนี้เป็นวันทำงาน')+' · '+visibleItems.length+' รายการงานผลิต'+(bufferItems.length?' · กันเวลาสำรอง '+bufferTotal.toLocaleString("th-TH")+' นาที':'')+'</div>'+
   (chosen&&ppCalendarSelected!==todayKey?'<div class="pp-calendar-day-editor">'+
     '<label for="pp-day-type">สถานะวันนี้</label>'+
     '<select id="pp-day-type" onchange="ppCalendarDayTypeChanged()">'+
@@ -791,7 +791,7 @@ function ppRenderScheduleView(){
   const today=String(e.work_date).slice(0,10)===ppIsoDate(ppBangkokTodayDate());
   const resume=type==="production"&&e.entry_status==="completed"&&t?.task_status==="in_progress"&&today&&allowed&&!running&&!earlier;
   const start=["planned","in_progress"].includes(e.entry_status)&&today&&allowed&&!running&&type!=="safety_buffer"&&!earlier;
-  const action=running?'<span class="pp-live-label">● กำลังจับเวลา · ใช้แถบ Timer ด้านบน</span>':resume?'<button type="button" onclick="resumeProductionPlannerEntry('+Number(e.id)+')">ทำต่อ</button>':start?'<button type="button" onclick="startProductionPlannerTimer('+Number(e.id)+')">เริ่มจับเวลา</button>':earlier?'<span class="note">รอขั้นตอนก่อนหน้า</span>':!today?'<span class="note">ทำได้ในวันที่กำหนด</span>':!day?'<span class="note">ไม่มีข้อมูลปฏิทิน</span>':!day.is_working_day?'<span class="note">วันหยุด</span>':!allowed?'<span class="note">วันถูกล็อก</span>':'<span class="note">—</span>';
+  const action=running?'<span class="pp-live-label">● กำลังจับเวลา · ใช้แถบ Timer ด้านบน</span>':resume?'<button type="button" onclick="resumeProductionPlannerEntry('+Number(e.id)+')">ทำต่อ</button>':start?'<button type="button" onclick="startProductionPlannerTimer('+Number(e.id)+')">เริ่มจับเวลา</button>':earlier?'<span class="note">รอขั้นตอนก่อนหน้า</span>':!today?(String(e.work_date).slice(0,10)<ppIsoDate(ppBangkokTodayDate())?'<span class="note pp-overdue-label">เลยวันที่ตามแผน · ตรวจรายละเอียดวัน</span>':'<span class="note">รอถึงวันที่กำหนด</span>'):!day?'<span class="note">ไม่มีข้อมูลปฏิทิน</span>':!day.is_working_day?'<span class="note">วันหยุด</span>':!allowed?'<span class="note">วันถูกล็อก</span>':'<span class="note">—</span>';
   const product=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color].filter(Boolean).join(" · "):t?[t.product_name||t.product_slug,t.size].filter(Boolean).join(" · "):"งานระบบ";
   const genuinelyDone=type==="production"?(t?.task_status==="completed"):e.entry_status==="completed";
   const segmentDone=type==="production"&&e.entry_status==="completed"&&!genuinelyDone;
