@@ -2827,6 +2827,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 <p class="note">เลือกหมวดที่ต้องการจัดการ ระบบจะเลื่อนไปยังส่วนนั้นให้อัตโนมัติ</p>
 <div class="admin-menu-group"><h3>🌷 สินค้าและรูปภาพ</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="flower-admin" onclick="showAdminSection('flower-admin')">🌸 ข้อมูลดอกไม้</button>
+<button type="button" data-admin-section="flower-upload-admin" onclick="showAdminSection('flower-upload-admin')">⬆️ อัปโหลดรูปดอกไม้</button>
 <button type="button" data-admin-section="flower-image-manager" onclick="showAdminSection('flower-image-manager')">▧ จัดการรูปภาพดอกไม้</button>
 <button type="button" data-admin-section="wrapping-admin" onclick="showAdminSection('wrapping-admin')">🎁 วัสดุห่อดอกไม้</button>
 <button type="button" data-admin-section="wrapping-image-admin" onclick="showAdminSection('wrapping-image-admin')">▧ จัดการรูปภาพวัสดุห่อ</button>
@@ -2912,10 +2913,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
 
 <!-- MANAGE FLOWER IMAGES -->
-<section class="admin-window" id="flower-image-manager" hidden>
+<section class="admin-window" id="flower-upload-admin" hidden>
 
-  <h2>จัดการรูปภาพดอกไม้</h2>
-  <p class="note">รวมการอัปโหลดภาพหลัก ภาพแกลเลอรี ภาพเพิ่มเติม และการจัดการรูปภาพดอกไม้ไว้ในหน้านี้</p>
+  <h2>อัปโหลดรูปดอกไม้</h2>
+  <p class="note">เลือกดอกไม้ สี และประเภทภาพก่อนอัปโหลดรูปภาพ</p>
 
   <hr>
   <div class="flower-image-tool">
@@ -2966,6 +2967,11 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
 
 
+</section>
+<!-- END FLOWER UPLOAD -->
+<section class="admin-window" id="flower-image-manager" hidden>
+  <h2>จัดการรูปภาพดอกไม้</h2>
+  <p class="note">ดูรูปที่อัปโหลดแล้ว เปลี่ยนภาพหลัก ปรับครอบ และลบรูปภาพ</p>
   <hr>
   <h3>จัดการรูปภาพที่อัปโหลดแล้ว</h3>
 
@@ -3002,6 +3008,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     <button type="button" id="flower-managed-crop-cancel">ยกเลิก</button>
   </div>
   <p id="manage-image-status" class="note"></p>
+
 
 </section>
 <!-- END MANAGE FLOWER IMAGES -->
