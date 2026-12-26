@@ -319,6 +319,18 @@ input::placeholder{color:#998a7e}
 @media(max-width:600px){#production-planner-admin .pp-dashboard-panel{padding:12px;margin:11px 0;border-radius:13px}#production-planner-admin .pp-section-heading h3{font-size:14px}#production-planner-admin .pp-history-details>summary{min-height:42px}}
 
 #production-planner-admin .pp-qc-audit-note{margin-top:7px;padding:8px 10px;border-left:3px solid #79bce8;border-radius:6px;background:#263744;color:#d7eaf5;font-size:11px;line-height:1.5}
+
+/* PREVIEW RESULT VISIBILITY AND NAVIGATION */
+#pp-preview-result[hidden]{display:none!important}
+#pp-preview-result:not([hidden]){display:block!important;scroll-margin:24px;border:1px solid #d8c8b9;background:#fffdfb;color:#332a24;padding:16px;box-shadow:0 8px 28px rgba(40,28,20,.10)}
+#pp-preview-result .pp-preview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#pp-preview-result .pp-preview-heading>strong{font-size:16px;color:#332a24}
+#pp-preview-result .pp-preview-status{margin:8px 0;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700}
+#pp-preview-result .pp-preview-ready{background:#e8f4eb;color:#28613b}
+#pp-preview-result .pp-preview-blocked{background:#fff0e8;color:#8c4936}
+#pp-preview-result .pp-preview-details{margin-top:12px;border-top:1px solid #e8ded5;padding-top:10px}
+#pp-preview-result .pp-preview-details>summary{cursor:pointer;font-size:12px;font-weight:650;color:#6e5d50}
+#pp-preview-result pre{max-height:360px;overflow:auto;padding:12px;border-radius:9px;background:#f7f3ef;color:#443a33;font-size:11px}
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -987,8 +999,15 @@ function renderProductionPlanner() {
 }
 async function previewProductionSchedule(productionOrderId) {
   const box = document.getElementById("pp-preview-result");
+  if (!box) {
+    alert("ไม่พบพื้นที่แสดงผลตรวจแผน กรุณารีเฟรชหน้าแล้วลองอีกครั้ง");
+    return;
+  }
   box.hidden = false;
-  box.textContent = "กำลังตรวจสอบความพร้อมและคำนวณแผน...";
+  box.style.display = "block";
+  box.setAttribute("tabindex", "-1");
+  box.setAttribute("aria-live", "polite");
+  box.innerHTML = '<strong>กำลังตรวจสอบ Production #' + Number(productionOrderId) + '...</strong><p class="note">กำลังคำนวณความพร้อมและเวลาว่าง โดยยังไม่จองตารางผลิต</p>';
   try {
     const result = await callProductionPlanner({ action: "preview", production_order_id: productionOrderId });
     let decisionHtml = "";
@@ -1019,10 +1038,21 @@ async function previewProductionSchedule(productionOrderId) {
     const bookButton = result?.ready === true
       ? '<div style="margin:12px 0"><button type="button" onclick="bookProductionSchedule(' + Number(productionOrderId) + ')" style="background:#287a58;color:#fff">ยืนยันสร้างตารางผลิตจริง</button></div>'
       : "";
-    box.innerHTML = '<strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' + decisionHtml + bookButton +
-      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' + ppEscape(JSON.stringify(result, null, 2)) + '</pre>' +
+    const summary = result?.ready === true
+      ? '<p class="pp-preview-status pp-preview-ready">แผนพร้อม · ตรวจเวลาว่างแล้ว ยังไม่ได้จองตาราง</p>'
+      : '<p class="pp-preview-status pp-preview-blocked">ยังไม่พร้อมจัดตาราง · ตรวจสอบสาเหตุด้านล่าง</p>';
+    box.innerHTML = '<div class="pp-preview-heading"><strong>ผลตรวจแผน Production #' + Number(productionOrderId) + '</strong>' + summary + '</div>' +
+      decisionHtml + bookButton +
+      '<details class="pp-preview-details" open><summary>รายละเอียดผลคำนวณแผน</summary>' +
+      '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">' + ppEscape(JSON.stringify(result, null, 2)) + '</pre></details>' +
       '<p class="note">' + (result?.ready === true ? 'Preview ผ่านแล้ว แต่ยังไม่สร้างตารางผลิตจริงจนกว่าร้านจะกดยืนยัน' : 'การดูแผนเป็นการคำนวณตัวอย่างเท่านั้น ยังไม่สร้างรายการลงตารางผลิต') + '</p>';
-  } catch (error) { box.textContent = "ตรวจแผนไม่สำเร็จ: " + (error.message || error); }
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    box.focus({ preventScroll: true });
+  } catch (error) {
+    box.innerHTML = '<strong>ตรวจแผนไม่สำเร็จ · Production #' + Number(productionOrderId) + '</strong><p class="pp-preview-status pp-preview-blocked">' + ppEscape(error.message || error) + '</p><p class="note">ยังไม่มีการเปลี่ยนแปลงตารางผลิต กรุณาลองใหม่อีกครั้ง</p>';
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    box.focus({ preventScroll: true });
+  }
 }
 async function bookProductionSchedule(productionOrderId) {
   if (!confirm("ยืนยันสร้างตารางผลิตจริงสำหรับ Production #" + productionOrderId + " ตามแผนล่าสุด? ระบบจะบันทึกรายการผลิต, Safety Buffer, Final QC และ Packing แต่จะไม่เริ่ม Timer")) return;
