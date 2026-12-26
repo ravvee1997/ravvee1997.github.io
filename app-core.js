@@ -2812,8 +2812,11 @@ async function loadAdminDashboardSummary() {
     const activeOrders = activeResult.data.orders || [];
     const historyOrders = historyResult.data.orders || [];
     const requests = recoveryResult.data.requests || [];
-    orderCount.textContent = (activeOrders.length + historyOrders.length).toLocaleString('th-TH');
-    recoveryCount.textContent = requests.length.toLocaleString('th-TH');
+    const activeCount = Number(activeResult.data.total_count ?? activeOrders.length);
+    const historyCount = Number(historyResult.data.total_count ?? historyOrders.length);
+    const recoveryTotal = Number(recoveryResult.data.total_count ?? requests.length);
+    orderCount.textContent = (activeCount + historyCount).toLocaleString('th-TH');
+    recoveryCount.textContent = recoveryTotal.toLocaleString('th-TH');
   } catch (error) {
     console.warn('โหลดภาพรวม Dashboard ไม่สำเร็จ:', error);
     orderCount.textContent = '—';
