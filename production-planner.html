@@ -252,6 +252,16 @@ input::placeholder{color:#998a7e}
 #pp-schedule-body tr.pp-row-active{cursor:pointer}
 #pp-schedule-body tr.pp-row-active:hover td{background:#304b5d!important}
 
+.pp-stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pp-stock-grid label,.pp-stock-create-panel>label{display:flex;flex-direction:column;gap:5px;color:var(--text,#eee)}
+.pp-stock-grid input,.pp-stock-grid select,.pp-stock-create-panel>label input{width:100%;min-width:0}
+.pp-workpiece-card{border:1px solid var(--line,#555);border-radius:12px;padding:12px;margin:8px 0;background:var(--panel,#252b31)}
+.pp-workpiece-card strong{display:block;margin-bottom:5px}
+.pp-workpiece-card .note{margin:3px 0}
+.pp-workpiece-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.pp-workpiece-actions button{font-size:12px;padding:7px 10px}
+
+
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -277,6 +287,35 @@ input::placeholder{color:#998a7e}
   </div>
   <h3>คิวคำสั่งผลิต</h3>
   <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
+  <section class="panel pp-stock-create-panel" style="margin:14px 0">
+    <h3 style="margin-top:0">เพิ่มงานผลิตสต๊อก · ไม่ผูกกับออเดอร์ลูกค้า</h3>
+    <p class="note">ระบบจะคำนวณเวลาต่อชิ้นและเสนอแผนจากกำลังการผลิตที่เหลือ โดยงานลูกค้ามีลำดับความสำคัญก่อนเสมอ</p>
+    <div class="pp-stock-grid">
+      <label>ดอกไม้
+        <select id="pp-stock-product" onchange="ppRenderStockSizes()"><option value="">กำลังโหลดสินค้า…</option></select>
+      </label>
+      <label>ขนาด
+        <select id="pp-stock-size"><option value="">เลือกสินค้า</option></select>
+      </label>
+      <label>สี
+        <input id="pp-stock-color" type="text" maxlength="80" placeholder="เช่น pink หรือ whiterainbow">
+      </label>
+      <label>จำนวนชิ้น
+        <input id="pp-stock-quantity" type="number" min="1" max="100" step="1" value="1">
+      </label>
+    </div>
+    <label style="display:block;margin-top:8px">หมายเหตุ (ถ้ามี)
+      <input id="pp-stock-note" type="text" maxlength="1000" placeholder="เช่น ผลิตสำรองช่วงว่าง">
+    </label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+      <button type="button" onclick="createProductionStockBatch()">เพิ่มงานสต๊อกเข้าคิว</button>
+      <span id="pp-stock-create-status" class="note" aria-live="polite"></span>
+    </div>
+  </section>
+  <h3>คิวผลิตสต๊อก</h3>
+  <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div>
+  <h3>ชิ้นงาน · QC · สินค้าสำเร็จรูป</h3>
+  <div id="pp-workpieces-list" class="pp-orders-list"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div>
   <details id="pp-due-date-change-requests" class="pp-due-date-requests">
     <summary>คำขอเปลี่ยนกำหนดส่ง <span id="pp-due-date-change-count" class="note">กำลังโหลด…</span></summary>
     <div class="pp-due-date-requests-content">
@@ -519,6 +558,57 @@ function ppTaskName(taskId, tasks) {
   const piece = task.workpiece_no ? "ชิ้นที่ " + task.workpiece_no : "";
   return [product, task.size, color, piece, stage].filter(Boolean).join(" · ") || ("Task #" + task.id);
 }
+function ppRenderStockSizes() {
+  const settings = productionPlannerData?.production_settings || [];
+  const product = document.getElementById("pp-stock-product");
+  const sizeSelect = document.getElementById("pp-stock-size");
+  if (!product || !sizeSelect) return;
+  const current = sizeSelect.value;
+  const sizes = [...new Set(settings.filter(x => x.product_slug === product.value).map(x => x.size))];
+  sizeSelect.innerHTML = sizes.map(size => '<option value="' + ppEscape(size) + '">' + ppEscape(size) + '</option>').join("");
+  if (sizes.includes(current)) sizeSelect.value = current;
+}
+function ppRenderStockControls() {
+  const settings = productionPlannerData?.production_settings || [];
+  const product = document.getElementById("pp-stock-product");
+  if (!product) return;
+  const current = product.value;
+  const products = [...new Map(settings.map(x => [x.product_slug, x.product_name])).entries()];
+  product.innerHTML = products.map(([slug,name]) => '<option value="' + ppEscape(slug) + '">' + ppEscape(name) + '</option>').join("");
+  if (products.some(([slug]) => slug === current)) product.value = current;
+  ppRenderStockSizes();
+}
+async function createProductionStockBatch() {
+  const status = document.getElementById("pp-stock-create-status");
+  const product_slug = document.getElementById("pp-stock-product")?.value || "";
+  const size = document.getElementById("pp-stock-size")?.value || "";
+  const color = document.getElementById("pp-stock-color")?.value.trim() || "";
+  const quantity = Number(document.getElementById("pp-stock-quantity")?.value);
+  const note = document.getElementById("pp-stock-note")?.value.trim() || "";
+  if (!product_slug || !size || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+    if (status) status.textContent = "กรุณาเลือกสินค้า ขนาด และจำนวน 1–100 ชิ้น";
+    return;
+  }
+  if (!confirm("ยืนยันเพิ่มงานผลิตสต๊อก " + quantity + " ชิ้น? ระบบจะยังไม่เริ่มจับเวลาและจะไม่จองตารางจนกว่าจะตรวจแผน")) return;
+  try {
+    if (status) status.textContent = "กำลังสร้างงานสต๊อก…";
+    const result = await callProductionPlanner({action:"create_stock_batch",product_slug,size,color,quantity,note});
+    if (status) status.textContent = "สร้างงานสต๊อกแล้ว · Production #" + result.production_order_id + " · " + result.created_tasks + " ขั้นตอน";
+    await loadProductionPlanner();
+  } catch (error) {
+    if (status) status.textContent = "สร้างไม่สำเร็จ: " + (error.message || error);
+  }
+}
+async function recordProductionWorkpieceQC(workpieceId, result) {
+  const labels = {passed:"ผ่าน QC และเพิ่มเข้าสต๊อก",failed:"ไม่ผ่าน QC",rework:"ต้องแก้ไขงาน"};
+  if (!confirm("ยืนยันผลตรวจชิ้นงานนี้: " + labels[result] + " ?")) return;
+  try {
+    await callProductionPlanner({action:"record_workpiece_qc",workpiece_id:workpieceId,result});
+    await loadProductionPlanner();
+  } catch (error) {
+    alert("บันทึก QC ไม่สำเร็จ: " + (error.message || error));
+  }
+}
 function ppEntryType(value) {
   return ({
     production: "ผลิตดอกไม้",
@@ -582,6 +672,10 @@ function renderProductionPlanner() {
   const entries = d.production_schedule_entries || [];
   const sessions = d.production_work_sessions || [];
   const active = sessions.filter(s => !s.ended_at);
+  const workpieces = d.production_workpieces || [];
+  const stockBatches = d.production_stock_batches || [];
+  const finishedStock = d.finished_goods_stock || [];
+  ppRenderStockControls();
   document.getElementById("pp-count-orders").textContent = orders.length;
   document.getElementById("pp-count-tasks").textContent = tasks.length;
   document.getElementById("pp-count-entries").textContent = entries.length;
@@ -598,7 +692,7 @@ function renderProductionPlanner() {
     const actual = orderTasks.reduce((sum, task) => sum + (Number(task.actual_minutes) || 0), 0);
     return '<article class="pp-order-card">' +
       '<div class="pp-order-top"><div><div class="pp-order-id">Production #' + ppEscape(order.id) + '</div>' +
-      '<div class="pp-order-ref">Order ' + ppEscape(order.order_id) + '</div></div>' +
+      '<div class="pp-order-ref">' + (order.production_kind === "stock" ? 'ผลิตสต๊อก · Batch #' + ppEscape(order.stock_batch_id) : 'Order ' + ppEscape(order.order_id)) + '</div></div>' +
       '<span class="pp-order-status">' + ppEscape(ppStatus(order.production_status)) + '</span></div>' +
       '<div class="pp-order-meta"><div><span>กำหนดส่ง</span><strong>' + ppEscape(order.due_date) + '</strong></div>' +
       '<div><span>Production ID</span><strong>#' + ppEscape(order.id) + '</strong></div></div>' +
@@ -613,6 +707,35 @@ function renderProductionPlanner() {
       '<button type="button" onclick="previewProductionSchedule(' + Number(order.id) + ')">ดูแผน / ตรวจความพร้อม</button>' +
     '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีคำสั่งผลิต</div>';
+
+  const stockList = document.getElementById("pp-stock-batches-list");
+  if (stockList) stockList.innerHTML = stockBatches.length ? stockBatches.map(batch => {
+    const po = orders.find(x => String(x.stock_batch_id) === String(batch.id));
+    return '<article class="pp-order-card"><div class="pp-order-top"><div><div class="pp-order-id">' +
+      ppEscape(batch.product_name) + ' · ' + ppEscape(batch.size) + '</div><div class="pp-order-ref">สี ' +
+      ppEscape(ppColorName(batch.color) || batch.color || 'ไม่ระบุ') + ' · ' + ppEscape(batch.quantity) +
+      ' ชิ้น · Batch #' + ppEscape(batch.id) + '</div></div><span class="pp-order-status">' +
+      ppEscape(ppStatus(batch.status)) + '</span></div>' +
+      (po ? '<button type="button" onclick="previewProductionSchedule(' + Number(po.id) + ')">ดูแผน / ตรวจเวลาว่าง</button>' : '') +
+      '</article>';
+  }).join("") : '<div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div>';
+
+  const workpieceList = document.getElementById("pp-workpieces-list");
+  const qcPending = workpieces.filter(w => w.workpiece_status === "completed" && w.qc_status !== "passed");
+  const workpieceVisible = workpieces.filter(w => w.workpiece_status === "completed" || w.qc_status === "passed" || w.stock_status === "in_stock");
+  if (workpieceList) workpieceList.innerHTML = workpieceVisible.length ? workpieceVisible.map(w => {
+    const title = (w.product_name || w.product_slug || 'ดอกไม้') + ' · ' + (w.size || '-') +
+      ' · ชิ้นที่ ' + w.unit_no;
+    const source = w.stock_batch_id ? 'งานสต๊อก Batch #' + w.stock_batch_id : 'Order item #' + w.order_item_id;
+    const state = w.qc_status === "passed" ? 'ผ่าน QC · อยู่ในสต๊อก' :
+      w.qc_status === "failed" ? 'ไม่ผ่าน QC · ห้ามเข้าสต๊อก' :
+      w.qc_status === "rework" ? 'ต้องแก้ไขงาน · ยังไม่เข้าสต๊อก' : 'ผลิตครบแล้ว · รอตรวจ QC';
+    const actions = w.workpiece_status === "completed" && w.qc_status !== "passed"
+      ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'passed\')">ผ่าน QC · เพิ่มสต๊อก</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'failed\')">ไม่ผ่าน QC</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'rework\')">ต้องแก้ไข</button></div>'
+      : '';
+    return '<article class="pp-workpiece-card"><strong>' + ppEscape(title) + '</strong><div class="note">' +
+      ppEscape(source) + ' · ' + ppEscape(state) + '</div>' + actions + '</article>';
+  }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงานที่รอตรวจ QC หรือผ่าน QC</div>';
 
   ppRenderCalendar();
 
