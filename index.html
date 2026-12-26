@@ -3396,7 +3396,6 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 <p class="note">เลือกหมวดที่ต้องการจัดการ ระบบจะเลื่อนไปยังส่วนนั้นให้อัตโนมัติ</p>
 <div class="admin-menu-group"><h3>🌷 สินค้าและรูปภาพ</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="flower-admin" onclick="showAdminSection('flower-admin')">🌸 ข้อมูลดอกไม้</button>
-<button type="button" data-admin-section="flower-upload-admin" onclick="showAdminSection('flower-upload-admin')">＋ อัปโหลดรูปดอกไม้</button>
 <button type="button" data-admin-section="flower-image-manager" onclick="showAdminSection('flower-image-manager')">▧ จัดการรูปภาพดอกไม้</button>
 <button type="button" data-admin-section="wrapping-admin" onclick="showAdminSection('wrapping-admin')">🎁 วัสดุห่อดอกไม้</button>
 <button type="button" data-admin-section="wrapping-image-admin" onclick="showAdminSection('wrapping-image-admin')">▧ จัดการรูปภาพวัสดุห่อ</button>
@@ -3437,14 +3436,6 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     <input id="admin-colors" type="text" placeholder="เช่น pink, red, yellow">
 
     <hr>
-    <h3>ภาพหลักดอกไม้ · ภาพหน้าปกแกลเลอรี่</h3>
-    <p class="note">ภาพรวม 1 ภาพต่อดอกไม้ ไม่แยกสี ใช้แสดงในแกลเลอรี่หน้าร้าน</p>
-    <input id="admin-flower-overview-image" type="file" accept="image/jpeg,image/png,image/webp">
-    <button type="button" id="upload-flower-overview">อัปโหลดภาพหลัก</button>
-    <div id="admin-flower-overview-preview" style="margin-top:10px;"></div>
-    <p id="admin-flower-overview-status" class="note"></p>
-
-    <hr>
     <h3>ขนาดและราคา</h3>
     <p>กรอกหนึ่งขนาดต่อหนึ่งบรรทัด รูปแบบ: ชื่อขนาด | ประเภทการวัด | ตัวเลข | หน่วย | ราคา</p>
     <p>ประเภทการวัดใช้ diameter, length, height หรือ none</p>
@@ -3461,8 +3452,30 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 </section>
 <!-- END OWNER PRODUCT MANAGEMENT -->
 
-<!-- UPLOAD FLOWER IMAGES -->
-<section class="admin-window" id="flower-upload-admin" hidden>
+
+
+
+<!-- MANAGE FLOWER IMAGES -->
+<section class="admin-window" id="flower-image-manager" hidden>
+
+  <h2>จัดการรูปภาพดอกไม้</h2>
+  <p class="note">รวมการอัปโหลดภาพหลัก ภาพแกลเลอรี ภาพเพิ่มเติม และการจัดการรูปภาพดอกไม้ไว้ในหน้านี้</p>
+
+  <div class="flower-image-tool">
+    <h3>ภาพหลักดอกไม้ · ภาพหน้าปกแกลเลอรี</h3>
+    <p class="note">เลือกดอกไม้จากรายการอัปโหลดด้านล่าง แล้วอัปโหลดภาพรวม 1 ภาพต่อดอกไม้ (ไม่แยกสี)</p>
+    <hr>
+    <h3>ภาพหลักดอกไม้ · ภาพหน้าปกแกลเลอรี่</h3>
+    <p class="note">ภาพรวม 1 ภาพต่อดอกไม้ ไม่แยกสี ใช้แสดงในแกลเลอรี่หน้าร้าน</p>
+    <input id="admin-flower-overview-image" type="file" accept="image/jpeg,image/png,image/webp">
+    <button type="button" id="upload-flower-overview">อัปโหลดภาพหลัก</button>
+    <div id="admin-flower-overview-preview" style="margin-top:10px;"></div>
+    <p id="admin-flower-overview-status" class="note"></p>
+  </div>
+
+  <hr>
+  <div class="flower-image-tool">
+<h3>อัปโหลดรูปแกลเลอรีและรูปเพิ่มเติม</h3>
 
   <h2>Upload Flower Images</h2>
   <p class="note">อัปโหลดรูปภาพดอกไม้เข้าสู่ระบบ ravvee1997</p>
@@ -3506,17 +3519,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
   <p id="upload-status" class="note"></p>
 
-</section>
-<!-- END UPLOAD FLOWER IMAGES -->
+</div>
 
-
-<!-- MANAGE FLOWER IMAGES -->
-<section class="admin-window" id="flower-image-manager" hidden>
-
-  <h2>จัดการรูปภาพดอกไม้</h2>
-  <p class="note">
-    เลือกดอกไม้และสี แล้วกำหนดรูปภาพหลักหรือรูปภาพเพิ่มเติมได้เอง
-  </p>
+  <hr>
+  <h3>จัดการรูปภาพที่อัปโหลดแล้ว</h3>
 
   <label for="manage-flower-code">ชื่อดอกไม้</label>
   <select id="manage-flower-code">
@@ -10696,9 +10702,6 @@ function resetFlowerForm() {
   flowerForm.reset();
   document.getElementById('edit-flower-id').value = '';
   flowerStatus.textContent = '';
-  document.getElementById('admin-flower-overview-preview').innerHTML = '';
-  document.getElementById('admin-flower-overview-status').textContent = '';
-  document.getElementById('admin-flower-overview-image').value = '';
 }
 
 async function loadFlowerOverviewPreview(slug) {
@@ -10967,10 +10970,8 @@ document.getElementById('upload-flower-overview').addEventListener('click', asyn
     const { data: authData, error: authError } = await supabaseClient.auth.getUser();
     if (authError) throw authError;
     if (authData.user?.id !== OWNER_UID) throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่อัปโหลดภาพได้');
-    const id = document.getElementById('edit-flower-id').value;
-    const slug = document.getElementById('admin-slug').value.trim().toLowerCase();
-    if (!id) throw new Error('กรุณาบันทึกข้อมูลดอกไม้ก่อน แล้วกดแก้ไขดอกไม้นั้นเพื่ออัปโหลดภาพหลัก');
-    if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('กรุณาตรวจสอบชื่อสำหรับระบบของดอกไม้');
+    const slug = document.getElementById('flower-code').value.trim().toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('กรุณาเลือกดอกไม้ก่อน');
     const file = input.files?.[0];
     if (!file) throw new Error('กรุณาเลือกรูปภาพก่อน');
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('รองรับเฉพาะ JPG, PNG และ WebP');
