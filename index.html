@@ -9326,7 +9326,7 @@ card.appendChild(detailButton);
     cropButton.style.cssText = 'width:100%;margin:4px 0;padding:8px;background:#f3eee8;color:#554638;border:1px solid #d8c9bd;border-radius:8px;cursor:pointer;';
     cropButton.onclick = () => openManagedImageCrop(
       'flower', file.name, imageUrl,
-      /-0\\.(jpg|jpeg|png|webp)$/i.test(file.name) ? 1 : 4 / 3,
+      /-0\.(jpg|jpeg|png|webp)$/i.test(file.name) ? 1 : 4 / 3,
       'manage-image-status'
     );
     card.appendChild(cropButton);
