@@ -127,3 +127,13 @@ Status: implementation in progress / draft pull request open; not merged to main
 ## Additional auth hardening — 2026-12-27
 
 - On Admin page refresh, the saved session is no longer trusted by itself to reveal the dashboard. `restoreOwnerAdminSession()` now calls Supabase Auth `getUser()` to validate the current user with the Auth server before checking the owner UID and revealing admin content. If the server check fails, the dashboard remains hidden and the login panel remains available; the code does not silently sign out a valid owner on a transient verification error.
+
+
+## Automated browser smoke tests — 2026-12-27
+
+- Added `.github/workflows/browser-smoke.yml` and `tests/browser-smoke.mjs` using Playwright Chromium.
+- The browser suite opens `index.html`, `admin.html`, `production-planner.html`, and `status.html` at desktop and mobile viewport sizes.
+- It verifies that the unauthenticated owner login is visible, the Admin Dashboard and Planner remain hidden before owner authentication, and the unauthenticated Admin page does not call owner-only Edge Functions.
+- It also verifies successful anonymous Supabase reads for `flowers`, `wrapping_materials`, and the `flower-images` Storage listing from the storefront.
+- Latest application-code smoke run passed on commit `657c3ac6216d9355777d61e0abaef3a111f89f57` (GitHub Actions run `52004745470`).
+- This is a browser smoke test, not the complete release regression: owner-authenticated dashboard mutations, guest checkout/order creation, customer payment upload, order tracking with a real order, archive deletion, and live GitHub Pages deployment still require a controlled end-to-end test. No test orders or database writes were created by this suite.
