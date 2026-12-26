@@ -2879,7 +2879,16 @@ async function restoreOwnerAdminSession() {
       ownerPanel.hidden = false;
       return;
     }
-    if (session.user.id !== OWNER_UID) {
+
+    // ตรวจสอบตัวตนกับ Supabase Auth Server ก่อนเปิด Dashboard
+    // session ที่อ่านจาก browser storage ใช้เป็นเพียงสัญญาณว่าควรตรวจสอบต่อเท่านั้น
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    if (userError) throw userError;
+    if (!user) {
+      ownerPanel.hidden = false;
+      return;
+    }
+    if (user.id !== OWNER_UID) {
       await supabaseClient.auth.signOut();
       ownerPanel.hidden = false;
       return;
