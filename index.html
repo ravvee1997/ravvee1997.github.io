@@ -547,10 +547,12 @@ main{
 .gallery-item{
   width:100%;
   aspect-ratio:1/1;
+  height:auto;
   object-fit:cover;
   border-radius:10px;
   background:#f0e8e0;
 }
+#wrappingGallery img{width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;}
 
 .cart-summary{
   position:sticky;
@@ -2896,7 +2898,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     </div>
   </section>
 
-  <section class="product-panel">
+  <section class="product-panel" id="wrappingProductDetails" style="scroll-margin-top:100px;">
 <h2>Wrapping Details</h2>
 <p class="note">เลือกวัสดุเพื่อดูรายละเอียด</p>
 
@@ -2918,7 +2920,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     
 <p id="selectedWrappingDescription" class="note"></p>
 
-<div style="display:flex; align-items:flex-end; gap:10px; margin-top:12px;">
+<div id="wrappingPurchaseControls" style="display:flex; align-items:flex-end; gap:10px; margin-top:12px; scroll-margin-top:105px;">
   <div>
     <label for="wrappingQty">จำนวนชุดห่อ</label>
     <input
@@ -9489,7 +9491,7 @@ async function loadWrappingMaterials() {
       image.src = material.image_url || '';
       image.alt = 'Wrapping material';
       image.style.cssText =
-        'width:100%;height:150px;object-fit:contain;border-radius:8px;';
+        'width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;border-radius:8px;';
 
       card.appendChild(image);
 
@@ -9530,6 +9532,8 @@ if (nameElement) {
     Number(material.price || 0).toLocaleString('th-TH') +
     ' บาท';
 
+  document.getElementById('wrappingProductDetails')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   // เริ่มต้นด้วยโลโก้ร้าน
   mainImage.src = logoUrl;
   mainImage.alt = 'ravvee1997';
@@ -9547,6 +9551,7 @@ if (nameElement) {
     colorOptions.textContent = 'วัสดุนี้ไม่มีตัวเลือกสี';
 
     await loadWrappingMaterialImages(material, null);
+    document.getElementById('wrappingPurchaseControls')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
@@ -9574,6 +9579,7 @@ if (nameElement) {
     selectedWrappingColor = color;
 
     await loadWrappingMaterialImages(material, color);
+    document.getElementById('wrappingPurchaseControls')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   colorOptions.appendChild(button);
@@ -10397,16 +10403,20 @@ async function loadAdminFlowers() {
   }
 
   data.forEach(flower => {
-    const item = document.createElement('div');
-    item.style.cssText =
-      'padding:14px;margin:10px 0;background:white;border:1px solid #ddd;border-radius:10px;';
-
-    const title = document.createElement('strong');
+    const item = document.createElement('details');
+    item.style.cssText = 'padding:10px 12px;margin:8px 0;background:white;border:1px solid #e8e1d8;border-radius:10px;';
+    const summary = document.createElement('summary');
+    summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
+    const thumb = document.createElement('img');
+    thumb.src = flower.image_url || '';
+    thumb.alt = '';
+    thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
+    if (!flower.image_url) thumb.style.display = 'none';
+    const title = document.createElement('span');
     title.textContent = flower.name_th + ' (' + flower.name_en + ')';
-
+    summary.append(thumb, title);
     const info = document.createElement('p');
     info.textContent = 'สี: ' + (flower.colors || []).join(', ');
-
     const editButton = document.createElement('button');
     editButton.type = 'button';
     editButton.textContent = 'แก้ไข';
@@ -10418,7 +10428,10 @@ async function loadAdminFlowers() {
     deleteButton.style.marginLeft = '8px';
     deleteButton.onclick = () => deleteFlower(flower.id);
 
-    item.append(title, info, editButton, deleteButton);
+    const expanded = document.createElement('div');
+    expanded.style.cssText = 'padding:10px 0 2px;';
+    expanded.append(info, editButton, deleteButton);
+    item.append(summary, expanded);
     flowerList.appendChild(item);
   });
 }
@@ -10829,13 +10842,18 @@ async function loadAdminWrappingMaterials() {
   }
 
   data.forEach(material => {
-    const item = document.createElement('div');
-    item.style.cssText =
-      'padding:14px;margin:10px 0;background:white;border:1px solid #ddd;border-radius:10px;';
-
+    const item = document.createElement('details');
+    item.style.cssText = 'padding:10px 12px;margin:8px 0;background:white;border:1px solid #e8e1d8;border-radius:10px;';
+    const summary = document.createElement('summary');
+    summary.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;';
     const title = document.createElement('strong');
     title.textContent = material.name;
-
+    const thumb = document.createElement('img');
+    thumb.src = material.image_url || '';
+    thumb.alt = '';
+    thumb.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:8px;background:#f0e8e0;flex:0 0 48px;';
+    if (material.image_url) summary.appendChild(thumb);
+    summary.appendChild(title);
  const info = document.createElement('p');
 info.textContent =
   (material.description || '') +
@@ -10865,7 +10883,12 @@ info.textContent =
     deleteButton.onclick = () =>
       deleteWrappingMaterial(material.id);
 
-    item.append(editButton, deleteButton);
+    const expanded = document.createElement('div');
+    expanded.style.cssText = 'padding:10px 0 2px;';
+    expanded.append(info);
+    if (material.image_url) expanded.appendChild(image);
+    expanded.append(editButton, deleteButton);
+    item.append(summary, expanded);
     wrappingList.appendChild(item);
   });
 }
