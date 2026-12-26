@@ -25,6 +25,13 @@ async function checkPage(path, checks) {
     await page.waitForTimeout(3500);
     await checks(page, appRequests);
 
+    // Verify the same entry state remains usable at a common mobile viewport.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(250);
+    if (path !== 'status.html' && !(await page.locator('#owner-panel').isVisible())) {
+      throw new Error('Owner/login entry is not visible at the mobile viewport');
+    }
+
     if (pageErrors.length) {
       throw new Error(`Uncaught browser errors: ${pageErrors.join(' | ')}`);
     }
