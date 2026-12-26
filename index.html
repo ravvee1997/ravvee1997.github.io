@@ -3406,6 +3406,14 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     <input id="admin-colors" type="text" placeholder="เช่น pink, red, yellow">
 
     <hr>
+    <h3>ภาพหลักดอกไม้ · ภาพหน้าปกแกลเลอรี่</h3>
+    <p class="note">ภาพรวม 1 ภาพต่อดอกไม้ ไม่แยกสี ใช้แสดงในแกลเลอรี่หน้าร้าน</p>
+    <input id="admin-flower-overview-image" type="file" accept="image/jpeg,image/png,image/webp">
+    <button type="button" id="upload-flower-overview">อัปโหลดภาพหลัก</button>
+    <div id="admin-flower-overview-preview" style="margin-top:10px;"></div>
+    <p id="admin-flower-overview-status" class="note"></p>
+
+    <hr>
     <h3>ขนาดและราคา</h3>
     <p>กรอกหนึ่งขนาดต่อหนึ่งบรรทัด รูปแบบ: ชื่อขนาด | ประเภทการวัด | ตัวเลข | หน่วย | ราคา</p>
     <p>ประเภทการวัดใช้ diameter, length, height หรือ none</p>
@@ -10382,6 +10390,25 @@ async function loadFlowerImages() {
       )
       .sort((a, b) => a.name.localeCompare(b.name));
 
+    const { data: overviewFiles, error: overviewError } = await supabaseClient.storage
+      .from('flower-images').list('flower-overview', { limit: 1000 });
+    if (overviewError) throw overviewError;
+    const overviewGroups = {};
+    (overviewFiles || []).forEach(file => {
+      const match = file.name.match(/^(.+)-(\d+)\.(jpg|jpeg|png|webp)$/i);
+      if (!match) return;
+      const slug = match[1];
+      const candidate = {
+        createdAt: file.created_at || file.updated_at || '',
+        url: supabaseClient.storage.from('flower-images')
+          .getPublicUrl('flower-overview/' + file.name).data.publicUrl
+      };
+      if (!overviewGroups[slug] ||
+          String(candidate.createdAt).localeCompare(String(overviewGroups[slug].createdAt)) > 0) {
+        overviewGroups[slug] = candidate;
+      }
+    });
+
     const imageUrl = filename => {
       return supabaseClient.storage
         .from('flower-images')
@@ -10457,18 +10484,21 @@ async function loadFlowerImages() {
       container.appendChild(card);
     }
 
-    // แสดงรูปดอกไม้แต่ละชนิด
-    for (const [flowerCode, images] of Object.entries(flowerGroups)) {
+    // ใช้ภาพหลักรวมก่อนภาพแยกสีเดิม
+    const flowerCodes = new Set([...Object.keys(flowerGroups), ...Object.keys(overviewGroups)]);
+    for (const flowerCode of flowerCodes) {
+      const images = flowerGroups[flowerCode] || [];
       const galleryImage = images.find(item => item.number === 0);
-
-      if (!galleryImage) continue;
+      const overviewImage = overviewGroups[flowerCode];
+      const displayImage = overviewImage || galleryImage;
+      if (!displayImage) continue;
 
       const card = document.createElement('div');
       card.style.cssText =
         'position:relative;display:inline-block;text-align:center;';
 
       const image = document.createElement('img');
-      image.src = galleryImage.url;
+      image.src = displayImage.url;
       image.alt = flowerCode;
       image.className = 'gallery-item';
       image.style.cursor = 'pointer';
@@ -10477,7 +10507,7 @@ async function loadFlowerImages() {
         const mainImage = document.getElementById('mainFlowerImage');
         const thumbnails = document.getElementById('flowerThumbnails');
 
-        mainImage.src = galleryImage.url;
+        mainImage.src = displayImage.url;
         document.querySelectorAll('#flowerGallery .gallery-item').forEach(item => {
           item.classList.toggle('is-selected', item === image);
         });
@@ -10600,8 +10630,8 @@ async function loadFlowerImages() {
 
       card.appendChild(image);
 
-      // ปุ่มลบรูปแกลเลอรี เฉพาะเจ้าของร้าน
-      if (isOwner) {
+      // ปุ่มลบรูปแกลเลอรีเดิม เฉพาะเจ้าของร้าน
+      if (isOwner && galleryImage) {
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.textContent = 'ลบรูป';
@@ -10647,6 +10677,34 @@ function resetFlowerForm() {
   flowerForm.reset();
   document.getElementById('edit-flower-id').value = '';
   flowerStatus.textContent = '';
+  document.getElementById('admin-flower-overview-preview').innerHTML = '';
+  document.getElementById('admin-flower-overview-status').textContent = '';
+  document.getElementById('admin-flower-overview-image').value = '';
+}
+
+async function loadFlowerOverviewPreview(slug) {
+  const preview = document.getElementById('admin-flower-overview-preview');
+  const status = document.getElementById('admin-flower-overview-status');
+  preview.innerHTML = '';
+  if (!slug) { preview.textContent = 'บันทึกชื่อระบบของดอกไม้ก่อนเพื่อจัดการภาพหลัก'; return; }
+  try {
+    const { data, error } = await supabaseClient.storage.from('flower-images')
+      .list('flower-overview', { limit: 1000 });
+    if (error) throw error;
+    const candidates = (data || []).filter(file =>
+      file.name.startsWith(slug + '-') && /\.(jpg|jpeg|png|webp)$/i.test(file.name)
+    ).sort((a, b) => String(b.created_at || b.updated_at || '')
+      .localeCompare(String(a.created_at || a.updated_at || '')));
+    if (!candidates.length) { preview.textContent = 'ยังไม่มีภาพหลักของดอกไม้นี้'; return; }
+    const path = 'flower-overview/' + candidates[0].name;
+    const url = supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl;
+    const image = document.createElement('img');
+    image.src = url; image.alt = 'ภาพหลัก ' + slug;
+    image.style.cssText = 'width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e8e1d8;';
+    preview.appendChild(image);
+    const label = document.createElement('p'); label.className = 'note';
+    label.textContent = 'ภาพหลักปัจจุบัน'; preview.appendChild(label);
+  } catch (error) { status.textContent = 'โหลดภาพหลักไม่สำเร็จ: ' + error.message; }
 }
 
 async function loadAdminFlowers() {
@@ -10747,6 +10805,9 @@ function editFlower(flower) {
       ].join(' | ')
     ).join('\n');
 
+  document.getElementById('admin-flower-overview-image').value = '';
+  document.getElementById('admin-flower-overview-status').textContent = '';
+  loadFlowerOverviewPreview(flower.slug);
   flowerStatus.textContent = 'กำลังแก้ไข: ' + flower.name_th;
   flowerForm.scrollIntoView({ behavior: 'smooth' });
 }
@@ -10864,6 +10925,48 @@ flowerForm.addEventListener('submit', async event => {
 
 document.getElementById('cancel-edit-flower')
   .addEventListener('click', resetFlowerForm);
+
+document.getElementById('upload-flower-overview').addEventListener('click', async () => {
+  const status = document.getElementById('admin-flower-overview-status');
+  const input = document.getElementById('admin-flower-overview-image');
+  try {
+    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+    if (authError) throw authError;
+    if (authData.user?.id !== OWNER_UID) throw new Error('เฉพาะเจ้าของร้านเท่านั้นที่อัปโหลดภาพได้');
+    const id = document.getElementById('edit-flower-id').value;
+    const slug = document.getElementById('admin-slug').value.trim().toLowerCase();
+    if (!id) throw new Error('กรุณาบันทึกข้อมูลดอกไม้ก่อน แล้วกดแก้ไขดอกไม้นั้นเพื่ออัปโหลดภาพหลัก');
+    if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('กรุณาตรวจสอบชื่อสำหรับระบบของดอกไม้');
+    const file = input.files?.[0];
+    if (!file) throw new Error('กรุณาเลือกรูปภาพก่อน');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('รองรับเฉพาะ JPG, PNG และ WebP');
+    if (file.size > 5 * 1024 * 1024) throw new Error('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
+    status.textContent = 'กำลังอัปโหลดภาพหลัก...';
+    const { data: existing, error: listError } = await supabaseClient.storage.from('flower-images')
+      .list('flower-overview', { limit: 1000 });
+    if (listError) throw listError;
+    const extension = file.name.split('.').pop().toLowerCase();
+    const path = 'flower-overview/' + slug + '-' + Date.now() + '.' + extension;
+    const { error: uploadError } = await supabaseClient.storage.from('flower-images')
+      .upload(path, file, { upsert: false, contentType: file.type });
+    if (uploadError) throw uploadError;
+    const oldPaths = (existing || []).filter(item =>
+      item.name.startsWith(slug + '-') && /\.(jpg|jpeg|png|webp)$/i.test(item.name)
+    ).map(item => 'flower-overview/' + item.name);
+    if (oldPaths.length) {
+      const { error: removeError } = await supabaseClient.storage.from('flower-images').remove(oldPaths);
+      if (removeError) console.warn('อัปโหลดภาพใหม่แล้ว แต่ลบภาพเก่าไม่สำเร็จ:', removeError);
+    }
+    status.textContent = 'อัปโหลดภาพหลักเรียบร้อยแล้ว 🌷';
+    input.value = '';
+    await loadFlowerOverviewPreview(slug);
+    await loadFlowerImages();
+    await loadAdminFlowers();
+  } catch (error) {
+    console.error('อัปโหลดภาพหลักดอกไม้ไม่สำเร็จ:', error);
+    status.textContent = 'อัปโหลดไม่สำเร็จ: ' + (error.message || 'เกิดข้อผิดพลาด');
+  }
+});
 
 // ===== SAVE SHIPPING SETTINGS =====
 async function saveShippingRates() {
