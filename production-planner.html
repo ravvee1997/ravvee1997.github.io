@@ -232,6 +232,15 @@ input::placeholder{color:#998a7e}
  .pp-row-timer{min-width:175px}
 }
 
+/* ===== DUE DATE REQUESTS: COMPACT COLLAPSIBLE PANEL ===== */
+.pp-due-date-requests{margin:12px 0 20px;border:1px solid var(--pp-line);border-radius:12px;background:#29211c;overflow:hidden}
+.pp-due-date-requests>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;font-size:13px;font-weight:650}
+.pp-due-date-requests>summary::-webkit-details-marker{display:none}
+.pp-due-date-requests>summary:after{content:"＋";color:var(--pp-muted);font-size:15px}
+.pp-due-date-requests[open]>summary:after{content:"−"}
+.pp-due-date-requests-content{padding:0 14px 12px;border-top:1px solid var(--pp-line)}
+.pp-due-date-requests-content>p{margin:10px 0}
+.pp-due-date-requests-content #pp-due-date-change-list>p{margin:8px 0 0}
 /* ===== ACTIVE TIMER VISIBILITY + ROW SHORTCUT ===== */
 #pp-active-sessions{background:#202d35!important;border:1px solid #79bce8!important;box-shadow:0 0 0 2px rgba(121,188,232,.12);scroll-margin-top:88px}
 #pp-active-sessions .pp-active-summary{display:block;color:#a9dcfa;font-size:14px;margin-bottom:10px}
@@ -268,6 +277,13 @@ input::placeholder{color:#998a7e}
   </div>
   <h3>คิวคำสั่งผลิต</h3>
   <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
+  <details id="pp-due-date-change-requests" class="pp-due-date-requests">
+    <summary>คำขอเปลี่ยนกำหนดส่ง <span id="pp-due-date-change-count" class="note">กำลังโหลด…</span></summary>
+    <div class="pp-due-date-requests-content">
+      <p class="note">ระบบจะตรวจความจุและย้ายเฉพาะงานที่ยังไม่เริ่มและไม่ล็อก หลังอนุมัติเท่านั้น</p>
+      <div id="pp-due-date-change-list">กำลังโหลดคำขอ…</div>
+    </div>
+  </details>
   <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div>
   <div class="pp-calendar-heading">
     <div><h3>ปฏิทินกำลังการผลิต</h3><p class="note">ดูวันทำงาน ภาระงาน และวันที่ปิดรับงาน</p></div>
@@ -282,11 +298,6 @@ input::placeholder{color:#998a7e}
   <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
   <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div>
-  <section id="pp-due-date-change-requests" class="panel" style="margin:16px 0">
-    <h3 style="margin-top:0">คำขอเปลี่ยนกำหนดส่ง</h3>
-    <p class="note">ระบบจะตรวจความจุและย้ายเฉพาะงานที่ยังไม่เริ่มและไม่ล็อก หลังอนุมัติเท่านั้น</p>
-    <div id="pp-due-date-change-list">กำลังโหลดคำขอ…</div>
-  </section>
   <h3>ตารางงานผลิต</h3>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:680px">
@@ -882,7 +893,12 @@ async function ppLoadDueDateChangeRequests() {
   if(!box)return;
   try{
     const rows=await callProductionPlanner({action:"list_due_date_change_requests"});
-    if(!rows?.length){box.innerHTML='<p class="note">ยังไม่มีคำขอเปลี่ยนกำหนดส่ง</p>';return;}
+    const panel=document.getElementById("pp-due-date-change-requests");
+    const count=document.getElementById("pp-due-date-change-count");
+    const pendingCount=(rows||[]).filter(r=>r.request_status==="pending").length;
+    if(count)count.textContent=rows?.length?(pendingCount?("รออนุมัติ "+pendingCount+" รายการ · ทั้งหมด "+rows.length):("ไม่มีคำขอรออนุมัติ · ประวัติ "+rows.length+" รายการ")):"ไม่มีคำขอ";
+    if(!rows?.length){box.innerHTML='<p class="note">ยังไม่มีคำขอเปลี่ยนกำหนดส่ง</p>';if(panel)panel.open=false;return;}
+    if(panel)panel.open=pendingCount>0;
     box.innerHTML=rows.map(r=>{
       const m=r.impact_summary||{};
       const pending=r.request_status==="pending";
