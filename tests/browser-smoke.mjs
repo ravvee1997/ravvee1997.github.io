@@ -97,6 +97,21 @@ await checkPage('admin.html', async (page, appRequests) => {
   if (appRequests.some(url => /admin-orders|admin-order-detail|admin-tracking-recovery|admin-order-archive/.test(url))) {
     throw new Error('An owner-only Edge Function was called without an owner session');
   }
+  if (!(await page.locator('#admin-menu-backdrop').count())) throw new Error('Admin menu backdrop is missing');
+  if (!(await page.locator('.admin-menu-close').count())) throw new Error('Admin menu has no close control');
+  const menuToggle = page.locator('#admin-menu-toggle');
+  await menuToggle.evaluate(el => { el.hidden = false; });
+  await menuToggle.click();
+  if (!(await page.locator('#admin-navigation').evaluate(el => el.classList.contains('is-open')))) throw new Error('Admin quick menu did not open');
+  if (await page.locator('#admin-menu-backdrop').isHidden()) throw new Error('Admin menu backdrop did not appear');
+  await page.locator('.admin-menu-close').click();
+  if (!(await page.locator('#admin-menu-backdrop').isHidden())) throw new Error('Admin menu did not close');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileMenuLayout = await page.locator('#admin-navigation').evaluate(el => {
+    const style = getComputedStyle(el);
+    return style.bottom !== 'auto' && style.left === '0px' && style.width === '390px';
+  });
+  if (!mobileMenuLayout) throw new Error('Admin mobile menu is not configured as a full-width bottom sheet');
   for (const section of ['flower-admin','flower-upload-admin','flower-image-manager','wrapping-admin','wrapping-image-admin','shipping-admin','discount-admin','order-admin','tracking-recovery-admin','order-archive-admin']) {
     if (!(await page.locator(`#${section}`).count())) throw new Error(`Missing dashboard section: ${section}`);
   }
@@ -105,6 +120,9 @@ await checkPage('admin.html', async (page, appRequests) => {
 
 await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
+  if (!(await page.locator('#pp-finished-stock-list').count())) throw new Error('Finished-goods stock list is missing');
+  const stockCardStyles = await page.locator('style').allTextContents();
+  if (!stockCardStyles.join('\\n').includes('MOBILE FINISHED-GOODS CARD LAYOUT')) throw new Error('Finished-goods mobile card layout styles are missing');
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
   if (!(await page.locator('button[onclick*="admin.html"]').count())) throw new Error('Planner has no Admin Dashboard navigation button');
   if (!(await page.locator('button[onclick*="index.html"]').count())) throw new Error('Planner has no storefront navigation button');
