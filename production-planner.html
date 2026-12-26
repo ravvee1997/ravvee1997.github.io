@@ -294,6 +294,29 @@ input::placeholder{color:#998a7e}
 .pp-stock-queue-unavailable{grid-column:1/-1;font-size:12px;color:var(--pp-muted)}
 @media(min-width:760px){.pp-stock-queue-card{grid-template-columns:minmax(0,1fr) auto auto}.pp-stock-queue-action{grid-column:auto;width:auto;min-width:190px}}
 
+
+/* ===== DASHBOARD LAYOUT V4 ===== */
+#production-planner-admin .pp-dashboard-panel{min-width:0;margin:16px 0;padding:17px;border:1px solid var(--pp-line);border-radius:16px;background:#211a16}
+#production-planner-admin .pp-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+#production-planner-admin .pp-section-heading h3{margin:0!important;font-size:16px}
+#production-planner-admin .pp-section-heading h3:before{display:none!important}
+#production-planner-admin .pp-section-heading p{margin:4px 0 0;font-size:11px}
+#production-planner-admin .pp-dashboard-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+#production-planner-admin .pp-dashboard-panel>.pp-orders-list{grid-template-columns:1fr}
+#production-planner-admin .pp-active-panel{border-color:#496477;background:#202d35}
+#production-planner-admin .pp-active-panel #pp-active-sessions{margin:0}
+#production-planner-admin .pp-stock-panel .pp-stock-create-panel{margin:0 0 14px!important}
+#production-planner-admin .pp-stock-panel>h3{font-size:13px;margin:18px 0 9px}
+#production-planner-admin .pp-stock-panel>h3:before{display:none}
+#production-planner-admin .pp-stock-skip-button{background:#28533e!important;border-color:#83c99b!important;color:#e0f8e7!important;font-weight:750!important;min-height:42px}
+#production-planner-admin .pp-stock-skip-button:hover{background:#326b4e!important}
+#production-planner-admin .pp-planning-panel .pp-calendar-heading{margin-top:12px}
+#production-planner-admin .pp-history-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:5px 0;font-size:14px}
+#production-planner-admin .pp-history-details>summary::-webkit-details-marker{display:none}
+#production-planner-admin .pp-history-details[open]>summary{padding-bottom:12px;border-bottom:1px solid var(--pp-line)}
+#production-planner-admin .pp-history-content{padding-top:12px}
+@media(max-width:900px){#production-planner-admin .pp-dashboard-layout{grid-template-columns:1fr}}
+@media(max-width:600px){#production-planner-admin .pp-dashboard-panel{padding:12px;margin:11px 0;border-radius:13px}#production-planner-admin .pp-section-heading h3{font-size:14px}#production-planner-admin .pp-history-details>summary{min-height:42px}}
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -317,9 +340,19 @@ input::placeholder{color:#998a7e}
     <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
     <div class="panel"><strong>สินค้าสำเร็จรูปในสต๊อก</strong><div id="pp-count-stock">—</div></div>
   </div>
-  <h3>คิวคำสั่งผลิต</h3>
-  <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
-  <details id="pp-stock-create-panel" class="panel pp-stock-create-panel">
+  <section class="pp-dashboard-panel pp-active-panel">
+    <div class="pp-section-heading"><div><h3>Timer ที่กำลังทำงาน</h3><p class="note">งานที่กำลังจับเวลาอยู่จะแสดงตรงนี้เสมอ</p></div></div>
+    <h3 style="margin-top:22px">Timer ที่กำลังทำงาน</h3>
+  <div id="pp-active-sessions" class="panel">ยังไม่มีข้อมูล Timer</div>
+  </section>
+  <div class="pp-dashboard-layout">
+    <section class="pp-dashboard-panel pp-orders-panel">
+      <div class="pp-section-heading"><div><h3>คิวคำสั่งผลิต</h3><p class="note">งานลูกค้าและความคืบหน้าการผลิต</p></div></div>
+      <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
+    </section>
+    <section class="pp-dashboard-panel pp-stock-panel">
+      <div class="pp-section-heading"><div><h3>งานผลิตสต๊อก</h3><p class="note">เพิ่มงานที่ทำในระบบ หรือบันทึกงานที่ทำเสร็จนอกระบบ</p></div></div>
+      <details id="pp-stock-create-panel" class="panel pp-stock-create-panel">
     <summary><span><strong>＋ เพิ่มงานผลิตสต๊อก</strong><small>ไม่ผูกกับออเดอร์ลูกค้า · เปิดเมื่อจะเพิ่มงาน</small></span><span class="pp-stock-summary-arrow">＋</span></summary>
     <div class="pp-stock-create-content">
       <p class="note">ระบบจะคำนวณเวลาต่อชิ้นและเสนอแผนจากกำลังการผลิตที่เหลือ โดยงานลูกค้ามีลำดับความสำคัญก่อนเสมอ หากมีออเดอร์ลูกค้าใหม่ ระบบจะคืนตารางเฉพาะชิ้นสต๊อกที่ยังไม่เริ่ม ส่วนชิ้นที่เริ่มแล้วจะคงตารางและประวัติ Timer เดิม</p>
@@ -345,22 +378,21 @@ input::placeholder{color:#998a7e}
         <span id="pp-stock-create-status" class="note" aria-live="polite"></span>
       </div>
     </div>
-  </details>
-  <h3>คิวผลิตสต๊อก</h3>
-  <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div>
-  <h3>ชิ้นงาน · QC · สินค้าสำเร็จรูป</h3>
-  <div id="pp-workpieces-list" class="pp-orders-list"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div>
-  <h3>สินค้าสำเร็จรูปในสต๊อก</h3>
+  </details><h3>คิวผลิตสต๊อก</h3>
+  <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div><h3>ชิ้นงาน · QC · สินค้าสำเร็จรูป</h3>
+  <div id="pp-workpieces-list" class="pp-orders-list"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div><h3>สินค้าสำเร็จรูปในสต๊อก</h3>
   <div id="pp-finished-stock-list" class="pp-orders-list"><div class="pp-orders-empty">กำลังโหลดสต๊อก…</div></div>
-  <details id="pp-due-date-change-requests" class="pp-due-date-requests">
+    </section>
+  </div>
+  <section class="pp-dashboard-panel pp-planning-panel">
+    <div class="pp-section-heading"><div><h3>วางแผนและปฏิทินกำลังการผลิต</h3><p class="note">คำขอเปลี่ยนกำหนดส่ง ตารางงาน และความจุรายวัน</p></div></div>
+    <details id="pp-due-date-change-requests" class="pp-due-date-requests">
     <summary>คำขอเปลี่ยนกำหนดส่ง <span id="pp-due-date-change-count" class="note">กำลังโหลด…</span></summary>
     <div class="pp-due-date-requests-content">
       <p class="note">ระบบจะตรวจความจุและย้ายเฉพาะงานที่ยังไม่เริ่มและไม่ล็อก หลังอนุมัติเท่านั้น</p>
       <div id="pp-due-date-change-list">กำลังโหลดคำขอ…</div>
     </div>
-  </details>
-  <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div>
-  <div class="pp-calendar-heading">
+  </details><div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div><div class="pp-calendar-heading">
     <div><h3>ปฏิทินกำลังการผลิต</h3><p class="note">ดูวันทำงาน ภาระงาน และวันที่ปิดรับงาน</p></div>
     <div class="pp-calendar-controls">
       <button type="button" onclick="ppCalendarMove(-1)" aria-label="ก่อนหน้า">‹</button>
@@ -372,8 +404,7 @@ input::placeholder{color:#998a7e}
   </div>
   <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
-  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div>
-  <h3>ตารางงานผลิต</h3>
+  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div><h3>ตารางงานผลิต</h3>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:680px">
       <thead><tr>
@@ -386,17 +417,19 @@ input::placeholder{color:#998a7e}
       <tbody id="pp-schedule-body"><tr><td colspan="5" style="padding:12px">กดรีเฟรชข้อมูลเพื่อโหลดตาราง</td></tr></tbody>
     </table>
   </div>
-  <h3 style="margin-top:22px">Timer ที่กำลังทำงาน</h3>
-  <div id="pp-active-sessions" class="panel">ยังไม่มีข้อมูล Timer</div>
-  <h3 style="margin-top:22px">ประวัติการจับเวลา</h3>
+  </section>
+  <section class="pp-dashboard-panel pp-history-panel">
+    <details class="pp-history-details"><summary><strong>ประวัติการจับเวลา</strong><span class="note">เปิดดูเมื่อจำเป็น</span></summary>
+      <div class="pp-history-content"><h3 style="margin-top:22px">ประวัติการจับเวลา</h3>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:560px">
       <thead><tr><th style="text-align:left;padding:8px">เริ่มเมื่อ</th><th style="text-align:left;padding:8px">สิ้นสุด</th><th style="text-align:left;padding:8px">ระยะเวลา</th><th style="text-align:left;padding:8px">ดอกไม้ / ขนาด / สี</th><th style="text-align:left;padding:8px">ขั้นตอนผลิต</th><th style="text-align:left;padding:8px">ประเภทงาน</th></tr></thead>
       <tbody id="pp-history-body"><tr><td colspan="4" style="padding:12px">ยังไม่มีประวัติ</td></tr></tbody>
     </table>
-  </div>
-  <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p>
-</section></div>
+  </div></div>
+    </details>
+  </section>
+  <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
@@ -659,6 +692,13 @@ async function createProductionStockBatch() {
     if (status) status.textContent = "สร้างไม่สำเร็จ: " + (error.message || error);
   }
 }
+async function skipProductionStockWorkpiece(workpieceId) {
+  if (!confirm("ยืนยันบันทึกชิ้นงานสต๊อกนี้เป็นงานดี?\\n\\nระบบจะปิดทุกขั้นตอนโดยไม่สร้าง Timer และบันทึกว่าเจ้าของร้านยืนยันงานที่ทำเสร็จนอกระบบ")) return;
+  try {
+    await callProductionPlanner({action:"skip_stock_workpiece",workpiece_id:workpieceId});
+    await loadProductionPlanner();
+  } catch (error) { alert("บันทึกงานสต๊อกไม่สำเร็จ: " + (error.message || error)); }
+}
 async function recordProductionWorkpieceQC(workpieceId, result) {
   const labels = {passed:"ผ่าน QC และเพิ่มเข้าสต๊อก",failed:"ไม่ผ่าน QC",rework:"ต้องแก้ไขงาน"};
   if (!confirm("ยืนยันผลตรวจชิ้นงานนี้: " + labels[result] + " ?")) return;
@@ -798,9 +838,13 @@ function renderProductionPlanner() {
     const qcLabel = w.qc_status === "passed" ? "ผ่าน QC · อยู่ในสต๊อก" :
       w.qc_status === "failed" ? "ไม่ผ่าน QC · ห้ามเข้าสต๊อก" :
       w.qc_status === "rework" ? "ต้องแก้ไขงาน · ยังไม่เข้าสต๊อก" : "ยังไม่ผ่าน QC";
-    const actions = w.workpiece_status === "completed" && w.qc_status !== "passed"
-      ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'passed\')">ผ่าน QC · เพิ่มสต๊อก</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\'failed\')">ไม่ผ่าน QC</button></div>'
-      : '';
+    const hasTimerHistory = sessions.some(session => pieceTasks.some(task => String(task.id) === String(session.production_task_id)));
+    const canSkipStock = w.source_kind === "stock" && w.workpiece_status === "pending" && w.qc_status === "not_checked" && pieceTasks.length > 0 && pieceTasks.every(task => task.task_status === "pending" && !task.started_at) && !hasTimerHistory;
+    const actions = canSkipStock
+      ? '<div class="pp-workpiece-actions"><button type="button" class="pp-stock-skip-button" onclick="skipProductionStockWorkpiece(' + Number(w.id) + ')">ข้ามเวลา · บันทึกเป็นงานดี</button></div>'
+      : w.workpiece_status === "completed" && w.qc_status !== "passed"
+        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\\'passed\\')">ผ่าน QC · เพิ่มสต๊อก</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',\\'failed\\')">ไม่ผ่าน QC</button></div>'
+        : '';
     return '<article class="pp-workpiece-card"><strong>' + ppEscape(title) + '</strong><div class="note">' +
       ppEscape(source) + ' · ' + ppEscape(statusLabel) + ' · ขั้นตอน ' + completedStages + '/' + pieceTasks.length +
       ' · ' + ppEscape(qcLabel) + '</div>' + actions + '</article>';
