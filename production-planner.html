@@ -513,6 +513,56 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 .pp-live-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:11px;padding:13px 14px;background:#fffdfb;border:1px solid #ddcfc3;border-left:4px solid #c58f98;border-radius:12px;box-shadow:0 10px 30px rgba(45,35,28,.14)}
 .pp-live-toast strong{display:block;font-size:13px;margin-bottom:4px}.pp-live-toast p{font-size:12px;line-height:1.5;margin:0;color:#75695f;overflow-wrap:anywhere}.pp-live-toast button{margin-left:auto;padding:3px 7px;line-height:1;font-size:16px;border:0;background:transparent;color:#887d74}
 @media(max-width:600px){#pp-live-notifications{top:70px;right:10px;width:calc(100vw - 20px)}}
+
+/* ===== MOBILE FINISHED-GOODS CARD LAYOUT + LIGHT-SURFACE TEXT CONTRAST ===== */
+.pp-finished-stock-main{
+  display:grid!important;
+  grid-template-columns:58px minmax(0,1fr);
+  align-items:center;
+  gap:11px;
+  min-width:0;
+}
+.pp-finished-stock-card .pp-workpiece-image{
+  width:58px;height:58px;flex:0 0 58px;aspect-ratio:1;
+}
+.pp-finished-stock-card .pp-workpiece-copy{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  justify-items:start;
+  gap:5px;
+  min-width:0;
+  width:100%;
+}
+.pp-finished-stock-card .pp-workpiece-copy strong{
+  display:block;
+  margin:0;
+  font-size:12px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.pp-finished-stock-card .pp-stock-quantity{display:block;line-height:1.35}
+.pp-finished-stock-card .pp-workpiece-status{margin:0;white-space:normal}
+.pp-finished-stock-history{
+  display:block;
+  width:100%;
+  padding:8px 0 0!important;
+  border-top:1px solid var(--pp-line);
+  line-height:1.5;
+}
+.pp-finished-stock-history summary{padding:2px 0;min-height:28px;display:flex;align-items:center}
+.pp-finished-stock-history ul{overflow-wrap:anywhere;padding-left:17px}
+.pp-workpiece-overview,.pp-schedule-details{color:#403a36!important}
+.pp-workpiece-overview .note,.pp-schedule-details .note{color:#62564e!important}
+.pp-workpiece-overview .pp-section-heading h3,
+.pp-schedule-details>summary{color:#403a36!important}
+@media(max-width:600px){
+  .pp-finished-stock-card{gap:8px!important;padding:10px!important}
+  .pp-finished-stock-main{grid-template-columns:54px minmax(0,1fr);gap:9px}
+  .pp-finished-stock-card .pp-workpiece-image{width:54px;height:54px;flex-basis:54px}
+  .pp-finished-stock-card .pp-workpiece-copy strong{font-size:12px}
+}
+
 </style></head><body>
 <header>
   <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
