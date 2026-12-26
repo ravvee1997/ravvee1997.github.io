@@ -2647,6 +2647,9 @@ body.print-admin-order-bill
 }
 
 /* ===== ORDER AMENDMENT EDITOR ===== */
+.admin-amendment-toggle{margin-top:12px;padding:8px 12px;border:1px solid #d9cec2;border-radius:8px;background:#fffdfb;color:#66564c;font:inherit;font-size:13px;cursor:pointer}
+.admin-amendment-toggle:hover{background:#f7f1eb}
+.admin-amendment-editor[hidden]{display:none}
 .admin-amendment-editor{display:grid;gap:14px}
 .admin-amendment-help{margin:0;color:#756b61;font-size:13px;line-height:1.6}
 .admin-amendment-group{padding:14px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:12px}
@@ -7277,8 +7280,22 @@ window.addEventListener('afterprint', () => {
       'แก้ไขคำสั่งซื้อ',
       'ปรับรายการสินค้าและค่าจัดส่ง พร้อมตรวจสอบยอดใหม่ก่อนส่งคำขออนุมัติ'
     );
+    const amendmentToggle = element('button', '＋ แสดงส่วนแก้ไขคำสั่งซื้อ', 'admin-amendment-toggle');
+    amendmentToggle.type = 'button';
+    amendmentToggle.setAttribute('aria-expanded', 'false');
+    amendmentSection.querySelector('.admin-detail-heading').appendChild(amendmentToggle);
+
     const amendmentStatus = element('p', '', 'admin-amendment-message');
     const amendmentEditor = element('div', '', 'admin-amendment-editor');
+    amendmentEditor.hidden = true;
+    amendmentToggle.addEventListener('click', () => {
+      const isOpening = amendmentEditor.hidden;
+      amendmentEditor.hidden = !isOpening;
+      amendmentToggle.textContent = isOpening
+        ? '－ ซ่อนส่วนแก้ไขคำสั่งซื้อ'
+        : '＋ แสดงส่วนแก้ไขคำสั่งซื้อ';
+      amendmentToggle.setAttribute('aria-expanded', String(isOpening));
+    });
     amendmentEditor.appendChild(element('p',
       'การแก้ไขในส่วนนี้ยังไม่เปลี่ยนคำสั่งซื้อจริง จนกว่าเจ้าของร้านจะตรวจสอบและอนุมัติคำขอ',
       'admin-amendment-help'
