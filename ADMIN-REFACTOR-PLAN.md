@@ -1,6 +1,6 @@
 # Admin Dashboard Separation — Safe Migration Plan
 
-Status: planning / isolated branch only. No production files or Supabase policies/functions have been changed by this migration yet.
+Status: implementation in progress / draft pull request open; not merged to main. No production files or Supabase policies/functions have been changed by this migration yet.
 
 ## Approved target
 
