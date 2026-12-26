@@ -2786,6 +2786,47 @@ body.print-admin-order-bill
 
 /* Hide navigation while the printable order bill is open */
 body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important}
+
+/* ===== MOBILE ADMIN MENU: BOTTOM SHEET ===== */
+html[data-page="admin"] .admin-menu-backdrop:not([hidden]){
+  display:block;position:fixed;inset:0;z-index:1240;width:100%;height:100%;
+  margin:0;padding:0;border:0;border-radius:0;background:rgba(0,0,0,.62);
+  cursor:pointer;
+}
+html[data-page="admin"] .admin-menu-topline{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  position:sticky;top:-14px;z-index:2;margin:-2px 0 8px;padding:2px 0 10px;
+  background:#171d21;
+}
+html[data-page="admin"] .admin-menu-topline h2{margin:0;font-size:18px;line-height:1.35}
+html[data-page="admin"] .admin-menu-close{
+  flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;
+  display:grid;place-items:center;border:1px solid #53616a;border-radius:11px;
+  background:#29343b;color:#fff;font-size:19px;
+}
+html[data-page="admin"] .admin-menu-group{background:#202a30!important;border-color:#3b4850!important}
+html[data-page="admin"] .admin-menu-group h3{color:#e0e7eb}
+html[data-page="admin"] .admin-menu-buttons button{background:#29343b!important;border-color:#46545d!important;color:#f0f3f5!important;min-height:48px}
+html[data-page="admin"] .admin-menu-buttons button.is-active{background:#536b78!important;border-color:#8ca8b7!important;color:#fff!important}
+html[data-page="admin"] body.admin-menu-open{overflow:hidden}
+@media(max-width:700px){
+  html[data-page="admin"] .admin-quick-menu,
+  html[data-page="admin"] .admin-quick-menu.is-open{
+    display:none;position:fixed;top:auto;right:0;bottom:0;left:0;z-index:1250;
+    width:100%;max-width:none;max-height:min(78dvh,680px);
+    overflow-y:auto;overscroll-behavior:contain;
+    margin:0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));
+    border:1px solid #46545d!important;border-bottom:0;border-radius:20px 20px 0 0;
+    background:#171d21!important;box-shadow:0 -16px 48px rgba(0,0,0,.45);
+  }
+  html[data-page="admin"] .admin-quick-menu.is-open{display:block}
+  html[data-page="admin"] .admin-menu-topline{top:-16px;padding:3px 0 12px}
+  html[data-page="admin"] .admin-menu-group{margin:10px 0;padding:11px}
+  html[data-page="admin"] .admin-menu-buttons{grid-template-columns:1fr!important;gap:8px}
+  html[data-page="admin"] .admin-menu-buttons button{min-height:48px;padding:11px 13px;font-size:14px}
+  html[data-page="admin"] .admin-quick-menu>p.note{font-size:12px;line-height:1.5}
+}
+
 </style>
 <style>
 .admin-page-header{width:min(1100px,calc(100% - 28px));margin:20px auto 0;padding:16px 20px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -2892,8 +2933,9 @@ html[data-page="admin"] #upload-area textarea::placeholder{color:#aeb8bf}
   </article>
 </div>
 <!-- ADMIN NAVIGATION -->
+<button type="button" id="admin-menu-backdrop" class="admin-menu-backdrop" aria-label="ปิดเมนู" hidden onclick="closeAdminQuickMenu()"></button>
 <nav id="admin-navigation" class="admin-window admin-quick-menu" aria-label="เมนูจัดการร้าน">
-<h2>จัดการร้าน ravvee1997</h2>
+<div class="admin-menu-topline"><h2>จัดการร้าน ravvee1997</h2><button type="button" class="admin-menu-close" aria-label="ปิดเมนู" onclick="closeAdminQuickMenu()">✕</button></div>
 <p class="note">เลือกหมวดที่ต้องการจัดการ ระบบจะเลื่อนไปยังส่วนนั้นให้อัตโนมัติ</p>
 <div class="admin-menu-group"><h3>🌷 สินค้าและรูปภาพ</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="flower-admin" onclick="showAdminSection('flower-admin')">🌸 ข้อมูลดอกไม้</button>
