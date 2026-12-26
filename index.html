@@ -579,7 +579,7 @@ main{
 
 .shop-page-switch{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap:8px;
   margin:0 0 18px;
   padding:5px;
@@ -739,9 +739,11 @@ main{
 }
 
 #flower-page[hidden],
-#wrapping-page[hidden] {
+#wrapping-page[hidden],
+#ready-made-page[hidden] {
   display: none !important;
 }
+#ready-made-page { display: contents; }
 
 .page-button {
   margin: 0 0 20px 0;
@@ -2750,7 +2752,7 @@ body.print-admin-order-bill
   body{padding-bottom:calc(66px + env(safe-area-inset-bottom, 0px))}
   .mobile-bottom-nav{
     position:fixed;left:0;right:0;bottom:0;z-index:3000;
-    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
     align-items:stretch;gap:0;
     min-height:60px;
     padding:5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
@@ -2893,6 +2895,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
         <span>เลือกวัสดุห่อ</span>
       </button>
+      <button type="button" class="shop-switch-button" onclick="showReadyMadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
+        <span>เลือกช่อสำเร็จรูป</span>
+      </button>
     </nav>
     <h2>Flower Gallery</h2>
     <p class="note">Our handmade collection</p>
@@ -2959,6 +2965,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
         <span>เลือกวัสดุห่อ</span>
       </button>
+      <button type="button" class="shop-switch-button" onclick="showReadyMadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
+        <span>เลือกช่อสำเร็จรูป</span>
+      </button>
     </nav>
 
     <h2>Wrapping Options</h2>
@@ -3018,6 +3028,35 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
 </section> <!-- ปิด product-panel -->
 </div> <!-- ปิด wrapping-page -->
+
+<div id="ready-made-page" hidden>
+  <section class="gallery-panel">
+    <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
+      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg>
+        <span>เลือกดอกไม้</span>
+      </button>
+      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
+        <span>เลือกวัสดุห่อ</span>
+      </button>
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
+        <span>เลือกช่อสำเร็จรูป</span>
+      </button>
+    </nav>
+    <h2>Ready-made Bouquet</h2>
+    <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย</p>
+    <div class="panel" style="text-align:center;padding:28px 18px;">
+      <h3 style="margin:0 0 10px;color:#806d62;">กำลังเตรียมคอลเลกชันช่อสำเร็จรูป</h3>
+      <p class="note" style="margin:0;">เร็ว ๆ นี้ คุณจะสามารถเลือกแบบช่อที่ร้านจัดไว้ และเลือกวัสดุห่อที่ชอบได้ในขั้นตอนเดียว ♡</p>
+    </div>
+  </section>
+  <section class="product-panel">
+    <h2>Ready-made Collection</h2>
+    <p class="note">ร้านกำลังจัดเตรียมแบบช่อและรายละเอียดสินค้า</p>
+  </section>
+</div>
     
 <aside class="cart-summary">
   <section class="panel">
@@ -3477,10 +3516,8 @@ function bottomNavGo(destination) {
   } else if (destination === 'cart') {
     setBottomNavActive('cart');
     document.querySelector('.cart-summary')?.scrollIntoView({behavior:'smooth', block:'start'});
-  } else if (destination === 'admin') {
-    setBottomNavActive('admin');
-    document.getElementById('owner-panel')?.scrollIntoView({behavior:'smooth', block:'center'});
-    document.getElementById('owner-email')?.focus({preventScroll:true});
+  } else if (destination === 'ready-made') {
+    showReadyMadePage();
   }
 }
 // ===== END MOBILE / TABLET BOTTOM NAVIGATION =====
@@ -3489,6 +3526,7 @@ function bottomNavGo(destination) {
 
 function showWrappingPage() {
   document.getElementById('flower-page').hidden = true;
+  document.getElementById('ready-made-page').hidden = true;
   document.getElementById('wrapping-page').hidden = false;
   setBottomNavActive('wrapping');
   window.scrollTo(0, 0);
@@ -3496,8 +3534,17 @@ function showWrappingPage() {
 
 function showFlowerPage() {
   document.getElementById('wrapping-page').hidden = true;
+  document.getElementById('ready-made-page').hidden = true;
   document.getElementById('flower-page').hidden = false;
   setBottomNavActive('flowers');
+  window.scrollTo(0, 0);
+}
+
+function showReadyMadePage() {
+  document.getElementById('flower-page').hidden = true;
+  document.getElementById('wrapping-page').hidden = true;
+  document.getElementById('ready-made-page').hidden = false;
+  setBottomNavActive('ready-made');
   window.scrollTo(0, 0);
 }
 // ===== END PAGE NAVIGATION =====
@@ -5150,14 +5197,10 @@ async function deleteArchivedOrders() {
     <span class="nav-count" id="bottomNavCartCount">0</span>
     <span class="nav-label">ตะกร้า</span>
   </button>
-  <a href="status.html" data-bottom-nav="tracking" aria-label="ติดตามคำสั่งซื้อ">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M7 10h4m-4 3h3"/></svg>
-    <span class="nav-label">ติดตาม</span>
-  </a>
-  <a href="https://lin.ee/xyKrGUT" target="_blank" rel="noopener noreferrer" data-bottom-nav="contact" aria-label="ติดต่อร้านทาง LINE">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.8 3 2.5 6.5 2.5 10.8c0 3.8 3.2 7 7.5 7.6.4.1.7.3.7.7v1.5c0 .4.3.5.6.3 2.2-1.2 4.2-2.8 5.7-4.5 2.5-1.4 4-3.4 4-5.8C21 6.3 17 3 12 3Z"/><path d="M7.5 10h9m-9 3h6"/></svg>
-    <span class="nav-label">ติดต่อ</span>
-  </a>
+  <button type="button" data-bottom-nav="ready-made" onclick="bottomNavGo('ready-made')" aria-label="เลือกช่อสำเร็จรูป">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
+    <span class="nav-label">ช่อสำเร็จรูป</span>
+  </button>
   <a href="admin.html" data-bottom-nav="admin" aria-label="เข้าสู่ระบบแอดมิน" title="เข้าสู่ระบบแอดมิน">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.4 3.1-5.2 7-5.2s6.4 1.8 7 5.2"/></svg>
     <span class="nav-label">แอดมิน</span>
