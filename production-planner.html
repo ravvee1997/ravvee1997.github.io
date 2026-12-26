@@ -574,6 +574,7 @@ function ppCalendarToday(){const n=ppBangkokTodayDate();ppCalendarCursor=new Dat
 function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
 function ppSelectCalendarDate(date){
  ppCalendarSelected=date;
+ const dayPanel=document.getElementById("pp-calendar-day-details");if(dayPanel)dayPanel.open=true;
  renderProductionPlanner();
  requestAnimationFrame(()=>document.getElementById("pp-calendar-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
 }
