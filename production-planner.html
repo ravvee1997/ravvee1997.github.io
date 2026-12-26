@@ -282,7 +282,17 @@ input::placeholder{color:#998a7e}
 .pp-workpiece-actions{margin-top:2px}
 .pp-workpiece-actions button{width:100%;font-size:10px;padding:7px 8px}
 .pp-workpiece-card-main:focus-visible{outline:2px solid #79bce8;outline-offset:3px;border-radius:9px}
-#pp-schedule-heading{scroll-margin-top:100px}
+#pp-schedule-heading{scroll-margin-top:100px} 
+.pp-workpiece-overview{margin:22px 0 18px;padding:16px;border:1px solid var(--pp-line);border-radius:14px;background:#fffdfb}
+.pp-workpiece-overview>.pp-section-heading{margin:0 0 16px}
+.pp-workpiece-subheading{margin:16px 0 10px;font-size:13px;color:var(--pp-text)}
+.pp-workpiece-subheading:first-of-type{margin-top:0}
+.pp-schedule-details{margin-top:14px;border:1px solid var(--pp-line);border-radius:12px;background:#fffdfb;overflow:hidden}
+.pp-schedule-details>summary{cursor:pointer;padding:13px 15px;font-size:12px;font-weight:700;color:var(--pp-muted);list-style-position:inside}
+.pp-schedule-details[open]{padding:0 14px 14px}
+.pp-schedule-details[open]>summary{margin:0 -14px 12px;background:#f5f0eb;border-bottom:1px solid var(--pp-line)}
+#pp-schedule-heading{margin-top:0!important}
+
 #pp-schedule-body tr.pp-row-workpiece-focused td{background:#4a3b27!important;outline:1px solid #ffd27a}
 #pp-schedule-body tr.pp-row-workpiece-focused td:first-child{border-left:4px solid #ffd27a}
 #pp-schedule-jump-note{margin:8px 0;color:#ffd27a;font-size:11px}
@@ -449,9 +459,7 @@ input::placeholder{color:#998a7e}
       </div>
     </div>
   </details><h3>คิวผลิตสต๊อก</h3>
-  <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div><h3>ชิ้นงาน · QC · สินค้าสำเร็จรูป</h3>
-  <div id="pp-workpieces-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div><h3>สินค้าสำเร็จรูปในสต๊อก</h3>
-  <div id="pp-finished-stock-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดสต๊อก…</div></div>
+  <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div>
     </section>
   </div>
   <section class="pp-dashboard-panel pp-planning-panel">
@@ -474,7 +482,16 @@ input::placeholder{color:#998a7e}
   </div>
   <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
-  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div><h3 id="pp-schedule-heading">ตารางงานผลิต</h3><p id="pp-schedule-jump-note" hidden aria-live="polite"></p>
+  <div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div><section class="pp-workpiece-overview">
+    <div class="pp-section-heading"><div><h3>ชิ้นงาน · QC · สินค้าสำเร็จรูป</h3><p class="note">ดูสถานะรายชิ้นจากภาพ และกดการ์ดเพื่อเปิดแถวของชิ้นงานในตารางผลิต</p></div></div>
+    <h4 class="pp-workpiece-subheading">ชิ้นงานและการตรวจ QC</h4>
+    <div id="pp-workpieces-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดชิ้นงาน…</div></div>
+    <h4 class="pp-workpiece-subheading">สินค้าสำเร็จรูปในสต๊อก</h4>
+    <div id="pp-finished-stock-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดสต๊อก…</div></div>
+  </section>
+  <details id="pp-schedule-details" class="pp-schedule-details">
+    <summary>รายละเอียดตารางแผนงาน · ตารางรายขั้นตอน</summary>
+    <h3 id="pp-schedule-heading">ตารางงานผลิต</h3><p id="pp-schedule-jump-note" hidden aria-live="polite"></p>
   <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;min-width:680px">
       <thead><tr>
@@ -487,6 +504,7 @@ input::placeholder{color:#998a7e}
       <tbody id="pp-schedule-body"><tr><td colspan="5" style="padding:12px">กดรีเฟรชข้อมูลเพื่อโหลดตาราง</td></tr></tbody>
     </table>
   </div>
+  </details>
   </section>
   <section class="pp-dashboard-panel pp-history-panel">
     <details class="pp-history-details"><summary><strong>ประวัติการจับเวลา</strong><span class="note">เปิดดูเมื่อจำเป็น</span></summary>
@@ -553,6 +571,8 @@ function ppScrollToScheduleTable(message="") {
  heading?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function ppOpenWorkpieceSchedule(workpieceId) {
+ const scheduleDetails=document.getElementById("pp-schedule-details");
+ if(scheduleDetails) scheduleDetails.open=true;
  const rows=[...document.querySelectorAll('#pp-schedule-body tr[data-workpiece-id="' + Number(workpieceId) + '"]')];
  const row=rows.find(item=>["planned","in_progress"].includes(item.dataset.entryStatus)) || rows[0];
  document.querySelectorAll("#pp-schedule-body tr.pp-row-workpiece-focused").forEach(item=>item.classList.remove("pp-row-workpiece-focused"));
