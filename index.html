@@ -9839,7 +9839,7 @@ async function loadWrappingMaterialImages(material, color) {
       card.appendChild(image);
 
       card.onclick = () => {
-        mainImage.src = imageData.publicUrl;
+        mainImage.src = imageData.publicUrl + (imageData.publicUrl.includes('?') ? '&' : '?') + 'v=' + Date.now();
       };
 
       detailGallery.appendChild(card);
@@ -10063,6 +10063,10 @@ async function setManageWrappingImageRole(imageId, role) {
       const { error: materialError } = await supabaseClient.from('wrapping_materials')
         .update({ image_url: publicData.publicUrl }).eq('id', materialId);
       if (materialError) throw materialError;
+    } else if (role === 'detail') {
+      const { error: clearError } = await supabaseClient.from('wrapping_materials')
+        .update({ image_url: null }).eq('id', materialId);
+      if (clearError) throw clearError;
     }
     status.textContent = role === 'main' ? 'เปลี่ยนรูปหลักเรียบร้อยแล้ว รูปหลักเดิมถูกเก็บเป็นรูปเพิ่มเติม' : 'เปลี่ยนเป็นรูปเพิ่มเติมเรียบร้อยแล้ว';
     await loadManageWrappingImages();
@@ -10192,6 +10196,14 @@ async function uploadWrappingImages() {
       .insert(records);
 
     if (insertError) throw insertError;
+
+    if (imageRole === 'main' && records[0]?.image_filename) {
+      const { data: publicData } = supabaseClient.storage.from('flower-images')
+        .getPublicUrl(records[0].image_filename);
+      const { error: materialError } = await supabaseClient.from('wrapping_materials')
+        .update({ image_url: publicData.publicUrl }).eq('id', Number(materialId));
+      if (materialError) throw materialError;
+    }
 
     status.textContent = `อัปโหลดสำเร็จ ${files.length} รูป`;
 
