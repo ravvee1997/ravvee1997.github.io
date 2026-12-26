@@ -956,6 +956,7 @@ function renderProductionPlanner() {
     const untouchedPieces = batchPieces.length > 0 && batchPieces.every(piece =>
       piece.workpiece_status === "pending" && piece.qc_status === "not_checked" && piece.stock_status === "not_eligible");
     const canCancel = Boolean(po && ["pending","planned"].includes(batch.status) &&
+      ["pending","planned"].includes(po.production_status) &&
       !hasSchedule && !hasTimerHistory && untouchedTasks && untouchedPieces);
     const stockStatus = ["pending","planned"].includes(batch.status) ? "รอเริ่ม" : ppStatus(batch.status);
     const stateClass = ["pending","planned"].includes(batch.status) ? "pp-state-pending" :
