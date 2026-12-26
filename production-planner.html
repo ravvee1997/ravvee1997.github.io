@@ -262,6 +262,27 @@ input::placeholder{color:#998a7e}
 .pp-workpiece-actions button{font-size:12px;padding:7px 10px}
 
 
+
+/* ===== STOCK CREATION: COLLAPSIBLE + LARGE CONTROLS ===== */
+.pp-stock-create-panel{margin:14px 0!important;padding:0!important;overflow:hidden}
+.pp-stock-create-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;cursor:pointer;list-style:none;min-height:68px}
+.pp-stock-create-panel>summary::-webkit-details-marker{display:none}
+.pp-stock-create-panel>summary strong{display:block;font-size:15px;color:var(--pp-ink)}
+.pp-stock-create-panel>summary small{display:block;margin-top:4px;color:var(--pp-muted);font-size:11px;font-weight:400}
+.pp-stock-summary-arrow{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#30251f;color:#79bce8;font-size:20px;flex:none}
+.pp-stock-create-panel[open] .pp-stock-summary-arrow{transform:rotate(45deg)}
+.pp-stock-create-content{padding:0 18px 18px;border-top:1px solid var(--pp-line)}
+.pp-stock-create-content>.note{margin:14px 0}
+.pp-stock-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pp-stock-grid label,.pp-stock-note-label{display:flex;flex-direction:column;gap:7px;color:var(--pp-ink);font-size:13px;font-weight:600}
+.pp-stock-grid select,.pp-stock-grid input,.pp-stock-note-label input{width:100%;min-width:0;min-height:48px;margin:0;padding:11px 12px;border:1px solid #6b5749;border-radius:11px;background:#29211c;color:#f0e9e2;font-size:15px}
+.pp-stock-grid select:focus,.pp-stock-grid input:focus,.pp-stock-note-label input:focus{outline:2px solid #79bce8;outline-offset:2px}
+.pp-stock-note-label{margin-top:12px}
+.pp-stock-create-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.pp-stock-submit{min-height:50px;padding:12px 20px!important;background:#79bce8!important;border-color:#79bce8!important;color:#17202a!important;font-size:14px!important;font-weight:750!important}
+.pp-stock-submit:hover{background:#9bcff0!important}
+@media(max-width:520px){.pp-stock-create-panel>summary{padding:14px}.pp-stock-create-content{padding:0 14px 14px}.pp-stock-grid{grid-template-columns:1fr}.pp-stock-submit{width:100%}.pp-stock-create-actions{align-items:stretch}.pp-stock-create-actions .note{width:100%}}
+
 </style></head><body>
 <header><div><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
 <div id="planner-header-actions" hidden><button type="button" onclick="ownerLogout()">ออกจากระบบ</button> <button type="button" onclick="location.href='index.html'">กลับหน้าจัดการร้าน</button></div></header>
@@ -287,31 +308,33 @@ input::placeholder{color:#998a7e}
   </div>
   <h3>คิวคำสั่งผลิต</h3>
   <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
-  <section class="panel pp-stock-create-panel" style="margin:14px 0">
-    <h3 style="margin-top:0">เพิ่มงานผลิตสต๊อก · ไม่ผูกกับออเดอร์ลูกค้า</h3>
-    <p class="note">ระบบจะคำนวณเวลาต่อชิ้นและเสนอแผนจากกำลังการผลิตที่เหลือ โดยงานลูกค้ามีลำดับความสำคัญก่อนเสมอ หากมีออเดอร์ลูกค้าใหม่ ระบบจะคืนตารางเฉพาะชิ้นสต๊อกที่ยังไม่เริ่ม ส่วนชิ้นที่เริ่มแล้วจะคงตารางและประวัติ Timer เดิม</p>
-    <div class="pp-stock-grid">
-      <label>ดอกไม้
-        <select id="pp-stock-product" onchange="ppRenderStockSizes()"><option value="">กำลังโหลดสินค้า…</option></select>
+  <details id="pp-stock-create-panel" class="panel pp-stock-create-panel">
+    <summary><span><strong>＋ เพิ่มงานผลิตสต๊อก</strong><small>ไม่ผูกกับออเดอร์ลูกค้า · เปิดเมื่อจะเพิ่มงาน</small></span><span class="pp-stock-summary-arrow">＋</span></summary>
+    <div class="pp-stock-create-content">
+      <p class="note">ระบบจะคำนวณเวลาต่อชิ้นและเสนอแผนจากกำลังการผลิตที่เหลือ โดยงานลูกค้ามีลำดับความสำคัญก่อนเสมอ หากมีออเดอร์ลูกค้าใหม่ ระบบจะคืนตารางเฉพาะชิ้นสต๊อกที่ยังไม่เริ่ม ส่วนชิ้นที่เริ่มแล้วจะคงตารางและประวัติ Timer เดิม</p>
+      <div class="pp-stock-grid">
+        <label>ดอกไม้
+          <select id="pp-stock-product" onchange="ppRenderStockSizes()"><option value="">เลือกดอกไม้</option></select>
+        </label>
+        <label>ขนาด
+          <select id="pp-stock-size"><option value="">เลือกขนาด</option></select>
+        </label>
+        <label>สี
+          <select id="pp-stock-color"><option value="">เลือกสีก่อน</option></select>
+        </label>
+        <label>จำนวนชิ้น
+          <input id="pp-stock-quantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric">
+        </label>
+      </div>
+      <label class="pp-stock-note-label">หมายเหตุ (ถ้ามี)
+        <input id="pp-stock-note" type="text" maxlength="1000" placeholder="เช่น ผลิตสำรองช่วงว่าง">
       </label>
-      <label>ขนาด
-        <select id="pp-stock-size"><option value="">เลือกสินค้า</option></select>
-      </label>
-      <label>สี
-        <input id="pp-stock-color" type="text" maxlength="80" placeholder="เช่น pink หรือ whiterainbow">
-      </label>
-      <label>จำนวนชิ้น
-        <input id="pp-stock-quantity" type="number" min="1" max="100" step="1" value="1">
-      </label>
+      <div class="pp-stock-create-actions">
+        <button type="button" class="pp-stock-submit" onclick="createProductionStockBatch()">เพิ่มงานสต๊อกเข้าคิว</button>
+        <span id="pp-stock-create-status" class="note" aria-live="polite"></span>
+      </div>
     </div>
-    <label style="display:block;margin-top:8px">หมายเหตุ (ถ้ามี)
-      <input id="pp-stock-note" type="text" maxlength="1000" placeholder="เช่น ผลิตสำรองช่วงว่าง">
-    </label>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
-      <button type="button" onclick="createProductionStockBatch()">เพิ่มงานสต๊อกเข้าคิว</button>
-      <span id="pp-stock-create-status" class="note" aria-live="polite"></span>
-    </div>
-  </section>
+  </details>
   <h3>คิวผลิตสต๊อก</h3>
   <div id="pp-stock-batches-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีงานผลิตสต๊อก</div></div>
   <h3>ชิ้นงาน · QC · สินค้าสำเร็จรูป</h3>
@@ -560,23 +583,47 @@ function ppTaskName(taskId, tasks) {
   const piece = task.workpiece_no ? "ชิ้นที่ " + task.workpiece_no : "";
   return [product, task.size, color, piece, stage].filter(Boolean).join(" · ") || ("Task #" + task.id);
 }
+function ppRenderStockColors() {
+  const catalog = productionPlannerData?.flower_catalog || [];
+  const productSlug = document.getElementById("pp-stock-product")?.value || "";
+  const colorSelect = document.getElementById("pp-stock-color");
+  if (!colorSelect) return;
+  const current = colorSelect.value;
+  const flower = catalog.find(x => x.slug === productSlug);
+  const colors = Array.isArray(flower?.colors) ? flower.colors : [];
+  colorSelect.innerHTML = '<option value="">เลือกสี</option>' +
+    colors.map(color => '<option value="' + ppEscape(color) + '">' + ppEscape(color) + '</option>').join("");
+  if (colors.includes(current)) colorSelect.value = current;
+}
 function ppRenderStockSizes() {
   const settings = productionPlannerData?.production_settings || [];
+  const catalog = productionPlannerData?.flower_catalog || [];
   const product = document.getElementById("pp-stock-product");
   const sizeSelect = document.getElementById("pp-stock-size");
   if (!product || !sizeSelect) return;
   const current = sizeSelect.value;
-  const sizes = [...new Set(settings.filter(x => x.product_slug === product.value).map(x => x.size))];
-  sizeSelect.innerHTML = sizes.map(size => '<option value="' + ppEscape(size) + '">' + ppEscape(size) + '</option>').join("");
+  const flower = catalog.find(x => x.slug === product.value);
+  const catalogSizes = Array.isArray(flower?.sizes) ? flower.sizes.map(x => String(x.name)) : [];
+  const sizes = [...new Set(settings
+    .filter(x => x.product_slug === product.value && catalogSizes.includes(String(x.size)))
+    .map(x => String(x.size)))];
+  sizeSelect.innerHTML = '<option value="">เลือกขนาด</option>' +
+    sizes.map(size => '<option value="' + ppEscape(size) + '">' + ppEscape(size) + '</option>').join("");
   if (sizes.includes(current)) sizeSelect.value = current;
+  ppRenderStockColors();
 }
 function ppRenderStockControls() {
   const settings = productionPlannerData?.production_settings || [];
+  const catalog = productionPlannerData?.flower_catalog || [];
   const product = document.getElementById("pp-stock-product");
   if (!product) return;
   const current = product.value;
-  const products = [...new Map(settings.map(x => [x.product_slug, x.product_name])).entries()];
-  product.innerHTML = products.map(([slug,name]) => '<option value="' + ppEscape(slug) + '">' + ppEscape(name) + '</option>').join("");
+  const products = catalog
+    .filter(flower => settings.some(x => x.product_slug === flower.slug &&
+      Array.isArray(flower.sizes) && flower.sizes.some(size => String(size.name) === String(x.size))))
+    .map(flower => [flower.slug, flower.name_th]);
+  product.innerHTML = '<option value="">เลือกดอกไม้</option>' +
+    products.map(([slug,name]) => '<option value="' + ppEscape(slug) + '">' + ppEscape(name) + '</option>').join("");
   if (products.some(([slug]) => slug === current)) product.value = current;
   ppRenderStockSizes();
 }
@@ -584,11 +631,11 @@ async function createProductionStockBatch() {
   const status = document.getElementById("pp-stock-create-status");
   const product_slug = document.getElementById("pp-stock-product")?.value || "";
   const size = document.getElementById("pp-stock-size")?.value || "";
-  const color = document.getElementById("pp-stock-color")?.value.trim() || "";
+  const color = document.getElementById("pp-stock-color")?.value || "";
   const quantity = Number(document.getElementById("pp-stock-quantity")?.value);
   const note = document.getElementById("pp-stock-note")?.value.trim() || "";
-  if (!product_slug || !size || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
-    if (status) status.textContent = "กรุณาเลือกสินค้า ขนาด และจำนวน 1–100 ชิ้น";
+  if (!product_slug || !size || !color || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+    if (status) status.textContent = "กรุณาเลือกดอกไม้ ขนาด สี และจำนวน 1–100 ชิ้น";
     return;
   }
   if (!confirm("ยืนยันเพิ่มงานผลิตสต๊อก " + quantity + " ชิ้น? ระบบจะยังไม่เริ่มจับเวลาและจะไม่จองตารางจนกว่าจะตรวจแผน")) return;
