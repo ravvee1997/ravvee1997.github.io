@@ -507,6 +507,12 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
  .pp-menu-panel{position:fixed;top:66px;right:10px;max-height:calc(100dvh - 78px);overflow:auto}
 }
 @media(max-width:360px){header .note{font-size:7px}.pp-header-button{padding:6px 8px}}
+
+/* LIVE IN-PLANNER NOTIFICATIONS */
+#pp-live-notifications{position:fixed;right:18px;top:82px;z-index:1000;width:min(390px,calc(100vw - 28px));display:flex;flex-direction:column;gap:9px;pointer-events:none}
+.pp-live-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:11px;padding:13px 14px;background:#fffdfb;border:1px solid #ddcfc3;border-left:4px solid #c58f98;border-radius:12px;box-shadow:0 10px 30px rgba(45,35,28,.14)}
+.pp-live-toast strong{display:block;font-size:13px;margin-bottom:4px}.pp-live-toast p{font-size:12px;line-height:1.5;margin:0;color:#75695f;overflow-wrap:anywhere}.pp-live-toast button{margin-left:auto;padding:3px 7px;line-height:1;font-size:16px;border:0;background:transparent;color:#887d74}
+@media(max-width:600px){#pp-live-notifications{top:70px;right:10px;width:calc(100vw - 20px)}}
 </style></head><body>
 <header>
   <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
@@ -543,7 +549,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
       </section>
     </div>
   </div>
-</header>
+</header><div id="pp-live-notifications" aria-live="polite" aria-atomic="false"></div>
 <main>
 <section id="owner-panel" class="admin-window">
 <h1>Owner Admin</h1><p class="note">เข้าสู่ระบบเจ้าของร้านเพื่อใช้งาน Production Planner</p>
@@ -666,12 +672,43 @@ async function showPlannerIfOwner(){
  if(!session){showLogin();return;}
  if(session.user.id!==OWNER_UID){await supabaseClient.auth.signOut();showLogin("บัญชีนี้ไม่มีสิทธิ์เจ้าของร้าน");return;}
  document.getElementById("owner-panel").hidden=true;document.getElementById("planner-app").hidden=false;
- document.getElementById("planner-header-actions").hidden=false;await loadProductionPlanner();await ppRefreshNotificationBadge();
+ document.getElementById("planner-header-actions").hidden=false;await loadProductionPlanner();await ppRefreshNotificationBadge();await ppStartLiveNotifications();
 }
 function showLogin(message=""){
  document.getElementById("owner-panel").hidden=false;document.getElementById("planner-app").hidden=true;
  document.getElementById("planner-header-actions").hidden=true;ppCloseHeaderPanels();document.getElementById("owner-status").textContent=message;
 }
+
+let ppLiveNotificationChannel=null;
+function ppShowLiveNotification(title,message,targetId){
+ const host=document.getElementById("pp-live-notifications");if(!host)return;
+ const toast=document.createElement("div");toast.className="pp-live-toast";
+ const content=document.createElement("div");content.style.flex="1";
+ const heading=document.createElement("strong");heading.textContent=title;
+ const detail=document.createElement("p");detail.textContent=message;
+ content.append(heading,detail);toast.append(content);
+ if(targetId){const go=document.createElement("button");go.type="button";go.textContent="ดู";go.setAttribute("aria-label","ไปยังรายการที่เกี่ยวข้อง");go.onclick=()=>{ppNavigateToSection(targetId);toast.remove();};toast.append(go);}
+ const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","ปิดการแจ้งเตือน");close.onclick=()=>toast.remove();toast.append(close);
+ host.append(toast);while(host.children.length>5)host.firstElementChild.remove();
+ window.setTimeout(()=>toast.remove(),12000);
+ if("Notification" in window&&Notification.permission==="granted"){try{const n=new Notification(title,{body:message,icon:"images/LOGO_ravvee1997_white.jpg"});n.onclick=()=>{window.focus();if(targetId)ppNavigateToSection(targetId);n.close();};}catch(e){console.warn(e);}}
+ ppRefreshNotificationBadge();const panel=document.getElementById("pp-notifications-panel");if(panel&&!panel.hidden)ppLoadNotificationFeed();
+}
+async function ppStartLiveNotifications(){
+ if(ppLiveNotificationChannel){await supabaseClient.removeChannel(ppLiveNotificationChannel);ppLiveNotificationChannel=null;}
+ if("Notification" in window&&Notification.permission==="default"){try{await Notification.requestPermission();}catch(e){console.warn(e);}}
+ ppLiveNotificationChannel=supabaseClient.channel("production-planner-live-events")
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"orders"},payload=>{
+  const row=payload.new||{};ppShowLiveNotification("มีออเดอร์ใหม่","ได้รับคำสั่งซื้อ "+(row.order_number||("#"+row.id))+" · ตรวจสอบคิวคำสั่งผลิต","pp-orders-section");
+ })
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"payment_submissions"},async payload=>{
+  const row=payload.new||{};let label=row.order_id?"#"+row.order_id:"";
+  if(row.order_id){const {data}=await supabaseClient.from("orders").select("order_number").eq("id",row.order_id).maybeSingle();if(data&&data.order_number)label=data.order_number;}
+  ppShowLiveNotification("ลูกค้าส่งสลิปใหม่","มีหลักฐานการชำระเงินเข้ามา"+(label?" · ออเดอร์ "+label:"")+" · รอตรวจสอบ","pp-orders-section");
+ })
+ .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Live notification channel:",status);});
+}
+
 async function ownerLogin(){
  const email=document.getElementById("owner-email").value.trim(),password=document.getElementById("owner-password").value,status=document.getElementById("owner-status");
  status.textContent="กำลังเข้าสู่ระบบ...";
@@ -679,7 +716,7 @@ async function ownerLogin(){
  if(data.user.id!==OWNER_UID){await supabaseClient.auth.signOut();throw new Error("บัญชีนี้ไม่มีสิทธิ์เจ้าของร้าน");}
  await showPlannerIfOwner();}catch(error){status.textContent=error.message||"เข้าสู่ระบบไม่สำเร็จ";}
 }
-async function ownerLogout(){await supabaseClient.auth.signOut();showLogin("ออกจากระบบแล้ว");}
+async function ownerLogout(){if(ppLiveNotificationChannel){await supabaseClient.removeChannel(ppLiveNotificationChannel);ppLiveNotificationChannel=null;}await supabaseClient.auth.signOut();showLogin("ออกจากระบบแล้ว");}
 
 let ppNotificationMode = "week";
 let ppNotificationRows = [];
