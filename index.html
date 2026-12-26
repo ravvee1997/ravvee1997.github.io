@@ -9252,7 +9252,7 @@ async function saveManagedImageCrop(prefix) {
     if (s.kind === 'flower') await loadManageImages();
     else if (s.kind === 'wrapping') await loadManageWrappingImages();
     else if (s.kind === 'overview') {
-      const slug = filename.replace(/-\\d+\\.(jpg|jpeg|png|webp)$/i, '');
+      const slug = filename.replace(/-\d+\.(jpg|jpeg|png|webp)$/i, '');
       await loadFlowerOverviewPreview(slug);
       await loadFlowerImages();
       await loadAdminFlowers();
