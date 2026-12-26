@@ -419,6 +419,20 @@
   resize: vertical;
 }
 
+#openPaymentSubmissionButton{
+  display:block;
+  width:100%;
+  margin:12px auto 4px;
+  padding:12px 16px;
+  border:1px solid #9a6256;
+  border-radius:10px;
+  background:#9a6256;
+  color:#fff;
+  font-size:14px;
+  cursor:pointer;
+}
+#openPaymentSubmissionButton:active{transform:scale(.99)}
+
 #submitPaymentButton {
   display: block;
   width: 100%;
@@ -1299,6 +1313,13 @@
 
     <p id="paymentAmount"></p>
 
+    <p style="margin:12px 0 6px;font-size:13px;color:#9a6256;font-weight:600;">
+      กรุณาส่งหลักฐานการโอนเงินหลังชำระเรียบร้อยแล้ว
+    </p>
+    <button type="button" id="openPaymentSubmissionButton">
+      ส่งหลักฐานการโอนเงิน
+    </button>
+
 <!-- CUSTOMER PAYMENT SUBMISSION -->
 
 <div id="paymentSubmissionBox" class="payment-submission-box">
@@ -1659,7 +1680,13 @@ setTimeout(() => {
 
       paymentBox.style.display = 'block';
       document.getElementById('submitPaymentButton').onclick =
-  submitCustomerPayment;
+        submitCustomerPayment;
+
+      document.getElementById('openPaymentSubmissionButton').onclick = () => {
+        const submissionBox = document.getElementById('paymentSubmissionBox');
+        submissionBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => document.getElementById('paymentSlip')?.focus(), 350);
+      };
 
       paymentAmount.textContent =
         `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
