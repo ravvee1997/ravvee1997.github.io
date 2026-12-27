@@ -184,3 +184,15 @@ test("checkout validates each bouquet wrapping slot, active material, color, and
   assert.match(checkout, /includeServerItemDetails = false/);
   assert.match(checkout, /wrappingSnapshot/);
 });
+
+
+test("public bouquet options run as invoker and expose no private recipe costs", () => {
+  const hardening = read("../supabase/migrations/20261227090000_harden_bouquet_public_options.sql");
+  assert.match(hardening, /SECURITY INVOKER/);
+  assert.match(hardening, /GRANT SELECT \(id,bouquet_id,flower_id,size,color,quantity,display_order\)/);
+  assert.match(hardening, /get_ready_made_bouquet_admin_costs/);
+  assert.match(hardening, /owner_only/);
+  assert.match(hardening, /REVOKE ALL ON FUNCTION public.sync_ready_made_bouquet_prices_from_flower\(\)/);
+  assert.match(appCore, /get_ready_made_bouquet_admin_costs/);
+  assert.match(appCore, /recipeRowsWithCosts/);
+});
