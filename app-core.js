@@ -3141,15 +3141,22 @@ async function loadReadyMadeBouquetImages() {
   }
   try {
     const folder = 'ready-made-bouquets/' + slug;
-    const { data, error } = await supabaseClient.storage.from('flower-images').list(folder,{limit:200});
-    if (error) throw error;
-    const files = (data || []).filter(item => /\.(jpg|jpeg|png|webp)$/i.test(item.name)).sort((a,b)=>a.name.localeCompare(b.name));
+    const [detailResult,rootResult] = await Promise.all([
+      supabaseClient.storage.from('flower-images').list(folder,{limit:200}),
+      supabaseClient.storage.from('flower-images').list('ready-made-bouquets',{limit:500})
+    ]);
+    if (detailResult.error) throw detailResult.error;
+    if (rootResult.error) throw rootResult.error;
+    const files = [
+      ...(rootResult.data || []).filter(item => item.name.startsWith(slug + '-cover.') && /\.(jpg|jpeg|png|webp)$/i.test(item.name)).map(file=>({file,path:'ready-made-bouquets/'+file.name})),
+      ...(detailResult.data || []).filter(item => /\.(jpg|jpeg|png|webp)$/i.test(item.name)).map(file=>({file,path:folder+'/'+file.name}))
+    ].sort((a,b)=>a.file.name.localeCompare(b.file.name));
     if (!files.length) {
       host.textContent = 'ยังไม่มีภาพเพิ่มเติม';
       return;
     }
-    files.forEach(file => {
-      const path = folder + '/' + file.name;
+    files.forEach(entry => {
+      const file = entry.file, path = entry.path;
       const url = supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl;
       const card = document.createElement('div');
       card.style.cssText = 'display:inline-flex;flex-direction:column;gap:6px;width:120px;margin:6px;padding:8px;border:1px solid #465159;border-radius:10px;';
@@ -3308,6 +3315,7 @@ async function editReadyMadeBouquet(bouquetId) {
   document.getElementById('ready-made-display-order').value = bouquet.display_order ?? 0;
   document.getElementById('ready-made-description').value = bouquet.description || '';
   document.getElementById('ready-made-image-url').value = bouquet.image_url || '';
+  await loadReadyMadeBouquetImages();
   document.getElementById('ready-made-assembly-minutes').value = setting.assembly_standard_minutes || '';
   document.getElementById('ready-made-assembly-stage').value = setting.assembly_stage_name || 'ประกอบช่อสำเร็จรูป';
   document.getElementById('ready-made-active').checked = !!bouquet.is_active;
