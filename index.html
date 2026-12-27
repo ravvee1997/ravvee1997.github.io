@@ -4212,7 +4212,7 @@ function addFlower() {
 
   // ค้นหาสินค้าแบบเดียวกันในตะกร้า
   const existingItem = cart.find(item =>
-    item.item_type !== 'ready_made_bouquet' &&
+    !['ready_made_bouquet','crafted_product','product_set'].includes(item.item_type) &&
     item.name === itemName &&
     item.price === unitPrice
   );
