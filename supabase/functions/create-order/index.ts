@@ -495,6 +495,10 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
       }
 
       const materialPrice = numberValue(material.price);
+      const expectedMaterialPrice = Number(choice.expected_unit_price);
+      if (!Number.isFinite(expectedMaterialPrice) || expectedMaterialPrice !== materialPrice) {
+        throw new Error(`ราคาวัสดุห่อส่วน ${clean(slot.label)} เปลี่ยนแปลง กรุณาโหลดหน้าใหม่ก่อนยืนยันคำสั่งซื้อ`);
+      }
       const lineQuantity = Number(slot.quantity) * qty;
       const isMaterialCustomized = materialId !== Number(slot.default_material_id);
       const isColorCustomized = materialId === Number(slot.default_material_id) &&
