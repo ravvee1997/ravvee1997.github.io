@@ -82,3 +82,24 @@ test("does not silently treat missing costs or selling prices as zero", () => {
   assert.ok(result.errors.includes("invalid_retail_price"));
   assert.ok(result.errors.includes("component_1_invalid_unit_cost"));
 });
+
+test("scales component requirements and cost snapshots by ordered bouquet quantity", () => {
+  const snapshot = createReadyMadeRecipeSnapshot(
+    bouquet, recipe, catalog, "2026-12-27T00:00:00.000Z", 2
+  );
+  assert.equal(snapshot.order_quantity, 2);
+  assert.equal(snapshot.retail_total, 1780);
+  assert.equal(snapshot.recipe_cost_per_bouquet, 123);
+  assert.equal(snapshot.recipe_cost_total, 246);
+  assert.equal(snapshot.component_flower_count_per_bouquet, 3);
+  assert.equal(snapshot.component_flower_count, 6);
+});
+
+test("uses the sole available flower color as a fixed recipe value", () => {
+  const snapshot = createReadyMadeRecipeSnapshot(
+    bouquet,
+    [{ flower_slug: "hibiscus", size: "M", color: "", quantity: 1, unit_cost: 32 }],
+    catalog
+  );
+  assert.equal(snapshot.components[0].color, "Red");
+});
