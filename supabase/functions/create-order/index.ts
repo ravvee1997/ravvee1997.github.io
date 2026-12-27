@@ -729,7 +729,7 @@ async function buildNestedBouquetProductionSnapshot(db: any, bouquet: any) {
   });
   const validation=validateReadyMadeRecipe(bouquet,recipeItems,flowerCatalog);
   if(!validation.valid) throw new Error('สูตรช่อ '+clean(bouquet.name)+' ไม่ถูกต้อง');
-  const snapshot=createReadyMadeRecipeSnapshot(bouquet,recipeItems,flowerCatalog,new Date().toISOString(),1);
+  const snapshot:any=createReadyMadeRecipeSnapshot(bouquet,recipeItems,flowerCatalog,new Date().toISOString(),1);
 
   snapshot.components=await Promise.all(snapshot.components.map(async(component:any)=>{
     const flower=flowerCatalog.find((row:any)=>row.slug===component.flower_slug);
