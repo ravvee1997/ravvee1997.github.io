@@ -4112,8 +4112,6 @@ function bottomNavGo(destination) {
   } else if (destination === 'ready-made') {
     showReadyMadePage();
   } else if (destination === 'handmade') {
-    showHandmadePage('crafted');
-  } else if (destination === 'handmade') {
     showHandmadePage('all');
   }
 }
@@ -4149,7 +4147,7 @@ function showReadyMadePage() {
   window.scrollTo(0, 0);
 }
 
-function showHandmadePage(section = 'crafted') {
+function showHandmadePage(section = 'all') {
   document.getElementById('flower-page').hidden = true;
   document.getElementById('wrapping-page').hidden = true;
   document.getElementById('ready-made-page').hidden = true;
