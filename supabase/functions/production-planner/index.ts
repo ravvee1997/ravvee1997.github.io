@@ -643,9 +643,9 @@ Deno.serve(async (req) => {
     }
 
     if (action === "mark_notifications_read") {
-      const keys = Array.isArray(body?.event_keys)
+      const keys: string[] = (Array.isArray(body?.event_keys)
         ? [...new Set(body.event_keys.filter((key: any) => typeof key === "string" && key.length > 0 && key.length <= 200))].slice(0, 500)
-        : [];
+        : []) as string[];
       if (!keys.length) return json({ success: true, data: { marked: 0 } });
       const rows = keys.map((event_key: string) => ({
         event_key, read_by: OWNER_UID
