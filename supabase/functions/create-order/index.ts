@@ -367,12 +367,30 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
 
     const { data: recipeRows, error: recipeError } = await db
       .from('ready_made_bouquet_recipe_items')
-      .select('flower_id,size,color,quantity,unit_cost,display_order,flowers(id,slug,name_th,name_en,is_active,colors,sizes)')
+      .select('id,flower_id,size,color,quantity,unit_cost,display_order,flowers(id,slug,name_th,name_en,is_active,colors,sizes)')
       .eq('bouquet_id', bouquet.id)
       .order('display_order', { ascending: true });
 
     if (recipeError || !Array.isArray(recipeRows) || recipeRows.length === 0) {
       throw new Error(`ช่อ ${clean(bouquet.name)} ยังไม่มีสูตรดอกไม้ที่สมบูรณ์`);
+    }
+
+    // Customer color choices are keyed to recipe rows, never individual flowers.
+    // This preserves the shop's intentional grouping: quantity in one row shares one color.
+    const requestedColorRows = Array.isArray(item.component_colors) ? item.component_colors : [];
+    const requestedColors = new Map<string, string>();
+    for (const choice of requestedColorRows) {
+      const recipeItemId = clean(choice?.recipe_item_id);
+      const selectedColor = clean(choice?.color);
+      if (!recipeItemId || !selectedColor || requestedColors.has(recipeItemId)) {
+        throw new Error(`ตัวเลือกสีของช่อ ${clean(bouquet.name)} ไม่ถูกต้อง`);
+      }
+      requestedColors.set(recipeItemId, selectedColor);
+    }
+
+    const recipeIds = new Set(recipeRows.map((row: any) => String(row.id)));
+    if ([...requestedColors.keys()].some(id => !recipeIds.has(id))) {
+      throw new Error(`พบรายการสีที่ไม่ได้อยู่ในสูตรช่อ ${clean(bouquet.name)}`);
     }
 
     const flowerCatalog = recipeRows.map((row: any) =>
@@ -381,10 +399,14 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
 
     const recipeItems = recipeRows.map((row: any) => {
       const flower = Array.isArray(row.flowers) ? row.flowers[0] : row.flowers;
+      const originalColor = clean(row.color);
+      const selectedColor = requestedColors.get(String(row.id)) || originalColor;
       return {
+        recipe_item_id: row.id,
         flower_slug: flower?.slug || '',
         size: row.size,
-        color: row.color || '',
+        original_color: originalColor,
+        color: selectedColor,
         quantity: row.quantity,
         unit_cost: row.unit_cost
       };
