@@ -100,6 +100,7 @@ test("ready-made bouquet admin supports a cover, multiple detail images and shar
 test("flowers and wrapping materials can be hidden from storefront without deleting records", () => {
   assert.match(appCore, /toggleFlowerAvailability/);
   assert.match(appCore, /toggleWrappingAvailability/);
+  assert.match(checkout, /from\\('wrapping_materials'\\)[\\s\\S]{0,120}eq\\('is_active', true\\)/);
   assert.match(appCore, /from\\('wrapping_materials'\\)[\\s\\S]{0,100}eq\\('is_active', true\\)/);
   assert.match(pricingMigration, /ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true/);
   assert.match(pricingMigration, /SET is_active = false/);
