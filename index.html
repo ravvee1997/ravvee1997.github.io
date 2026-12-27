@@ -602,9 +602,12 @@ main{
   gap:2px;
   min-height:54px;
   padding:5px 2px;
-  font-size:10px;
+  font-size:9px;
   font-weight:600;
-  white-space:nowrap;
+  line-height:1.15;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
   cursor:pointer;
   transition:background .18s ease,color .18s ease,box-shadow .18s ease;
 }
@@ -2768,13 +2771,13 @@ body.print-admin-order-bill
 /* ===== MOBILE / TABLET BOTTOM NAVIGATION ===== */
 .mobile-bottom-nav{display:none}
 @media(max-width:1000px){
-  body{padding-bottom:calc(66px + env(safe-area-inset-bottom, 0px))}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom, 0px))}
   .shop-page-switch{display:none!important}
   .mobile-bottom-nav{
     position:fixed;left:0;right:0;bottom:0;z-index:3000;
     display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
     align-items:stretch;gap:0;
-    min-height:60px;
+    min-height:70px;
     padding:5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
     background:rgba(255,253,251,.97);
     border-top:1px solid #e8dfd6;
@@ -2790,7 +2793,7 @@ body.print-admin-order-bill
     -webkit-tap-highlight-color:transparent;
   }
   .mobile-bottom-nav svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-  .mobile-bottom-nav .nav-label{font-size:10px;line-height:1.15;white-space:nowrap;letter-spacing:-.25px}
+  .mobile-bottom-nav .nav-label{max-width:76px;font-size:8.5px;line-height:1.08;text-align:center;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.15px}
   .mobile-bottom-nav .is-active{color:#fff;background:#806d62;font-weight:600;box-shadow:0 2px 6px rgba(70,50,35,.16)}
   .mobile-bottom-nav .nav-count{
     position:absolute;top:0;right:calc(50% - 20px);
@@ -2803,7 +2806,7 @@ body.print-admin-order-bill
 }
 @media(max-width:360px){
   .mobile-bottom-nav{padding-left:2px;padding-right:2px}
-  .mobile-bottom-nav .nav-label{font-size:9px}
+  .mobile-bottom-nav .nav-label{font-size:8px}
   .mobile-bottom-nav svg{width:18px;height:18px;flex-basis:18px}
 }
 @media print{.mobile-bottom-nav{display:none!important}}
@@ -2921,7 +2924,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       </button>
       <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
-        <span>สินค้าแฮนด์เมด</span>
+        <span>เซ็ตและสินค้าเพิ่มเติม</span>
       </button>
     </nav>
     <h2>Flower Gallery</h2>
@@ -2995,7 +2998,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       </button>
       <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
-        <span>สินค้าแฮนด์เมด</span>
+        <span>เซ็ตและสินค้าเพิ่มเติม</span>
       </button>
     </nav>
 
@@ -3065,7 +3068,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()"><span>เลือกช่อสำเร็จรูป</span></button>
       <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
-        <span>สินค้าแฮนด์เมด</span>
+        <span>เซ็ตและสินค้าเพิ่มเติม</span>
       </button>
     </nav>
     <h2>Ready-made Bouquet</h2>
@@ -3267,19 +3270,19 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 <div id="handmade-page" hidden>
   <section class="gallery-panel">
     <div class="handmade-category-panel">
-      <h2>สินค้าแฮนด์เมด</h2>
+      <h2>เซ็ตและสินค้าเพิ่มเติม</h2>
       <p class="note">เลือกหมวดสินค้าที่ต้องการดู</p>
-      <div class="handmade-category-filters" role="group" aria-label="กรองหมวดสินค้าแฮนด์เมด">
+      <div class="handmade-category-filters" role="group" aria-label="กรองหมวดเซ็ตและสินค้าเพิ่มเติม">
         <button type="button" class="handmade-filter-button is-active" data-handmade-filter="all" aria-pressed="true" onclick="filterHandmadeCategory('all')">ทั้งหมด</button>
         <button type="button" class="handmade-filter-button" data-handmade-filter="sets" aria-pressed="false" onclick="filterHandmadeCategory('sets')">เซ็ตช่อคู่</button>
-        <button type="button" class="handmade-filter-button" data-handmade-filter="crafted" aria-pressed="false" onclick="filterHandmadeCategory('crafted')">สินค้าอื่น ๆ</button>
+        <button type="button" class="handmade-filter-button" data-handmade-filter="crafted" aria-pressed="false" onclick="filterHandmadeCategory('crafted')">สินค้าแยกชิ้น</button>
       </div>
       <p id="handmadeCatalogStatus" class="note">กำลังโหลดรายการสินค้า...</p>
     </div>  </section>
 
   <section class="product-panel">
     <div class="handmade-section-divider" id="productSetsSection">
-      <h2>เซ็ตช่อคู่แบบสำเร็จ</h2>
+      <h2>เซ็ตช่อคู่</h2>
       <p class="note">เซ็ตช่อดอกไม้ที่จับคู่ชิ้นงานไว้เรียบร้อย เช่น ช่อเจ้าสาวและช่อดอกไม้เข็มกลัดเจ้าบ่าว</p>
     </div>
     <div id="productSetsGrid" class="handmade-product-grid">
@@ -3287,7 +3290,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     </div>
 
     <div class="handmade-section-divider" id="craftedProductsSection">
-      <h2>สินค้าแฮนด์เมดอื่นๆ</h2>
+      <h2>สินค้าแยกชิ้น</h2>
       <p class="note">ชิ้นงานแฮนด์เมดอื่นๆ ที่จำหน่ายแยกชิ้น</p>
     </div>
     <div id="craftedProductsGrid" class="handmade-product-grid">
@@ -5513,9 +5516,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
     <span class="nav-label">ช่อสำเร็จ</span>
   </button>
-  <button type="button" data-bottom-nav="handmade" onclick="bottomNavGo('handmade')" aria-label="สินค้าแฮนด์เมดอื่นๆ">
+  <button type="button" data-bottom-nav="handmade" onclick="bottomNavGo('handmade')" aria-label="เซ็ตและสินค้าเพิ่มเติม">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 8v9l8 4 8-4V8l-8-5Z"/><path d="m4 8 8 5 8-5M12 13v8M8 5l8 5"/></svg>
-    <span class="nav-label">แฮนด์เมด</span>
+    <span class="nav-label">เซ็ตและสินค้าเพิ่มเติม</span>
   </button>
   <button type="button" data-bottom-nav="cart" onclick="bottomNavGo('cart')" aria-label="ดูตะกร้าสินค้า">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
