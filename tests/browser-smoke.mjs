@@ -121,10 +121,14 @@ await checkPage('admin.html', async (page, appRequests) => {
   if (appRequests.some(url => /admin-orders|admin-order-detail|admin-tracking-recovery|admin-order-archive/.test(url))) {
     throw new Error('An owner-only Edge Function was called without an owner session');
   }
-  for (const section of ['flower-admin','flower-upload-admin','flower-image-manager','wrapping-admin','wrapping-image-admin','shipping-admin','discount-admin','order-admin','tracking-recovery-admin','order-archive-admin']) {
+  for (const section of ['flower-admin','flower-upload-admin','flower-image-manager','wrapping-admin','wrapping-image-admin','ready-made-admin','shipping-admin','discount-admin','order-admin','tracking-recovery-admin','order-archive-admin']) {
     if (!(await page.locator(`#${section}`).count())) throw new Error(`Missing dashboard section: ${section}`);
   }
   if (!(await page.locator('button[onclick*="production-planner.html"]').count())) throw new Error('Admin page has no Production Planner navigation action');
+  if (!(await page.locator('#admin-navigation [data-admin-section="ready-made-admin"]').count())) throw new Error('Admin quick menu has no Ready-made Bouquet section');
+  for (const field of ['ready-made-name','ready-made-slug','ready-made-price','ready-made-recipe-rows','ready-made-assembly-minutes']) {
+    if (!(await page.locator('#' + field).count())) throw new Error('Ready-made Bouquet admin form is missing: ' + field);
+  }
 });
 
 await checkPage('production-planner.html', async page => {
