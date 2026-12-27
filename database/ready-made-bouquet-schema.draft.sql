@@ -242,7 +242,7 @@ BEGIN
   v_is_active := COALESCE((p_bouquet->>'is_active')::boolean, false);
   v_id := NULLIF(p_bouquet->>'id', '')::uuid;
 
-  IF EXISTS (
+  IF COALESCE((p_bouquet->>'is_active')::boolean,false) AND EXISTS (
     SELECT 1
     FROM jsonb_to_recordset(p_recipe_items) AS r(
       flower_id bigint,
