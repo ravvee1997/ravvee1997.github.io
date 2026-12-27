@@ -9,6 +9,8 @@ const archive = read("../supabase/functions/admin-order-archive/index.ts");
 const customerStatus = read("../supabase/functions/get-order-status/index.ts");
 const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
 const migration = read("../database/ready-made-bouquet-schema.draft.sql");
+const pricingMigration = read("../supabase/migrations/20261227080000_ready_made_pricing_and_wrapping_availability.sql");
+const adminPage = read("../admin.html");
 const appCore = read("../app-core.js");
 const domainHelper = read("../ready-made-domain.mjs");
 const edgeDomainHelper = read("../supabase/functions/_shared/ready-made-domain.mjs");
@@ -66,6 +68,41 @@ test("admin archive workflow remains available and excludes production/QC-incomp
 
 test("browser and Edge Function recipe helpers stay in sync", () => {
   assert.equal(edgeDomainHelper, domainHelper);
+});
+
+
+test("ready-made admin loads the existing flower catalog before recipe selection", () => {
+  assert.match(appCore, /sectionId === 'ready-made-admin'[\\s\\S]{0,100}loadReadyMadeBouquetAdmin\\(\\)/);
+  assert.match(appCore, /readyMadeFlowerCatalog = flowerResult\\.data \\|\\| \\[\\]/);
+  assert.match(appCore, /readyMadeFlowerCatalog\\.filter\\(item => item\\.is_active !== false\\)/);
+});
+
+test("bouquet retail price and component time reuse existing flower records", () => {
+  assert.match(appCore, /readyMadeGetFlowerSize/);
+  assert.match(appCore, /size\\.price/);
+  assert.match(appCore, /readyMadeProductionCatalog/);
+  assert.match(appCore, /standard_minutes/);
+  assert.match(adminPage, /ready-made-price[\\s\\S]{0,100}readonly/);
+  assert.match(pricingMigration, /SUM\\(r\\.quantity \\* \\(sz\\.value->>'price'\\)::numeric\\)/);
+  assert.match(pricingMigration, /sync_ready_made_bouquet_prices_from_flower/);
+});
+
+test("ready-made bouquet admin supports a cover, multiple detail images and shared crop flow", () => {
+  assert.match(adminPage, /ready-made-image-role/);
+  assert.match(adminPage, /ready-made-image-list/);
+  assert.match(adminPage, /bouquet-managed-crop-canvas/);
+  assert.match(appCore, /loadReadyMadeBouquetImages/);
+  assert.match(appCore, /openManagedImageCrop\\('bouquet'/);
+  assert.match(storefront, /ready-made-selected-gallery/);
+  assert.match(storefront, /รูปแบบ สี และการจัดวางตามภาพตัวอย่างทั้งหมด/);
+});
+
+test("flowers and wrapping materials can be hidden from storefront without deleting records", () => {
+  assert.match(appCore, /toggleFlowerAvailability/);
+  assert.match(appCore, /toggleWrappingAvailability/);
+  assert.match(appCore, /from\\('wrapping_materials'\\)[\\s\\S]{0,100}eq\\('is_active', true\\)/);
+  assert.match(pricingMigration, /ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true/);
+  assert.match(pricingMigration, /SET is_active = false/);
 });
 
 test("planner shows parent bouquet, per-component identity, and component QC state", () => {
