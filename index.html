@@ -3032,32 +3032,54 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 <div id="ready-made-page" hidden>
   <section class="gallery-panel">
     <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
-      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg>
-        <span>เลือกดอกไม้</span>
-      </button>
-      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
-        <span>เลือกวัสดุห่อ</span>
-      </button>
-      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
-        <span>เลือกช่อสำเร็จรูป</span>
-      </button>
+      <button type="button" class="shop-switch-button" onclick="showFlowerPage()"><span>เลือกดอกไม้</span></button>
+      <button type="button" class="shop-switch-button" onclick="showWrappingPage()"><span>เลือกวัสดุห่อ</span></button>
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()"><span>เลือกช่อสำเร็จรูป</span></button>
     </nav>
     <h2>Ready-made Bouquet</h2>
-    <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย</p>
-    <div class="panel" style="text-align:center;padding:28px 18px;">
-      <h3 style="margin:0 0 10px;color:#806d62;">กำลังเตรียมคอลเลกชันช่อสำเร็จรูป</h3>
-      <p class="note" style="margin:0;">เร็ว ๆ นี้ คุณจะสามารถเลือกแบบช่อที่ร้านจัดไว้ และเลือกวัสดุห่อที่ชอบได้ในขั้นตอนเดียว ♡</p>
+    <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้</p>
+    <p id="ready-made-catalog-status" class="note">กำลังโหลดคอลเลกชัน...</p>
+    <div id="ready-made-product-grid" class="ready-made-product-grid"></div>
+    <div id="ready-made-selected-panel" class="panel ready-made-selected-panel" hidden>
+      <div class="ready-made-selected-layout">
+        <img id="ready-made-selected-image" alt="" hidden>
+        <div>
+          <h3 id="ready-made-selected-name"></h3>
+          <p id="ready-made-selected-description" class="note"></p>
+          <strong id="ready-made-selected-price" class="ready-made-selected-price"></strong>
+          <div class="ready-made-quantity-row">
+            <label for="ready-made-qty">จำนวนช่อ</label>
+            <input id="ready-made-qty" type="number" min="1" max="100" value="1">
+            <button type="button" onclick="addReadyMadeBouquet()">เพิ่มลง Your Bouquet</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
   <section class="product-panel">
-    <h2>Ready-made Collection</h2>
-    <p class="note">ร้านกำลังจัดเตรียมแบบช่อและรายละเอียดสินค้า</p>
+    <h2>เลือกวัสดุห่อเพิ่มเติม</h2>
+    <p class="note">วัสดุห่อจะคิดราคาแยกจากราคาช่อสำเร็จรูป สามารถเลือกได้จากหมวดวัสดุห่อ</p>
+    <button type="button" class="secondary" onclick="showWrappingPage()">เลือกวัสดุห่อ</button>
   </section>
 </div>
-    
+<style>
+.ready-made-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ready-made-product-card{overflow:hidden;border:1px solid #e7dfd7;border-radius:12px;background:#fffdfb}
+.ready-made-product-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#f0ebe5}
+.ready-made-product-card .ready-made-card-copy{padding:12px}
+.ready-made-product-card h3{margin:0 0 6px;font-size:15px}
+.ready-made-product-card p{margin:4px 0;color:#80766e;font-size:12px;line-height:1.6}
+.ready-made-product-card strong{display:block;margin:8px 0;color:#806d62}
+.ready-made-product-card button{width:100%;margin-top:6px}
+.ready-made-selected-panel{margin-top:18px}
+.ready-made-selected-layout{display:grid;grid-template-columns:minmax(90px,140px) 1fr;gap:16px;align-items:center}
+.ready-made-selected-layout img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.ready-made-selected-price{display:block;margin:8px 0;color:#806d62}
+.ready-made-quantity-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ready-made-quantity-row input{width:76px;margin:0}
+@media(max-width:620px){.ready-made-product-grid{grid-template-columns:1fr 1fr}.ready-made-selected-layout{grid-template-columns:1fr}.ready-made-selected-layout img{max-width:140px}}
+</style>
+
 <aside class="cart-summary">
   <section class="panel">
     <h2>Your Bouquet</h2>
@@ -3484,6 +3506,119 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   
 <script>
 const cart = [];
+let readyMadeCatalog = [];
+let readyMadeCatalogLoaded = false;
+let readyMadeCatalogLoading = false;
+let selectedReadyMadeBouquet = null;
+
+async function loadReadyMadeCatalog(force = false) {
+  const status = document.getElementById('ready-made-catalog-status');
+  const grid = document.getElementById('ready-made-product-grid');
+  if (!grid || readyMadeCatalogLoading || (readyMadeCatalogLoaded && !force)) return;
+  readyMadeCatalogLoading = true;
+  if (status) status.textContent = 'กำลังโหลดคอลเลกชัน...';
+  try {
+    const { data, error } = await supabaseClient
+      .from('ready_made_bouquets')
+      .select('id,slug,name,description,image_url,retail_price,shipping_flower_count')
+      .eq('is_active', true)
+      .order('display_order', { ascending: true })
+      .order('name', { ascending: true });
+    if (error) throw error;
+    readyMadeCatalog = data || [];
+    grid.innerHTML = '';
+    if (!readyMadeCatalog.length) {
+      if (status) status.textContent = 'ร้านกำลังเตรียมคอลเลกชันช่อสำเร็จรูป ♡';
+      return;
+    }
+    readyMadeCatalog.forEach(bouquet => {
+      const card = document.createElement('article');
+      card.className = 'ready-made-product-card';
+      if (bouquet.image_url) {
+        const image = document.createElement('img');
+        image.src = bouquet.image_url;
+        image.alt = bouquet.name || '';
+        image.loading = 'lazy';
+        card.appendChild(image);
+      }
+      const copy = document.createElement('div');
+      copy.className = 'ready-made-card-copy';
+      const title = document.createElement('h3');
+      title.textContent = bouquet.name || '';
+      const description = document.createElement('p');
+      description.textContent = bouquet.description || '';
+      const price = document.createElement('strong');
+      price.textContent = Number(bouquet.retail_price).toLocaleString('th-TH') + ' บาท';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'เลือกช่อนี้';
+      button.addEventListener('click', () => selectReadyMadeBouquet(bouquet.id));
+      copy.append(title,description,price,button);
+      card.appendChild(copy);
+      grid.appendChild(card);
+    });
+    if (status) status.textContent = 'เลือกแบบช่อที่ต้องการได้เลยค่ะ';
+  } catch (error) {
+    if (status) status.textContent = 'โหลดช่อสำเร็จรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+    console.error('READY-MADE CATALOG ERROR:', error);
+  } finally {
+    readyMadeCatalogLoading = false;
+    readyMadeCatalogLoaded = true;
+  }
+}
+
+function selectReadyMadeBouquet(bouquetId) {
+  selectedReadyMadeBouquet = readyMadeCatalog.find(item => String(item.id) === String(bouquetId)) || null;
+  const panel = document.getElementById('ready-made-selected-panel');
+  if (!selectedReadyMadeBouquet || !panel) return;
+  const image = document.getElementById('ready-made-selected-image');
+  image.hidden = !selectedReadyMadeBouquet.image_url;
+  if (selectedReadyMadeBouquet.image_url) image.src = selectedReadyMadeBouquet.image_url;
+  image.alt = selectedReadyMadeBouquet.name || '';
+  document.getElementById('ready-made-selected-name').textContent = selectedReadyMadeBouquet.name || '';
+  document.getElementById('ready-made-selected-description').textContent = selectedReadyMadeBouquet.description || '';
+  document.getElementById('ready-made-selected-price').textContent = Number(selectedReadyMadeBouquet.retail_price).toLocaleString('th-TH') + ' บาท/ช่อ';
+  document.getElementById('ready-made-qty').value = '1';
+  panel.hidden = false;
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function addReadyMadeBouquet() {
+  if (!selectedReadyMadeBouquet) {
+    alert('กรุณาเลือกแบบช่อก่อนค่ะ');
+    return;
+  }
+  const quantity = Math.max(1,Math.min(100,Math.floor(Number(document.getElementById('ready-made-qty')?.value) || 1)));
+  const unitPrice = Number(selectedReadyMadeBouquet.retail_price);
+  if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+    alert('ราคาช่อไม่ถูกต้อง กรุณาเลือกใหม่อีกครั้งค่ะ');
+    return;
+  }
+  const existing = cart.find(item => item.item_type === 'ready_made_bouquet' && item.product_slug === selectedReadyMadeBouquet.slug);
+  if (existing) {
+    existing.qty = Math.min(100,existing.qty + quantity);
+    existing.line_total = existing.unit_price * existing.qty;
+  } else {
+    cart.push({
+      item_type: 'ready_made_bouquet',
+      name: selectedReadyMadeBouquet.name + ' · ช่อสำเร็จรูป',
+      product_name: selectedReadyMadeBouquet.name,
+      product_slug: selectedReadyMadeBouquet.slug,
+      image_url: selectedReadyMadeBouquet.image_url || '',
+      size: 'ช่อสำเร็จรูป',
+      color: '',
+      qty: quantity,
+      unit: 'ช่อ',
+      price: unitPrice,
+      unit_price: unitPrice,
+      line_total: unitPrice * quantity,
+      shipping_flower_count: Math.max(1,Number(selectedReadyMadeBouquet.shipping_flower_count) || 1)
+    });
+  }
+  renderCart();
+  alert('เพิ่มช่อสำเร็จรูปลง Your Bouquet แล้วค่ะ ♡');
+}
+
 
 // ===== MOBILE / TABLET BOTTOM NAVIGATION =====
 function setBottomNavActive(key) {
@@ -3545,6 +3680,7 @@ function showReadyMadePage() {
   document.getElementById('wrapping-page').hidden = true;
   document.getElementById('ready-made-page').hidden = false;
   setBottomNavActive('ready-made');
+  void loadReadyMadeCatalog();
   window.scrollTo(0, 0);
 }
 // ===== END PAGE NAVIGATION =====
