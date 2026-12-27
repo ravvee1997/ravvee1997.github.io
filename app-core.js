@@ -4437,6 +4437,7 @@ async function loadWrappingMaterials() {
     const { data, error } = await supabaseClient
       .from('wrapping_materials')
       .select('*')
+      .eq('is_active', true)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -5543,7 +5544,7 @@ async function loadAdminFlowers() {
     }
 
     const title = document.createElement('span');
-    title.textContent = (flower.name_th || '') + (flower.name_en ? ' (' + flower.name_en + ')' : '');
+    title.textContent = (flower.is_active ? '' : '⏸ ปิดขาย · ') + (flower.name_th || '') + (flower.name_en ? ' (' + flower.name_en + ')' : '');
     summary.appendChild(title);
 
     const info = document.createElement('p');
@@ -5560,12 +5561,29 @@ async function loadAdminFlowers() {
     deleteButton.style.marginLeft = '8px';
     deleteButton.onclick = () => deleteFlower(flower.id);
 
+    const availabilityButton = document.createElement('button');
+    availabilityButton.type = 'button';
+    availabilityButton.textContent = flower.is_active ? 'ปิดขายบนหน้าร้าน' : 'เปิดขายบนหน้าร้าน';
+    availabilityButton.style.marginLeft = '8px';
+    availabilityButton.onclick = () => toggleFlowerAvailability(flower.id, !flower.is_active);
+
     const expanded = document.createElement('div');
     expanded.style.cssText = 'padding:10px 0 2px;';
-    expanded.append(info, editButton, deleteButton);
+    expanded.append(info, editButton, availabilityButton, deleteButton);
     item.append(summary, expanded);
     flowerList.appendChild(item);
   });
+}
+
+async function toggleFlowerAvailability(flowerId, nextActive) {
+  const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+  if (authError) { alert('ตรวจสอบสิทธิ์ไม่สำเร็จ: ' + authError.message); return; }
+  if (authData.user?.id !== OWNER_UID) { alert('เฉพาะเจ้าของร้านเท่านั้นที่เปลี่ยนสถานะขายได้'); return; }
+  const { error } = await supabaseClient.from('flowers').update({is_active:nextActive}).eq('id',flowerId);
+  if (error) { alert('เปลี่ยนสถานะขายไม่สำเร็จ: ' + error.message); return; }
+  await loadAdminFlowers();
+  await loadFlowerProducts();
+  await loadFlowerImages();
 }
 
 function editFlower(flower) {
@@ -6020,7 +6038,7 @@ async function loadAdminWrappingMaterials() {
     }
 
     const title = document.createElement('strong');
-    title.textContent = material.name || '';
+    title.textContent = (material.is_active === false ? '⏸ ปิดขาย · ' : '') + (material.name || '');
     summary.appendChild(title);
 
     const info = document.createElement('p');
@@ -6033,6 +6051,12 @@ async function loadAdminWrappingMaterials() {
     editButton.type = 'button';
     editButton.textContent = 'แก้ไข';
     editButton.onclick = () => editWrappingMaterial(material);
+
+    const availabilityButton = document.createElement('button');
+    availabilityButton.type = 'button';
+    availabilityButton.textContent = material.is_active === false ? 'เปิดขายบนหน้าร้าน' : 'ปิดขายบนหน้าร้าน';
+    availabilityButton.style.marginLeft = '8px';
+    availabilityButton.onclick = () => toggleWrappingAvailability(material.id, material.is_active === false);
 
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
@@ -6052,10 +6076,21 @@ async function loadAdminWrappingMaterials() {
       expanded.appendChild(image);
     }
 
-    expanded.append(editButton, deleteButton);
+    expanded.append(editButton, availabilityButton, deleteButton);
     item.append(summary, expanded);
     wrappingList.appendChild(item);
   });
+}
+
+async function toggleWrappingAvailability(materialId, nextActive) {
+  const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+  if (authError) { wrappingStatus.textContent = 'ตรวจสอบสิทธิ์ไม่สำเร็จ: ' + authError.message; return; }
+  if (authData.user?.id !== OWNER_UID) { wrappingStatus.textContent = 'เฉพาะเจ้าของร้านเท่านั้นที่เปลี่ยนสถานะขายได้'; return; }
+  const { error } = await supabaseClient.from('wrapping_materials').update({is_active:nextActive}).eq('id',materialId);
+  if (error) { wrappingStatus.textContent = 'เปลี่ยนสถานะขายไม่สำเร็จ: ' + error.message; return; }
+  wrappingStatus.textContent = nextActive ? 'เปิดขายวัสดุนี้แล้ว' : 'ปิดขายวัสดุนี้แล้ว';
+  await loadAdminWrappingMaterials();
+  await loadWrappingMaterials();
 }
 
 // โหลดสีของวัสดุที่เลือกในระบบจัดการรูปภาพ
