@@ -7,6 +7,7 @@ const checkout = read("../supabase/functions/create-order/index.ts");
 const planner = read("../supabase/functions/production-planner/index.ts");
 const archive = read("../supabase/functions/admin-order-archive/index.ts");
 const customerStatus = read("../supabase/functions/get-order-status/index.ts");
+const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
 const migration = read("../database/ready-made-bouquet-schema.draft.sql");
 
 test("checkout uses database-owned bouquet price and recipe, not browser-supplied cost", () => {
@@ -40,6 +41,8 @@ test("order archive retains private recipe snapshots and workpiece links", () =>
   assert.match(archive, /ready_made_bouquet_workpiece_components\.csv/);
 });
 
-test("customer tracking response does not query private recipe-cost snapshots", () => {
+test("owner admin can view historical bouquet costs while customer tracking cannot", () => {
+  assert.match(adminOrderDetail, /ready_made_bouquet_order_snapshots/);
+  assert.match(adminOrderDetail, /readyMadeBouquetSnapshots/);
   assert.doesNotMatch(customerStatus, /ready_made_bouquet_order_snapshots/);
 });
