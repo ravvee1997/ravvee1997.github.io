@@ -1553,6 +1553,36 @@ window.addEventListener('afterprint', () => {
 
       itemContent.appendChild(attributes);
 
+      if (item.item_type === 'ready_made_bouquet') {
+        const components = Array.isArray(item.item_details?.components) ? item.item_details.components : [];
+        if (components.length) {
+          const componentText = components.map(component => {
+            const originalColor = String(component.original_color || component.selected_color || '');
+            const selectedColor = String(component.selected_color || originalColor);
+            const colorText = originalColor === selectedColor ? (selectedColor ? ' · ' + selectedColor : '') : ' · ' + originalColor + ' → ' + selectedColor;
+            return (component.flower_name || component.flower_slug || 'ดอกไม้') + ' ' +
+              (component.size || '') + colorText + ' × ' + Number(component.quantity || 0);
+          }).join(' / ');
+          itemContent.appendChild(element('small','ส่วนประกอบ: ' + componentText,'admin-item-attributes'));
+        }
+        const wrappingChoices = Array.isArray(item.item_details?.wrapping_choices) ? item.item_details.wrapping_choices : [];
+        if (wrappingChoices.length) {
+          const wrappingText = wrappingChoices.map(choice =>
+            (choice.label || 'วัสดุห่อ') + ' · ' + (choice.material_name || '') +
+            (choice.color ? ' · ' + choice.color : '') + ' × ' + Number(choice.quantity_per_bouquet || 0)
+          ).join(' / ');
+          itemContent.appendChild(element('small','วัสดุห่อ: ' + wrappingText,'admin-item-attributes'));
+        }
+        if (item.item_details?.customization_label) {
+          itemContent.appendChild(element('strong',item.item_details.customization_label,'admin-order-status-badge'));
+        }
+      } else if (item.item_details?.bouquet_name && item.item_details?.bouquet_wrapping_slot) {
+        itemContent.appendChild(element('small',
+          'สำหรับ ' + item.item_details.bouquet_name + ' · ' + item.item_details.bouquet_wrapping_slot,
+          'admin-item-attributes'
+        ));
+      }
+
       const priceRow = element('div', '', 'admin-item-price');
 
       priceRow.appendChild(
