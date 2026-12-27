@@ -8035,7 +8035,7 @@ function resetProductSetForm() {
   productSetRefreshPricePreview();
 }
 
-function editProductSetAdmin(id) {
+async function editProductSetAdmin(id) {
   const product=(productSetAdminCatalog?.product_sets||[]).find(row=>row.id===id);
   if(!product) return;
   document.getElementById('product-set-id').value=product.id;
@@ -8043,8 +8043,8 @@ function editProductSetAdmin(id) {
   document.getElementById('product-set-slug').value=product.slug||'';
   document.getElementById('product-set-description').value=product.description||'';
   document.getElementById('product-set-image').value=product.image_url||'';
-  productSetLoadGalleries().then(map=>{productSetPendingGalleryUrls=map.get(String(product.id))||[];productSetRenderGalleryPreview(productSetPendingGalleryUrls);}).catch(error=>productSetAdminStatus('product-set-status','โหลดภาพเพิ่มเติมไม่สำเร็จ: '+error.message));
-  const cp=document.getElementById('product-set-cover-preview');if(cp&&product.image_url){cp.src=product.image_url;cp.hidden=false;}
+  try{const galleryMap=await productSetLoadGalleries();productSetPendingGalleryUrls=galleryMap.get(String(product.id))||[];productSetRenderGalleryPreview(productSetPendingGalleryUrls);}catch(error){productSetPendingGalleryUrls=[];productSetAdminStatus('product-set-status','โหลดภาพเพิ่มเติมไม่สำเร็จ: '+error.message);}
+  const cp=document.getElementById('product-set-cover-preview');if(cp){cp.src=product.image_url||'';cp.hidden=!product.image_url;}
   const ci=document.getElementById('product-set-cover-file');if(ci)ci.value='';const gi=document.getElementById('product-set-gallery-files');if(gi)gi.value='';
   document.getElementById('product-set-skill-fee').value=product.skill_fee??0;
   document.getElementById('product-set-assembly-minutes').value=product.assembly_standard_minutes??1;
@@ -8167,6 +8167,7 @@ function renderProductSetStorefrontCard(product) {
   return `
     <article class="handmade-product-card">
       <img src="${image}" alt="${name}" loading="lazy">
+      ${galleryHtml}
       <div class="handmade-product-card-body">
         <h3>${name}</h3>
         ${description ? `<p>${description}</p>` : ''}
