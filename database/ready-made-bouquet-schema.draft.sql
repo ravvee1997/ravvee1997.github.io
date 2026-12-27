@@ -327,6 +327,41 @@ BEGIN
     RAISE EXCEPTION 'invalid_bouquet_component_count';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_to_recordset(p_recipe_items) AS r(
+      flower_id bigint,
+      size text,
+      color text,
+      quantity integer,
+      unit_cost numeric,
+      display_order integer
+    )
+    JOIN public.flowers f ON f.id = r.flower_id
+    LEFT JOIN public.production_settings ps
+      ON ps.product_slug = f.slug
+     AND ps.size = r.size
+     AND ps.is_active = true
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(*)::integer AS stage_count,
+        COALESCE(SUM(st.allocation_percent),0) AS allocation_total,
+        COALESCE(BOOL_AND(NULLIF(BTRIM(st.stage_name),'') IS NOT NULL),false) AS stage_names_valid
+      FROM public.production_stage_templates st
+      WHERE st.product_slug = f.slug
+        AND st.size = r.size
+        AND st.is_active = true
+    ) stage_check ON true
+    WHERE ps.product_slug IS NULL
+       OR ps.standard_minutes IS NULL
+       OR ps.standard_minutes <= 0
+       OR stage_check.stage_count = 0
+       OR stage_check.allocation_total <> 100
+       OR NOT stage_check.stage_names_valid
+  ) THEN
+    RAISE EXCEPTION 'bouquet_component_production_settings_incomplete';
+  END IF;
+
   IF v_id IS NULL THEN
     INSERT INTO public.ready_made_bouquets (
       slug, name, description, image_url, retail_price,
