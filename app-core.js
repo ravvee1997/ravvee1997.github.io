@@ -8011,6 +8011,8 @@ function productSetRefreshPricePreview() {
 
 
 let productSetPendingGalleryUrls=[];
+let productSetGalleryLoading=false;
+let productSetGalleryLoadFailed=false;
 function productSetValidateImages(files){for(const f of files){if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5242880)throw new Error('รูปภาพต้องเป็น JPG, PNG หรือ WEBP และไม่เกิน 5 MB ต่อไฟล์');}}
 function productSetRenderGalleryPreview(urls){const box=document.getElementById('product-set-gallery-preview');if(!box)return;box.innerHTML='';urls.forEach(url=>{const img=document.createElement('img');img.src=url;img.alt='ภาพเพิ่มเติมของเซ็ต';img.loading='lazy';box.appendChild(img);});}
 async function productSetUploadImage(file,slug,kind,index=0){productSetValidateImages([file]);const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const token=globalThis.crypto?.randomUUID?.()||(Date.now()+'-'+Math.random().toString(36).slice(2));const path='product-sets/'+slug+'/'+kind+'-'+index+'-'+token+'.'+ext;const {error}=await supabaseClient.storage.from('flower-images').upload(path,file,{upsert:false,contentType:file.type,cacheControl:'31536000'});if(error)throw error;return supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl;}
@@ -8023,7 +8025,7 @@ function resetProductSetForm() {
   document.getElementById('product-set-id').value='';
   document.getElementById('product-set-order').value='0';
   document.getElementById('product-set-skill-fee').value='0';
-  productSetPendingGalleryUrls=[];productSetRenderGalleryPreview([]);
+  productSetPendingGalleryUrls=[];productSetGalleryLoading=false;productSetGalleryLoadFailed=false;productSetRenderGalleryPreview([]);
   const cp=document.getElementById('product-set-cover-preview');if(cp)cp.hidden=true;
   const ci=document.getElementById('product-set-cover-file');if(ci)ci.value='';
   const gi=document.getElementById('product-set-gallery-files');if(gi)gi.value='';
@@ -8043,7 +8045,10 @@ async function editProductSetAdmin(id) {
   document.getElementById('product-set-slug').value=product.slug||'';
   document.getElementById('product-set-description').value=product.description||'';
   document.getElementById('product-set-image').value=product.image_url||'';
-  try{const galleryMap=await productSetLoadGalleries();productSetPendingGalleryUrls=galleryMap.get(String(product.id))||[];productSetRenderGalleryPreview(productSetPendingGalleryUrls);}catch(error){productSetPendingGalleryUrls=[];productSetAdminStatus('product-set-status','โหลดภาพเพิ่มเติมไม่สำเร็จ: '+error.message);}
+  productSetGalleryLoading=true;productSetGalleryLoadFailed=false;
+  try{const galleryMap=await productSetLoadGalleries();productSetPendingGalleryUrls=galleryMap.get(String(product.id))||[];productSetRenderGalleryPreview(productSetPendingGalleryUrls);}
+  catch(error){productSetGalleryLoadFailed=true;productSetAdminStatus('product-set-status','โหลดภาพเพิ่มเติมไม่สำเร็จ กรุณาลองเปิดแก้ไขอีกครั้งก่อนบันทึก: '+error.message);}
+  finally{productSetGalleryLoading=false;}
   const cp=document.getElementById('product-set-cover-preview');if(cp){cp.src=product.image_url||'';cp.hidden=!product.image_url;}
   const ci=document.getElementById('product-set-cover-file');if(ci)ci.value='';const gi=document.getElementById('product-set-gallery-files');if(gi)gi.value='';
   document.getElementById('product-set-skill-fee').value=product.skill_fee??0;
@@ -8087,6 +8092,8 @@ async function saveProductSetAdmin(event) {
   const slug=document.getElementById('product-set-slug').value.trim().toLowerCase();
   const coverFile=document.getElementById('product-set-cover-file')?.files?.[0]||null;
   const galleryFiles=Array.from(document.getElementById('product-set-gallery-files')?.files||[]);
+  if(productSetGalleryLoading||(document.getElementById('product-set-id').value&&productSetGalleryLoadFailed)){productSetAdminStatus('product-set-status','ยังโหลดภาพเดิมไม่สำเร็จ กรุณาเปิดแก้ไขเซ็ตอีกครั้งก่อนบันทึก เพื่อป้องกันภาพเดิมสูญหาย');return;}
+  if(productSetPendingGalleryUrls.length+galleryFiles.length>20){productSetAdminStatus('product-set-status','เซ็ตหนึ่งชุดมีภาพเพิ่มเติมได้ไม่เกิน 20 ภาพ');return;}
   try{productSetValidateImages([...(coverFile?[coverFile]:[]),...galleryFiles]);}catch(error){productSetAdminStatus('product-set-status',error.message);return;}
   const submit=event.submitter;if(submit)submit.disabled=true;
   productSetAdminStatus('product-set-status','กำลังอัปโหลดภาพและบันทึกเซ็ต...');
@@ -8136,7 +8143,6 @@ function renderCraftedProductStorefrontCard(product) {
   return `
     <article class="handmade-product-card">
       <img src="${image}" alt="${name}" loading="lazy">
-      ${galleryHtml}
       <div class="handmade-product-card-body">
         <h3>${name}</h3>
         ${description ? `<p>${description}</p>` : ''}
