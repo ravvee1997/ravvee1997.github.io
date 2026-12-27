@@ -3109,7 +3109,7 @@ async function uploadReadyMadeBouquetImage() {
       const { data: existing, error: listError } = await supabaseClient.storage.from('flower-images').list(folder,{limit:200});
       if (listError) throw listError;
       const numbers = (existing || []).map(item => {
-        const match = item.name.match(/^detail-(\\d+)\\./i);
+        const match = item.name.match(/^detail-(\d+)\./i);
         return match ? Number(match[1]) : 0;
       });
       const nextNumber = Math.max(0,...numbers) + 1;
@@ -3143,7 +3143,7 @@ async function loadReadyMadeBouquetImages() {
     const folder = 'ready-made-bouquets/' + slug;
     const { data, error } = await supabaseClient.storage.from('flower-images').list(folder,{limit:200});
     if (error) throw error;
-    const files = (data || []).filter(item => /\\.(jpg|jpeg|png|webp)$/i.test(item.name)).sort((a,b)=>a.name.localeCompare(b.name));
+    const files = (data || []).filter(item => /\.(jpg|jpeg|png|webp)$/i.test(item.name)).sort((a,b)=>a.name.localeCompare(b.name));
     if (!files.length) {
       host.textContent = 'ยังไม่มีภาพเพิ่มเติม';
       return;
