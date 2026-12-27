@@ -3185,7 +3185,7 @@ function readyMadeGetFlowerSize(flowerId, sizeName) {
 function updateReadyMadeCostPreview() {
   const rows = [...document.querySelectorAll('#ready-made-recipe-rows .ready-made-recipe-row')];
   let cost = 0, retailPrice = 0, componentMinutes = 0;
-  let priceComplete = rows.length > 0, timeComplete = rows.length > 0;
+  let priceComplete = rows.length > 0, costComplete = rows.length > 0, timeComplete = rows.length > 0;
   rows.forEach(row => {
     const flowerId = Number(row.querySelector('[data-field="flower_id"]')?.value);
     const sizeName = row.querySelector('[data-field="size"]')?.value || '';
@@ -3198,6 +3198,7 @@ function updateReadyMadeCostPreview() {
     if (size && Number.isFinite(Number(size.price)) && Number.isFinite(quantity) && quantity > 0) retailPrice += Number(size.price) * quantity;
     else priceComplete = false;
     if (Number.isFinite(unitCost) && unitCost >= 0 && Number.isFinite(quantity) && quantity > 0) cost += unitCost * quantity;
+    else costComplete = false;
     if (production && Number(production.standard_minutes) > 0 && Number.isFinite(quantity) && quantity > 0) componentMinutes += Number(production.standard_minutes) * quantity;
     else timeComplete = false;
   });
@@ -3209,9 +3210,9 @@ function updateReadyMadeCostPreview() {
   const timeEl = document.getElementById('ready-made-component-minutes-preview');
   const totalTimeEl = document.getElementById('ready-made-total-minutes-preview');
   const assemblyMinutes = Number(document.getElementById('ready-made-assembly-minutes')?.value);
-  if (costEl) costEl.textContent = cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
+  if (costEl) costEl.textContent = costComplete ? cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'กรอกต้นทุนจริงให้ครบ';
   if (priceEl) priceEl.textContent = priceComplete ? retailPrice.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'เลือกดอกไม้และขนาดให้ครบ';
-  if (marginEl) marginEl.textContent = (priceComplete ? retailPrice - cost : -cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
+  if (marginEl) marginEl.textContent = priceComplete && costComplete ? (retailPrice - cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'รอข้อมูลราคา/ต้นทุนให้ครบ';
   if (timeEl) timeEl.textContent = timeComplete ? componentMinutes.toLocaleString('th-TH') + ' นาที' : 'ยังตั้งค่าเวลาให้ส่วนประกอบไม่ครบ';
   if (totalTimeEl) totalTimeEl.textContent = timeComplete && Number.isFinite(assemblyMinutes) && assemblyMinutes > 0 ? (componentMinutes + assemblyMinutes).toLocaleString('th-TH') + ' นาที' : 'รอระบุเวลาประกอบช่อ';
 }
