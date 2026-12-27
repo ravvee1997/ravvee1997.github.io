@@ -6314,106 +6314,100 @@ function calculateBillDiscount(productSubtotal) {
   
 function renderOrderBill() {
   const flowerArea = document.getElementById('billFlowerItems');
+  const bouquetArea = document.getElementById('billReadyMadeBouquetItems');
   const wrappingArea = document.getElementById('billWrappingItems');
   const subtotalArea = document.getElementById('billProductSubtotal');
 
-  if (!flowerArea || !wrappingArea || !subtotalArea) {
+  if (!flowerArea || !bouquetArea || !wrappingArea || !subtotalArea) {
     console.error('ไม่พบพื้นที่แสดงรายการในหน้าบิล');
     return;
   }
 
-  // ===== FLOWER ITEMS =====
+  const flowerItems = cart.filter(item => item.item_type !== 'ready_made_bouquet');
+  const bouquetItems = cart.filter(item => item.item_type === 'ready_made_bouquet');
 
-  const flowerSum = cart.reduce(
-    (sum, item) =>
-      sum + Number(item.price || 0) * Number(item.qty || 0),
+  const flowerSum = flowerItems.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+  const bouquetSum = bouquetItems.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
     0
   );
 
-  if (cart.length === 0) {
-    flowerArea.innerHTML =
-      '<p class="note">ไม่มีรายการดอกไม้</p>';
+  if (flowerItems.length === 0) {
+    flowerArea.innerHTML = '<p class="note">ไม่มีรายการดอกไม้</p>';
   } else {
-    flowerArea.innerHTML = cart.map(item => {
+    flowerArea.innerHTML = flowerItems.map(item => {
       const name = escapeBillHTML(item.name);
       const qty = Number(item.qty || 0);
-      const price = Number(item.price || 0);
-      const total = price * qty;
-
+      const total = Number(item.price || 0) * qty;
       return `
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}</strong>
             <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
           </div>
-          <strong class="bill-item-price">
-            ${formatBillPrice(total)}
-          </strong>
+          <strong class="bill-item-price">${formatBillPrice(total)}</strong>
         </div>
       `;
     }).join('');
   }
 
-  // ===== WRAPPING ITEMS =====
+  if (bouquetItems.length === 0) {
+    bouquetArea.innerHTML = '';
+  } else {
+    bouquetArea.innerHTML = bouquetItems.map(item => {
+      const name = escapeBillHTML(item.name);
+      const qty = Number(item.qty || 0);
+      const total = Number(item.price || 0) * qty;
+      return `
+        <div class="bill-item">
+          <div class="bill-item-info">
+            <strong>${name}</strong>
+            <span>จำนวน ${qty} ช่อ</span>
+          </div>
+          <strong class="bill-item-price">${formatBillPrice(total)}</strong>
+        </div>
+      `;
+    }).join('');
+  }
 
   const wrappingSum = wrappingCart.reduce(
-    (sum, item) =>
-      sum + Number(item.price || 0) * Number(item.qty || 0),
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
     0
   );
 
   if (wrappingCart.length === 0) {
-    wrappingArea.innerHTML =
-      '<p class="note">ไม่มีรายการวัสดุห่อ</p>';
+    wrappingArea.innerHTML = '<p class="note">ไม่มีรายการวัสดุห่อ</p>';
   } else {
     wrappingArea.innerHTML = wrappingCart.map(item => {
       const name = escapeBillHTML(item.name);
-      const color = item.color
-        ? ' · ' + escapeBillHTML(item.color)
-        : '';
-
+      const color = item.color ? ' · ' + escapeBillHTML(item.color) : '';
       const qty = Number(item.qty || 0);
-      const price = Number(item.price || 0);
-      const total = price * qty;
-
+      const total = Number(item.price || 0) * qty;
       return `
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}${color}</strong>
             <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
           </div>
-          <strong class="bill-item-price">
-            ${formatBillPrice(total)}
-          </strong>
+          <strong class="bill-item-price">${formatBillPrice(total)}</strong>
         </div>
       `;
     }).join('');
   }
 
-  // ===== PRODUCT SUBTOTAL =====
-
-  const productSubtotal = flowerSum + wrappingSum;
-
-  // คำนวณส่วนลดจากยอดดอกไม้และวัสดุห่อเท่านั้น
-  const discountAmount =
-    calculateBillDiscount(productSubtotal);
-
-  // แสดงรายละเอียดส่วนลด
-  const discountArea =
-    document.getElementById('billDiscountDetails');
+  const productSubtotal = flowerSum + bouquetSum + wrappingSum;
+  const discountAmount = calculateBillDiscount(productSubtotal);
+  const discountArea = document.getElementById('billDiscountDetails');
 
   if (discountArea) {
     if (discountAmount > 0) {
-      const discountName =
-        escapeBillHTML(
-          customerDiscountSettings.discount_name || 'ส่วนลด'
-        );
-
-      const discountType =
-        customerDiscountSettings.discount_type === 'percentage'
-          ? `${Number(customerDiscountSettings.discount_value)}%`
-          : 'จำนวนเงินคงที่';
-
+      const discountName = escapeBillHTML(customerDiscountSettings.discount_name || 'ส่วนลด');
+      const discountType = customerDiscountSettings.discount_type === 'percentage'
+        ? `${Number(customerDiscountSettings.discount_value)}%`
+        : 'จำนวนเงินคงที่';
       discountArea.innerHTML = `
         <div class="bill-summary-row">
           <span>${discountName} (${discountType})</span>
@@ -6421,75 +6415,52 @@ function renderOrderBill() {
         </div>
       `;
     } else {
-      discountArea.innerHTML =
-        '<p class="note">ไม่มีส่วนลด</p>';
+      discountArea.innerHTML = '<p class="note">ไม่มีส่วนลด</p>';
     }
   }
-
-  // ===== PRODUCT SUMMARY =====
 
   subtotalArea.innerHTML = `
     <div class="bill-summary-row">
       <span>รวมค่าดอกไม้</span>
       <strong>${formatBillPrice(flowerSum)}</strong>
     </div>
-
+    <div class="bill-summary-row">
+      <span>รวมค่าช่อสำเร็จรูป</span>
+      <strong>${formatBillPrice(bouquetSum)}</strong>
+    </div>
     <div class="bill-summary-row">
       <span>รวมค่าวัสดุห่อ</span>
       <strong>${formatBillPrice(wrappingSum)}</strong>
     </div>
-
     <div class="bill-summary-row bill-summary-total">
       <span>รวมยอดสินค้า</span>
       <strong>${formatBillPrice(productSubtotal)}</strong>
     </div>
-
     <div class="bill-summary-row">
       <span>ส่วนลด</span>
       <strong>- ${formatBillPrice(discountAmount)}</strong>
     </div>
-
     <div class="bill-summary-row bill-summary-total">
       <span>ยอดสินค้าหลังหักส่วนลด</span>
       <strong>${formatBillPrice(productSubtotal - discountAmount)}</strong>
     </div>
   `;
 
-  // ===== BILL GRAND TOTAL =====
-
-  const grandTotalArea =
-    document.getElementById('billGrandTotal');
-
+  const grandTotalArea = document.getElementById('billGrandTotal');
   if (grandTotalArea) {
-    const provider =
-      document.getElementById('shippingProvider')?.value || '';
-
+    const provider = document.getElementById('shippingProvider')?.value || '';
     const boxSize = calculateShippingBoxSize();
     const setting = customerShippingSettings[provider];
-
     let shippingReady = false;
 
     if (provider && setting?.is_enabled && boxSize) {
-      if (provider === 'ems') {
-        shippingReady = true;
-      } else if (
-        provider === 'flash' &&
-        shippingAreaStatus === 'success' &&
-        shippingAreaRule
-      ) {
-        shippingReady = true;
-      }
+      if (provider === 'ems') shippingReady = true;
+      else if (provider === 'flash' && shippingAreaStatus === 'success' && shippingAreaRule) shippingReady = true;
     }
 
     if (shippingReady) {
-      const shippingTotal =
-        shippingBaseFee + shippingSurcharge;
-
-      const grandTotal =
-        productSubtotal - discountAmount + shippingTotal;
-
-      grandTotalArea.textContent =
-        formatBillPrice(grandTotal);
+      const shippingTotal = shippingBaseFee + shippingSurcharge;
+      grandTotalArea.textContent = formatBillPrice(productSubtotal - discountAmount + shippingTotal);
     } else {
       grandTotalArea.textContent = 'รอตรวจสอบค่าจัดส่ง';
     }
