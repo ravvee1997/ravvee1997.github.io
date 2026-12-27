@@ -3002,6 +3002,7 @@ if (sectionId === 'tracking-recovery-admin') {
 let readyMadeFlowerCatalog = [];
 let readyMadeProductionCatalog = [];
 let readyMadeWrappingCatalog = [];
+let readyMadeWrappingSlotsCatalog = [];
 let readyMadeDomainPromise = null;
 
 async function getReadyMadeDomain() {
@@ -3360,7 +3361,7 @@ async function loadReadyMadeBouquetAdmin() {
     readyMadeFlowerCatalog = flowerResult.data || [];
     readyMadeProductionCatalog = componentTimeResult.data || [];
     readyMadeWrappingCatalog = wrappingCatalogResult.data || [];
-    window.readyMadeWrappingSlotsCache = wrappingSlotsResult.data || [];
+    readyMadeWrappingSlotsCatalog = wrappingSlotsResult.data || [];
     const bouquets = bouquetResult.data || [];
     const recipes = recipeResult.data || [];
     const production = productionResult.data || [];
