@@ -143,13 +143,19 @@ Deno.serve(async (req) => {
     const { data: beforeItems, error: itemError } = await db.from("order_items").select("*").eq("order_id", orderId).order("id", { ascending: true });
     if (itemError) throw itemError;
 
-    // Bouquet recipes and linked production workpieces require a dedicated
-    // amendment transaction. Never let the legacy flower/wrapping editor drop them.
-    if ((beforeItems || []).some((item: any) => item.item_type === 'ready_made_bouquet')) {
+    // This legacy amendment flow can safely update only flower/wrapping rows.
+    // Never let it recalculate totals while silently omitting a newer catalog item.
+    const supportedAmendmentTypes = new Set(["flower", "wrapping"]);
+    const unsupportedItems = (beforeItems || []).filter((item: any) =>
+      !supportedAmendmentTypes.has(String(item.item_type || ""))
+    );
+    if (unsupportedItems.length) {
+      const unsupportedTypes = [...new Set(unsupportedItems.map((item: any) => String(item.item_type || "unknown")))];
       return reply({
         success: false,
-        error: 'ready_made_bouquet_amendments_not_supported',
-        message: 'คำสั่งซื้อที่มีช่อสำเร็จรูปยังไม่รองรับการแก้ไขรายการ เพื่อป้องกันสูตรและงานผลิตคลาดเคลื่อน'
+        error: "unsupported_order_item_types_for_amendment",
+        unsupported_item_types: unsupportedTypes,
+        message: "คำสั่งซื้อนี้มีสินค้าเซ็ตหรือสินค้ารูปแบบใหม่ที่ยังไม่รองรับการแก้ไขรายการ เพื่อป้องกันยอดเงินและงานผลิตคลาดเคลื่อน กรุณาคงรายการเดิมไว้ก่อน"
       }, 409);
     }
 
