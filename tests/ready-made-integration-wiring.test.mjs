@@ -196,3 +196,14 @@ test("public bouquet options run as invoker and expose no private recipe costs",
   assert.match(appCore, /get_ready_made_bouquet_admin_costs/);
   assert.match(appCore, /recipeRowsWithCosts/);
 });
+
+
+test("bouquet catalog RLS uses one read policy per role/action", () => {
+  const rlsMigration = read("../supabase/migrations/20261227091000_optimize_bouquet_catalog_rls.sql");
+  assert.match(rlsMigration, /ready_made_bouquets_authenticated_read/);
+  assert.match(rlsMigration, /ready_made_bouquets_anon_active_read/);
+  assert.match(rlsMigration, /ready_made_bouquets_owner_insert/);
+  assert.match(rlsMigration, /ready_made_bouquets_owner_update/);
+  assert.match(rlsMigration, /ready_made_bouquets_owner_delete/);
+  assert.doesNotMatch(rlsMigration, /ready_made_bouquets_owner_manage/);
+});
