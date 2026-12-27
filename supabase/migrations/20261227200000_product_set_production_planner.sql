@@ -182,6 +182,8 @@ DECLARE
   v_standard integer;
   v_stage_count integer;
   v_total integer;
+  v_total_planned_minutes integer := 0;
+  v_total_buffer_minutes integer := 0;
 BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role' THEN
     RETURN jsonb_build_object('success',false,'code','unauthorized');
@@ -478,6 +480,10 @@ BEGIN
       updated_at=now()
   WHERE id=v_po_id;
 
+  SELECT planned_minutes,buffer_minutes
+  INTO v_total_planned_minutes,v_total_buffer_minutes
+  FROM public.production_orders WHERE id=v_po_id;
+
   UPDATE public.production_alerts
   SET status='resolved',resolved_at=now(),
       resolved_by='3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid,updated_at=now()
@@ -489,8 +495,14 @@ BEGIN
     'code','created',
     'order_id',p_order_id,
     'production_order_id',v_po_id,
+    'flower_item_count',(SELECT COUNT(*) FROM public.order_items WHERE order_id=p_order_id AND item_type='flower'),
+    'ready_made_bouquet_item_count',(SELECT COUNT(*) FROM public.order_items WHERE order_id=p_order_id AND item_type='ready_made_bouquet'),
+    'bouquet_component_workpiece_count',COALESCE((v_legacy_result->>'bouquet_component_workpiece_count')::integer,0),
     'crafted_product_item_count',(SELECT COUNT(*) FROM public.order_items WHERE order_id=p_order_id AND item_type='crafted_product'),
     'product_set_item_count',(SELECT COUNT(*) FROM public.order_items WHERE order_id=p_order_id AND item_type='product_set'),
+    'planned_minutes',v_total_planned_minutes,
+    'buffer_minutes',v_total_buffer_minutes,
+    'expected_task_count',v_initial_task_count+v_expected_task_count,
     'added_task_count',v_expected_task_count,
     'created_task_count',v_actual_task_count,
     'added_planned_minutes',v_added_minutes
