@@ -2933,6 +2933,11 @@ if (sectionId === 'flower-admin') {
   await loadAdminFlowers();
 }
 
+// โหลดรายการดอกไม้และสูตรเดิมก่อนแสดงตัวเลือกส่วนประกอบช่อสำเร็จรูป
+if (sectionId === 'ready-made-admin') {
+  await loadReadyMadeBouquetAdmin();
+}
+
 if ((sectionId === 'flower-upload-admin' || sectionId === 'flower-image-manager') && IS_ADMIN_PAGE) {
   await loadFlowerProducts();
 }
@@ -2982,6 +2987,7 @@ if (sectionId === 'tracking-recovery-admin') {
 
 /* ===== READY-MADE BOUQUET ADMIN ===== */
 let readyMadeFlowerCatalog = [];
+let readyMadeProductionCatalog = [];
 let readyMadeDomainPromise = null;
 
 async function getReadyMadeDomain() {
@@ -3016,6 +3022,7 @@ function readyMadeRefreshVariants(row, selectedSize = '', selectedColor = '') {
   (Array.isArray(flower.sizes) ? flower.sizes : []).forEach(size => readyMadeCreateOption(sizeSelect, size.name, size.name));
   (Array.isArray(flower.colors) ? flower.colors : []).forEach(color => readyMadeCreateOption(colorSelect, color, color));
   if (selectedSize) sizeSelect.value = selectedSize;
+  else if ((flower.sizes || []).length === 1) sizeSelect.value = flower.sizes[0].name;
   if (selectedColor) colorSelect.value = selectedColor;
   if ((flower.colors || []).length === 1 && !selectedColor) colorSelect.value = flower.colors[0];
 }
@@ -3072,6 +3079,7 @@ function addReadyMadeRecipeRow(values = {}) {
   flowerSelect.value = String(values.flower_id || '');
   readyMadeRefreshVariants(row, values.size || '', values.color || '');
   flowerSelect.addEventListener('change', () => { readyMadeRefreshVariants(row); updateReadyMadeCostPreview(); });
+  sizeSelect.addEventListener('change', updateReadyMadeCostPreview);
   qtyInput.addEventListener('input', updateReadyMadeCostPreview);
   costInput.addEventListener('input', updateReadyMadeCostPreview);
   updateReadyMadeCostPreview();
@@ -3108,22 +3116,43 @@ async function uploadReadyMadeBouquetImage() {
   }
 }
 
+function readyMadeGetFlowerSize(flowerId, sizeName) {
+  const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(flowerId));
+  return (flower?.sizes || []).find(size => size.name === sizeName) || null;
+}
+
 function updateReadyMadeCostPreview() {
   const rows = [...document.querySelectorAll('#ready-made-recipe-rows .ready-made-recipe-row')];
-  let cost = 0;
+  let cost = 0, retailPrice = 0, componentMinutes = 0;
+  let priceComplete = rows.length > 0, timeComplete = rows.length > 0;
   rows.forEach(row => {
+    const flowerId = Number(row.querySelector('[data-field="flower_id"]')?.value);
+    const sizeName = row.querySelector('[data-field="size"]')?.value || '';
     const quantity = Number(row.querySelector('[data-field="quantity"]')?.value);
-    const unitCost = Number(row.querySelector('[data-field="unit_cost"]')?.value);
-    if (Number.isFinite(quantity) && quantity > 0 && Number.isFinite(unitCost) && unitCost >= 0) cost += quantity * unitCost;
+    const unitCostRaw = row.querySelector('[data-field="unit_cost"]')?.value.trim();
+    const unitCost = unitCostRaw === '' ? NaN : Number(unitCostRaw);
+    const size = readyMadeGetFlowerSize(flowerId, sizeName);
+    const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === flowerId);
+    const production = readyMadeProductionCatalog.find(item => item.product_slug === flower?.slug && item.size === sizeName && item.is_active === true);
+    if (size && Number.isFinite(Number(size.price)) && Number.isFinite(quantity) && quantity > 0) retailPrice += Number(size.price) * quantity;
+    else priceComplete = false;
+    if (Number.isFinite(unitCost) && unitCost >= 0 && Number.isFinite(quantity) && quantity > 0) cost += unitCost * quantity;
+    if (production && Number(production.standard_minutes) > 0 && Number.isFinite(quantity) && quantity > 0) componentMinutes += Number(production.standard_minutes) * quantity;
+    else timeComplete = false;
   });
-  const price = Number(document.getElementById('ready-made-price')?.value);
+  const priceInput = document.getElementById('ready-made-price');
+  if (priceInput) priceInput.value = priceComplete ? String(retailPrice.toFixed(2).replace(/\\.00$/,'')) : '';
   const costEl = document.getElementById('ready-made-cost-preview');
   const marginEl = document.getElementById('ready-made-margin-preview');
+  const priceEl = document.getElementById('ready-made-price-preview');
+  const timeEl = document.getElementById('ready-made-component-minutes-preview');
+  const totalTimeEl = document.getElementById('ready-made-total-minutes-preview');
+  const assemblyMinutes = Number(document.getElementById('ready-made-assembly-minutes')?.value);
   if (costEl) costEl.textContent = cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
-  if (marginEl) {
-    const margin = Number.isFinite(price) ? price - cost : -cost;
-    marginEl.textContent = margin.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
-  }
+  if (priceEl) priceEl.textContent = priceComplete ? retailPrice.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'เลือกดอกไม้และขนาดให้ครบ';
+  if (marginEl) marginEl.textContent = (priceComplete ? retailPrice - cost : -cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
+  if (timeEl) timeEl.textContent = timeComplete ? componentMinutes.toLocaleString('th-TH') + ' นาที' : 'ยังตั้งค่าเวลาให้ส่วนประกอบไม่ครบ';
+  if (totalTimeEl) totalTimeEl.textContent = timeComplete && Number.isFinite(assemblyMinutes) && assemblyMinutes > 0 ? (componentMinutes + assemblyMinutes).toLocaleString('th-TH') + ' นาที' : 'รอระบุเวลาประกอบช่อ';
 }
 
 function resetReadyMadeBouquetForm() {
@@ -3146,15 +3175,17 @@ async function loadReadyMadeBouquetAdmin() {
   readyMadeSetStatus('กำลังโหลดข้อมูลช่อสำเร็จรูป...');
   list.textContent = 'กำลังโหลด...';
   try {
-    const [bouquetResult, flowerResult, recipeResult, productionResult] = await Promise.all([
+    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult] = await Promise.all([
       supabaseClient.from('ready_made_bouquets').select('*').order('display_order',{ascending:true}).order('name',{ascending:true}),
       supabaseClient.from('flowers').select('id,slug,name_th,name_en,colors,sizes,is_active').order('display_order',{ascending:true}),
       supabaseClient.from('ready_made_bouquet_recipe_items').select('*').order('display_order',{ascending:true}),
-      supabaseClient.from('ready_made_bouquet_production_settings').select('*')
+      supabaseClient.from('ready_made_bouquet_production_settings').select('*'),
+      supabaseClient.from('production_settings').select('product_slug,size,standard_minutes,is_active')
     ]);
-    const failure = [bouquetResult,flowerResult,recipeResult,productionResult].find(result => result.error);
+    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult].find(result => result.error);
     if (failure) throw failure.error;
     readyMadeFlowerCatalog = flowerResult.data || [];
+    readyMadeProductionCatalog = componentTimeResult.data || [];
     const bouquets = bouquetResult.data || [];
     const recipes = recipeResult.data || [];
     const production = productionResult.data || [];
@@ -3171,7 +3202,13 @@ async function loadReadyMadeBouquetAdmin() {
         const title = document.createElement('strong');
         title.textContent = (bouquet.is_active ? '🟢 ' : '⚪ ') + bouquet.name + ' · ' + Number(bouquet.retail_price).toLocaleString('th-TH') + ' บาท';
         const details = document.createElement('p');
-        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ส่วนต่างนี้ยังไม่หักส่วนลดและค่าใช้จ่ายอื่น · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที';
+        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ส่วนต่างนี้ยังไม่หักส่วนลดและค่าใช้จ่ายอื่น · ทำดอก ' + componentMinutes + ' นาที · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที · รวม ' + totalMinutes + ' นาที';
+        const componentMinutes = parts.reduce((sum,part) => {
+          const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
+          const setting = readyMadeProductionCatalog.find(item => item.product_slug === flower?.slug && item.size === part.size && item.is_active === true);
+          return sum + Number(setting?.standard_minutes || 0) * Number(part.quantity || 0);
+        },0);
+        const totalMinutes = componentMinutes + Number(setting?.assembly_standard_minutes || 0);
         const recipeText = document.createElement('p');
         recipeText.textContent = parts.map(part => {
           const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
@@ -3185,9 +3222,11 @@ async function loadReadyMadeBouquetAdmin() {
       });
     }
     const priceInput = document.getElementById('ready-made-price');
-    if (priceInput && !priceInput.dataset.bound) {
-      priceInput.addEventListener('input', updateReadyMadeCostPreview);
-      priceInput.dataset.bound = '1';
+    if (priceInput) priceInput.readOnly = true;
+    const assemblyInput = document.getElementById('ready-made-assembly-minutes');
+    if (assemblyInput && !assemblyInput.dataset.bound) {
+      assemblyInput.addEventListener('input', updateReadyMadeCostPreview);
+      assemblyInput.dataset.bound = '1';
     }
     if (!document.querySelector('#ready-made-recipe-rows .ready-made-recipe-row')) resetReadyMadeBouquetForm();
     readyMadeSetStatus('โหลดข้อมูลช่อสำเร็จรูปแล้ว');
@@ -3211,6 +3250,7 @@ async function editReadyMadeBouquet(bouquetId) {
   document.getElementById('ready-made-name').value = bouquet.name || '';
   document.getElementById('ready-made-slug').value = bouquet.slug || '';
   document.getElementById('ready-made-price').value = bouquet.retail_price ?? '';
+  document.getElementById('ready-made-price').readOnly = true;
   document.getElementById('ready-made-display-order').value = bouquet.display_order ?? 0;
   document.getElementById('ready-made-description').value = bouquet.description || '';
   document.getElementById('ready-made-image-url').value = bouquet.image_url || '';
