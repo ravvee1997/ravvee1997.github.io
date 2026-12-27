@@ -1486,7 +1486,7 @@ function renderProductionPlanner() {
     }).join("");
     const searchText=[title,item.stock_status,...group.map(x=>x.id)].join(" ").toLocaleLowerCase("th");
     return '<article class="pp-workpiece-card pp-finished-stock-card" data-search="'+ppEscape(searchText)+'"><div class="pp-finished-stock-main">'+
-      imageMarkupFor(item,title)+'<div class="pp-workpiece-copy"><strong>'+ppEscape(title)+'</strong><span class="pp-stock-quantity">× '+quantity+' ชิ้น</span>'+
+      imageMarkupFor(item,title)+'<div class="pp-workpiece-copy"><strong>'+ppEscape(title)+'</strong><span class="pp-stock-quantity">× '+quantity+(item.source_kind==='ready_made_bouquet'?' ช่อ':' ชิ้น')+'</span>'+
       '<span class="pp-workpiece-status '+status.cls+'">'+ppEscape(status.label)+'</span></div></div>'+
       '<details class="pp-finished-stock-history"><summary>ประวัติรายชิ้น ('+quantity+')</summary><ul>'+details+'</ul></details></article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
