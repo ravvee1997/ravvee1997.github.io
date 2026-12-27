@@ -1084,6 +1084,7 @@ adminBillPage.innerHTML = `
         <h2>รายการสินค้า</h2>
       </div>
       <div id="adminSavedBillFlowerItems"></div>
+      <div id="adminSavedBillReadyMadeBouquetItems"></div>
       <div id="adminSavedBillWrappingItems"></div>
       <div id="adminSavedBillProductSubtotal"></div>
     </section>
@@ -1182,6 +1183,9 @@ function renderAdminSavedBill() {
   const flowerContainer =
     adminBillPage.querySelector('#adminSavedBillFlowerItems');
 
+  const bouquetContainer =
+    adminBillPage.querySelector('#adminSavedBillReadyMadeBouquetItems');
+
   const wrappingContainer =
     adminBillPage.querySelector('#adminSavedBillWrappingItems');
 
@@ -1199,6 +1203,7 @@ function renderAdminSavedBill() {
 
   [
     flowerContainer,
+    bouquetContainer,
     wrappingContainer,
     subtotalContainer,
     discountContainer,
@@ -1238,6 +1243,8 @@ adminBillPage.classList.toggle(
 
     if (item.item_type === 'flower') {
       flowerContainer.appendChild(row);
+    } else if (item.item_type === 'ready_made_bouquet') {
+      bouquetContainer.appendChild(row);
     } else if (item.item_type === 'wrapping') {
       wrappingContainer.appendChild(row);
     }
@@ -1245,6 +1252,10 @@ adminBillPage.classList.toggle(
 
   if (!flowerContainer.children.length) {
     flowerContainer.textContent = 'ไม่มีรายการดอกไม้';
+  }
+
+  if (!bouquetContainer.children.length) {
+    bouquetContainer.textContent = '';
   }
 
   if (!wrappingContainer.children.length) {
@@ -1256,6 +1267,13 @@ adminBillPage.classList.toggle(
     subtotalContainer,
     'ยอดดอกไม้',
     billMoney(order.flower_subtotal),
+    'bill-subtotal-row'
+  );
+
+  addAdminBillRow(
+    subtotalContainer,
+    'ยอดช่อสำเร็จรูป',
+    billMoney(order.ready_made_bouquet_subtotal),
     'bill-subtotal-row'
   );
 
@@ -1459,7 +1477,9 @@ window.addEventListener('afterprint', () => {
 
       const type = item.item_type === 'flower'
         ? 'FLOWER'
-        : 'WRAPPING';
+        : item.item_type === 'ready_made_bouquet'
+          ? 'READY-MADE BOUQUET'
+          : 'WRAPPING';
 
       itemContent.appendChild(
         element('span', type, 'admin-detail-eyebrow')
@@ -1520,6 +1540,12 @@ window.addEventListener('afterprint', () => {
     amendmentSection.querySelector('.admin-detail-heading').appendChild(amendmentToggle);
 
     const amendmentStatus = element('p', '', 'admin-amendment-message');
+    const hasReadyMadeBouquetItems = items.some(item => item.item_type === 'ready_made_bouquet');
+    if (hasReadyMadeBouquetItems) {
+      amendmentToggle.disabled = true;
+      amendmentToggle.textContent = 'ยังไม่เปิดแก้ไขออเดอร์ที่มีช่อสำเร็จรูป';
+      amendmentStatus.textContent = 'เพื่อป้องกันการเปลี่ยนสูตรและงานผลิตโดยไม่ตั้งใจ การแก้ไขรายการออเดอร์ที่มีช่อสำเร็จรูปจะยังไม่เปิดใช้งาน';
+    }
     const amendmentEditor = element('div', '', 'admin-amendment-editor');
     amendmentEditor.hidden = true;
     amendmentToggle.addEventListener('click', () => {
