@@ -3710,6 +3710,7 @@ async function selectReadyMadeBouquet(bouquetId) {
         material_name: initial.name,
         color: initialColor,
         default_material_id: Number(slot.default_material_id),
+        default_material_name: choices.find(choice => Number(choice.material_id) === Number(slot.default_material_id))?.name || '',
         default_color: slot.default_color || '',
         quantity: Number(slot.quantity || 1),
         unit_price: Number(initial.price || 0),
@@ -3743,6 +3744,7 @@ async function selectReadyMadeBouquet(bouquetId) {
               material_id:Number(nextChoice.material_id),
               product_slug:nextChoice.slug,
               material_name:nextChoice.name,
+              default_material_name:selectedReadyMadeWrappingChoices[index].default_material_name,
               color:nextColor,
               unit_price:Number(nextChoice.price || 0),
               is_material_customized:Number(nextChoice.material_id) !== Number(slot.default_material_id),
@@ -4067,15 +4069,21 @@ function renderCart() {
                 '<small>' +
                 String(component.flower_name || 'ดอกไม้').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
                 ' ' + String(component.size || '') + ' · ' +
-                String(component.color || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                (String(component.default_color || '') === String(component.color || '')
+                  ? String(component.color || '')
+                  : String(component.default_color || '') + ' → ' + String(component.color || '')).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
                 ' × ' + Number(component.quantity || 0) +
                 '</small>'
               ).join('') +
               (Array.isArray(item.wrapping_choices) ? item.wrapping_choices.map(choice =>
                 '<small>วัสดุห่อ · ' +
                 String(choice.slot_label || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
-                ': ' + String(choice.material_name || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
-                (choice.color ? ' · ' + String(choice.color).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
+                ': ' + (choice.is_material_customized
+                  ? String(choice.default_material_name || 'วัสดุต้นฉบับ') + ' → ' + String(choice.material_name || '')
+                  : String(choice.material_name || '')).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                (choice.color ? ' · ' + (choice.is_color_customized
+                  ? String(choice.default_color || '') + ' → ' + String(choice.color)
+                  : String(choice.color)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
                 ' × ' + Number(choice.quantity || 0) + '/ช่อ · ' +
                 (Number(choice.unit_price || 0) * Number(choice.quantity || 0) * Number(item.qty || 0)).toLocaleString('th-TH') + ' บาทรวม</small>'
               ).join('') : '') +
