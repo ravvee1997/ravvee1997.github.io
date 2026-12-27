@@ -3054,6 +3054,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
           <div id="ready-made-selected-components" class="ready-made-selected-components">
             <p class="note">กำลังโหลดส่วนประกอบและตัวเลือกสี...</p>
           </div>
+          <div id="ready-made-selected-wrapping" class="ready-made-selected-components"></div>
           <div class="ready-made-quantity-row">
             <label for="ready-made-qty">จำนวนช่อ</label>
             <input id="ready-made-qty" type="number" min="1" max="100" value="1">
@@ -3092,6 +3093,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 .ready-made-component-option label{display:grid;gap:5px;font-size:12px;color:#756b63}
 .ready-made-component-option select{width:100%;padding:8px;border:1px solid #ded4ca;border-radius:7px;background:#fff;color:#554b45}
 .ready-made-component-option small{display:block;margin-top:5px;color:#8b8177;font-size:11px}
+.ready-made-component-price{display:block;margin-top:5px;color:#806d62;font-size:11px}
 .ready-made-customization-note{margin:8px 0;padding:8px 10px;border-radius:8px;background:#f5f0ea;color:#66564c;font-size:12px}
 .cart-item-custom-details{display:grid;gap:3px;margin:7px 0;color:#756b63;font-size:11px}
 .cart-customization-tag{display:inline-block;width:max-content;padding:3px 7px;border-radius:10px;background:#f1dfcc;color:#8a5b3d;font-size:10px}
@@ -3537,6 +3539,7 @@ let readyMadeCatalogLoaded = false;
 let readyMadeCatalogLoading = false;
 let selectedReadyMadeBouquet = null;
 let selectedReadyMadeComponentColors = [];
+let selectedReadyMadeWrappingChoices = [];
 let selectedReadyMadeOptions = null;
 
 async function loadReadyMadeCatalog(force = false) {
