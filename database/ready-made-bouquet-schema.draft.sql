@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS public.ready_made_bouquets (
   is_active boolean NOT NULL DEFAULT false,
   display_order integer NOT NULL DEFAULT 0,
   recipe_version integer NOT NULL DEFAULT 1 CHECK (recipe_version > 0),
-  shipping_flower_count integer NOT NULL DEFAULT 1 CHECK (shipping_flower_count > 0),
+  shipping_flower_count integer NOT NULL DEFAULT 1 CHECK (shipping_flower_count BETWEEN 1 AND 100),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS public.ready_made_bouquet_order_snapshots (
   retail_total numeric(14,2) NOT NULL CHECK (retail_total >= 0),
   recipe_cost_per_bouquet numeric(12,2) NOT NULL CHECK (recipe_cost_per_bouquet >= 0),
   recipe_cost_total numeric(14,2) NOT NULL CHECK (recipe_cost_total >= 0),
-  component_flower_count integer NOT NULL CHECK (component_flower_count > 0),
+  component_flower_count integer NOT NULL CHECK (component_flower_count BETWEEN 1 AND 10000),
   recipe_snapshot jsonb NOT NULL CHECK (jsonb_typeof(recipe_snapshot) = 'object'),
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -167,6 +167,7 @@ CREATE POLICY ready_made_workpiece_components_owner_read
   FOR SELECT TO authenticated
   USING ((select auth.uid()) = '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid);
 
+REVOKE ALL ON public.ready_made_bouquets FROM PUBLIC, anon;
 REVOKE ALL ON public.ready_made_bouquet_recipe_items,
   public.ready_made_bouquet_production_settings,
   public.ready_made_bouquet_order_snapshots,
@@ -322,7 +323,7 @@ BEGIN
   INTO v_component_count
   FROM jsonb_to_recordset(p_recipe_items) AS r(quantity integer);
 
-  IF v_component_count <= 0 THEN
+  IF v_component_count <= 0 OR v_component_count > 100 THEN
     RAISE EXCEPTION 'invalid_bouquet_component_count';
   END IF;
 
