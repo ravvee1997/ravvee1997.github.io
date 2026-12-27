@@ -3,12 +3,13 @@ export function calculateReadyMadeRecipeCost(recipeItems) {
 
   return Number(recipeItems.reduce((sum, item) => {
     const quantity = Number(item?.quantity);
-    const unitCost = Number(item?.unit_cost);
+    const rawUnitCost = item?.unit_cost;
+    const unitCost = Number(rawUnitCost);
 
     if (!Number.isSafeInteger(quantity) || quantity <= 0) {
       throw new Error("invalid_recipe_quantity");
     }
-    if (!Number.isFinite(unitCost) || unitCost < 0) {
+    if (rawUnitCost === null || rawUnitCost === undefined || String(rawUnitCost).trim() === "" || !Number.isFinite(unitCost) || unitCost < 0) {
       throw new Error("invalid_component_unit_cost");
     }
     return sum + quantity * unitCost;
@@ -22,8 +23,9 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
   if (!bouquet || !String(bouquet.name || "").trim()) errors.push("bouquet_name_required");
   if (!bouquet || !String(bouquet.slug || "").trim()) errors.push("bouquet_slug_required");
 
-  const retailPrice = Number(bouquet?.retail_price);
-  if (!Number.isFinite(retailPrice) || retailPrice < 0) errors.push("invalid_retail_price");
+  const rawRetailPrice = bouquet?.retail_price;
+  const retailPrice = Number(rawRetailPrice);
+  if (rawRetailPrice === null || rawRetailPrice === undefined || String(rawRetailPrice).trim() === "" || !Number.isFinite(retailPrice) || retailPrice < 0) errors.push("invalid_retail_price");
 
   if (!Array.isArray(recipeItems) || recipeItems.length === 0) {
     errors.push("recipe_requires_components");
@@ -36,14 +38,15 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
     const size = String(item?.size || "").trim();
     const color = String(item?.color || "").trim();
     const quantity = Number(item?.quantity);
-    const unitCost = Number(item?.unit_cost);
+    const rawUnitCost = item?.unit_cost;
+    const unitCost = Number(rawUnitCost);
     const key = [slug, size, color].join("|");
 
     if (!slug || !size) errors.push(`component_${index + 1}_product_required`);
     if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 100) {
       errors.push(`component_${index + 1}_invalid_quantity`);
     }
-    if (!Number.isFinite(unitCost) || unitCost < 0) {
+    if (rawUnitCost === null || rawUnitCost === undefined || String(rawUnitCost).trim() === "" || !Number.isFinite(unitCost) || unitCost < 0) {
       errors.push(`component_${index + 1}_invalid_unit_cost`);
     }
     if (seen.has(key)) errors.push(`component_${index + 1}_duplicate`);
@@ -62,7 +65,7 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
 
     const colors = Array.isArray(flower.colors) ? flower.colors : [];
     if (colors.length > 1 && !color) errors.push(`component_${index + 1}_color_required`);
-    if (color && colors.length && !colors.includes(color)) {
+    if (color && !colors.includes(color)) {
       errors.push(`component_${index + 1}_color_unavailable`);
     }
   }
@@ -92,7 +95,6 @@ export function createReadyMadeRecipeSnapshot(bouquet, recipeItems, flowerCatalo
       quantity,
       unit_cost: unitCost,
       line_cost: Number((quantity * unitCost).toFixed(2)),
-      image_url: flower.image_url || null,
     };
   });
 
