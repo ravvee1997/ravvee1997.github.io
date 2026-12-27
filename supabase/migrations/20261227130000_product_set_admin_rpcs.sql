@@ -88,8 +88,14 @@ BEGIN
       OR NULLIF(btrim(x.stage->>'stage_name'),'') IS NULL
       OR COALESCE((x.stage->>'stage_order')::integer,0) < 1
       OR COALESCE((x.stage->>'allocation_percent')::numeric,0) <= 0
-  ) THEN
-    RAISE EXCEPTION 'invalid production stage definition';
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_stages) AS x(stage)
+    GROUP BY (x.stage->>'stage_order')::integer HAVING COUNT(*) > 1
+  ) OR (jsonb_array_length(v_stages) > 0 AND (
+    SELECT COALESCE(SUM((x.stage->>'allocation_percent')::numeric),0)
+    FROM jsonb_array_elements(v_stages) AS x(stage)
+  ) <> 100) THEN
+    RAISE EXCEPTION 'invalid production stage definition or allocation';
   END IF;
 
   IF NULLIF(p_payload->>'id','') IS NULL THEN
@@ -133,6 +139,7 @@ DECLARE
   v_active boolean := v_requested_active;
   v_total numeric(12,2) := 0;
   v_count integer := 0;
+  v_production_component_count integer := 0;
   c record;
   v_price numeric(12,2);
   v_source_active boolean;
@@ -201,12 +208,18 @@ BEGIN
     IF NOT v_source_active THEN v_active := false; END IF;
     v_total := v_total + (v_price * c.quantity);
     v_count := v_count + c.quantity;
+    IF c.component_type IN ('flower','ready_made_bouquet','crafted_product') THEN
+      v_production_component_count := v_production_component_count + c.quantity;
+    END IF;
   END LOOP;
 
   IF v_requested_active AND NOT v_active THEN
     RAISE EXCEPTION 'cannot activate a set while one or more source components are inactive';
   END IF;
   IF v_count > 100 THEN RAISE EXCEPTION 'total set component quantity exceeds 100'; END IF;
+  IF v_production_component_count < 1 THEN
+    RAISE EXCEPTION 'a set must contain at least one producible component';
+  END IF;
 
   IF NULLIF(p_payload->>'id','') IS NULL THEN
     INSERT INTO public.product_sets
