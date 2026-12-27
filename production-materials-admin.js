@@ -322,6 +322,112 @@
     }
   }
 
+
+  let pmCostAnalysisData = null;
+
+  function pmCostMoney(value) {
+    return Number(value || 0).toLocaleString("th-TH", { style: "currency", currency: "THB", maximumFractionDigits: 2 });
+  }
+  function renderProductionMaterialCostAnalysis(data) {
+    const summary = document.getElementById("cost-analysis-summary");
+    const byProduct = document.getElementById("cost-analysis-by-product");
+    const byMaterial = document.getElementById("cost-analysis-by-material");
+    if (summary) {
+      const cards = [
+        ["Standard BOM Cost", data.standard_cost],
+        ["Actual Cost · รวม Rework", data.actual_cost],
+        ["Production Actual", data.production_actual_cost],
+        ["Rework Cost", data.rework_cost],
+        ["Waste Cost", data.waste_cost],
+        ["Variance · รวม Rework", data.variance_cost]
+      ];
+      summary.innerHTML = cards.map(([label,value]) =>
+        '<div class="admin-cost-analysis-card"><small>' + pmEscape(label) +
+        '</small><strong>' + pmCostMoney(value) + '</strong></div>'
+      ).join("") + '<div class="admin-cost-analysis-card"><small>ชิ้นงาน / ออเดอร์</small><strong>' +
+        pmNumber(data.workpiece_count,0) + ' / ' + pmNumber(data.order_count,0) +
+        '</strong></div><div class="admin-cost-analysis-card"><small>รายการที่ยังไม่มีต้นทุน</small><strong>' +
+        pmNumber(data.uncosted_lines,0) + '</strong></div>';
+    }
+    if (byProduct) {
+      const rows = data.by_product || [];
+      byProduct.innerHTML = rows.length ? '<table class="admin-cost-analysis-table"><thead><tr>' +
+        '<th>สินค้า</th><th>ขนาด / สี</th><th>ประเภทงาน</th><th>ชิ้นงาน</th><th>Standard</th><th>Actual</th><th>Waste</th><th>Variance</th>' +
+        '</tr></thead><tbody>' + rows.map(row =>
+          '<tr><td>' + pmEscape(row.product_name || row.product_slug) + '</td><td>' +
+          pmEscape([row.size,row.color].filter(Boolean).join(" / ")) + '</td><td>' +
+          (row.work_type === "rework" ? "Rework" : "Production") + '</td><td>' +
+          pmNumber(row.workpiece_count,0) + '</td><td>' + pmCostMoney(row.standard_cost) + '</td><td>' +
+          pmCostMoney(row.actual_cost) + '</td><td>' + pmCostMoney(row.waste_cost) + '</td><td>' +
+          pmCostMoney(row.variance_cost) + '</td></tr>'
+        ).join("") + '</tbody></table>' : '<div class="admin-cost-analysis-empty">ยังไม่มีข้อมูล Actual Usage</div>';
+    }
+    if (byMaterial) {
+      const rows = data.by_material || [];
+      byMaterial.innerHTML = rows.length ? '<table class="admin-cost-analysis-table"><thead><tr>' +
+        '<th>วัตถุดิบ</th><th>ประเภทงาน</th><th>ใช้จริง</th><th>ของเสีย</th><th>หน่วย</th><th>ต้นทุนจริง</th><th>ต้นทุนของเสีย</th><th>ไม่มีต้นทุน</th>' +
+        '</tr></thead><tbody>' + rows.map(row =>
+          '<tr><td>' + pmEscape(row.material_name) + '</td><td>' +
+          (row.work_type === "rework" ? "Rework" : "Production") + '</td><td>' +
+          pmNumber(row.actual_quantity) + '</td><td>' + pmNumber(row.waste_quantity) + '</td><td>' +
+          pmEscape(row.unit) + '</td><td>' + pmCostMoney(row.actual_cost) + '</td><td>' +
+          pmCostMoney(row.waste_cost) + '</td><td>' + pmNumber(row.uncosted_lines,0) + '</td></tr>'
+        ).join("") + '</tbody></table>' : '<div class="admin-cost-analysis-empty">ยังไม่มีข้อมูล Actual Usage</div>';
+    }
+  }
+
+  async function loadProductionMaterialCostAnalysis() {
+    const status = document.getElementById("cost-analysis-status");
+    const from = document.getElementById("cost-analysis-from")?.value || null;
+    const to = document.getElementById("cost-analysis-to")?.value || null;
+    if (status) status.textContent = "กำลังโหลดข้อมูลต้นทุน…";
+    try {
+      const { data, error } = await supabaseClient.rpc("get_production_material_usage_summary", {
+        p_from_date: from, p_to_date: to
+      });
+      if (error) throw error;
+      pmCostAnalysisData = data || {};
+      renderProductionMaterialCostAnalysis(pmCostAnalysisData);
+      if (status) status.textContent = "ข้อมูลจาก Actual Usage ล่าสุด · " +
+        pmNumber(pmCostAnalysisData.workpiece_count,0) + " ชิ้นงาน · " +
+        pmNumber(pmCostAnalysisData.order_count,0) + " ออเดอร์";
+    } catch (error) {
+      if (status) status.textContent = pmErrorMessage(error);
+      const summary = document.getElementById("cost-analysis-summary");
+      if (summary) summary.innerHTML = "";
+    }
+  }
+
+  function exportProductionMaterialCostAnalysis() {
+    if (!pmCostAnalysisData) return alert("กรุณาโหลดรายงานก่อน Export");
+    const rows = [[
+      "Record Type","Product","Size","Color","Material","Unit","Work Type",
+      "Workpieces","Standard Quantity","Actual Quantity","Waste Quantity",
+      "Standard Cost","Actual Cost","Waste Cost","Variance Cost","Uncosted Lines"
+    ]];
+    (pmCostAnalysisData.by_product || []).forEach(row => rows.push([
+      "PRODUCT",row.product_name || row.product_slug,row.size,row.color,"","",row.work_type,
+      row.workpiece_count,row.standard_quantity,row.actual_quantity,row.waste_quantity,
+      row.standard_cost,row.actual_cost,row.waste_cost,row.variance_cost,""
+    ]));
+    (pmCostAnalysisData.by_material || []).forEach(row => rows.push([
+      "MATERIAL","","","",row.material_name,row.unit,row.work_type,"","",row.actual_quantity,
+      row.waste_quantity,"",row.actual_cost,row.waste_cost,"",row.uncosted_lines
+    ]));
+    const csv = "\ufeff" + rows.map(row => row.map(value =>
+      '"' + String(value ?? "").replace(/"/g,'""') + '"'
+    ).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "production-material-cost-analysis.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   window.loadInventoryQuestSummary = loadInventoryQuestSummary;
   window.loadProductionMaterialsAdmin = loadProductionMaterialsAdmin;
   window.loadProductionMaterialRecipesAdmin = loadProductionMaterialRecipesAdmin;
@@ -333,5 +439,7 @@
   window.addProductionRecipeItemRow = addProductionRecipeItemRow;
   window.loadProductionMaterialRecipeHistory = loadProductionMaterialRecipeHistory;
   window.loadProductionMaterialRecipeVersion = loadProductionMaterialRecipeVersion;
+  window.loadProductionMaterialCostAnalysis = loadProductionMaterialCostAnalysis;
+  window.exportProductionMaterialCostAnalysis = exportProductionMaterialCostAnalysis;
   window.saveProductionMaterialRecipeAdmin = saveProductionMaterialRecipeAdmin;
 })();

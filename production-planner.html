@@ -399,6 +399,59 @@ input::placeholder{color:#998a7e}
  .pp-material-buy-row{align-items:flex-start;flex-direction:column}
 }
 #production-planner-admin .pp-material-start-blocked{color:#9a4c42;font-weight:700}
+
+.pp-material-usage-panel{margin:0 0 22px;padding:18px;border:1px solid #e4d9cf;border-radius:16px;background:#fffdfb;color:#2e2926}
+.pp-material-usage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.pp-material-usage-head h3{margin:0 0 5px;font-size:18px}
+.pp-material-usage-head p,.pp-material-usage-policy{margin:0;color:#766c64;font-size:12px}
+.pp-material-usage-stats{display:flex;gap:8px;flex-wrap:wrap}
+.pp-material-usage-stats span{padding:7px 10px;border:1px solid #e8ded5;border-radius:9px;background:#faf6f1;font-size:12px}
+.pp-material-usage-stats strong{margin-left:4px;font-size:16px}
+.pp-material-usage-policy{margin:12px 0 14px;padding:9px 11px;border-radius:9px;background:#f7f2ec}
+.pp-material-usage-card{margin:10px 0;padding:14px;border:1px solid #e5ddd4;border-radius:13px;background:#fff}
+.pp-material-usage-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pp-material-usage-card>header small,.pp-material-usage-rework-row small{display:block;color:#83786f;font-size:11px;margin-top:3px}
+.pp-material-usage-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pp-material-usage-summary span{padding:7px 9px;border-radius:8px;background:#f7f3ee;font-size:11px;color:#766c64}
+.pp-material-usage-summary strong{display:block;color:#2e2926;font-size:13px;margin-top:2px}
+.pp-material-usage-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pp-material-usage-actions>span{font-size:12px;color:#766c64}
+.pp-material-usage-rework-list{margin-top:10px;padding-top:9px;border-top:1px solid #eee7e0}
+.pp-material-usage-rework-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}
+.pp-material-usage-rework-row button{min-height:32px;padding:6px 10px}
+.pp-material-usage-dialog{width:min(980px,94vw);max-width:94vw;max-height:90vh;padding:0;border:1px solid #d8cec4;border-radius:16px;background:#fffdfb;color:#2e2926;box-shadow:0 20px 60px #0003}
+.pp-material-usage-dialog::backdrop{background:#1e1916a6}
+.pp-material-usage-dialog-inner{padding:18px;max-height:90vh;overflow:auto}
+.pp-material-usage-dialog-inner>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pp-material-usage-dialog-inner h3{margin:0 0 4px;font-size:18px}
+.pp-material-usage-dialog-inner header p{margin:0;color:#766c64;font-size:12px}
+.pp-material-usage-row{display:grid;grid-template-columns:minmax(160px,1.1fr) minmax(130px,.8fr) minmax(130px,.8fr) minmax(160px,1fr);gap:9px;align-items:end;padding:12px 0;border-bottom:1px solid #eee7e0}
+.pp-material-usage-material strong{font-size:13px}
+.pp-material-usage-material small{display:block;color:#83786f;font-size:11px;margin-top:3px}
+.pp-material-usage-row label{display:flex;flex-direction:column;gap:4px;color:#746a62;font-size:11px}
+.pp-material-usage-row input{width:100%;min-width:0;min-height:34px;padding:6px 8px;border:1px solid #d9d0c8;border-radius:8px;background:#fff;color:#2e2926}
+.pp-material-usage-calculated{grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap;color:#766c64;font-size:11px}
+.pp-material-usage-calculated strong{color:#2e2926}
+.pp-material-usage-note{grid-column:1/-1}
+.pp-material-usage-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.pp-material-usage-totals span{padding:10px;border:1px solid #e8ded5;border-radius:9px;background:#faf6f1;font-size:11px;color:#766c64}
+.pp-material-usage-totals strong{display:block;color:#2e2926;font-size:14px;margin-top:4px}
+.pp-material-usage-uncosted{margin:0 0 10px;color:#8a5147;font-size:12px}
+.pp-material-usage-history-panel{margin-top:12px;border-top:1px solid #e8ded5;padding-top:10px}
+.pp-material-usage-history-panel summary{cursor:pointer;font-size:13px;font-weight:700}
+.pp-material-usage-history-list>div{padding:8px 0;border-bottom:1px solid #eee7e0}
+.pp-material-usage-history-list small{display:block;color:#83786f;font-size:11px;margin-top:3px}
+.pp-material-usage-dialog-actions{display:flex;justify-content:flex-end;margin-top:14px}
+.pp-material-usage-dialog-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:680px){
+ .pp-material-usage-panel{padding:13px}
+ .pp-material-usage-row{grid-template-columns:1fr 1fr}
+ .pp-material-usage-material{grid-column:1/-1}
+ .pp-material-usage-calculated,.pp-material-usage-note{grid-column:1/-1}
+ .pp-material-usage-totals{grid-template-columns:1fr 1fr}
+ .pp-material-usage-rework-row{align-items:flex-start;flex-direction:column}
+ .pp-material-usage-dialog-inner{padding:13px}
+}
 #production-planner-admin .pp-stock-panel .pp-stock-create-panel{margin:0 0 14px!important}
 #production-planner-admin .pp-stock-panel>h3{font-size:13px;margin:18px 0 9px}
 #production-planner-admin .pp-stock-panel>h3:before{display:none}
@@ -825,6 +878,40 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
           <div id="pp-material-buy-list"></div>
         </details>
       </div>
+      <div id="material-usage" class="pp-material-usage-panel">
+        <div class="pp-material-usage-head">
+          <div><h3>Actual Usage · บันทึกการใช้วัสดุจริง</h3><p>บันทึกต่อชิ้นงาน · แยกวัสดุ Rework · เก็บประวัติการแก้ไขและต้นทุนตาม BOM snapshot</p></div>
+          <div class="pp-material-usage-stats">
+            <span>ชิ้นงานเสร็จ <strong id="pp-material-usage-workpiece-count">0</strong></span>
+            <span>บันทึกแล้ว <strong id="pp-material-usage-recorded-count">0</strong></span>
+            <span>รอบ Rework <strong id="pp-material-usage-rework-count">0</strong></span>
+          </div>
+        </div>
+        <p class="pp-material-usage-policy">ปริมาณใช้จริงรวมของเสียอยู่แล้ว · ของเสียเป็นส่วนหนึ่งของยอดใช้จริง · ระบบคำนวณต้นทุนและส่วนต่างจาก Standard BOM แต่ยังไม่หักยอดวัตถุดิบคงเหลืออัตโนมัติ</p>
+        <div id="pp-material-usage-list"></div>
+      </div>
+      <dialog id="pp-material-usage-dialog" class="pp-material-usage-dialog">
+        <div class="pp-material-usage-dialog-inner">
+          <header><div><h3 id="pp-material-usage-title">Actual Usage</h3><p id="pp-material-usage-subtitle"></p></div>
+            <button type="button" class="secondary" onclick="closeProductionMaterialUsageEditor()">ปิด</button>
+          </header>
+          <div id="pp-material-usage-editor-items"></div>
+          <div class="pp-material-usage-totals">
+            <span>Standard Cost <strong id="pp-mu-standard-cost">฿0.00</strong></span>
+            <span>Actual Cost <strong id="pp-mu-actual-cost">฿0.00</strong></span>
+            <span>Waste Cost <strong id="pp-mu-waste-cost">฿0.00</strong></span>
+            <span>Variance <strong id="pp-mu-variance-cost">฿0.00</strong></span>
+          </div>
+          <p id="pp-mu-uncosted" class="pp-material-usage-uncosted"></p>
+          <details class="pp-material-usage-history-panel">
+            <summary>ประวัติการบันทึก / การแก้ไข</summary>
+            <div id="pp-material-usage-history"></div>
+          </details>
+          <div class="pp-material-usage-dialog-actions">
+            <button type="button" id="pp-mu-save" onclick="saveProductionMaterialUsage()">บันทึก Actual Usage</button>
+          </div>
+        </div>
+      </dialog>
       <div class="pp-section-heading"><div><h3>งานผลิตสต๊อก</h3><p class="note">เพิ่มงานที่ทำในระบบ หรือบันทึกงานที่ทำเสร็จนอกระบบ</p></div></div>
       <details id="pp-stock-create-panel" class="panel pp-stock-create-panel">
     <summary><span><strong>＋ เพิ่มงานผลิตสต๊อก</strong><small>ไม่ผูกกับออเดอร์ลูกค้า · เปิดเมื่อจะเพิ่มงาน</small></span><span class="pp-stock-summary-arrow">＋</span></summary>
@@ -907,7 +994,8 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
   <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
 <script src="production-missions.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="production-rework.js"></script>
-<script src="production-material-readiness.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="production-material-readiness.js"></script>
+<script src="production-material-usage.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY='sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
 const OWNER_UID='3ee2f38f-0070-476f-b8fc-a15d7c20816c';
@@ -1291,6 +1379,8 @@ function ppRenderCalendar(){
 let productionPlannerData = null;
 let productionMaterialReadinessChecks = [];
 let productionMaterialReadinessItems = [];
+let productionMaterialUsageCurrent = [];
+let productionMaterialUsageEditorContext = null;
 
 let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
 function ppScheduleImageUrl(item){
@@ -1637,6 +1727,7 @@ async function loadProductionPlanner() {
     productionPlannerData.production_rework_cases = productionReworkCases;
     renderProductionPlanner();
     await loadProductionMaterialReadinessData();
+    await loadProductionMaterialUsageData();
     await ppLoadDueDateChangeRequests();
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
   } catch (error) {
@@ -1808,6 +1899,7 @@ function renderProductionPlanner() {
   ppRenderDailyMissions(d);
   ppRenderProductionPerformance(d);
   if (typeof renderProductionMaterialReadiness === "function") renderProductionMaterialReadiness();
+  if (typeof renderProductionMaterialUsage === "function") renderProductionMaterialUsage();
 
   const ordersList = document.getElementById("pp-orders-list");
   const customerOrders = orders.filter(order => order.production_kind !== 'stock');
