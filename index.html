@@ -3051,6 +3051,9 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
           <h3 id="ready-made-selected-name"></h3>
           <p id="ready-made-selected-description" class="note"></p>
           <strong id="ready-made-selected-price" class="ready-made-selected-price"></strong>
+          <div id="ready-made-selected-components" class="ready-made-selected-components">
+            <p class="note">กำลังโหลดส่วนประกอบและตัวเลือกสี...</p>
+          </div>
           <div class="ready-made-quantity-row">
             <label for="ready-made-qty">จำนวนช่อ</label>
             <input id="ready-made-qty" type="number" min="1" max="100" value="1">
@@ -3084,6 +3087,14 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 .ready-made-selected-gallery img{display:block;width:52px;height:52px;object-fit:cover;border-radius:5px}
 .ready-made-promise{padding:10px 12px;background:#f5f0ea;border-radius:9px;color:#5f5148}
 .ready-made-selected-price{display:block;margin:8px 0;color:#806d62}
+.ready-made-selected-components{display:grid;gap:9px;margin:12px 0}
+.ready-made-component-option{padding:10px;border:1px solid #e8e1d8;border-radius:9px;background:#fffdfb}
+.ready-made-component-option label{display:grid;gap:5px;font-size:12px;color:#756b63}
+.ready-made-component-option select{width:100%;padding:8px;border:1px solid #ded4ca;border-radius:7px;background:#fff;color:#554b45}
+.ready-made-component-option small{display:block;margin-top:5px;color:#8b8177;font-size:11px}
+.ready-made-customization-note{margin:8px 0;padding:8px 10px;border-radius:8px;background:#f5f0ea;color:#66564c;font-size:12px}
+.cart-item-custom-details{display:grid;gap:3px;margin:7px 0;color:#756b63;font-size:11px}
+.cart-customization-tag{display:inline-block;width:max-content;padding:3px 7px;border-radius:10px;background:#f1dfcc;color:#8a5b3d;font-size:10px}
 .ready-made-quantity-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ready-made-quantity-row input{width:76px;margin:0}
 @media(max-width:620px){.ready-made-product-grid{grid-template-columns:1fr 1fr}.ready-made-selected-layout{grid-template-columns:1fr}.ready-made-selected-layout img{max-width:140px}}
@@ -3525,6 +3536,8 @@ let readyMadeCatalog = [];
 let readyMadeCatalogLoaded = false;
 let readyMadeCatalogLoading = false;
 let selectedReadyMadeBouquet = null;
+let selectedReadyMadeComponentColors = [];
+let selectedReadyMadeOptions = null;
 
 async function loadReadyMadeCatalog(force = false) {
   const status = document.getElementById('ready-made-catalog-status');
@@ -3591,8 +3604,10 @@ async function loadReadyMadeCatalog(force = false) {
   }
 }
 
-function selectReadyMadeBouquet(bouquetId) {
+async function selectReadyMadeBouquet(bouquetId) {
   selectedReadyMadeBouquet = readyMadeCatalog.find(item => String(item.id) === String(bouquetId)) || null;
+  selectedReadyMadeOptions = null;
+  selectedReadyMadeComponentColors = [];
   const panel = document.getElementById('ready-made-selected-panel');
   if (!selectedReadyMadeBouquet || !panel) return;
   const image = document.getElementById('ready-made-selected-image');
@@ -3613,8 +3628,63 @@ function selectReadyMadeBouquet(bouquetId) {
   });
   document.getElementById('ready-made-selected-price').textContent = Number(selectedReadyMadeBouquet.retail_price).toLocaleString('th-TH') + ' บาท/ช่อ';
   document.getElementById('ready-made-qty').value = '1';
+  const componentHost = document.getElementById('ready-made-selected-components');
+  const addButton = panel.querySelector('button[onclick="addReadyMadeBouquet()"]');
+  componentHost.textContent = 'กำลังโหลดรายการดอกไม้และสีที่เลือกได้...';
+  if (addButton) addButton.disabled = true;
   panel.hidden = false;
   panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+  try {
+    const {data,error} = await supabaseClient.rpc('get_ready_made_bouquet_options',{p_bouquet_id:selectedReadyMadeBouquet.id});
+    if (error) throw error;
+    if (!data || String(data.id) !== String(selectedReadyMadeBouquet.id) ||
+        Number(data.recipe_version) !== Number(selectedReadyMadeBouquet.recipe_version) ||
+        !Array.isArray(data.components) || !data.components.length) {
+      throw new Error('ข้อมูลสูตรช่อเปลี่ยนแปลงหรือไม่สมบูรณ์');
+    }
+    selectedReadyMadeOptions = data;
+    componentHost.replaceChildren();
+    selectedReadyMadeComponentColors = data.components.map(component => ({
+      recipe_item_id: component.recipe_item_id,
+      color: component.default_color || (component.available_colors || [])[0] || '',
+      default_color: component.default_color || (component.available_colors || [])[0] || '',
+      flower_name: component.flower_name,
+      size: component.size,
+      quantity: Number(component.quantity)
+    }));
+    data.components.forEach((component,index) => {
+      const option = selectedReadyMadeComponentColors[index];
+      const card = document.createElement('div');
+      card.className = 'ready-made-component-option';
+      const label = document.createElement('label');
+      label.textContent = (component.flower_name || 'ดอกไม้') + ' · ' + component.size + ' × ' + component.quantity;
+      const colors = Array.isArray(component.available_colors) ? component.available_colors : [];
+      if (colors.length > 1) {
+        const select = document.createElement('select');
+        select.setAttribute('aria-label','เลือกสี ' + label.textContent);
+        colors.forEach(color => {
+          const choice = document.createElement('option');
+          choice.value = color;
+          choice.textContent = color;
+          select.appendChild(choice);
+        });
+        select.value = option.color;
+        select.addEventListener('change',() => { selectedReadyMadeComponentColors[index].color = select.value; });
+        label.appendChild(select);
+      } else {
+        const fixed = document.createElement('small');
+        fixed.textContent = 'สี ' + (option.color || 'ตามสูตร');
+        label.appendChild(fixed);
+      }
+      card.appendChild(label);
+      componentHost.appendChild(card);
+    });
+    if (addButton) addButton.disabled = false;
+  } catch(error) {
+    componentHost.textContent = 'โหลดตัวเลือกสีไม่สำเร็จ กรุณาลองเลือกช่อนี้อีกครั้ง';
+    if (addButton) addButton.disabled = true;
+    console.error('READY-MADE COMPONENT OPTIONS ERROR:',error);
+  }
 }
 
 function addReadyMadeBouquet() {
@@ -3628,11 +3698,20 @@ function addReadyMadeBouquet() {
     alert('ราคาช่อไม่ถูกต้อง กรุณาเลือกใหม่อีกครั้งค่ะ');
     return;
   }
-  const existing = cart.find(item => item.item_type === 'ready_made_bouquet' && item.product_slug === selectedReadyMadeBouquet.slug);
+  if (!selectedReadyMadeOptions || !selectedReadyMadeComponentColors.length) {
+    alert('ยังโหลดรายละเอียดส่วนประกอบไม่ครบ กรุณาเลือกช่อใหม่อีกครั้งค่ะ');
+    return;
+  }
+  const colorChoices = selectedReadyMadeComponentColors.map(({recipe_item_id,color}) => ({recipe_item_id,color}));
+  const componentDetails = selectedReadyMadeComponentColors.map(item => ({...item}));
+  const existing = cart.find(item => item.item_type === 'ready_made_bouquet' &&
+    item.product_slug === selectedReadyMadeBouquet.slug &&
+    JSON.stringify(item.component_colors || []) === JSON.stringify(colorChoices));
   if (existing) {
     existing.qty = Math.min(100,existing.qty + quantity);
     existing.line_total = existing.unit_price * existing.qty;
   } else {
+    const hasColorChange = componentDetails.some(item => item.color !== item.default_color);
     cart.push({
       item_type: 'ready_made_bouquet',
       name: selectedReadyMadeBouquet.name,
@@ -3642,6 +3721,10 @@ function addReadyMadeBouquet() {
       image_url: selectedReadyMadeBouquet.image_url || '',
       size: 'ช่อสำเร็จรูป',
       color: '',
+      component_colors: colorChoices,
+      component_details: componentDetails,
+      is_color_customized: hasColorChange,
+      customization_label: hasColorChange ? 'ปรับแต่งสีดอกไม้' : '',
       qty: quantity,
       unit: 'ช่อ',
       price: unitPrice,
@@ -3849,6 +3932,19 @@ function renderCart() {
             (item.qty * item.price) + ' บาท' +
           '</strong>' +
         '</div>' +
+        (item.item_type === 'ready_made_bouquet' && Array.isArray(item.component_details)
+          ? '<div class="cart-item-custom-details">' +
+              item.component_details.map(component =>
+                '<small>' +
+                String(component.flower_name || 'ดอกไม้').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                ' ' + String(component.size || '') + ' · ' +
+                String(component.color || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                ' × ' + Number(component.quantity || 0) +
+                '</small>'
+              ).join('') +
+              (item.is_color_customized ? '<strong class="cart-customization-tag">ปรับแต่งสีดอกไม้</strong>' : '<small>แบบต้นฉบับ</small>') +
+            '</div>'
+          : '') +
 
         '<div class="cart-item-bottom">' +
           '<div class="cart-item-controls">' +
@@ -4787,7 +4883,8 @@ async function confirmOrder() {
     product_slug: item.product_slug,
     quantity: Number(item.qty),
     expected_unit_price: Number(item.price),
-    expected_recipe_version: Number(item.recipe_version)
+    expected_recipe_version: Number(item.recipe_version),
+    component_colors: Array.isArray(item.component_colors) ? item.component_colors : []
   }));
 
   // แปลงข้อมูลวัสดุห่อจาก wrappingCart
