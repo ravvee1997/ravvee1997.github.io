@@ -1248,7 +1248,7 @@ adminBillPage.classList.toggle(
           'สูตร v' + snapshot.recipe_version +
           ' · ต้นทุน/ช่อ ' + billMoney(snapshot.recipe_cost_per_bouquet) +
           ' · ต้นทุนรวม ' + billMoney(snapshot.recipe_cost_total) +
-          ' · ส่วนต่างก่อนค่าใช้จ่ายอื่น ' + billMoney(margin);
+          ' · ส่วนต่างก่อนส่วนลดและค่าใช้จ่ายอื่น ' + billMoney(margin);
         description.appendChild(costDetails);
 
         const recipeComponents = Array.isArray(snapshot.recipe_snapshot?.components)
@@ -3171,7 +3171,7 @@ async function loadReadyMadeBouquetAdmin() {
         const title = document.createElement('strong');
         title.textContent = (bouquet.is_active ? '🟢 ' : '⚪ ') + bouquet.name + ' · ' + Number(bouquet.retail_price).toLocaleString('th-TH') + ' บาท';
         const details = document.createElement('p');
-        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที';
+        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ส่วนต่างนี้ยังไม่หักส่วนลดและค่าใช้จ่ายอื่น · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที';
         const recipeText = document.createElement('p');
         recipeText.textContent = parts.map(part => {
           const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
