@@ -2932,6 +2932,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 <button type="button" data-admin-section="wrapping-admin" onclick="showAdminSection('wrapping-admin')">🎁 วัสดุห่อดอกไม้</button>
 <button type="button" data-admin-section="wrapping-image-admin" onclick="showAdminSection('wrapping-image-admin')">▧ จัดการรูปภาพวัสดุห่อ</button>
 <button type="button" data-admin-section="ready-made-admin" onclick="showAdminSection('ready-made-admin')">💐 จัดการช่อสำเร็จรูป</button>
+<button type="button" data-admin-section="product-set-admin" onclick="showAdminSection('product-set-admin')">🎀 สินค้าแฮนด์เมดและชุดสินค้า</button>
 </div></div>
 <div class="admin-menu-group"><h3>⚙️ ตั้งค่าร้าน</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="shipping-admin" onclick="showAdminSection('shipping-admin')">🚚 บริการขนส่ง</button>
@@ -3373,6 +3374,79 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 @media(max-width:760px){#ready-made-admin .ready-made-recipe-row{grid-template-columns:repeat(2,minmax(0,1fr))}#ready-made-admin .ready-made-admin-grid{grid-template-columns:1fr}}
 </style>
 <!-- END READY-MADE BOUQUET ADMIN -->
+
+<!-- PRODUCT SET AND CRAFTED PRODUCT ADMIN -->
+<section id="product-set-admin" class="admin-window" hidden>
+  <h2>สินค้าแฮนด์เมดและชุดสินค้า</h2>
+  <p class="note">ใช้แคตตาล็อกดอกไม้ ช่อสำเร็จรูป และวัสดุห่อเดิมเป็นส่วนประกอบ ระบบคำนวณราคาจากราคาขายปัจจุบันให้อัตโนมัติ</p>
+  <div class="ready-made-recipe-heading">
+    <h3>สินค้าแฮนด์เมดที่ไม่ใช่ดอกไม้</h3>
+    <button type="button" class="secondary" onclick="resetCraftedProductForm()">+ เพิ่มสินค้า</button>
+  </div>
+  <form id="crafted-product-form" onsubmit="saveCraftedProductAdmin(event)">
+    <input type="hidden" id="crafted-product-id">
+    <div class="ready-made-admin-grid">
+      <label>ชื่อสินค้า<input id="crafted-product-name" required maxlength="120"></label>
+      <label>Slug<input id="crafted-product-slug" required pattern="[a-z0-9-]+" maxlength="80" placeholder="groom-boutonniere"></label>
+      <label>ราคาขาย (บาท)<input id="crafted-product-price" type="number" min="0" step="0.01" required></label>
+      <label>เวลาผลิตมาตรฐาน (นาที)<input id="crafted-product-minutes" type="number" min="1" step="1" required></label>
+      <label class="ready-made-wide">คำอธิบาย<textarea id="crafted-product-description" rows="2" maxlength="1000"></textarea></label>
+      <label class="ready-made-wide">URL ภาพสินค้า (ใช้ภาพใน Storage เดิม)<input id="crafted-product-image" type="url" placeholder="https://..."></label>
+      <label class="ready-made-wide">ขั้นตอนผลิต (หนึ่งขั้นตอนต่อหนึ่งบรรทัด: ชื่อขั้นตอน | ลำดับ | สัดส่วนเวลา %)
+        <textarea id="crafted-product-stages" rows="3" placeholder="ทำชิ้นส่วน | 1 | 60&#10;ประกอบ | 2 | 40"></textarea>
+        <small>สัดส่วนเวลารวมควรเท่ากับ 100%</small>
+      </label>
+      <label><span><input id="crafted-product-active" type="checkbox"> เปิดใช้งานสินค้า</span></label>
+      <label>ลำดับแสดงผล<input id="crafted-product-order" type="number" step="1" value="0"></label>
+    </div>
+    <button type="submit">บันทึกสินค้าแฮนด์เมด</button>
+    <button type="button" class="secondary" onclick="resetCraftedProductForm()">ล้างฟอร์ม</button>
+    <p id="crafted-product-status" class="note" aria-live="polite"></p>
+  </form>
+  <div id="crafted-product-list"></div>
+  <hr>
+  <div class="ready-made-recipe-heading">
+    <h3>ชุดสินค้า / เซ็ตของขวัญ</h3>
+    <button type="button" class="secondary" onclick="resetProductSetForm()">+ เพิ่มชุดสินค้า</button>
+  </div>
+  <p class="note">ราคาชุด = ราคาขายส่วนประกอบตามจำนวน + ค่าทักษะ/ค่าประกอบ ระบบไม่สร้างส่วนลดให้อัตโนมัติ</p>
+  <form id="product-set-form" onsubmit="saveProductSetAdmin(event)">
+    <input type="hidden" id="product-set-id">
+    <div class="ready-made-admin-grid">
+      <label>ชื่อชุดสินค้า<input id="product-set-name" required maxlength="120"></label>
+      <label>Slug<input id="product-set-slug" required pattern="[a-z0-9-]+" maxlength="80"></label>
+      <label>ค่าทักษะ / ค่าออกแบบ / ค่าประกอบ (บาท)<input id="product-set-skill-fee" type="number" min="0" step="0.01" value="0" required></label>
+      <label>ลำดับแสดงผล<input id="product-set-order" type="number" step="1" value="0"></label>
+      <label class="ready-made-wide">คำอธิบาย<textarea id="product-set-description" rows="2" maxlength="1000"></textarea></label>
+      <label class="ready-made-wide">URL ภาพชุดสินค้า (ใช้ภาพใน Storage เดิม)<input id="product-set-image" type="url" placeholder="https://..."></label>
+      <label><span><input id="product-set-active" type="checkbox"> เปิดขายชุดสินค้านี้</span></label>
+    </div>
+    <div class="ready-made-recipe-heading">
+      <h4>ส่วนประกอบของชุด</h4>
+      <button type="button" class="secondary" onclick="addProductSetComponentRow()">+ เพิ่มส่วนประกอบ</button>
+    </div>
+    <div id="product-set-component-rows"></div>
+    <div class="ready-made-cost-preview">
+      <span>ราคาขายคำนวณจากแคตตาล็อกปัจจุบัน + ค่าทักษะ</span>
+      <strong id="product-set-price-preview">—</strong>
+    </div>
+    <button type="submit">บันทึกชุดสินค้า</button>
+    <button type="button" class="secondary" onclick="resetProductSetForm()">ล้างฟอร์ม</button>
+    <p id="product-set-status" class="note" aria-live="polite"></p>
+  </form>
+  <div id="product-set-list"></div>
+  <p class="note">หมายเหตุ: หน้านี้จัดการแคตตาล็อกเท่านั้น ยังไม่เปิดให้ลูกค้าสั่งซื้อ จนกว่าระบบตะกร้า ใบสั่งซื้อ การจัดส่ง การจัดเก็บประวัติ และ Production Planner จะรองรับครบ</p>
+</section>
+<style>
+#product-set-admin .product-set-component-row{display:grid;grid-template-columns:1fr 1.5fr .8fr .8fr .6fr auto;gap:8px;align-items:end;padding:12px;margin:10px 0;border:1px solid #e8e1d8;border-radius:12px;background:#fffdfb}
+#product-set-admin .product-set-component-row label{font-size:.88rem}
+#product-set-admin .product-set-component-row input,#product-set-admin .product-set-component-row select{min-width:0;width:100%}
+#product-set-admin .catalog-admin-card{padding:12px;margin:10px 0;border:1px solid #e8e1d8;border-radius:12px;background:#fffdfb}
+@media(max-width:760px){#product-set-admin .product-set-component-row{grid-template-columns:1fr 1fr}}
+</style>
+<!-- END PRODUCT SET AND CRAFTED PRODUCT ADMIN -->
+
+
 
 <!-- ORDER MANAGEMENT -->
 <section id="order-admin" class="admin-window" hidden>
