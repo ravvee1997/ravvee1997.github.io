@@ -275,3 +275,9 @@ test("owner admin catalog forms use the canonical product catalogs and do not en
   assert.match(appCore, /'product-set-admin'/);
   assert.match(adminPage, /ยังไม่เปิดให้ลูกค้าสั่งซื้อ/);
 });
+
+
+test("Product Set dependency trigger cannot be invoked as a public RPC", () => {
+  const triggerAcl = read("../supabase/migrations/20261227133000_revoke_product_set_trigger_rpc.sql");
+  assert.match(triggerAcl, /REVOKE ALL ON FUNCTION public\.deactivate_dependent_product_sets\(\) FROM PUBLIC, anon, authenticated/);
+});
