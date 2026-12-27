@@ -60,7 +60,7 @@ Public catalog grants expose only sale-facing fields. Recipe rows, order snapsho
 
 ### Remaining implementation phases
 
-1. Owner CRUD and safe price/availability calculation for crafted products and sets.
+1. Owner CRUD, server-side price calculation, automatic source-price synchronization, and explicit assembly/production readiness for crafted products and sets.
 2. Customer catalog/cart UI and server-side checkout validation, including correct flower/wrapping subtotals and atomic immutable snapshots.
 3. Customer bill, tracking, admin order detail, discounts, shipping, and archive/export support.
 4. Production generation for standalone crafted products and set parent/child workpieces, including nested ready-made bouquet components without duplicate physical workpieces.
