@@ -13,6 +13,15 @@ const galleryMigration = read("../supabase/migrations/20261228010000_product_set
 
 test("storefront combines paired sets and separately sold products on one filterable page", () => {
   assert.ok(storefront.includes('id="handmade-page"'));
+  const handmadePage = storefront.split('id="handmade-page"')[1].split('</div> <!-- ปิด handmade-page -->')[0];
+  assert.match(handmadePage, /<nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">/);
+  assert.match(handmadePage, /onclick="showFlowerPage\(\)"/);
+  assert.match(handmadePage, /onclick="showWrappingPage\(\)"/);
+  assert.match(handmadePage, /onclick="showReadyMadePage\(\)"/);
+  assert.match(handmadePage, /onclick="showHandmadePage\(\)"/);
+  assert.equal((handmadePage.match(/<svg viewBox="0 0 24 24"/g) || []).length, 4);
+  assert.match(storefront, /\.handmade-category-filters\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:6px\}/);
+  assert.match(storefront, /\.handmade-filter-button\{[^}]*min-height:36px;[^}]*font-size:12px/s);
   assert.ok(storefront.includes('id="craftedProductsGrid"'));
   assert.ok(storefront.includes('id="productSetsGrid"'));
   assert.ok(storefront.includes('<h2>เซ็ตและสินค้าเพิ่มเติม</h2>'));
