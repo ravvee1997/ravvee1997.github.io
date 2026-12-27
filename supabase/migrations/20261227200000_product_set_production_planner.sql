@@ -340,7 +340,7 @@ BEGIN
               v_po_id,NULL,v_component_unit,
               v_component->>'product_name',v_component->>'product_slug',
               COALESCE(NULLIF(v_component->>'size',''),'ชิ้น'),
-              NULLIF(v_component->>'color',''),NULL,
+              NULLIF(v_component->>'color',''),NULLIF(v_component->>'image_url',''),
               'product_set_component','not_eligible'
             ) RETURNING id INTO v_child_id;
 
@@ -373,7 +373,7 @@ BEGIN
             ) VALUES (
               v_po_id,NULL,v_bouquet_unit,v_component->>'product_name',
               'ready-made-bouquet:'||(v_component->>'product_slug'),
-              'ช่อสำเร็จรูป',NULL,NULL,'ready_made_bouquet','not_eligible'
+              'ช่อสำเร็จรูป',NULL,NULLIF(v_component->>'image_url',''),'ready_made_bouquet','not_eligible'
             ) RETURNING id INTO v_bouquet_id;
 
             INSERT INTO public.product_set_workpiece_components(
