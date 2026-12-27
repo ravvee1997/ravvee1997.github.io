@@ -792,8 +792,15 @@ Deno.serve(async (req) => {
         }
         if (piece.source_kind === "ready_made_bouquet") {
           const links = linksByParentId.get(String(piece.id)) || [];
+          const setParentLink = productSetParentByComponentId.get(String(piece.id));
+          const setParent = setParentLink
+            ? rawWorkpieceById.get(String(setParentLink.product_set_workpiece_id))
+            : null;
           return {
             ...piece,
+            product_set_parent_id: setParent?.id || null,
+            product_set_parent_name: setParent?.product_name || null,
+            product_set_unit_no: setParent?.unit_no || null,
             bouquet_components: links.map((link: any) => ({
               ...rawWorkpieceById.get(String(link.component_workpiece_id)),
               recipe_component_snapshot: link.recipe_component_snapshot
