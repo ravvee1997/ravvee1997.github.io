@@ -7,6 +7,7 @@ const checkout = read("../supabase/functions/create-order/index.ts");
 const planner = read("../supabase/functions/production-planner/index.ts");
 const archive = read("../supabase/functions/admin-order-archive/index.ts");
 const customerStatus = read("../supabase/functions/get-order-status/index.ts");
+const customerStatusPage = read("../status.html");
 const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
 const migration = read("../database/ready-made-bouquet-schema.draft.sql");
 const pricingMigration = read("../supabase/migrations/20261227074546_ready_made_pricing_and_wrapping_availability.sql");
@@ -95,7 +96,7 @@ test("ready-made bouquet admin supports a cover, multiple detail images and shar
   assert.ok(appCore.includes("async function loadReadyMadeBouquetImages()"));
   assert.ok(appCore.includes("openManagedImageCrop('bouquet'"));
   assert.ok(storefront.includes('id="ready-made-selected-gallery"'));
-  assert.ok(storefront.includes("รูปแบบ สี และการจัดวางตามภาพตัวอย่างทั้งหมด"));
+  assert.ok(storefront.includes("หากไม่ปรับสีดอกไม้หรือวัสดุห่อ ช่อที่ได้รับจะเป็นไปตามภาพตัวอย่าง"));
 });
 
 test("flowers and wrapping materials can be hidden from storefront without deleting records", () => {
@@ -113,4 +114,73 @@ test("planner shows parent bouquet, per-component identity, and component QC sta
   assert.match(plannerPage, /ส่วนประกอบของช่อนี้/);
   assert.match(plannerPage, /ชิ้นส่วนที่/);
   assert.match(plannerPage, /ผ่าน QC · พร้อมประกอบช่อ/);
+});
+
+
+test("customer color choices are loaded from the shared source catalog and exposed without private costs", () => {
+  const colorOptionsMigration = read("../supabase/migrations/20261227080000_ready_made_customer_color_options.sql");
+  assert.match(colorOptionsMigration, /get_ready_made_bouquet_options/);
+  assert.match(colorOptionsMigration, /available_colors/);
+  assert.doesNotMatch(colorOptionsMigration, /'unit_cost'\s*[,)]/);
+  assert.match(storefront, /get_ready_made_bouquet_options/);
+  assert.match(storefront, /selectedReadyMadeComponentColors/);
+  assert.match(checkout, /component_colors/);
+  assert.match(checkout, /original_color/);
+  assert.match(domainHelper, /is_color_customized/);
+  assert.match(domainHelper, /selected_color/);
+});
+
+test("customer and owner bills retain original and selected bouquet colors", () => {
+  assert.match(checkout, /customization_label/);
+  assert.match(checkout, /selected_color/);
+  assert.match(appCore, /ปรับแต่งสีดอกไม้/);
+  assert.match(appCore, /originalColor.*selectedColor/s);
+  const statusPage = read("../status.html");
+  assert.match(statusPage, /item\.item_details\?\.components/);
+  assert.match(statusPage, /customization_label/);
+});
+
+
+test("bouquet-specific wrapping options reuse the existing wrapping catalog and are validated at checkout", () => {
+  const wrappingMigration = read("../supabase/migrations/20261227081000_ready_made_bouquet_wrapping_options.sql");
+  assert.match(wrappingMigration, /ready_made_bouquet_wrapping_slots/);
+  assert.match(wrappingMigration, /ready_made_bouquet_wrapping_choices/);
+  assert.match(wrappingMigration, /wrapping_materials/);
+  assert.match(wrappingMigration, /save_ready_made_bouquet_with_wrapping/);
+  assert.match(wrappingMigration, /get_ready_made_bouquet_options/);
+  assert.match(wrappingMigration, /disable_bouquets_when_wrapping_unavailable/);
+  assert.match(wrappingMigration, /disable_bouquets_when_fixed_wrapping_color_unavailable/);
+  assert.match(checkout, /requestedWrapping/);
+  assert.match(checkout, /expectedMaterialPrice/);
+  assert.match(checkout, /wrapping_components/);
+  assert.match(storefront, /ready-made-selected-wrapping/);
+  assert.match(storefront, /wrapping_choices/);
+  assert.match(appCore, /bouquetWrappingItems/);
+});
+
+
+test("owner admin can configure original and allowed wrapping materials per bouquet", () => {
+  assert.match(adminPage, /ready-made-wrapping-slots/);
+  assert.match(adminPage, /ตัวเลือกวัสดุห่อของช่อนี้/);
+  assert.match(appCore, /function addReadyMadeWrappingSlot/);
+  assert.match(appCore, /save_ready_made_bouquet_with_wrapping/);
+  assert.match(appCore, /readyMadeWrappingCatalog/);
+});
+
+test("cart and customer bill calculate bouquet wrapping separately and label custom changes", () => {
+  assert.match(storefront, /selectedReadyMadeWrappingChoices/);
+  assert.match(storefront, /bouquetWrappingSum/);
+  assert.match(storefront, /wrapping_choices/);
+  assert.match(appCore, /bouquetWrappingItems/);
+  assert.match(appCore, /ปรับแต่งวัสดุห่อ/);
+  assert.match(customerStatusPage, /wrapping_choices/);
+  assert.match(customerStatusPage, /bouquet_wrapping_slot/);
+});
+
+test("checkout validates each bouquet wrapping slot, active material, color, and current price", () => {
+  assert.match(checkout, /ready_made_bouquet_wrapping_slots/);
+  assert.match(checkout, /ready_made_bouquet_wrapping_choices/);
+  assert.match(checkout, /expectedMaterialPrice/);
+  assert.match(checkout, /includeServerItemDetails = false/);
+  assert.match(checkout, /wrappingSnapshot/);
 });

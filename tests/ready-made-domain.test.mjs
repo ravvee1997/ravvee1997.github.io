@@ -111,3 +111,36 @@ test("caps total recipe flower quantity per bouquet at 100", () => {
   ], catalog);
   assert.ok(result.errors.includes("recipe_component_total_exceeds_limit"));
 });
+
+
+test("snapshot preserves original and customer-selected color per recipe row", () => {
+  const snapshot = createReadyMadeRecipeSnapshot(
+    bouquet,
+    [{
+      ...recipe[0],
+      recipe_item_id: "recipe-row-red",
+      original_color: "Pink",
+      color: "White"
+    }],
+    catalog
+  );
+  assert.equal(snapshot.components[0].recipe_item_id, "recipe-row-red");
+  assert.equal(snapshot.components[0].original_color, "Pink");
+  assert.equal(snapshot.components[0].selected_color, "White");
+  assert.equal(snapshot.components[0].color, "White");
+  assert.equal(snapshot.components[0].is_color_customized, true);
+});
+
+test("separate same-flower recipe rows with different colors remain separate", () => {
+  const multiColorRecipe = [
+    { flower_slug: "lotus", size: "M", color: "Pink", quantity: 2, unit_cost: 45.5 },
+    { flower_slug: "lotus", size: "M", color: "White", quantity: 1, unit_cost: 45.5 }
+  ];
+  const result = validateReadyMadeRecipe(bouquet, multiColorRecipe, catalog);
+  assert.equal(result.valid, true);
+  const snapshot = createReadyMadeRecipeSnapshot(bouquet, multiColorRecipe, catalog);
+  assert.equal(snapshot.components.length, 2);
+  assert.deepEqual(snapshot.components.map(row => [row.color,row.quantity]), [
+    ["Pink",2],["White",1]
+  ]);
+});

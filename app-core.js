@@ -1237,6 +1237,12 @@ adminBillPage.classList.toggle(
 
     description.append(name, details);
 
+    if (item.item_type === 'wrapping' && item.item_details?.bouquet_name) {
+      const linkedBouquet = document.createElement('small');
+      linkedBouquet.textContent = 'สำหรับ ' + item.item_details.bouquet_name + ' · ' + (item.item_details.bouquet_wrapping_slot || '');
+      description.appendChild(linkedBouquet);
+    }
+
     if (item.item_type === 'ready_made_bouquet') {
       const snapshot = readyMadeBouquetSnapshots.find(row =>
         String(row.order_item_id) === String(item.id)
@@ -1256,13 +1262,51 @@ adminBillPage.classList.toggle(
           : [];
         if (recipeComponents.length) {
           const recipeDetails = document.createElement('small');
-          recipeDetails.textContent = 'สูตรที่ใช้: ' + recipeComponents.map(component =>
-            (component.flower_name || component.flower_slug) + ' · ' +
-            (component.size || '-') +
-            (component.color ? ' · ' + component.color : '') +
-            ' × ' + Number(component.quantity || 0)
-          ).join(' / ');
+          recipeDetails.textContent = 'ส่วนประกอบ: ' + recipeComponents.map(component => {
+            const originalColor = String(component.original_color || component.color || '');
+            const selectedColor = String(component.selected_color || component.color || '');
+            const colorText = originalColor === selectedColor
+              ? (selectedColor ? ' · ' + selectedColor : '')
+              : ' · ' + escapeBillHTML(originalColor) + ' → ' + escapeBillHTML(selectedColor);
+            return (component.flower_name || component.flower_slug) + ' · ' +
+              (component.size || '-') + colorText +
+              ' × ' + Number(component.quantity || 0);
+          }).join(' / ');
           description.appendChild(recipeDetails);
+        }
+        const wrappingComponents = Array.isArray(snapshot.recipe_snapshot?.wrapping_components)
+          ? snapshot.recipe_snapshot.wrapping_components
+          : [];
+        if (wrappingComponents.length) {
+          const wrappingDetails = document.createElement('small');
+          wrappingDetails.textContent = 'วัสดุห่อ: ' + wrappingComponents.map(component =>
+            (component.label || 'วัสดุห่อ') + ' · ' +
+            (component.is_material_customized
+              ? (component.default_material_name || 'วัสดุต้นฉบับ') + ' → ' + (component.material_name || '')
+              : (component.material_name || '')) +
+            (component.color ? ' · ' + (component.is_color_customized
+              ? (component.default_color || '') + ' → ' + component.color
+              : component.color) : '') +
+            ' × ' + Number(component.quantity_per_bouquet || 0)
+          ).join(' / ');
+          description.appendChild(wrappingDetails);
+        }
+        const changedColors = recipeComponents.some(component =>
+          String(component.original_color || component.color || '') !==
+          String(component.selected_color || component.color || '')
+        );
+        const changedWrapping = wrappingComponents.some(component =>
+          component.is_material_customized || component.is_color_customized
+        );
+        const customizationLabels = [
+          ...(changedColors ? ['ปรับแต่งสีดอกไม้'] : []),
+          ...(changedWrapping ? ['ปรับแต่งวัสดุห่อ'] : [])
+        ];
+        if (customizationLabels.length) {
+          const customizationTag = document.createElement('strong');
+          customizationTag.textContent = customizationLabels.join(' · ');
+          customizationTag.className = 'bill-customization-tag';
+          description.appendChild(customizationTag);
         }
       }
     }
@@ -1539,6 +1583,41 @@ window.addEventListener('afterprint', () => {
       );
 
       itemContent.appendChild(attributes);
+
+      if (item.item_type === 'ready_made_bouquet') {
+        const components = Array.isArray(item.item_details?.components) ? item.item_details.components : [];
+        if (components.length) {
+          const componentText = components.map(component => {
+            const originalColor = String(component.original_color || component.selected_color || '');
+            const selectedColor = String(component.selected_color || originalColor);
+            const colorText = originalColor === selectedColor ? (selectedColor ? ' · ' + selectedColor : '') : ' · ' + originalColor + ' → ' + selectedColor;
+            return (component.flower_name || component.flower_slug || 'ดอกไม้') + ' ' +
+              (component.size || '') + colorText + ' × ' + Number(component.quantity || 0);
+          }).join(' / ');
+          itemContent.appendChild(element('small','ส่วนประกอบ: ' + componentText,'admin-item-attributes'));
+        }
+        const wrappingChoices = Array.isArray(item.item_details?.wrapping_choices) ? item.item_details.wrapping_choices : [];
+        if (wrappingChoices.length) {
+          const wrappingText = wrappingChoices.map(choice =>
+            (choice.label || 'วัสดุห่อ') + ' · ' +
+            (choice.is_material_customized
+              ? (choice.default_material_name || 'วัสดุต้นฉบับ') + ' → ' + (choice.material_name || '')
+              : (choice.material_name || '')) +
+            (choice.color ? ' · ' + (choice.is_color_customized
+              ? (choice.default_color || '') + ' → ' + choice.color
+              : choice.color) : '') + ' × ' + Number(choice.quantity_per_bouquet || 0)
+          ).join(' / ');
+          itemContent.appendChild(element('small','วัสดุห่อ: ' + wrappingText,'admin-item-attributes'));
+        }
+        if (item.item_details?.customization_label) {
+          itemContent.appendChild(element('strong',item.item_details.customization_label,'admin-order-status-badge'));
+        }
+      } else if (item.item_details?.bouquet_name && item.item_details?.bouquet_wrapping_slot) {
+        itemContent.appendChild(element('small',
+          'สำหรับ ' + item.item_details.bouquet_name + ' · ' + item.item_details.bouquet_wrapping_slot,
+          'admin-item-attributes'
+        ));
+      }
 
       const priceRow = element('div', '', 'admin-item-price');
 
@@ -2988,6 +3067,8 @@ if (sectionId === 'tracking-recovery-admin') {
 /* ===== READY-MADE BOUQUET ADMIN ===== */
 let readyMadeFlowerCatalog = [];
 let readyMadeProductionCatalog = [];
+let readyMadeWrappingCatalog = [];
+let readyMadeWrappingSlotsCatalog = [];
 let readyMadeDomainPromise = null;
 
 async function getReadyMadeDomain() {
@@ -3025,6 +3106,117 @@ function readyMadeRefreshVariants(row, selectedSize = '', selectedColor = '') {
   else if ((flower.sizes || []).length === 1) sizeSelect.value = flower.sizes[0].name;
   if (selectedColor) colorSelect.value = selectedColor;
   if ((flower.colors || []).length === 1 && !selectedColor) colorSelect.value = flower.colors[0];
+}
+
+function addReadyMadeWrappingSlot(values = {}) {
+  const host = document.getElementById('ready-made-wrapping-slots');
+  if (!host) return;
+  const card = document.createElement('div');
+  card.className = 'ready-made-wrapping-slot';
+  card.dataset.slotKey = values.slot_key || ('slot-' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
+
+  const grid = document.createElement('div');
+  grid.className = 'ready-made-wrapping-slot-grid';
+
+  const labelWrap = document.createElement('label');
+  labelWrap.textContent = 'ส่วนวัสดุห่อ';
+  const labelInput = document.createElement('input');
+  labelInput.type = 'text';
+  labelInput.maxLength = 80;
+  labelInput.placeholder = 'เช่น กระดาษห่อ';
+  labelInput.value = values.label || '';
+  labelInput.dataset.field = 'label';
+  labelWrap.appendChild(labelInput);
+
+  const defaultWrap = document.createElement('label');
+  defaultWrap.textContent = 'วัสดุต้นฉบับ';
+  const defaultSelect = document.createElement('select');
+  defaultSelect.dataset.field = 'default_material_id';
+  readyMadeCreateOption(defaultSelect,'','เลือกวัสดุ');
+  readyMadeWrappingCatalog.forEach(material => {
+    readyMadeCreateOption(defaultSelect,material.id,
+      (material.is_active ? '' : 'ปิดขาย · ') + material.name);
+  });
+  if (values.default_material_id) defaultSelect.value = String(values.default_material_id);
+  defaultWrap.appendChild(defaultSelect);
+
+  const defaultColorWrap = document.createElement('label');
+  defaultColorWrap.textContent = 'สีวัสดุต้นฉบับ';
+  const defaultColorSelect = document.createElement('select');
+  defaultColorSelect.dataset.field = 'default_color';
+  const refreshDefaultColors = selectedColor => {
+    defaultColorSelect.replaceChildren();
+    const material = readyMadeWrappingCatalog.find(item => String(item.id) === String(defaultSelect.value));
+    const colors = Array.isArray(material?.colors) ? material.colors : [];
+    readyMadeCreateOption(defaultColorSelect,'','ไม่ระบุสี');
+    colors.forEach(color => readyMadeCreateOption(defaultColorSelect,color,color));
+    if (selectedColor && colors.includes(selectedColor)) defaultColorSelect.value = selectedColor;
+    else if (colors.length) defaultColorSelect.value = colors[0];
+  };
+  refreshDefaultColors(values.default_color || '');
+  defaultSelect.addEventListener('change',() => refreshDefaultColors(''));
+  defaultColorWrap.appendChild(defaultColorSelect);
+
+  const qtyWrap = document.createElement('label');
+  qtyWrap.textContent = 'จำนวน';
+  const qtyInput = document.createElement('input');
+  qtyInput.type = 'number';
+  qtyInput.min = '1';
+  qtyInput.max = '20';
+  qtyInput.step = '1';
+  qtyInput.value = String(values.quantity || 1);
+  qtyInput.dataset.field = 'quantity';
+  qtyWrap.appendChild(qtyInput);
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'secondary';
+  remove.textContent = 'ลบ';
+  remove.addEventListener('click',() => card.remove());
+
+  grid.append(labelWrap,defaultWrap,defaultColorWrap,qtyWrap,remove);
+
+  const changeableLabel = document.createElement('label');
+  changeableLabel.className = 'ready-made-wrapping-changeable';
+  const changeable = document.createElement('input');
+  changeable.type = 'checkbox';
+  changeable.checked = values.is_changeable !== false;
+  changeable.dataset.field = 'is_changeable';
+  changeableLabel.append(changeable,document.createTextNode('อนุญาตให้ลูกค้าเปลี่ยนวัสดุส่วนนี้'));
+
+  const choices = document.createElement('div');
+  choices.className = 'ready-made-wrapping-choices';
+  const selectedIds = new Set((values.material_ids || [values.default_material_id]).map(String));
+  readyMadeWrappingCatalog.forEach(material => {
+    const choiceLabel = document.createElement('label');
+    choiceLabel.className = 'ready-made-wrapping-choice';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = String(material.id);
+    checkbox.dataset.field = 'material_choice';
+    checkbox.checked = selectedIds.has(String(material.id));
+    checkbox.disabled = material.is_active !== true && !checkbox.checked;
+    const name = document.createElement('span');
+    name.textContent = (material.is_active ? '' : 'ปิดขาย · ') + material.name;
+    choiceLabel.append(checkbox,name);
+    choices.appendChild(choiceLabel);
+  });
+
+  changeable.addEventListener('change',() => {
+    if (!changeable.checked) {
+      choices.querySelectorAll('[data-field="material_choice"]').forEach(input => {
+        input.checked = input.value === defaultSelect.value;
+      });
+    }
+  });
+  defaultSelect.addEventListener('change',() => {
+    const defaultChoice = [...choices.querySelectorAll('[data-field="material_choice"]')]
+      .find(input => input.value === defaultSelect.value);
+    if (defaultChoice) defaultChoice.checked = true;
+  });
+
+  card.append(grid,changeableLabel,choices);
+  host.appendChild(card);
 }
 
 function addReadyMadeRecipeRow(values = {}) {
@@ -3226,6 +3418,8 @@ function resetReadyMadeBouquetForm() {
   document.getElementById('ready-made-display-order').value = '0';
   document.getElementById('ready-made-assembly-stage').value = 'ประกอบช่อสำเร็จรูป';
   rows.innerHTML = '';
+  const wrappingRows = document.getElementById('ready-made-wrapping-slots');
+  if (wrappingRows) wrappingRows.innerHTML = '';
   addReadyMadeRecipeRow();
   readyMadeSetStatus('');
   updateReadyMadeCostPreview();
@@ -3237,17 +3431,21 @@ async function loadReadyMadeBouquetAdmin() {
   readyMadeSetStatus('กำลังโหลดข้อมูลช่อสำเร็จรูป...');
   list.textContent = 'กำลังโหลด...';
   try {
-    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult] = await Promise.all([
+    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult, wrappingCatalogResult, wrappingSlotsResult] = await Promise.all([
       supabaseClient.from('ready_made_bouquets').select('*').order('display_order',{ascending:true}).order('name',{ascending:true}),
       supabaseClient.from('flowers').select('id,slug,name_th,name_en,colors,sizes,is_active').order('display_order',{ascending:true}),
       supabaseClient.from('ready_made_bouquet_recipe_items').select('*').order('display_order',{ascending:true}),
       supabaseClient.from('ready_made_bouquet_production_settings').select('*'),
-      supabaseClient.from('production_settings').select('product_slug,size,standard_minutes,is_active')
+      supabaseClient.from('production_settings').select('product_slug,size,standard_minutes,is_active'),
+      supabaseClient.from('wrapping_materials').select('id,slug,name,price,colors,is_active').order('name',{ascending:true}),
+      supabaseClient.from('ready_made_bouquet_wrapping_slots').select('*').order('display_order',{ascending:true})
     ]);
-    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult].find(result => result.error);
+    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult,wrappingCatalogResult,wrappingSlotsResult].find(result => result.error);
     if (failure) throw failure.error;
     readyMadeFlowerCatalog = flowerResult.data || [];
     readyMadeProductionCatalog = componentTimeResult.data || [];
+    readyMadeWrappingCatalog = wrappingCatalogResult.data || [];
+    readyMadeWrappingSlotsCatalog = wrappingSlotsResult.data || [];
     const bouquets = bouquetResult.data || [];
     const recipes = recipeResult.data || [];
     const production = productionResult.data || [];
@@ -3299,13 +3497,19 @@ async function loadReadyMadeBouquetAdmin() {
 }
 
 async function editReadyMadeBouquet(bouquetId) {
-  const [bouquetResult,recipeResult,productionResult] = await Promise.all([
+  const [bouquetResult,recipeResult,productionResult,slotResult] = await Promise.all([
     supabaseClient.from('ready_made_bouquets').select('*').eq('id',bouquetId).single(),
     supabaseClient.from('ready_made_bouquet_recipe_items').select('*').eq('bouquet_id',bouquetId).order('display_order',{ascending:true}),
-    supabaseClient.from('ready_made_bouquet_production_settings').select('*').eq('bouquet_id',bouquetId).maybeSingle()
+    supabaseClient.from('ready_made_bouquet_production_settings').select('*').eq('bouquet_id',bouquetId).maybeSingle(),
+    supabaseClient.from('ready_made_bouquet_wrapping_slots').select('*').eq('bouquet_id',bouquetId).order('display_order',{ascending:true})
   ]);
-  const error = bouquetResult.error || recipeResult.error || productionResult.error;
+  const error = bouquetResult.error || recipeResult.error || productionResult.error || slotResult.error;
   if (error) { readyMadeSetStatus('โหลดสูตรเพื่อแก้ไขไม่สำเร็จ: ' + error.message,true); return; }
+  const slots = slotResult.data || [];
+  const choiceResult = slots.length
+    ? await supabaseClient.from('ready_made_bouquet_wrapping_choices').select('*').in('slot_id',slots.map(slot => slot.id))
+    : {data:[],error:null};
+  if (choiceResult.error) { readyMadeSetStatus('โหลดตัวเลือกวัสดุห่อไม่สำเร็จ: ' + choiceResult.error.message,true); return; }
   const bouquet = bouquetResult.data;
   const setting = productionResult.data || {};
   document.getElementById('ready-made-id').value = bouquet.id;
@@ -3323,6 +3527,12 @@ async function editReadyMadeBouquet(bouquetId) {
   document.getElementById('ready-made-recipe-rows').innerHTML = '';
   (recipeResult.data || []).forEach(item => addReadyMadeRecipeRow(item));
   if (!(recipeResult.data || []).length) addReadyMadeRecipeRow();
+  const wrappingHost = document.getElementById('ready-made-wrapping-slots');
+  if (wrappingHost) wrappingHost.innerHTML = '';
+  slots.forEach(slot => addReadyMadeWrappingSlot({
+    ...slot,
+    material_ids: (choiceResult.data || []).filter(choice => choice.slot_id === slot.id).map(choice => choice.material_id)
+  }));
   updateReadyMadeCostPreview();
   readyMadeSetStatus('กำลังแก้ไข ' + bouquet.name);
   document.getElementById('ready-made-bouquet-form').scrollIntoView({behavior:'smooth',block:'start'});
@@ -3373,8 +3583,30 @@ async function saveReadyMadeBouquet(event) {
       assembly_standard_minutes: Number(document.getElementById('ready-made-assembly-minutes').value),
       assembly_stage_name: document.getElementById('ready-made-assembly-stage').value.trim() || 'ประกอบช่อสำเร็จรูป'
     };
-    const {data,error} = await supabaseClient.rpc('save_ready_made_bouquet',{
-      p_bouquet:payload,p_recipe_items:recipeItems,p_production:production
+    const wrappingSlots = [...document.querySelectorAll('#ready-made-wrapping-slots .ready-made-wrapping-slot')].map((card,index) => {
+      const label = card.querySelector('[data-field="label"]')?.value.trim() || '';
+      const defaultMaterialId = Number(card.querySelector('[data-field="default_material_id"]')?.value);
+      const quantity = Number(card.querySelector('[data-field="quantity"]')?.value);
+      const isChangeable = !!card.querySelector('[data-field="is_changeable"]')?.checked;
+      let materialIds = [...card.querySelectorAll('[data-field="material_choice"]:checked')].map(input => Number(input.value));
+      if (!materialIds.includes(defaultMaterialId)) materialIds.unshift(defaultMaterialId);
+      if (!isChangeable) materialIds = [defaultMaterialId];
+      if (!label || !Number.isSafeInteger(defaultMaterialId) || defaultMaterialId <= 0 ||
+          !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) {
+        throw new Error('กรุณาตรวจสอบชื่อ วัสดุต้นฉบับ จำนวน และตัวเลือกวัสดุห่อ');
+      }
+      return {
+        slot_key: card.dataset.slotKey || ('slot-' + (index + 1)),
+        label,
+        default_material_id: defaultMaterialId,
+        default_color: card.querySelector('[data-field="default_color"]')?.value || '',
+        quantity,
+        is_changeable: isChangeable,
+        material_ids: [...new Set(materialIds)]
+      };
+    });
+    const {data,error} = await supabaseClient.rpc('save_ready_made_bouquet_with_wrapping',{
+      p_bouquet:payload,p_recipe_items:recipeItems,p_production:production,p_wrapping_slots:wrappingSlots
     });
     if (error) throw error;
     if (!data?.success) throw new Error('บันทึกข้อมูลไม่สำเร็จ');
@@ -3387,7 +3619,9 @@ async function saveReadyMadeBouquet(event) {
       ? 'ดอกไม้บางชนิดในสูตรยังไม่ได้ตั้งค่าเวลามาตรฐานหรือ Stage Template ให้ครบ 100% กรุณาตรวจหน้าตั้งค่าการผลิตก่อน'
       : rawMessage.includes('invalid_bouquet_component_count')
         ? 'สูตรช่อต้องมีจำนวนดอกรวม 1–100 ดอกต่อช่อ'
-        : rawMessage;
+        : rawMessage.includes('invalid_bouquet_wrapping_slot')
+          ? 'วัสดุต้นฉบับและตัวเลือกวัสดุห่อต้องเปิดขาย และต้องเลือกวัสดุต้นฉบับไว้ในตัวเลือกด้วย'
+          : rawMessage;
     readyMadeSetStatus('บันทึกไม่สำเร็จ: ' + friendlyMessage,true);
   } finally {
     if (submitButton) submitButton.disabled = false;
@@ -6594,11 +6828,37 @@ function renderOrderBill() {
       const name = escapeBillHTML(item.name);
       const qty = Number(item.qty || 0);
       const total = Number(item.price || 0) * qty;
+      const componentDetails = Array.isArray(item.component_details) ? item.component_details : [];
+      const componentText = componentDetails.map(component => {
+        const originalColor = String(component.default_color || '');
+        const selectedColor = String(component.color || '');
+        const colorText = originalColor === selectedColor
+          ? (selectedColor ? ' · ' + selectedColor : '')
+          : ' · ' + originalColor + ' → ' + selectedColor;
+        return escapeBillHTML(component.flower_name || 'ดอกไม้') + ' ' +
+          escapeBillHTML(component.size || '') + colorText +
+          ' × ' + Number(component.quantity || 0);
+      }).join(' / ');
+      const wrappingChoices = Array.isArray(item.wrapping_choices) ? item.wrapping_choices : [];
+      const changedColor = componentDetails.some(component =>
+        String(component.default_color || '') !== String(component.color || '')
+      );
+      const changedWrapping = wrappingChoices.some(choice =>
+        choice.is_material_customized || choice.is_color_customized
+      );
+      const customizationLabels = [
+        ...(changedColor ? ['ปรับแต่งสีดอกไม้'] : []),
+        ...(changedWrapping ? ['ปรับแต่งวัสดุห่อ'] : [])
+      ];
       return `
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}</strong>
             <span>จำนวน ${qty} ช่อ</span>
+            ${componentText ? `<span>ส่วนประกอบ: ${componentText}</span>` : ''}
+            ${customizationLabels.length
+              ? customizationLabels.map(label => '<strong class="bill-customization-tag">' + label + '</strong>').join('')
+              : '<span>แบบต้นฉบับ</span>'}
           </div>
           <strong class="bill-item-price">${formatBillPrice(total)}</strong>
         </div>
@@ -6606,24 +6866,51 @@ function renderOrderBill() {
     }).join('');
   }
 
-  const wrappingSum = wrappingCart.reduce(
+  const bouquetWrappingItems = bouquetItems.flatMap(bouquet => (bouquet.wrapping_choices || []).map(choice => ({
+    name: choice.material_name || 'วัสดุห่อ',
+    default_name: choice.default_material_name || '',
+    color: choice.color || '',
+    default_color: choice.default_color || '',
+    is_material_customized: !!choice.is_material_customized,
+    is_color_customized: !!choice.is_color_customized,
+    qty: Number(choice.quantity || 0) * Number(bouquet.qty || 0),
+    price: Number(choice.unit_price || 0),
+    unit: 'ชิ้น',
+    bouquet_name: bouquet.name,
+    slot_label: choice.slot_label
+  })));
+  const allWrappingItems = [
+    ...wrappingCart.map(item => ({...item})),
+    ...bouquetWrappingItems
+  ];
+  const wrappingSum = allWrappingItems.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
     0
   );
 
-  if (wrappingCart.length === 0) {
+  if (allWrappingItems.length === 0) {
     wrappingArea.innerHTML = '<p class="note">ไม่มีรายการวัสดุห่อ</p>';
   } else {
-    wrappingArea.innerHTML = wrappingCart.map(item => {
-      const name = escapeBillHTML(item.name);
-      const color = item.color ? ' · ' + escapeBillHTML(item.color) : '';
+    wrappingArea.innerHTML = allWrappingItems.map(item => {
+      const nameText = item.is_material_customized && item.default_name
+        ? item.default_name + ' → ' + item.name
+        : item.name;
+      const colorText = item.is_color_customized
+        ? item.default_color + ' → ' + item.color
+        : item.color;
+      const name = escapeBillHTML(nameText);
+      const color = colorText ? ' · ' + escapeBillHTML(colorText) : '';
       const qty = Number(item.qty || 0);
       const total = Number(item.price || 0) * qty;
+      const linkedBouquet = item.bouquet_name
+        ? '<span>สำหรับ ' + escapeBillHTML(item.bouquet_name) + ' · ' + escapeBillHTML(item.slot_label || '') + '</span>'
+        : '';
       return `
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}${color}</strong>
             <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
+            ${linkedBouquet}
           </div>
           <strong class="bill-item-price">${formatBillPrice(total)}</strong>
         </div>

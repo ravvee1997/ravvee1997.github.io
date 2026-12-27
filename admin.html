@@ -3318,6 +3318,12 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
       <button type="button" class="secondary" onclick="addReadyMadeRecipeRow()">+ เพิ่มส่วนประกอบ</button>
     </div>
     <div id="ready-made-recipe-rows"></div>
+    <div class="ready-made-recipe-heading">
+      <h3>ตัวเลือกวัสดุห่อของช่อนี้</h3>
+      <button type="button" class="secondary" onclick="addReadyMadeWrappingSlot()">+ เพิ่มส่วนวัสดุห่อ</button>
+    </div>
+    <p class="note">กำหนดวัสดุต้นฉบับและตัวเลือกที่อนุญาตแยกเป็นรายช่อ ลูกค้าจะเห็นเฉพาะตัวเลือกที่ร้านกำหนด วัสดุคิดราคาแยกตามราคาปัจจุบันในแคตตาล็อก</p>
+    <div id="ready-made-wrapping-slots"></div>
     <div class="ready-made-cost-preview">
       <span>ราคาขายรวมจากดอกไม้เดิม</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
       <span>ต้นทุนจริงของดอกไม้ต่อช่อ</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
@@ -3354,6 +3360,16 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 #ready-made-admin .ready-made-active-toggle input{width:auto}
 #ready-made-admin .ready-made-list-item{padding:12px;margin:10px 0;border:1px solid #3c474e;border-radius:10px;background:#1b2226}
 #ready-made-admin .ready-made-list-item p{margin:5px 0;color:#c0c8cd}\n#ready-made-admin .ready-made-image-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}\n#ready-made-admin .ready-made-image-list button{font-size:11px;padding:7px}
+#ready-made-admin .ready-made-wrapping-slot{padding:12px;margin:8px 0;border:1px solid #3c474e;border-radius:10px;background:#1b2226}
+#ready-made-admin .ready-made-wrapping-slot-grid{display:grid;grid-template-columns:1.1fr 1.1fr .8fr .5fr auto;gap:8px;align-items:end}
+#ready-made-admin .ready-made-wrapping-slot label{display:block;font-size:11px;margin:0}
+#ready-made-admin .ready-made-wrapping-slot input,#ready-made-admin .ready-made-wrapping-slot select{margin-top:5px;padding:8px;font-size:12px;min-width:0}
+#ready-made-admin .ready-made-wrapping-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#ready-made-admin .ready-made-wrapping-choice{display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #465159;border-radius:8px;font-size:11px}
+#ready-made-admin .ready-made-wrapping-choice input{width:auto;margin:0}
+#ready-made-admin .ready-made-wrapping-changeable{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px}
+#ready-made-admin .ready-made-wrapping-changeable input{width:auto;margin:0}
+@media(max-width:760px){#ready-made-admin .ready-made-wrapping-slot-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){#ready-made-admin .ready-made-recipe-row{grid-template-columns:repeat(2,minmax(0,1fr))}#ready-made-admin .ready-made-admin-grid{grid-template-columns:1fr}}
 </style>
 <!-- END READY-MADE BOUQUET ADMIN -->
