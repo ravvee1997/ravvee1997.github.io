@@ -149,6 +149,7 @@ test("bouquet-specific wrapping options reuse the existing wrapping catalog and 
   assert.match(wrappingMigration, /save_ready_made_bouquet_with_wrapping/);
   assert.match(wrappingMigration, /get_ready_made_bouquet_options/);
   assert.match(wrappingMigration, /disable_bouquets_when_wrapping_unavailable/);
+  assert.match(wrappingMigration, /disable_bouquets_when_fixed_wrapping_color_unavailable/);
   assert.match(checkout, /requestedWrapping/);
   assert.match(checkout, /expectedMaterialPrice/);
   assert.match(checkout, /wrapping_components/);
