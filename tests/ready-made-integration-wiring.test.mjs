@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const checkout = read("../supabase/functions/create-order/index.ts");
+const planner = read("../supabase/functions/production-planner/index.ts");
+const archive = read("../supabase/functions/admin-order-archive/index.ts");
+const customerStatus = read("../supabase/functions/get-order-status/index.ts");
+const migration = read("../database/ready-made-bouquet-schema.draft.sql");
+
+test("checkout uses database-owned bouquet price and recipe, not browser-supplied cost", () => {
+  assert.match(checkout, /from\('ready_made_bouquets'\)/);
+  assert.match(checkout, /from\('ready_made_bouquet_recipe_items'\)/);
+  assert.match(checkout, /createReadyMadeRecipeSnapshot/);
+  assert.match(checkout, /p_bouquet_snapshots:\s*bouquetSnapshots/);
+  assert.match(checkout, /ready_made_bouquet_subtotal/);
+});
+
+test("private recipe snapshots are inserted atomically with order items", () => {
+  assert.match(migration, /create_order_transaction\(p_order jsonb, p_items jsonb, p_history jsonb, p_bouquet_snapshots jsonb\)/);
+  assert.match(migration, /INSERT INTO public\.ready_made_bouquet_order_snapshots/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.create_order_transaction\(jsonb, jsonb, jsonb, jsonb\)\s+TO service_role/);
+});
+
+test("component QC cannot add individual flower stock and bouquet QC requires all components", () => {
+  assert.match(migration, /v_workpiece\.source_kind = 'bouquet_component'/);
+  assert.match(migration, /bouquet_components_not_qc_passed/);
+  assert.match(migration, /v_workpiece\.source_kind <> 'bouquet_component'/);
+  assert.match(migration, /ready_made_bouquet/);
+});
+
+test("assembly start is blocked until every linked component is completed and QC-passed", () => {
+  assert.match(planner, /bouquet_components_not_ready/);
+  assert.match(planner, /workpiece_status === "completed" && piece\.qc_status === "passed"/);
+});
+
+test("order archive retains private recipe snapshots and workpiece links", () => {
+  assert.match(archive, /ready_made_bouquet_order_snapshots\.csv/);
+  assert.match(archive, /ready_made_bouquet_workpiece_components\.csv/);
+});
+
+test("customer tracking response does not query private recipe-cost snapshots", () => {
+  assert.doesNotMatch(customerStatus, /ready_made_bouquet_order_snapshots/);
+});
