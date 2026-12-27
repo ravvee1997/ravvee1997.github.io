@@ -69,3 +69,16 @@ test("requires a fixed color when a component flower offers multiple colors", ()
   ], catalog);
   assert.ok(result.errors.includes("component_1_color_required"));
 });
+
+test("does not silently treat missing costs or selling prices as zero", () => {
+  assert.throws(() => calculateReadyMadeRecipeCost([
+    { quantity: 1, unit_cost: null }
+  ]), /invalid_component_unit_cost/);
+  const result = validateReadyMadeRecipe(
+    { ...bouquet, retail_price: null },
+    [{ ...recipe[0], unit_cost: null }],
+    catalog
+  );
+  assert.ok(result.errors.includes("invalid_retail_price"));
+  assert.ok(result.errors.includes("component_1_invalid_unit_cost"));
+});
