@@ -105,7 +105,7 @@
             '</div></div>'
           : '<div class="pp-material-check-body"><p class="pp-material-empty">ยังไม่ได้ตรวจวัสดุ · กดตรวจเพื่อคำนวณจาก BOM ปัจจุบัน</p>' +
             '<button type="button" onclick="refreshProductionMaterialReadiness(' + Number(order.id) + ')">เริ่มตรวจวัสดุ</button></div>';
-        return '<article class="pp-material-order-card">' +
+        return '<article class="pp-material-order-card" data-check-id="' + (check ? Number(check.id) : "") + '">' +
           '<header><div><strong>' + mrEscape(mrOrderLabel(order)) + '</strong><small>Production Order #' + Number(order.id) + '</small></div>' +
           '<span class="pp-material-badge ' + status.cls + '">' + status.label + '</span></header>' +
           '<p class="pp-material-risk ' + ((status.cls !== "ready" && risk.includes("เสี่ยง")) ? "risk" : "") + '">' + mrEscape(risk) + '</p>' +
@@ -150,12 +150,19 @@
       if (status) status.textContent = "ตรวจวัสดุไม่สำเร็จ";
     }
   }
+  function updateMaterialReadinessShortage(input) {
+    const row = input?.closest(".pp-material-item-row");
+    if (!row) return;
+    const required = Number(row.dataset.required || 0);
+    const available = Math.max(0, Number(input.value || 0));
+    const shortage = Math.max(required - available, 0);
+    const value = row.querySelector(".pp-material-shortage strong");
+    if (value) value.textContent = mrNumber(shortage);
+  }
   async function saveProductionMaterialReadiness(checkId) {
-    const card = [...document.querySelectorAll(".pp-material-order-card")].find(el =>
-      el.querySelector('[data-material-item-id]')
-    );
-    const rows = [...document.querySelectorAll(".pp-material-order-card .pp-material-item-row")];
-    const targetRows = rows.filter(row => row.closest(".pp-material-order-card")?.querySelector('button[onclick*="saveProductionMaterialReadiness(' + Number(checkId) + ')"]'));
+    const card = document.querySelector('.pp-material-order-card[data-check-id="' + Number(checkId) + '"]');
+    if (!card) return;
+    const targetRows = [...card.querySelectorAll(".pp-material-item-row")];
     const items = targetRows.map(row => ({
       id: Number(row.dataset.materialItemId),
       available_quantity: Number(row.querySelector(".pp-material-available")?.value || 0),
@@ -192,4 +199,5 @@
   window.refreshProductionMaterialReadiness = refreshProductionMaterialReadiness;
   window.saveProductionMaterialReadiness = saveProductionMaterialReadiness;
   window.confirmProductionMaterialReadiness = confirmProductionMaterialReadiness;
+  window.updateMaterialReadinessShortage = updateMaterialReadinessShortage;
 })();
