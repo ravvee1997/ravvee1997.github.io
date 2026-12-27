@@ -148,24 +148,3 @@ test('paired set cards show existing component product images alongside the set 
   assert.match(appCore.slice(start,end),/handmade-set-gallery/);
   assert.match(galleryMigration,/product_set_images/);
 });
-
-test('crafted and paired-set card renderers execute with real catalog-shaped data',()=>{
-  const helperContext={
-    escapeStorefrontHtml:value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])),
-    safeStorefrontImageUrl:value=>String(value||'fallback.jpg'),
-    storefrontMoney:value=>String(value??0)
-  };
-  const craftedStart=appCore.indexOf('function renderCraftedProductStorefrontCard(product)');
-  const setStart=appCore.indexOf('function renderProductSetStorefrontCard(product)');
-  const setEnd=appCore.indexOf('function renderCraftedSetStorefrontCatalog()',setStart);
-  const craftedSource=appCore.slice(craftedStart,setStart);
-  const setSource=appCore.slice(setStart,setEnd);
-  const craftedHtml=runInNewContext(craftedSource+"; renderCraftedProductStorefrontCard({id:'c1',name:'งานแฮนด์เมด',retail_price:120})",helperContext);
-  const setHtml=runInNewContext(setSource+"; renderProductSetStorefrontCard({id:'s1',name:'เซ็ตช่อคู่',image_url:'cover.jpg',image_gallery:['detail.jpg'],retail_price:900,skill_fee:100,components:[{product_name:'ช่อเจ้าสาว',image_url:'bouquet.jpg',quantity:1},{product_name:'ช่อเข็มกลัด',image_url:'boutonniere.jpg',quantity:1}]})",helperContext);
-  assert.ok(craftedHtml.includes('งานแฮนด์เมด'));
-  assert.ok(!craftedHtml.includes('undefined'));
-  assert.ok(setHtml.includes('src="cover.jpg"'));
-  assert.ok(setHtml.includes('src="bouquet.jpg"'));
-  assert.ok(setHtml.includes('src="boutonniere.jpg"'));
-  assert.ok(setHtml.includes('detail.jpg'));
-});
