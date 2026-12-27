@@ -61,7 +61,6 @@ active_sets AS (
           'size',c.size,
           'color',c.color,
           'quantity',c.quantity,
-          'component_note',c.component_note,
           'display_order',c.display_order
         )
         ORDER BY c.display_order,c.id
