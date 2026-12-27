@@ -246,7 +246,8 @@ async function validateFlowers(
 
 async function validateWrapping(
   db: any,
-  items: any[]
+  items: any[],
+  includeServerItemDetails = false
 ) {
 
   const result = [];
@@ -325,7 +326,7 @@ async function validateWrapping(
       item_details: {
         material_id: material.id,
         description: material.description || '',
-        ...(item.server_item_details && typeof item.server_item_details === 'object'
+        ...(includeServerItemDetails && item.server_item_details && typeof item.server_item_details === 'object'
           ? item.server_item_details
           : {})
       },
@@ -824,7 +825,7 @@ export default {
         const flowerItems = await validateFlowers(db, flowers);
         const readyMadeResult = await validateReadyMadeBouquets(db, readyMadeBouquets);
         const readyMadeItems = readyMadeResult.items;
-        const bouquetWrappingItems = await validateWrapping(db, readyMadeResult.wrappingRequests || []);
+        const bouquetWrappingItems = await validateWrapping(db, readyMadeResult.wrappingRequests || [], true);
         const wrappingItems = [
           ...(await validateWrapping(db, wrapping)),
           ...bouquetWrappingItems
