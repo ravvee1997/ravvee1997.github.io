@@ -155,3 +155,30 @@ test("bouquet-specific wrapping options reuse the existing wrapping catalog and 
   assert.match(storefront, /wrapping_choices/);
   assert.match(appCore, /bouquetWrappingItems/);
 });
+
+
+test("owner admin can configure original and allowed wrapping materials per bouquet", () => {
+  assert.match(adminPage, /ready-made-wrapping-slots/);
+  assert.match(adminPage, /ตัวเลือกวัสดุห่อของช่อนี้/);
+  assert.match(appCore, /function addReadyMadeWrappingSlot/);
+  assert.match(appCore, /save_ready_made_bouquet_with_wrapping/);
+  assert.match(appCore, /readyMadeWrappingCatalog/);
+});
+
+test("cart and customer bill calculate bouquet wrapping separately and label custom changes", () => {
+  assert.match(storefront, /selectedReadyMadeWrappingChoices/);
+  assert.match(storefront, /bouquetWrappingSum/);
+  assert.match(storefront, /wrapping_choices/);
+  assert.match(appCore, /bouquetWrappingItems/);
+  assert.match(appCore, /ปรับแต่งวัสดุห่อ/);
+  assert.match(customerStatus, /wrapping_choices/);
+  assert.match(customerStatus, /bouquet_wrapping_slot/);
+});
+
+test("checkout validates each bouquet wrapping slot, active material, color, and current price", () => {
+  assert.match(checkout, /ready_made_bouquet_wrapping_slots/);
+  assert.match(checkout, /ready_made_bouquet_wrapping_choices/);
+  assert.match(checkout, /expectedMaterialPrice/);
+  assert.match(checkout, /includeServerItemDetails = false/);
+  assert.match(checkout, /wrappingSnapshot/);
+});
