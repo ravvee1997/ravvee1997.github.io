@@ -31,15 +31,23 @@
     return { label: "รอตรวจวัสดุ", cls: "pending" };
   }
   async function loadProductionMaterialReadinessData() {
-    const [checksResult, itemsResult] = await Promise.all([
-      supabaseClient.from("production_material_readiness_checks").select("*").order("updated_at", { ascending: false }).limit(1000),
-      supabaseClient.from("production_material_readiness_items").select("*").order("id", { ascending: true }).limit(5000)
-    ]);
-    if (checksResult.error) throw checksResult.error;
-    if (itemsResult.error) throw itemsResult.error;
-    productionMaterialReadinessChecks = checksResult.data || [];
-    productionMaterialReadinessItems = itemsResult.data || [];
-    renderProductionMaterialReadiness();
+    try {
+      const [checksResult, itemsResult] = await Promise.all([
+        supabaseClient.from("production_material_readiness_checks").select("*").order("updated_at", { ascending: false }).limit(1000),
+        supabaseClient.from("production_material_readiness_items").select("*").order("id", { ascending: true }).limit(5000)
+      ]);
+      if (checksResult.error) throw checksResult.error;
+      if (itemsResult.error) throw itemsResult.error;
+      productionMaterialReadinessChecks = checksResult.data || [];
+      productionMaterialReadinessItems = itemsResult.data || [];
+      renderProductionMaterialReadiness();
+    } catch (error) {
+      console.error("Material Readiness load:", error);
+      const ordersBox = document.getElementById("pp-material-readiness-orders");
+      if (ordersBox) ordersBox.innerHTML = '<div class="pp-material-empty">โหลดข้อมูลตรวจวัสดุไม่สำเร็จ · รีเฟรชหน้าเพื่อลองอีกครั้ง</div>';
+      const buyBox = document.getElementById("pp-material-buy-list");
+      if (buyBox) buyBox.innerHTML = '<div class="pp-material-empty">ยังโหลดรายการซื้อไม่ได้</div>';
+    }
   }
   function renderProductionMaterialReadiness() {
     const ordersBox = document.getElementById("pp-material-readiness-orders");
