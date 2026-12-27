@@ -398,6 +398,7 @@ input::placeholder{color:#998a7e}
  .pp-material-note{grid-column:1/-1}
  .pp-material-buy-row{align-items:flex-start;flex-direction:column}
 }
+#production-planner-admin .pp-material-start-blocked{color:#9a4c42;font-weight:700}
 #production-planner-admin .pp-stock-panel .pp-stock-create-panel{margin:0 0 14px!important}
 #production-planner-admin .pp-stock-panel>h3{font-size:13px;margin:18px 0 9px}
 #production-planner-admin .pp-stock-panel>h3:before{display:none}
@@ -1312,12 +1313,14 @@ function ppRenderScheduleView(){
   const e=x.entry,t=x.task,p=x.piece,type=e.entry_type||"production",session=active.find(s=>String(s.schedule_entry_id)===String(e.id)),running=!!session;
   const name=type==="final_qc"?"ตรวจ QC ขั้นสุดท้าย":type==="packing"?"แพ็กสินค้า":type==="safety_buffer"?"เวลาสำรอง":t?.stage_name||ppTaskName(e.production_task_id,tasks)||"งานผลิต";
   const earlier=type==="production"&&t&&tasks.some(z=>String(z.workpiece_id)===String(t.workpiece_id)&&Number(z.stage_order)<Number(t.stage_order)&&z.task_status!=="completed");
+  const materialOrder=type==="production"?(productionPlannerData?.production_orders||[]).find(o=>String(o.id)===String(t?.production_order_id)):null;
+  const materialsReady=type!=="production"||!materialOrder||materialOrder.material_readiness_status==="ready";
   const day=(productionPlannerData?.production_calendar_days||[]).find(z=>String(z.work_date).slice(0,10)===String(e.work_date).slice(0,10));
   const allowed=!!(day&&day.is_working_day===true&&(day.lock_status==="unlocked"||(day.lock_status==="locked"&&day.lock_reason==="capacity_full")));
   const today=String(e.work_date).slice(0,10)===ppIsoDate(ppBangkokTodayDate());
-  const resume=type==="production"&&e.entry_status==="completed"&&t?.task_status==="in_progress"&&today&&allowed&&!running&&!earlier;
-  const start=["planned","in_progress"].includes(e.entry_status)&&today&&allowed&&!running&&type!=="safety_buffer"&&!earlier;
-  const action=running?'<span class="pp-live-label">● กำลังจับเวลา · ใช้แถบ Timer ด้านบน</span>':resume?'<button type="button" onclick="resumeProductionPlannerEntry('+Number(e.id)+')">ทำต่อ</button>':start?'<button type="button" onclick="startProductionPlannerTimer('+Number(e.id)+')">เริ่มจับเวลา</button>':earlier?'<span class="note">รอขั้นตอนก่อนหน้า</span>':!today?(String(e.work_date).slice(0,10)<ppIsoDate(ppBangkokTodayDate())?'<span class="note pp-overdue-label">เลยวันที่ตามแผน · ตรวจรายละเอียดวัน</span>':'<span class="note">รอถึงวันที่กำหนด</span>'):!day?'<span class="note">ไม่มีข้อมูลปฏิทิน</span>':!day.is_working_day?'<span class="note">วันหยุด</span>':!allowed?'<span class="note">วันถูกล็อก</span>':'<span class="note">—</span>';
+  const resume=type==="production"&&e.entry_status==="completed"&&t?.task_status==="in_progress"&&today&&allowed&&!running&&!earlier&&materialsReady;
+  const start=["planned","in_progress"].includes(e.entry_status)&&today&&allowed&&!running&&type!=="safety_buffer"&&!earlier&&materialsReady;
+  const action=running?'<span class="pp-live-label">● กำลังจับเวลา · ใช้แถบ Timer ด้านบน</span>':!materialsReady?'<span class="note pp-material-start-blocked">ตรวจวัสดุและยืนยันก่อนเริ่ม Timer</span>':resume?'<button type="button" onclick="resumeProductionPlannerEntry('+Number(e.id)+')">ทำต่อ</button>':start?'<button type="button" onclick="startProductionPlannerTimer('+Number(e.id)+')">เริ่มจับเวลา</button>':earlier?'<span class="note">รอขั้นตอนก่อนหน้า</span>':!today?(String(e.work_date).slice(0,10)<ppIsoDate(ppBangkokTodayDate())?'<span class="note pp-overdue-label">เลยวันที่ตามแผน · ตรวจรายละเอียดวัน</span>':'<span class="note">รอถึงวันที่กำหนด</span>'):!day?'<span class="note">ไม่มีข้อมูลปฏิทิน</span>':!day.is_working_day?'<span class="note">วันหยุด</span>':!allowed?'<span class="note">วันถูกล็อก</span>':'<span class="note">—</span>';
   const product=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color].filter(Boolean).join(" · "):t?[t.product_name||t.product_slug,t.size].filter(Boolean).join(" · "):"งานระบบ";
   const genuinelyDone=type==="production"?(t?.task_status==="completed"):e.entry_status==="completed";
   const segmentDone=type==="production"&&e.entry_status==="completed"&&!genuinelyDone;
@@ -2331,7 +2334,13 @@ async function startProductionPlannerTimer(scheduleEntryId) {
     const activeBox = document.getElementById("pp-active-sessions");
     if (activeBox) activeBox.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
-    status.textContent = "เริ่มไม่สำเร็จ: " + (error.message || error);
+    const message = String(error.message || error);
+    if (message.includes("material_readiness_not_confirmed")) {
+      status.textContent = "ยังเริ่ม Timer ไม่ได้ · กรุณาตรวจวัสดุและยืนยันความพร้อมก่อน";
+      document.getElementById("material-readiness")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      status.textContent = "เริ่มไม่สำเร็จ: " + message;
+    }
   }
 }
 async function stopProductionPlannerTimer(sessionId, finishEntry, completeTask) {
