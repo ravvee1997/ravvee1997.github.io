@@ -2976,6 +2976,7 @@ function closeAdminQuickMenu() {
 // ===== ADMIN DASHBOARD SUMMARY =====
 async function loadAdminDashboardSummary() {
   if (!IS_ADMIN_PAGE) return;
+  if (typeof loadInventoryQuestSummary === 'function') void loadInventoryQuestSummary();
   const orderCount = document.getElementById('admin-total-orders');
   const recoveryCount = document.getElementById('admin-total-recovery');
   if (!orderCount || !recoveryCount) return;
@@ -3009,6 +3010,11 @@ async function loadAdminDashboardSummary() {
 // ===== END ADMIN QUICK MENU =====
 
 // ===== ADMIN SECTION NAVIGATION =====
+function scrollToAdminDashboard() {
+  closeAdminQuickMenu();
+  document.getElementById('admin-dashboard-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function showAdminSection(sectionId) {
 
   closeAdminQuickMenu();
@@ -3028,7 +3034,9 @@ const adminSections = [
   'discount-admin',
   'order-admin',
   'tracking-recovery-admin',
-  'order-archive-admin'
+  'order-archive-admin',
+  'production-materials-admin',
+  'production-bom-admin'
 ];
 
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
@@ -3072,6 +3080,16 @@ if (sectionId === 'product-set-admin') {
 
 if ((sectionId === 'flower-upload-admin' || sectionId === 'flower-image-manager') && IS_ADMIN_PAGE) {
   await loadFlowerProducts();
+}
+
+// ทะเบียนวัตถุดิบสำหรับงานผลิต
+if (sectionId === 'production-materials-admin') {
+  await loadProductionMaterialsAdmin();
+}
+
+// BOM / สูตรวัสดุมาตรฐาน
+if (sectionId === 'production-bom-admin') {
+  await loadProductionMaterialRecipesAdmin();
 }
 
 // หน้าเพิ่มและจัดการวัสดุห่อ
