@@ -1254,7 +1254,7 @@ async function cancelProductionStockBatch(stockBatchId) {
  }
 }
 async function recordProductionWorkpieceQC(workpieceId, result) {
-  const labels = {passed:"ผ่าน QC และเพิ่มเข้าสต๊อก",failed:"ไม่ผ่าน QC",rework:"ต้องแก้ไขงาน"};
+  const labels = {passed:"ผ่าน QC",failed:"ไม่ผ่าน QC",rework:"ต้องแก้ไขงาน"};
   if (!confirm("ยืนยันผลตรวจชิ้นงานนี้: " + labels[result] + " ?")) return;
   try {
     await callProductionPlanner({action:"record_workpiece_qc",workpiece_id:workpieceId,result});
