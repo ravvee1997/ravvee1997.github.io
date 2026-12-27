@@ -947,6 +947,8 @@ async function validateProductSets(db: any, items: any[]) {
       product_set_id:set.id,component_version:Number(set.component_version),
       order_quantity:quantity,set_unit_price:setUnitPrice,set_total:setTotal,
       skill_fee:skillFee,component_flower_count:componentFlowerCountPerSet*quantity,
+      assembly_standard_minutes:Number(set.assembly_standard_minutes),
+      assembly_stage_name:clean(set.assembly_stage_name),
       component_snapshot:componentSnapshot
     });
   }
