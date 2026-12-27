@@ -3420,7 +3420,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
       <label>ชื่อขั้นตอนประกอบเซ็ต (ชื่อที่จะแสดงใน Production Planner)<input id="product-set-assembly-stage" type="text" maxlength="120" value="ประกอบเซ็ตช่อคู่" required></label>
       <label>ลำดับแสดงผล<input id="product-set-order" type="number" step="1" value="0"></label>
       <label class="ready-made-wide">คำอธิบาย<textarea id="product-set-description" rows="2" maxlength="1000"></textarea></label>
-      <label class="ready-made-wide">URL ภาพปกเซ็ต (ใช้ภาพใน Storage เดิม)<input id="product-set-image" type="url" placeholder="https://..."></label>
+      <label class="ready-made-wide">ภาพปกเซ็ต (ควรเห็นชิ้นงานทั้งคู่ในภาพเดียว)<input id="product-set-cover-file" type="file" accept="image/jpeg,image/png,image/webp"><input id="product-set-image" type="url" placeholder="หรือวาง URL ภาพปกเดิม"><small>JPG, PNG, WEBP ไม่เกิน 5 MB</small><img id="product-set-cover-preview" alt="ตัวอย่างภาพปก" hidden style="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px"></label><label class="ready-made-wide">ภาพเพิ่มเติมของเซ็ต (เลือกได้หลายภาพ)<input id="product-set-gallery-files" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>ภาพแยกชิ้นและรายละเอียดการจัดวาง</small><div id="product-set-gallery-preview" class="product-set-gallery-preview"></div></label>
       <label><span><input id="product-set-active" type="checkbox"> เปิดขายชุดสินค้านี้</span></label>
     </div>
     <div class="ready-made-recipe-heading">
@@ -3443,7 +3443,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 #product-set-admin .product-set-component-row{display:grid;grid-template-columns:1fr 1.5fr .8fr .8fr .6fr auto;gap:8px;align-items:end;padding:12px;margin:10px 0;border:1px solid #e8e1d8;border-radius:12px;background:#fffdfb}
 #product-set-admin .product-set-component-row label{font-size:.88rem}
 #product-set-admin .product-set-component-row input,#product-set-admin .product-set-component-row select{min-width:0;width:100%}
-#product-set-admin .catalog-admin-card{padding:12px;margin:10px 0;border:1px solid #e8e1d8;border-radius:12px;background:#fffdfb}
+#product-set-admin .product-set-gallery-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#product-set-admin .product-set-gallery-preview img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #e8e1d8}#product-set-admin .catalog-admin-card{padding:12px;margin:10px 0;border:1px solid #e8e1d8;border-radius:12px;background:#fffdfb}
 @media(max-width:760px){#product-set-admin .product-set-component-row{grid-template-columns:1fr 1fr}}
 </style>
 <!-- END PRODUCT SET AND CRAFTED PRODUCT ADMIN -->
