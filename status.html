@@ -2492,6 +2492,35 @@ function renderSavedOrderBill(order, items) {
 
     detail.appendChild(sub);
 
+    const savedComponents = Array.isArray(item.item_details?.components) ? item.item_details.components : [];
+    if (item.item_type === 'ready_made_bouquet' && savedComponents.length) {
+      const componentsLine = document.createElement('div');
+      componentsLine.textContent = 'ส่วนประกอบ: ' + savedComponents.map(component => {
+        const originalColor = String(component.original_color || component.selected_color || '');
+        const selectedColor = String(component.selected_color || originalColor);
+        const colorText = originalColor === selectedColor
+          ? (selectedColor ? ' · ' + selectedColor : '')
+          : ' · ' + originalColor + ' → ' + selectedColor;
+        return (component.flower_name || component.flower_slug || 'ดอกไม้') +
+          ' ' + (component.size || '') + colorText + ' × ' + Number(component.quantity || 0);
+      }).join(' / ');
+      componentsLine.style.color = '#756b63';
+      componentsLine.style.fontSize = '11px';
+      detail.appendChild(componentsLine);
+      if (item.item_details.customization_label) {
+        const customizationTag = document.createElement('strong');
+        customizationTag.textContent = item.item_details.customization_label;
+        customizationTag.style.display = 'inline-block';
+        customizationTag.style.marginTop = '5px';
+        customizationTag.style.padding = '3px 8px';
+        customizationTag.style.borderRadius = '10px';
+        customizationTag.style.background = '#f1dfcc';
+        customizationTag.style.color = '#8a5b3d';
+        customizationTag.style.fontSize = '10px';
+        detail.appendChild(customizationTag);
+      }
+    }
+
     const price = document.createElement('strong');
     price.textContent = money(item.line_total);
 
