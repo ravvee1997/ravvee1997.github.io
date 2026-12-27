@@ -177,6 +177,7 @@ export default {
               shipping_fee,
               shipping_surcharge,
               flower_subtotal,
+              ready_made_bouquet_subtotal,
               wrapping_subtotal,
               discount_type,
               discount_value,
