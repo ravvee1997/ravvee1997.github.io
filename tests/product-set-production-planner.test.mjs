@@ -8,6 +8,7 @@ const checkout = read("../supabase/functions/create-order/index.ts");
 const planner = read("../supabase/functions/production-planner/index.ts");
 const plannerPage = read("../production-planner.html");
 const archive = read("../supabase/functions/admin-order-archive/index.ts");
+const stockMigration = read("../supabase/migrations/20261227210000_product_set_finished_stock_source.sql");
 
 test("Product Set checkout freezes assembly settings with the immutable order snapshot", () => {
   assert.match(checkout, /assembly_standard_minutes:Number\(set\.assembly_standard_minutes\)/);
@@ -72,4 +73,13 @@ test("monthly order archive preserves Product Set snapshots and physical compone
   assert.match(archive, /product_set_workpiece_components/);
   assert.match(archive, /product_set_workpiece_components\.csv/);
   assert.match(archive, /component_snapshot/);
+});
+
+
+test("finished goods stock accepts only top-level crafted products and Product Sets in addition to existing sources", () => {
+  assert.match(stockMigration, /finished_goods_stock_source_kind_check/);
+  assert.match(stockMigration, /'crafted_product'::text/);
+  assert.match(stockMigration, /'product_set'::text/);
+  assert.doesNotMatch(stockMigration, /'product_set_component'::text/);
+  assert.doesNotMatch(stockMigration, /'bouquet_component'::text/);
 });
