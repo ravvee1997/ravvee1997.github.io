@@ -37,8 +37,8 @@ AS $function$
         AND f.is_active = true
         AND EXISTS (
           SELECT 1
-          FROM jsonb_array_elements(COALESCE(f.sizes, '[]'::jsonb)) size_option
-          WHERE size_option->>'name' = ri.size
+          FROM jsonb_array_elements(COALESCE(f.sizes, '[]'::jsonb)) AS size_option(value)
+          WHERE size_option.value->>'name' = ri.size
         )
     ), '[]'::jsonb)
   )
