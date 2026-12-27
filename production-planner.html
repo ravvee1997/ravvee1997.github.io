@@ -598,6 +598,79 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 .pp-performance-empty{padding:16px;text-align:center;color:var(--pp-muted);font-size:11px}
 @media(max-width:700px){.pp-performance-panel{padding:13px}.pp-performance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-performance-stat strong{font-size:16px}}
 
+
+
+/* ===== PRODUCTION PLANNER: READABLE SURFACES + WIDE DESKTOP ===== */
+:root {
+ --pp-ink:#332a25!important;--pp-muted:#55483f!important;--pp-line:#d7cbc1!important;
+ --pp-paper:#f7f2ec!important;--pp-white:#fff!important;--pp-accent:#735d50!important;
+ --pp-soft:#f0e8e1!important;--pp-green:#397348!important;--pp-pink:#a65f70!important;
+ --pp-blue:#735d50!important;--pp-deep-green:#397348!important;color-scheme:light;
+}
+body { background-color:#f7f2ec!important;background-image:url("images/a_clean_minimalist_seamless_pattern_wallpaper_an.png")!important;background-repeat:repeat!important;background-size:420px auto!important;color:#332a25!important;font-size:16px; }
+header { background:#29221e!important;color:#fff!important;border-bottom:1px solid #55463d!important; }
+header :is(strong,span,p,.note,a) { color:#fff!important; }
+.admin-window,#planner-app .panel,#production-planner-admin .panel,
+#production-planner-admin [class*="card"],#production-planner-admin [class*="panel"],
+#production-planner-admin [class*="calendar"],#production-planner-admin [class*="queue"],
+#production-planner-admin [class*="detail"],#production-planner-admin [class*="list"] {
+ background:#fff!important;color:#332a25!important;border-color:#d7cbc1!important;
+ box-shadow:0 4px 18px rgba(45,32,24,.08);
+}
+#production-planner-admin :is(h1,h2,h3,h4,p,label,small,td,th,summary,.note) { color:#332a25!important; }
+#production-planner-admin .note { color:#55483f!important; }
+#production-planner-admin button {
+ background:#eee7e0!important;color:#382e28!important;border-color:#9c887a!important;
+}
+#production-planner-admin button:hover { background:#e2d7ce!important;border-color:#735d50!important; }
+#production-planner-admin button:focus-visible,
+#production-planner-admin input:focus-visible { outline-color:#735d50!important; }
+#production-planner-admin input,#production-planner-admin select,#production-planner-admin textarea {
+ background:#fff!important;color:#29221e!important;border-color:#9c887a!important;
+}
+#production-planner-admin input::placeholder,#production-planner-admin textarea::placeholder { color:#75685f!important;opacity:1; }
+#production-planner-admin table { color:#332a25!important; }
+#production-planner-admin th { background:#eee7e0!important;color:#382e28!important; }
+#production-planner-admin td { background:#fff!important;color:#332a25!important; }
+#production-planner-admin tbody tr:hover td { background:#f8f3ee!important; }
+#production-planner-admin .pp-order-status { background:#f0e8e1!important;color:#4b3b31!important; }
+#production-planner-admin .pp-active-status,
+#production-planner-admin .pp-row-actions .pp-complete-button { background:#e5f2e8!important;color:#28623a!important;border-color:#8eb99a!important; }
+#production-planner-admin .pp-live-label,
+#production-planner-admin .pp-active-summary { color:#285f86!important; }
+#production-planner-admin .pp-day.is-selected { background:#e8f0f6!important; }
+#production-planner-admin .pp-day.is-today .pp-day-number { background:#735d50!important;color:#fff!important; }
+#production-planner-admin .pp-day-status { color:#397348!important; }
+#production-planner-admin .pp-day-status.is-locked { color:#a34f60!important; }
+#production-planner-admin .pp-due-date-requests { background:#fff!important;color:#332a25!important;border-color:#d7cbc1!important; }
+#production-planner-admin .pp-due-date-requests>summary { color:#332a25!important; }
+#owner-panel { background:#fff!important;color:#332a25!important;border-color:#d7cbc1!important; }
+#owner-panel :is(h1,h2,h3,p,label,.note) { color:#332a25!important; }
+#owner-panel input { background:#fff!important;color:#29221e!important;border-color:#9c887a!important; }
+#owner-panel button { background:#735d50!important;color:#fff!important;border-color:#594538!important; }
+@media (min-width:1001px) {
+ body { font-size:16px; }
+ main { width:calc(100% - 64px)!important;max-width:1800px!important;margin:32px auto 64px!important; }
+ .admin-window { padding:34px!important; }
+ #production-planner-admin { font-size:16px; }
+ #production-planner-admin .note { font-size:14px; }
+ #production-planner-admin label { font-size:15px; }
+ #production-planner-admin button,
+ #production-planner-admin input,
+ #production-planner-admin select,
+ #production-planner-admin textarea { font-size:15px; }
+ #production-planner-admin table { font-size:14px; }
+ #production-planner-admin>h2 { font-size:28px; }
+ #production-planner-admin>h3 { font-size:19px; }
+ #production-planner-summary .panel div { font-size:31px; }
+}
+@media(max-width:760px) {
+ body { background-image:url("images/a_clean_minimalist_seamless_pattern_wallpaper_an.png")!important; }
+ .admin-window { background:#fff!important;color:#332a25!important; }
+}
+@media print { body { background:#fff!important;color:#000!important; } }
+/* ===== END PRODUCTION PLANNER CONTRAST + LAYOUT ===== */
+
 </style></head><body>
 <header>
   <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
