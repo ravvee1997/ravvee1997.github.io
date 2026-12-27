@@ -97,8 +97,10 @@ test("shipping ignores crafted products and defaults to S without flowers", () =
 });
 
 test("server shipping maps zero flowers to S and Product Set count includes flowers only", () => {
-  assert.match(checkout, /const boxSize =\\s*flowerCount <= 3 \\? 'S'/);
-  assert.match(checkout, /productSetSnapshots\\.reduce\\([\\s\\S]*?component_flower_count/);
-  assert.match(checkout, /const flowerCount = flowerItems\\.reduce\\([\\s\\S]*?bouquetSnapshots\\.reduce\\([\\s\\S]*?productSetSnapshots\\.reduce/);
-  assert.doesNotMatch(checkout, /craftedItems\\.reduce\\([\\s\\S]*?flowerCount/);
+  assert.ok(checkout.includes("flowerCount <= 3 ? 'S' :"));
+  assert.ok(checkout.includes("productSetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0)"));
+  assert.ok(checkout.includes("const flowerCount = flowerItems.reduce"));
+  assert.ok(checkout.includes("+ bouquetSnapshots.reduce"));
+  assert.ok(checkout.includes("+ productSetSnapshots.reduce"));
+  assert.doesNotMatch(checkout, /craftedItems/);
 });
