@@ -1,0 +1,655 @@
+import { withSupabase } from 'npm:@supabase/server@1';
+
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
+const BUCKET_NAME = 'flower-images';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function response(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      'Content-Type': 'application/json',
+    },
+  });
+}
+
+function fail(message: string, status = 400) {
+  return response({
+    success: false,
+    message,
+  }, status);
+}
+
+function numberValue(value: unknown): number {
+  const result = Number(value);
+  return Number.isFinite(result) ? result : 0;
+}
+
+function normalize(value: unknown): string {
+  return String(value ?? '').trim().toLowerCase();
+}
+
+function clean(value: unknown): string {
+  return String(value ?? '').trim();
+}
+
+function validQuantity(value: unknown): number | null {
+  const qty = Number(value);
+
+  if (
+    !Number.isInteger(qty) ||
+    qty < 1 ||
+    qty > 1000
+  ) {
+    return null;
+  }
+
+  return qty;
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value);
+}
+
+function calculateDiscount(
+  subtotal: number,
+  setting: any
+): number {
+
+  if (
+    !setting ||
+    !setting.is_enabled ||
+    subtotal <= 0
+  ) {
+    return 0;
+  }
+
+  const value = numberValue(setting.discount_value);
+
+  if (value <= 0) return 0;
+
+  let discount = 0;
+
+  if (setting.discount_type === 'percentage') {
+    discount = subtotal * value / 100;
+  } else if (setting.discount_type === 'fixed') {
+    discount = value;
+  }
+
+  return roundMoney(
+    Math.min(subtotal, Math.max(0, discount))
+  );
+}
+
+// ==========================================
+// ADMIN CLIENT
+// ==========================================
+
+// ==========================================
+// ADDRESS VALIDATION
+// ==========================================
+
+function validateAddress(body: any) {
+
+  const required = [
+    'recipient_name',
+    'recipient_phone',
+    'house_number',
+    'subdistrict',
+    'district',
+    'province',
+    'postcode',
+    'shipping_provider',
+  ];
+
+  for (const field of required) {
+    if (!clean(body[field])) {
+      throw new Error(`กรุณากรอกข้อมูล ${field}`);
+    }
+  }
+
+  const phone = clean(body.recipient_phone)
+    .replace(/\D/g, '');
+
+  if (
+    !/^0\d{8,9}$/.test(phone) &&
+    !/^66\d{8,9}$/.test(phone)
+  ) {
+    throw new Error('เบอร์โทรศัพท์ไม่ถูกต้อง');
+  }
+
+  if (!/^\d{5}$/.test(clean(body.postcode))) {
+    throw new Error('รหัสไปรษณีย์ไม่ถูกต้อง');
+  }
+}
+
+// ==========================================
+// FLOWER VALIDATION
+// ==========================================
+
+async function validateFlowers(
+  db: any,
+  items: any[]
+) {
+
+  const result = [];
+
+  for (const item of items) {
+
+    const slug = clean(item.product_slug);
+    const sizeName = clean(item.size);
+    const color = clean(item.color);
+    const qty = validQuantity(item.quantity);
+
+    if (!slug || !sizeName || qty === null) {
+      throw new Error('ข้อมูลดอกไม้ไม่ถูกต้อง');
+    }
+
+    const { data: flower, error } = await db
+      .from('flowers')
+      .select('*')
+      .eq('slug', slug)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (error || !flower) {
+      throw new Error(`ไม่พบสินค้าดอกไม้ ${slug}`);
+    }
+
+    const sizes = Array.isArray(flower.sizes)
+      ? flower.sizes
+      : [];
+
+    const selectedSize = sizes.find(
+      (s: any) => clean(s.name) === sizeName
+    );
+
+    if (!selectedSize) {
+      throw new Error(`ไม่พบขนาด ${sizeName}`);
+    }
+
+    const colors = Array.isArray(flower.colors)
+      ? flower.colors
+      : [];
+
+    if (!colors.includes(color)) {
+      throw new Error('สีดอกไม้ที่เลือกไม่ถูกต้อง');
+    }
+
+    const unitPrice = numberValue(selectedSize.price);
+
+    if (unitPrice < 0) {
+      throw new Error('ราคาดอกไม้ไม่ถูกต้อง');
+    }
+
+    // ค้นหารูปหลักของสีที่เลือก
+    const { data: imageRows } = await db
+      .from('flower_image_settings')
+      .select('image_filename,image_role')
+      .eq('flower_slug', slug)
+      .eq('color_slug', color.toLowerCase())
+      .eq('item_type', 'flower')
+      .eq('image_role', 'main')
+      .order('display_order', { ascending: true })
+      .limit(1);
+
+    let imageUrl = null;
+
+    if (imageRows?.[0]?.image_filename) {
+      const { data: imageData } = db.storage
+        .from(BUCKET_NAME)
+        .getPublicUrl(imageRows[0].image_filename);
+
+      imageUrl = imageData.publicUrl;
+    }
+
+    const productName =
+      clean(flower.name_th) || clean(flower.name_en);
+
+    result.push({
+      item_type: 'flower',
+      product_name: productName,
+      product_slug: slug,
+      image_url: imageUrl,
+      size: sizeName,
+      color,
+      quantity: qty,
+      unit: 'ชิ้น',
+      unit_price: unitPrice,
+      line_total: unitPrice * qty,
+      item_details: {
+        measurement_type:
+          selectedSize.measurement_type || '',
+        value: selectedSize.value || '',
+        measurement_unit: selectedSize.unit || '',
+      },
+    });
+  }
+
+  return result;
+}
+
+// ==========================================
+// WRAPPING VALIDATION
+// ==========================================
+
+async function validateWrapping(
+  db: any,
+  items: any[]
+) {
+
+  const result = [];
+
+  for (const item of items) {
+
+    const slug = clean(item.product_slug);
+    const color = clean(item.color);
+    const qty = validQuantity(item.quantity);
+
+    if (!slug || qty === null) {
+      throw new Error('ข้อมูลวัสดุห่อไม่ถูกต้อง');
+    }
+
+    const { data: material, error } = await db
+      .from('wrapping_materials')
+      .select('*')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    if (error || !material) {
+      throw new Error(`ไม่พบวัสดุห่อ ${slug}`);
+    }
+
+    const colors = Array.isArray(material.colors)
+      ? material.colors
+      : [];
+
+    if (colors.length > 0 && !colors.includes(color)) {
+      throw new Error('สีวัสดุห่อที่เลือกไม่ถูกต้อง');
+    }
+
+    const unitPrice = numberValue(material.price);
+
+    if (unitPrice < 0) {
+      throw new Error('ราคาวัสดุห่อไม่ถูกต้อง');
+    }
+
+    // ค้นหารูปหลักของวัสดุและสีที่เลือก
+    let imageUrl = material.image_url || null;
+
+    let imageQuery = db
+      .from('wrapping_image_settings')
+      .select('image_filename')
+      .eq('material_id', material.id)
+      .eq('image_role', 'main');
+
+    if (color) {
+      imageQuery = imageQuery.eq('color', color);
+    }
+
+    const { data: imageRows } = await imageQuery
+      .order('display_order', { ascending: true })
+      .limit(1);
+
+    if (imageRows?.[0]?.image_filename) {
+      const { data: imageData } = db.storage
+        .from(BUCKET_NAME)
+        .getPublicUrl(imageRows[0].image_filename);
+
+      imageUrl = imageData.publicUrl;
+    }
+
+    result.push({
+      item_type: 'wrapping',
+      product_name: clean(material.name),
+      product_slug: slug,
+      image_url: imageUrl,
+      size: '',
+      color,
+      quantity: qty,
+      unit: clean(item.unit) || 'ชิ้น',
+      unit_price: unitPrice,
+      line_total: unitPrice * qty,
+      item_details: {
+        material_id: material.id,
+        description: material.description || '',
+      },
+    });
+  }
+
+  return result;
+}
+
+// ==========================================
+// SHIPPING CALCULATION
+// ==========================================
+
+async function calculateShipping(
+  db: any,
+  body: any,
+  flowerCount: number
+) {
+
+  const provider = normalize(body.shipping_provider);
+
+  if (provider !== 'flash' && provider !== 'ems') {
+    throw new Error('บริษัทขนส่งไม่ถูกต้อง');
+  }
+
+  const boxSize =
+    flowerCount <= 3 ? 'S' :
+    flowerCount <= 6 ? 'M' :
+    flowerCount <= 10 ? 'L' : 'XL';
+
+  const { data: setting, error } = await db
+    .from('shipping_settings')
+    .select('*')
+    .eq('provider', provider)
+    .maybeSingle();
+
+  if (
+    error ||
+    !setting ||
+    !setting.is_enabled
+  ) {
+    throw new Error('บริษัทขนส่งนี้ยังไม่เปิดให้บริการ');
+  }
+
+  const rate = setting[`rate_${boxSize.toLowerCase()}`];
+
+  if (rate === null || rate === undefined) {
+    throw new Error('ยังไม่ได้กำหนดค่าจัดส่ง');
+  }
+
+  const baseFee = numberValue(rate);
+
+  if (baseFee < 0) {
+    throw new Error('ค่าจัดส่งไม่ถูกต้อง');
+  }
+
+  let remoteFee = 0;
+  let touristFee = 0;
+  let islandFee = 0;
+
+  if (provider === 'flash') {
+
+    const { data: rules, error: areaError } = await db
+      .from('shipping_area_rules')
+      .select('*')
+      .eq('postcode', clean(body.postcode));
+
+    if (areaError) {
+      throw new Error('ตรวจสอบพื้นที่จัดส่งไม่สำเร็จ');
+    }
+
+    const matches = (rules || []).filter((rule: any) => {
+
+      const subdistrictMatch =
+        normalize(rule.subdistrict) === normalize(body.subdistrict) ||
+        normalize(rule.subdistrict_en) === normalize(body.subdistrict);
+
+      const districtMatch =
+        normalize(rule.district) === normalize(body.district) ||
+        normalize(rule.district_en) === normalize(body.district);
+
+      const provinceMatch =
+        normalize(rule.province) === normalize(body.province) ||
+        normalize(rule.province_en) === normalize(body.province);
+
+      return (
+        subdistrictMatch &&
+        districtMatch &&
+        provinceMatch
+      );
+    });
+
+    if (matches.length !== 1) {
+      throw new Error(
+        'ไม่สามารถตรวจสอบพื้นที่จัดส่งได้ กรุณาตรวจสอบที่อยู่อีกครั้ง'
+      );
+    }
+
+    const area = matches[0];
+
+    if (area.area_type === 'remote') {
+      remoteFee = 50;
+    }
+
+    if (area.area_type === 'tourist') {
+
+      const weightKg =
+        (flowerCount * 100 + 200) / 1000;
+
+      if (weightKg <= 7) {
+        touristFee = 30;
+      } else if (weightKg <= 20) {
+        touristFee = 100;
+      } else {
+        touristFee = 200;
+      }
+    }
+
+    if (area.is_island === true) {
+      islandFee = 30;
+    }
+  }
+
+  const surcharge =
+    remoteFee + touristFee + islandFee;
+
+  return {
+    provider,
+    box_size: boxSize,
+    shipping_fee: baseFee,
+    shipping_surcharge: surcharge,
+  };
+}
+
+// ==========================================
+// CREATE ORDER
+// ==========================================
+
+export default {
+  fetch: withSupabase(
+    { auth: 'publishable' },
+    async (req, ctx) => {
+
+      if (req.method !== 'POST') {
+        return fail('Method not allowed', 405);
+      }
+
+      try {
+
+        const body = await req.json();
+
+        // ตรวจสอบข้อมูลผู้รับ
+        validateAddress(body);
+
+        const flowers = Array.isArray(body.flowers)
+          ? body.flowers
+          : [];
+
+        const wrapping = Array.isArray(body.wrapping)
+          ? body.wrapping
+          : [];
+
+        // ต้องมีดอกไม้อย่างน้อย 1 รายการ
+        if (flowers.length === 0) {
+          return fail(
+            'กรุณาเลือกดอกไม้อย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อ'
+          );
+        }
+
+        if (flowers.length + wrapping.length > 100) {
+          return fail('จำนวนรายการสินค้าเกินกำหนด');
+        }
+
+        const db = ctx.supabaseAdmin;
+
+        // ตรวจสอบสินค้าและราคาใหม่จากฐานข้อมูล
+        const flowerItems = await validateFlowers(db, flowers);
+
+        const wrappingItems =
+          await validateWrapping(db, wrapping);
+
+        const allItems = [
+          ...flowerItems,
+          ...wrappingItems,
+        ];
+
+        const flowerSubtotal = flowerItems.reduce(
+          (sum, item) => sum + item.line_total,
+          0
+        );
+
+        const wrappingSubtotal = wrappingItems.reduce(
+          (sum, item) => sum + item.line_total,
+          0
+        );
+
+        const productSubtotal =
+          flowerSubtotal + wrappingSubtotal;
+
+        // โหลดส่วนลดล่าสุด
+        const { data: discount, error: discountError } =
+          await db
+            .from('discount_settings')
+            .select('*')
+            .eq('id', 1)
+            .maybeSingle();
+
+        if (discountError) {
+          throw new Error('โหลดข้อมูลส่วนลดไม่สำเร็จ');
+        }
+
+        const discountAmount =
+          calculateDiscount(productSubtotal, discount);
+
+        const discountType =
+          discount?.is_enabled
+            ? discount.discount_type
+            : null;
+
+        const discountValue =
+          discount?.is_enabled
+            ? numberValue(discount.discount_value)
+            : 0;
+
+        // คำนวณจำนวนดอกไม้ทั้งหมด
+        const flowerCount = flowerItems.reduce(
+          (sum, item) => sum + item.quantity,
+          0
+        );
+
+        // คำนวณค่าจัดส่งจากฐานข้อมูล
+        const shipping = await calculateShipping(
+          db,
+          body,
+          flowerCount
+        );
+
+        const grandTotal =
+          productSubtotal -
+          discountAmount +
+          shipping.shipping_fee +
+          shipping.shipping_surcharge;
+
+        // สร้างเลขคำสั่งซื้อ
+        const randomSuffix = crypto.randomUUID()
+          .replace(/-/g, '')
+          .slice(0, 8)
+          .toUpperCase();
+          
+        const orderNumber = `RV${Date.now()}${randomSuffix}`;
+
+        const order = {
+
+          order_number: orderNumber,
+          status: 'pending',
+
+          recipient_name: clean(body.recipient_name),
+          recipient_phone: clean(body.recipient_phone),
+
+          house_number: clean(body.house_number),
+          village: clean(body.village),
+          soi: clean(body.soi),
+          road: clean(body.road),
+
+          subdistrict: clean(body.subdistrict),
+          district: clean(body.district),
+          province: clean(body.province),
+          postcode: clean(body.postcode),
+
+          customer_note: clean(body.customer_note),
+
+          shipping_provider: shipping.provider,
+          box_size: shipping.box_size,
+
+          shipping_fee: shipping.shipping_fee,
+          shipping_surcharge: shipping.shipping_surcharge,
+
+          flower_subtotal: flowerSubtotal,
+          wrapping_subtotal: wrappingSubtotal,
+
+          discount_type: discountType,
+          discount_value: discountValue,
+          discount_amount: discountAmount,
+
+          product_subtotal: productSubtotal,
+          grand_total: grandTotal,
+        };
+
+        // บันทึก Order + Items + History ใน Transaction เดียว
+        const { data: savedOrder, error: saveError } =
+          await db.rpc('create_order_transaction', {
+
+            p_order: order,
+
+            p_items: allItems,
+
+            p_history: {
+              status: 'pending',
+              note: 'ได้รับคำสั่งซื้อแล้ว',
+              image_url: null,
+              is_customer_visible: true,
+            },
+
+          });
+
+        if (saveError || !savedOrder?.success) {
+          console.error('SAVE ORDER ERROR:', saveError);
+
+          throw new Error('บันทึกคำสั่งซื้อไม่สำเร็จ');
+        }
+
+        return response({
+          success: true,
+          message: 'บันทึกคำสั่งซื้อสำเร็จ',
+          order_number: savedOrder.order_number,
+          tracking_token: savedOrder.tracking_token,
+          grand_total: grandTotal,
+        });
+
+      } catch (error) {
+
+        console.error('CREATE ORDER ERROR:', error);
+
+        return fail(
+          error instanceof Error
+            ? error.message
+            : 'เกิดข้อผิดพลาดในการสร้างคำสั่งซื้อ'
+        );
+      }
+    }
+  )
+};
