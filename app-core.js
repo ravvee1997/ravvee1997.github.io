@@ -1250,6 +1250,20 @@ adminBillPage.classList.toggle(
           ' · ต้นทุนรวม ' + billMoney(snapshot.recipe_cost_total) +
           ' · ส่วนต่างก่อนค่าใช้จ่ายอื่น ' + billMoney(margin);
         description.appendChild(costDetails);
+
+        const recipeComponents = Array.isArray(snapshot.recipe_snapshot?.components)
+          ? snapshot.recipe_snapshot.components
+          : [];
+        if (recipeComponents.length) {
+          const recipeDetails = document.createElement('small');
+          recipeDetails.textContent = 'สูตรที่ใช้: ' + recipeComponents.map(component =>
+            (component.flower_name || component.flower_slug) + ' · ' +
+            (component.size || '-') +
+            (component.color ? ' · ' + component.color : '') +
+            ' × ' + Number(component.quantity || 0)
+          ).join(' / ');
+          description.appendChild(recipeDetails);
+        }
       }
     }
 
