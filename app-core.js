@@ -6791,24 +6791,41 @@ function renderOrderBill() {
     }).join('');
   }
 
-  const wrappingSum = wrappingCart.reduce(
+  const bouquetWrappingItems = bouquetItems.flatMap(bouquet => (bouquet.wrapping_choices || []).map(choice => ({
+    name: choice.material_name || 'วัสดุห่อ',
+    color: choice.color || '',
+    qty: Number(choice.quantity || 0) * Number(bouquet.qty || 0),
+    price: Number(choice.unit_price || 0),
+    unit: 'ชิ้น',
+    bouquet_name: bouquet.name,
+    slot_label: choice.slot_label
+  })));
+  const allWrappingItems = [
+    ...wrappingCart.map(item => ({...item})),
+    ...bouquetWrappingItems
+  ];
+  const wrappingSum = allWrappingItems.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
     0
   );
 
-  if (wrappingCart.length === 0) {
+  if (allWrappingItems.length === 0) {
     wrappingArea.innerHTML = '<p class="note">ไม่มีรายการวัสดุห่อ</p>';
   } else {
-    wrappingArea.innerHTML = wrappingCart.map(item => {
+    wrappingArea.innerHTML = allWrappingItems.map(item => {
       const name = escapeBillHTML(item.name);
       const color = item.color ? ' · ' + escapeBillHTML(item.color) : '';
       const qty = Number(item.qty || 0);
       const total = Number(item.price || 0) * qty;
+      const linkedBouquet = item.bouquet_name
+        ? '<span>สำหรับ ' + escapeBillHTML(item.bouquet_name) + ' · ' + escapeBillHTML(item.slot_label || '') + '</span>'
+        : '';
       return `
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}${color}</strong>
             <span>จำนวน ${qty} ${escapeBillHTML(item.unit || 'ชิ้น')}</span>
+            ${linkedBouquet}
           </div>
           <strong class="bill-item-price">${formatBillPrice(total)}</strong>
         </div>
