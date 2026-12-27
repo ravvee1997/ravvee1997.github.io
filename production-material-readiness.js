@@ -117,14 +117,15 @@
     const grouped = new Map();
     for (const item of items) {
       if (Number(item.shortage_quantity) <= 0 || !["to_buy","ordered"].includes(item.purchase_status)) continue;
+      const check = checks.find(c => Number(c.id) === Number(item.readiness_check_id));
+      if (!check || !orderLabels.has(String(check.production_order_id))) continue;
       const key = String(item.material_id);
       if (!grouped.has(key)) grouped.set(key, {
         name: item.material_name_snapshot, unit: item.unit_snapshot, shortage: 0, orders: new Set()
       });
       const g = grouped.get(key);
       g.shortage += Number(item.shortage_quantity);
-      const check = checks.find(c => Number(c.id) === Number(item.readiness_check_id));
-      if (check && orderLabels.has(String(check.production_order_id))) g.orders.add(orderLabels.get(String(check.production_order_id)));
+      g.orders.add(orderLabels.get(String(check.production_order_id)));
     }
     const buyRows = [...grouped.values()].sort((a,b) => a.name.localeCompare(b.name, "th"));
     buyBox.innerHTML = buyRows.length
