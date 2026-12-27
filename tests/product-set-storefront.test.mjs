@@ -143,7 +143,7 @@ test('paired set cards show existing component product images alongside the set 
   const start=appCore.indexOf('function renderProductSetStorefrontCard(product)');
   const end=appCore.indexOf('function renderCraftedSetStorefrontCatalog()',start);
   assert.ok(start>=0&&end>start);
-  assert.match(appCore.slice(start,end),/component\\.image_url/);
+  assert.match(appCore.slice(start,end),/component\.image_url/);
   assert.match(appCore.slice(start,end),/handmade-set-component-image/);
   assert.match(appCore.slice(start,end),/handmade-set-gallery/);
   assert.match(galleryMigration,/product_set_images/);
