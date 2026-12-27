@@ -1183,8 +1183,9 @@ export default {
           throw new Error('โหลดข้อมูลส่วนลดไม่สำเร็จ');
         }
 
+        const discountableSubtotal = flowerSubtotal + readyMadeBouquetSubtotal + wrappingSubtotal;
         const discountAmount =
-          calculateDiscount(productSubtotal, discount);
+          calculateDiscount(discountableSubtotal, discount);
 
         const discountType =
           discount?.is_enabled
@@ -1200,6 +1201,10 @@ export default {
         const flowerCount = flowerItems.reduce((sum, item) => sum + item.quantity, 0)
           + bouquetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0)
           + productSetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0);
+
+        if ((craftedItems.length > 0 || productSetItems.length > 0) && flowerCount <= 0) {
+          throw new Error('shipping_box_size_requires_flower_count');
+        }
 
         // คำนวณค่าจัดส่งจากฐานข้อมูล
         const shipping = await calculateShipping(
