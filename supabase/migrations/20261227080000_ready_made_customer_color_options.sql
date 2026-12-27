@@ -1,6 +1,6 @@
 -- Public, cost-free recipe options for the customer-facing ready-made bouquet picker.
 -- Only active bouquets and currently active source flowers are exposed.
--- Private unit_cost and production settings are deliberately omitted.
+-- Internal cost and production settings are deliberately omitted.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION public.get_ready_made_bouquet_options(p_bouquet_id uuid)
