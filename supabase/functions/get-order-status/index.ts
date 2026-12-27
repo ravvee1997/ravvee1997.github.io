@@ -178,6 +178,8 @@ export default {
               shipping_surcharge,
               flower_subtotal,
               ready_made_bouquet_subtotal,
+              crafted_product_subtotal,
+              product_set_subtotal,
               wrapping_subtotal,
               discount_type,
               discount_value,
