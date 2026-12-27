@@ -3065,7 +3065,7 @@ function addReadyMadeRecipeRow(values = {}) {
   const costLabel = document.createElement('label');
   costLabel.textContent = 'ต้นทุน/ดอก';
   const costInput = document.createElement('input');
-  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท';
+  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท'; costInput.required = true;
   if (values.unit_cost !== undefined && values.unit_cost !== null) costInput.value = String(values.unit_cost);
   costInput.dataset.field = 'unit_cost';
   costLabel.appendChild(costInput);
@@ -3195,7 +3195,7 @@ function updateReadyMadeCostPreview() {
     else timeComplete = false;
   });
   const priceInput = document.getElementById('ready-made-price');
-  if (priceInput) priceInput.value = priceComplete ? String(retailPrice.toFixed(2).replace(/\\.00$/,'')) : '';
+  if (priceInput) priceInput.value = priceComplete ? String(retailPrice.toFixed(2).replace(/\.00$/,'')) : '';
   const costEl = document.getElementById('ready-made-cost-preview');
   const marginEl = document.getElementById('ready-made-margin-preview');
   const priceEl = document.getElementById('ready-made-price-preview');
@@ -3255,14 +3255,14 @@ async function loadReadyMadeBouquetAdmin() {
         card.className = 'ready-made-list-item';
         const title = document.createElement('strong');
         title.textContent = (bouquet.is_active ? '🟢 ' : '⚪ ') + bouquet.name + ' · ' + Number(bouquet.retail_price).toLocaleString('th-TH') + ' บาท';
-        const details = document.createElement('p');
-        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ส่วนต่างนี้ยังไม่หักส่วนลดและค่าใช้จ่ายอื่น · ทำดอก ' + componentMinutes + ' นาที · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที · รวม ' + totalMinutes + ' นาที';
         const componentMinutes = parts.reduce((sum,part) => {
           const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
-          const setting = readyMadeProductionCatalog.find(item => item.product_slug === flower?.slug && item.size === part.size && item.is_active === true);
-          return sum + Number(setting?.standard_minutes || 0) * Number(part.quantity || 0);
+          const componentSetting = readyMadeProductionCatalog.find(item => item.product_slug === flower?.slug && item.size === part.size && item.is_active === true);
+          return sum + Number(componentSetting?.standard_minutes || 0) * Number(part.quantity || 0);
         },0);
         const totalMinutes = componentMinutes + Number(setting?.assembly_standard_minutes || 0);
+        const details = document.createElement('p');
+        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ส่วนต่างนี้ยังไม่หักส่วนลดและค่าใช้จ่ายอื่น · ทำดอก ' + componentMinutes + ' นาที · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที · รวม ' + totalMinutes + ' นาที';
         const recipeText = document.createElement('p');
         recipeText.textContent = parts.map(part => {
           const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
