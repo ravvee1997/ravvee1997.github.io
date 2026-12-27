@@ -927,7 +927,8 @@ async function loadAdminOrderDetail(orderId) {
   order,
   items,
   history,
-  paymentSubmissions = []
+  paymentSubmissions = [],
+  readyMadeBouquetSnapshots = []
 } = data;
 
 // ตรวจสอบข้อมูลการแจ้งชำระเงินที่ได้รับจาก Server
@@ -1235,6 +1236,22 @@ adminBillPage.classList.toggle(
     ].filter(Boolean).join(' · ');
 
     description.append(name, details);
+
+    if (item.item_type === 'ready_made_bouquet') {
+      const snapshot = readyMadeBouquetSnapshots.find(row =>
+        String(row.order_item_id) === String(item.id)
+      );
+      if (snapshot) {
+        const costDetails = document.createElement('small');
+        const margin = Number(snapshot.retail_total || 0) - Number(snapshot.recipe_cost_total || 0);
+        costDetails.textContent =
+          'สูตร v' + snapshot.recipe_version +
+          ' · ต้นทุน/ช่อ ' + billMoney(snapshot.recipe_cost_per_bouquet) +
+          ' · ต้นทุนรวม ' + billMoney(snapshot.recipe_cost_total) +
+          ' · ส่วนต่างก่อนค่าใช้จ่ายอื่น ' + billMoney(margin);
+        description.appendChild(costDetails);
+      }
+    }
 
     const price = document.createElement('strong');
     price.textContent = billMoney(item.line_total);
