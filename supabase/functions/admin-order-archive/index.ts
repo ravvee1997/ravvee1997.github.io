@@ -581,9 +581,8 @@ export default {
       // LOAD RELATED TABLES
       // ==================================
 
-      const orderIds = orders.map(order => order.id);
-
       const [
+
         items,
         histories,
         payments
