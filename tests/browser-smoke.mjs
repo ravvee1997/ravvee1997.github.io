@@ -102,6 +102,11 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const readyMadeBottomNav = page.locator('.mobile-bottom-nav [data-bottom-nav="ready-made"]');
   if (!(await readyMadeBottomNav.isVisible())) throw new Error('Mobile bottom navigation has no Ready-made Bouquet item');
+  const expectedNavOrder = ['flowers', 'wrapping', 'ready-made', 'cart', 'admin'];
+  const actualNavOrder = await page.locator('.mobile-bottom-nav [data-bottom-nav]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bottom-nav')));
+  if (JSON.stringify(actualNavOrder) !== JSON.stringify(expectedNavOrder)) {
+    throw new Error('Mobile bottom navigation order is incorrect: ' + actualNavOrder.join(', '));
+  }
   if (await page.locator('.mobile-bottom-nav [data-bottom-nav="tracking"], .mobile-bottom-nav [data-bottom-nav="contact"]').count()) {
     throw new Error('Tracking or Contact should not appear in the mobile bottom navigation');
   }
