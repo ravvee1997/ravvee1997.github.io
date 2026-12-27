@@ -20,6 +20,8 @@ test("checkout uses database-owned bouquet price and recipe, not browser-supplie
   assert.match(checkout, /createReadyMadeRecipeSnapshot/);
   assert.match(checkout, /p_bouquet_snapshots:\s*bouquetSnapshots/);
   assert.match(checkout, /ready_made_bouquet_subtotal/);
+  assert.match(checkout, /expected_unit_price/);
+  assert.match(checkout, /expected_recipe_version/);
 });
 
 test("private recipe snapshots are inserted atomically with order items", () => {
