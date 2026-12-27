@@ -3069,6 +3069,7 @@ let readyMadeFlowerCatalog = [];
 let readyMadeProductionCatalog = [];
 let readyMadeWrappingCatalog = [];
 let readyMadeWrappingSlotsCatalog = [];
+let readyMadeRecipeCostCatalog = [];
 let readyMadeDomainPromise = null;
 
 async function getReadyMadeDomain() {
@@ -3431,23 +3432,29 @@ async function loadReadyMadeBouquetAdmin() {
   readyMadeSetStatus('กำลังโหลดข้อมูลช่อสำเร็จรูป...');
   list.textContent = 'กำลังโหลด...';
   try {
-    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult, wrappingCatalogResult, wrappingSlotsResult] = await Promise.all([
+    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult, wrappingCatalogResult, wrappingSlotsResult, recipeCostResult] = await Promise.all([
       supabaseClient.from('ready_made_bouquets').select('*').order('display_order',{ascending:true}).order('name',{ascending:true}),
       supabaseClient.from('flowers').select('id,slug,name_th,name_en,colors,sizes,is_active').order('display_order',{ascending:true}),
-      supabaseClient.from('ready_made_bouquet_recipe_items').select('*').order('display_order',{ascending:true}),
+      supabaseClient.from('ready_made_bouquet_recipe_items').select('id,bouquet_id,flower_id,size,color,quantity,display_order').order('display_order',{ascending:true}),
       supabaseClient.from('ready_made_bouquet_production_settings').select('*'),
       supabaseClient.from('production_settings').select('product_slug,size,standard_minutes,is_active'),
       supabaseClient.from('wrapping_materials').select('id,slug,name,price,colors,is_active').order('name',{ascending:true}),
-      supabaseClient.from('ready_made_bouquet_wrapping_slots').select('*').order('display_order',{ascending:true})
+      supabaseClient.from('ready_made_bouquet_wrapping_slots').select('*').order('display_order',{ascending:true}),
+      supabaseClient.rpc('get_ready_made_bouquet_admin_costs')
     ]);
-    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult,wrappingCatalogResult,wrappingSlotsResult].find(result => result.error);
+    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult,wrappingCatalogResult,wrappingSlotsResult,recipeCostResult].find(result => result.error);
     if (failure) throw failure.error;
     readyMadeFlowerCatalog = flowerResult.data || [];
     readyMadeProductionCatalog = componentTimeResult.data || [];
     readyMadeWrappingCatalog = wrappingCatalogResult.data || [];
     readyMadeWrappingSlotsCatalog = wrappingSlotsResult.data || [];
+    readyMadeRecipeCostCatalog = recipeCostResult.data || [];
+    const recipeCostsById = new Map(readyMadeRecipeCostCatalog.map(row => [String(row.recipe_item_id), Number(row.unit_cost)]));
     const bouquets = bouquetResult.data || [];
-    const recipes = recipeResult.data || [];
+    const recipes = (recipeResult.data || []).map(row => ({
+      ...row,
+      unit_cost: recipeCostsById.get(String(row.id)) ?? 0
+    }));
     const production = productionResult.data || [];
     list.innerHTML = '';
     if (!bouquets.length) {
@@ -3499,7 +3506,7 @@ async function loadReadyMadeBouquetAdmin() {
 async function editReadyMadeBouquet(bouquetId) {
   const [bouquetResult,recipeResult,productionResult,slotResult] = await Promise.all([
     supabaseClient.from('ready_made_bouquets').select('*').eq('id',bouquetId).single(),
-    supabaseClient.from('ready_made_bouquet_recipe_items').select('*').eq('bouquet_id',bouquetId).order('display_order',{ascending:true}),
+    supabaseClient.from('ready_made_bouquet_recipe_items').select('id,bouquet_id,flower_id,size,color,quantity,display_order').eq('bouquet_id',bouquetId).order('display_order',{ascending:true}),
     supabaseClient.from('ready_made_bouquet_production_settings').select('*').eq('bouquet_id',bouquetId).maybeSingle(),
     supabaseClient.from('ready_made_bouquet_wrapping_slots').select('*').eq('bouquet_id',bouquetId).order('display_order',{ascending:true})
   ]);
@@ -3510,6 +3517,11 @@ async function editReadyMadeBouquet(bouquetId) {
     ? await supabaseClient.from('ready_made_bouquet_wrapping_choices').select('*').in('slot_id',slots.map(slot => slot.id))
     : {data:[],error:null};
   if (choiceResult.error) { readyMadeSetStatus('โหลดตัวเลือกวัสดุห่อไม่สำเร็จ: ' + choiceResult.error.message,true); return; }
+  const recipeCostsById = new Map(readyMadeRecipeCostCatalog.map(row => [String(row.recipe_item_id), Number(row.unit_cost)]));
+  const recipeRowsWithCosts = (recipeResult.data || []).map(row => ({
+    ...row,
+    unit_cost: recipeCostsById.get(String(row.id)) ?? 0
+  }));
   const bouquet = bouquetResult.data;
   const setting = productionResult.data || {};
   document.getElementById('ready-made-id').value = bouquet.id;
@@ -3525,8 +3537,8 @@ async function editReadyMadeBouquet(bouquetId) {
   document.getElementById('ready-made-assembly-stage').value = setting.assembly_stage_name || 'ประกอบช่อสำเร็จรูป';
   document.getElementById('ready-made-active').checked = !!bouquet.is_active;
   document.getElementById('ready-made-recipe-rows').innerHTML = '';
-  (recipeResult.data || []).forEach(item => addReadyMadeRecipeRow(item));
-  if (!(recipeResult.data || []).length) addReadyMadeRecipeRow();
+  recipeRowsWithCosts.forEach(item => addReadyMadeRecipeRow(item));
+  if (!recipeRowsWithCosts.length) addReadyMadeRecipeRow();
   const wrappingHost = document.getElementById('ready-made-wrapping-slots');
   if (wrappingHost) wrappingHost.innerHTML = '';
   slots.forEach(slot => addReadyMadeWrappingSlot({
