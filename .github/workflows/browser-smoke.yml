@@ -42,5 +42,8 @@ jobs:
           cat /tmp/ravvee-http.log
           exit 1
 
+      - name: Run ready-made bouquet domain tests
+        run: node --test tests/ready-made-domain.test.mjs
+
       - name: Run browser smoke tests
         run: node tests/browser-smoke.mjs
