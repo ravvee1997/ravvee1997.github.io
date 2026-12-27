@@ -1859,7 +1859,8 @@ function renderProductionPlanner() {
           '</li>').join('') + '</ol></details>'
       : '';
     const reworkHistory = productionReworkCases.filter(item => String(item.workpiece_id) === String(w.id));
-    const activeRework = reworkHistory.some(item => ["planned","in_progress","awaiting_recheck"].includes(item.status));
+    const activeRework = reworkHistory.some(item => ["planned","in_progress"].includes(item.status));
+    const awaitingRecheck = reworkHistory.some(item => item.status === "awaiting_recheck");
     const reworkHistoryHtml = reworkHistory.length
       ? '<details class="pp-qc-history pp-rework-history"><summary>ประวัติ Rework ' + reworkHistory.length + ' ครั้ง</summary><ol>' +
         reworkHistory.map(item => {
@@ -1897,9 +1898,9 @@ function renderProductionPlanner() {
     const canSkipStock = w.source_kind === "stock" && w.workpiece_status === "pending" &&
       w.qc_status === "not_checked" && pieceTasks.length > 0 &&
       pieceTasks.every(task => task.task_status === "pending" && !task.started_at) && !hasTimerHistory;
-    const reworkButton = ["failed","rework"].includes(w.qc_status) && w.workpiece_status === "completed" && !activeRework
+    const reworkButton = ["failed","rework"].includes(w.qc_status) && w.workpiece_status === "completed" && !activeRework && !awaitingRecheck
       ? '<div class="pp-workpiece-actions"><button type="button" class="pp-rework-button" onclick="startProductionRework(' + Number(w.id) + ')">ส่งแก้ไขงาน · เลือกขั้นตอนเดิม</button></div>'
-      : activeRework ? '<div class="note">มีงาน Rework ที่ยังไม่ปิด · ตรวจดูประวัติด้านบน</div>' : '';
+      : activeRework ? '<div class="note">มีงาน Rework ที่กำลังดำเนินการ · ตรวจดูประวัติด้านบน</div>' : awaitingRecheck ? '<div class="note">แก้ไขเสร็จแล้ว · รอตรวจ QC ซ้ำ</div>' : '';
     const actions = canSkipStock
       ? '<div class="pp-workpiece-actions"><button type="button" class="pp-stock-skip-button" onclick="skipProductionStockWorkpiece(' + Number(w.id) + ')">ข้ามเวลา · บันทึกเป็นงานดี</button></div>'
       : w.workpiece_status === "completed" && w.qc_status !== "passed" && allParentComponentsReady && !activeRework
