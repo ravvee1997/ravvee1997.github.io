@@ -704,15 +704,16 @@ Deno.serve(async (req) => {
         .filter((piece: any) => piece.source_kind === "ready_made_bouquet")
         .map((piece: any) => Number(piece.id));
       let bouquetComponentLinks: any[] = [];
-      if (bouquetParentIds.length) {
+      for (let i = 0; i < bouquetParentIds.length; i += 100) {
+        const parentBatch = bouquetParentIds.slice(i, i + 100);
         const { data: linkRows, error: linkError } = await admin
           .from("ready_made_bouquet_workpiece_components")
           .select("bouquet_workpiece_id,component_workpiece_id,recipe_component_snapshot")
-          .in("bouquet_workpiece_id", bouquetParentIds);
+          .in("bouquet_workpiece_id", parentBatch);
         if (linkError) {
           return json({ success: false, error: "dashboard_bouquet_component_query_failed", details: linkError.message }, 500);
         }
-        bouquetComponentLinks = linkRows || [];
+        bouquetComponentLinks.push(...(linkRows || []));
       }
 
       const rawWorkpieceById = new Map((workpieces.data || []).map((piece: any) => [String(piece.id), piece]));
