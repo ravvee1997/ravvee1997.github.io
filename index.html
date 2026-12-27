@@ -4076,8 +4076,8 @@ function renderCart() {
                 String(choice.slot_label || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
                 ': ' + String(choice.material_name || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
                 (choice.color ? ' · ' + String(choice.color).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
-                ' × ' + Number(choice.quantity || 0) + ' · ' +
-                (Number(choice.unit_price || 0) * Number(choice.quantity || 0)).toLocaleString('th-TH') + ' บาท</small>'
+                ' × ' + Number(choice.quantity || 0) + '/ช่อ · ' +
+                (Number(choice.unit_price || 0) * Number(choice.quantity || 0) * Number(item.qty || 0)).toLocaleString('th-TH') + ' บาทรวม</small>'
               ).join('') : '') +
               (item.customization_labels?.length
                 ? item.customization_labels.map(label => '<strong class="cart-customization-tag">' + String(label).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</strong>').join('')
