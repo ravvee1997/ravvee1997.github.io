@@ -3333,6 +3333,8 @@ function resetReadyMadeBouquetForm() {
   document.getElementById('ready-made-display-order').value = '0';
   document.getElementById('ready-made-assembly-stage').value = 'ประกอบช่อสำเร็จรูป';
   rows.innerHTML = '';
+  const wrappingRows = document.getElementById('ready-made-wrapping-slots');
+  if (wrappingRows) wrappingRows.innerHTML = '';
   addReadyMadeRecipeRow();
   readyMadeSetStatus('');
   updateReadyMadeCostPreview();
@@ -3344,17 +3346,21 @@ async function loadReadyMadeBouquetAdmin() {
   readyMadeSetStatus('กำลังโหลดข้อมูลช่อสำเร็จรูป...');
   list.textContent = 'กำลังโหลด...';
   try {
-    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult] = await Promise.all([
+    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult, wrappingCatalogResult, wrappingSlotsResult] = await Promise.all([
       supabaseClient.from('ready_made_bouquets').select('*').order('display_order',{ascending:true}).order('name',{ascending:true}),
       supabaseClient.from('flowers').select('id,slug,name_th,name_en,colors,sizes,is_active').order('display_order',{ascending:true}),
       supabaseClient.from('ready_made_bouquet_recipe_items').select('*').order('display_order',{ascending:true}),
       supabaseClient.from('ready_made_bouquet_production_settings').select('*'),
-      supabaseClient.from('production_settings').select('product_slug,size,standard_minutes,is_active')
+      supabaseClient.from('production_settings').select('product_slug,size,standard_minutes,is_active'),
+      supabaseClient.from('wrapping_materials').select('id,slug,name,price,colors,is_active').order('name',{ascending:true}),
+      supabaseClient.from('ready_made_bouquet_wrapping_slots').select('*').order('display_order',{ascending:true})
     ]);
-    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult].find(result => result.error);
+    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult,wrappingCatalogResult,wrappingSlotsResult].find(result => result.error);
     if (failure) throw failure.error;
     readyMadeFlowerCatalog = flowerResult.data || [];
     readyMadeProductionCatalog = componentTimeResult.data || [];
+    readyMadeWrappingCatalog = wrappingCatalogResult.data || [];
+    window.readyMadeWrappingSlotsCache = wrappingSlotsResult.data || [];
     const bouquets = bouquetResult.data || [];
     const recipes = recipeResult.data || [];
     const production = productionResult.data || [];
