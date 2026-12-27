@@ -2843,6 +2843,35 @@ html[data-page="admin"] .admin-summary-grid{display:grid;grid-template-columns:r
 html[data-page="admin"] .admin-summary-card{display:flex;align-items:center;gap:12px;min-width:0;padding:13px 16px;background:#1b2226;border:1px solid #354148;border-radius:14px;box-shadow:0 7px 20px rgba(0,0,0,.16)}
 html[data-page="admin"] .admin-summary-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#30343b;font-size:19px}
 html[data-page="admin"] .admin-summary-label{display:block;color:#aab4ba;font-size:12px;line-height:1.4}
+html[data-page="admin"] .admin-inventory-quest-card{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:10px}
+html[data-page="admin"] .admin-inventory-quest-heading{display:flex;align-items:center;gap:12px}
+html[data-page="admin"] .admin-inventory-quest-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html[data-page="admin"] .admin-inventory-quest-stats>div{padding:9px 11px;border:1px solid #354148;border-radius:10px;background:#222b30}
+html[data-page="admin"] .admin-inventory-quest-stats span{display:block;color:#aab4ba;font-size:11px}
+html[data-page="admin"] .admin-inventory-quest-stats strong{display:block;margin-top:3px;color:#f2e6ec;font-size:19px}
+html[data-page="admin"] .admin-inventory-quest-link{align-self:flex-start;color:#ead4df;font-weight:650;text-decoration:none}
+html[data-page="admin"] .admin-inventory-quest-link:hover{text-decoration:underline}
+.admin-material-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin-material-form-grid label{display:flex;flex-direction:column;gap:6px}
+.admin-material-form-grid input,.admin-material-form-grid select{width:100%;min-width:0}
+.admin-material-active{display:flex;align-items:center;gap:8px;margin-top:10px}
+.admin-material-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.admin-material-actions button.secondary,.admin-material-recipe-heading button.secondary{background:#f5f0ea;color:#51463e;border:1px solid #ded3c7}
+.admin-material-list,.admin-material-recipe-current,.admin-material-recipe-history{display:grid;gap:10px;margin-top:14px}
+.admin-material-card,.admin-material-recipe-card{padding:14px;border:1px solid #e5ddd4;border-radius:12px;background:#fffdfb}
+.admin-material-card-header,.admin-material-recipe-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.admin-material-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.admin-material-card-actions button{min-height:34px;padding:6px 10px}
+.admin-material-recipe-heading{margin:14px 0 8px}
+.admin-material-recipe-heading h3{margin:0;font-size:15px}
+.admin-material-recipe-row{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px;align-items:center;margin:8px 0}
+.admin-material-recipe-row select,.admin-material-recipe-row input{width:100%;min-width:0}
+@media(max-width:640px){
+  html[data-page="admin"] .admin-inventory-quest-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-material-form-grid{grid-template-columns:1fr}
+  .admin-material-recipe-row{grid-template-columns:minmax(0,1fr) 100px}
+  .admin-material-recipe-row button{grid-column:1/-1}
+}
 html[data-page="admin"] .admin-summary-card strong{display:block;margin-top:3px;color:#f2e6ec;font-size:22px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
 @media(max-width:520px){html[data-page="admin"] .admin-summary-grid{gap:8px;width:calc(100% - 20px);margin:12px auto}html[data-page="admin"] .admin-summary-card{gap:8px;padding:10px 9px}html[data-page="admin"] .admin-summary-icon{width:32px;height:32px;flex-basis:32px;font-size:16px}html[data-page="admin"] .admin-summary-label{font-size:10px}html[data-page="admin"] .admin-summary-card strong{font-size:19px}html[data-page="admin"] .admin-quick-menu{top:64px;right:10px;width:calc(100vw - 20px)}}
 @media(min-width:700px){html[data-page="admin"] .admin-quick-menu .admin-menu-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -2920,32 +2949,59 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <span class="admin-summary-icon" aria-hidden="true">🔗</span>
     <div><span class="admin-summary-label">คำขอกู้คืนลิงก์</span><strong id="admin-total-recovery">—</strong></div>
   </article>
+  <article class="admin-summary-card admin-inventory-quest-card">
+    <div class="admin-inventory-quest-heading">
+      <span class="admin-summary-icon" aria-hidden="true">🎒</span>
+      <div><span class="admin-summary-label">INVENTORY QUEST · SIDE MISSIONS</span><strong>ภารกิจวัสดุและสต็อก</strong></div>
+    </div>
+    <div class="admin-inventory-quest-stats">
+      <div><span>พร้อมวัสดุ</span><strong id="admin-material-ready-count">—</strong></div>
+      <div><span>รอตรวจ</span><strong id="admin-material-pending-count">—</strong></div>
+      <div><span>ติดของขาด</span><strong id="admin-material-blocked-count">—</strong></div>
+      <div><span>รายการต้องซื้อ</span><strong id="admin-material-buy-count">—</strong></div>
+    </div>
+    <p id="admin-inventory-quest-note" class="note">ภารกิจเสริม · ไม่เปลี่ยนคิวผลิตหรือกำหนดส่งอัตโนมัติ</p>
+    <a class="admin-inventory-quest-link" href="production-planner.html#material-readiness">เปิด Inventory Quest ↗</a>
+  </article>
 </div>
 <!-- ADMIN NAVIGATION -->
 <nav id="admin-navigation" class="admin-window admin-quick-menu" aria-label="เมนูจัดการร้าน">
 <div class="admin-menu-heading"><h2>จัดการร้าน ravvee1997</h2><button type="button" class="admin-menu-close" aria-label="ปิดเมนู" onclick="toggleAdminQuickMenu()">×</button></div>
 <p class="note">เลือกหมวดที่ต้องการจัดการ ระบบจะเลื่อนไปยังส่วนนั้นให้อัตโนมัติ</p>
-<div class="admin-menu-group"><h3>🌷 สินค้าและรูปภาพ</h3><div class="admin-menu-buttons">
+<div class="admin-menu-group"><h3>📊 Dashboard</h3><div class="admin-menu-buttons">
+<button type="button" onclick="scrollToAdminDashboard()">📊 ภาพรวมระบบ</button>
+</div></div>
+<div class="admin-menu-group"><h3>🗓️ Production</h3><div class="admin-menu-buttons">
+<button type="button" onclick="location.href='production-planner.html'">🗓️ Production Planner · วางแผนการผลิต ↗</button>
+</div></div>
+<div class="admin-menu-group"><h3>📦 Orders</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="order-admin" onclick="showAdminSection('order-admin')">📋 จัดการคำสั่งซื้อ</button>
+<button type="button" data-admin-section="tracking-recovery-admin" onclick="showAdminSection('tracking-recovery-admin')">🔗 คำขอกู้คืนลิงก์ติดตาม</button>
+<button type="button" data-admin-section="order-archive-admin" onclick="showAdminSection('order-archive-admin')">🗂️ จัดเก็บประวัติคำสั่งซื้อ</button>
+</div></div>
+<div class="admin-menu-group"><h3>🧰 Inventory & Purchasing</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="production-materials-admin" onclick="showAdminSection('production-materials-admin')">🧵 Raw Materials · วัตถุดิบ</button>
+<button type="button" data-admin-section="production-bom-admin" onclick="showAdminSection('production-bom-admin')">🧩 BOM · สูตรวัสดุต่อสินค้า</button>
+</div></div>
+<div class="admin-menu-group"><h3>🚚 Shipping</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="shipping-admin" onclick="showAdminSection('shipping-admin')">🚚 บริการขนส่ง</button>
+</div></div>
+<div class="admin-menu-group"><h3>💼 Business & Finance</h3><div class="admin-menu-buttons">
+<button type="button" data-admin-section="discount-admin" onclick="showAdminSection('discount-admin')">🏷️ จัดการส่วนลด</button>
+</div></div>
+<div class="admin-menu-group"><h3>⚙️ Settings & Export</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="flower-admin" onclick="showAdminSection('flower-admin')">🌸 ข้อมูลดอกไม้</button>
 <button type="button" data-admin-section="flower-upload-admin" onclick="showAdminSection('flower-upload-admin')">⬆️ อัปโหลดรูปดอกไม้</button>
 <button type="button" data-admin-section="flower-image-manager" onclick="showAdminSection('flower-image-manager')">▧ จัดการรูปภาพดอกไม้</button>
 <button type="button" data-admin-section="wrapping-admin" onclick="showAdminSection('wrapping-admin')">🎁 วัสดุห่อดอกไม้</button>
 <button type="button" data-admin-section="wrapping-image-admin" onclick="showAdminSection('wrapping-image-admin')">▧ จัดการรูปภาพวัสดุห่อ</button>
 <button type="button" data-admin-section="ready-made-admin" onclick="showAdminSection('ready-made-admin')">💐 จัดการช่อสำเร็จรูป</button>
-<button type="button" data-admin-section="product-set-admin" onclick="showAdminSection('product-set-admin')">🎀 สินค้าแฮนด์เมดอื่นๆ / เซ็ตช่อคู่</button>
-</div></div>
-<div class="admin-menu-group"><h3>⚙️ ตั้งค่าร้าน</h3><div class="admin-menu-buttons">
-<button type="button" data-admin-section="shipping-admin" onclick="showAdminSection('shipping-admin')">🚚 บริการขนส่ง</button>
-<button type="button" data-admin-section="discount-admin" onclick="showAdminSection('discount-admin')">🏷️ จัดการส่วนลด</button>
-</div></div>
-<div class="admin-menu-group"><h3>📦 คำสั่งซื้อและประวัติ</h3><div class="admin-menu-buttons">
-<button type="button" data-admin-section="order-admin" onclick="showAdminSection('order-admin')">📋 จัดการคำสั่งซื้อ</button>
-<button type="button" data-admin-section="tracking-recovery-admin" onclick="showAdminSection('tracking-recovery-admin')">🔗 คำขอกู้คืนลิงก์ติดตาม</button>
-<button type="button" data-admin-section="order-archive-admin" onclick="showAdminSection('order-archive-admin')">🗂️ จัดเก็บประวัติคำสั่งซื้อ</button>
+<button type="button" data-admin-section="product-set-admin" onclick="showAdminSection('product-set-admin')">🎀 เซ็ตและสินค้าเพิ่มเติม</button>
+<button type="button" data-admin-section="production-bom-admin" onclick="showAdminSection('production-bom-admin')">🧶 สูตรวัสดุ · Recipe Versions</button>
 <button type="button" onclick="location.href='index.html'">🏠 กลับหน้าร้าน</button>
-<button type="button" onclick="location.href='production-planner.html'">🗓️ Production Planner · วางแผนการผลิต ↗</button>
 <button type="button" onclick="ownerLogout()">ออกจากระบบ</button>
-</div></div></nav>
+</div></div>
+</nav>
 <!-- END ADMIN NAVIGATION -->
   
   <!-- OWNER PRODUCT MANAGEMENT -->
@@ -3885,10 +3941,67 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] { color:#332
 </section>
 <!-- END DISCOUNT ADMIN -->
   
+ 
+<!-- RAW MATERIALS ADMIN -->
+<section id="production-materials-admin" class="admin-window" hidden>
+  <h2>Raw Materials · วัตถุดิบ</h2>
+  <p class="note">ทะเบียนชื่อวัตถุดิบและหน่วยสำหรับงานผลิต ไม่ใช่บัญชีสต็อกคงเหลือส่วนกลาง ปริมาณที่มีจะบันทึกแยกตามการตรวจวัสดุของแต่ละงาน</p>
+  <div class="panel">
+    <input type="hidden" id="pm-material-id">
+    <div class="admin-material-form-grid">
+      <label>ชื่อวัตถุดิบ<input id="pm-material-name" type="text" placeholder="ระบุชื่อวัตถุดิบ"></label>
+      <label>หน่วยนับ<input id="pm-material-unit" type="text" placeholder="ระบุหน่วยนับ"></label>
+      <label>หมวดหมู่
+        <select id="pm-material-category">
+          <option value="bead">Beads · ลูกปัด</option>
+          <option value="wire">Wire · ลวด</option>
+          <option value="ribbon">Ribbon · ริบบิ้น</option>
+          <option value="cord">Cord · เชือก</option>
+          <option value="other" selected>Other · อื่น ๆ</option>
+        </select>
+      </label>
+      <label>ต้นทุนต่อหน่วย (บาท · ไม่บังคับ)<input id="pm-material-unit-cost" type="number" min="0" step="0.0001" placeholder="เว้นว่างได้"></label>
+    </div>
+    <label>หมายเหตุ<textarea id="pm-material-notes" rows="2" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)"></textarea></label>
+    <label class="admin-material-active"><input id="pm-material-active" type="checkbox" checked> เปิดใช้งานวัตถุดิบนี้</label>
+    <div class="admin-material-actions">
+      <button type="button" onclick="saveProductionMaterialAdmin()">บันทึกวัตถุดิบ</button>
+      <button type="button" class="secondary" onclick="resetProductionMaterialForm()">ล้างฟอร์ม</button>
+    </div>
+    <p id="pm-material-status" class="note"></p>
+  </div>
+  <div id="pm-material-list" class="admin-material-list"></div>
+</section>
+<!-- END RAW MATERIALS ADMIN -->
+
+<!-- BOM / MATERIAL RECIPE ADMIN -->
+<section id="production-bom-admin" class="admin-window" hidden>
+  <h2>BOM & Product Recipe Management</h2>
+  <p class="note">สูตรวัสดุมาตรฐานแยกตามสินค้า · สี · ขนาด ทุกครั้งที่บันทึกจะสร้างเวอร์ชันใหม่พร้อมเหตุผลการเปลี่ยนสูตร งานที่เริ่มผลิตแล้วจะคงสูตรฉบับเดิม</p>
+  <div class="panel">
+    <div class="admin-material-form-grid">
+      <label>สินค้า<select id="pm-recipe-product" onchange="onProductionRecipeProductChange()"><option value="">กำลังโหลดสินค้า…</option></select></label>
+      <label>ขนาด<select id="pm-recipe-size" onchange="loadProductionMaterialRecipeHistory()"><option value="">เลือกขนาด</option></select></label>
+      <label>สี<input id="pm-recipe-color" type="text" value="*" placeholder="ระบุสี หรือ * สำหรับทุกสี"></label>
+      <label>เหตุผลการเปลี่ยนสูตร<input id="pm-recipe-reason" type="text" placeholder="เช่น ปรับปริมาณมาตรฐาน"></label>
+    </div>
+    <div class="admin-material-recipe-heading"><h3>Standard BOM · ปริมาณมาตรฐานต่อ 1 ชิ้น</h3><button type="button" class="secondary" onclick="addProductionRecipeItemRow()">+ เพิ่มวัตถุดิบ</button></div>
+    <div id="pm-recipe-items" class="admin-material-recipe-items"></div>
+    <div class="admin-material-actions">
+      <button type="button" onclick="saveProductionMaterialRecipeAdmin()">บันทึกเป็นเวอร์ชันใหม่</button>
+    </div>
+    <p id="pm-recipe-status" class="note"></p>
+  </div>
+  <div id="pm-recipe-current" class="admin-material-recipe-current"></div>
+  <div id="pm-recipe-history" class="admin-material-recipe-history"></div>
+</section>
+<!-- END BOM ADMIN -->
+
 </div> <!-- END UPLOAD AREA -->
 <footer>© 2026 ravvee1997</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app-core.js"></script>
+<script src="production-materials-admin.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
   await restoreOwnerAdminSession();
