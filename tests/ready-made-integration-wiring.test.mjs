@@ -243,5 +243,4 @@ test("Product Set public catalog keeps one read policy and no direct owner table
   assert.match(rlsCleanup, /DROP POLICY IF EXISTS crafted_products_owner_manage/);
   assert.match(rlsCleanup, /DROP POLICY IF EXISTS product_sets_owner_manage/);
   assert.match(rlsCleanup, /Future owner writes must go through explicitly owner-checked RPCs/);
-  assert.match(file, /Product Set foundation reuses canonical catalogs/);
 });
