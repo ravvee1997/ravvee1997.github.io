@@ -1675,7 +1675,7 @@ begin
   end if;
   return jsonb_build_object('success',true,'production_order_id',v_po.id,'started_workpieces',v_started,
     'unstarted_workpieces_skipped',v_unstarted,'schedule_entries_canceled',v_cancelled_entries);
-end $function$
+end $function$;
 
 
 
