@@ -1397,4 +1397,134 @@ $function$
 
 
 
+
+-- Component QC never creates standalone flower stock. A bouquet can enter
+-- finished-goods stock only after every mapped component is completed and passed.
+CREATE OR REPLACE FUNCTION public.record_production_workpiece_qc(p_workpiece_id bigint, p_result text, p_note text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_workpiece public.production_workpieces%rowtype;
+  v_actor uuid;
+  v_stock_id bigint;
+  v_component_count integer := 0;
+  v_unpassed_component_count integer := 0;
+begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'unauthorized';
+  end if;
+  if p_result not in ('passed','failed','rework') then
+    raise exception 'invalid_qc_result';
+  end if;
+
+  select * into v_workpiece
+  from public.production_workpieces
+  where id=p_workpiece_id
+  for update;
+  if not found then raise exception 'workpiece_not_found'; end if;
+
+  if not exists(select 1 from public.production_tasks t where t.workpiece_id=p_workpiece_id) then
+    raise exception 'workpiece_has_no_production_tasks';
+  end if;
+  if exists(select 1 from public.production_tasks t
+            where t.workpiece_id=p_workpiece_id and t.task_status<>'completed') then
+    raise exception 'workpiece_production_not_completed';
+  end if;
+
+  if v_workpiece.product_name is null or v_workpiece.product_slug is null or v_workpiece.size is null then
+    raise exception 'workpiece_product_snapshot_missing';
+  end if;
+
+  IF v_workpiece.source_kind = 'bouquet_component' THEN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.ready_made_bouquet_workpiece_components
+      WHERE component_workpiece_id = p_workpiece_id
+    ) THEN
+      RAISE EXCEPTION 'bouquet_component_parent_missing';
+    END IF;
+  END IF;
+
+  IF v_workpiece.source_kind = 'ready_made_bouquet' THEN
+    SELECT COUNT(*)::integer
+    INTO v_component_count
+    FROM public.ready_made_bouquet_workpiece_components
+    WHERE bouquet_workpiece_id = p_workpiece_id;
+
+    IF v_component_count = 0 THEN
+      RAISE EXCEPTION 'bouquet_components_missing';
+    END IF;
+
+    SELECT COUNT(*)::integer
+    INTO v_unpassed_component_count
+    FROM public.ready_made_bouquet_workpiece_components link
+    JOIN public.production_workpieces component
+      ON component.id = link.component_workpiece_id
+    WHERE link.bouquet_workpiece_id = p_workpiece_id
+      AND (
+        component.workpiece_status <> 'completed'
+        OR component.qc_status <> 'passed'
+      );
+
+    IF v_unpassed_component_count > 0 THEN
+      RAISE EXCEPTION 'bouquet_components_not_qc_passed';
+    END IF;
+  END IF;
+
+  v_actor:=coalesce(auth.uid(),'3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid);
+
+  insert into public.production_workpiece_quality_checks(workpiece_id,result,note,checked_by)
+  values(p_workpiece_id,p_result,nullif(trim(p_note),''),v_actor);
+
+  update public.production_workpieces
+  set qc_status=p_result,
+      stock_status=case
+        when v_workpiece.source_kind='bouquet_component' then 'not_eligible'
+        when p_result='passed' then 'in_stock'
+        else 'rejected'
+      end,
+      updated_at=now()
+  where id=p_workpiece_id;
+
+  IF p_result = 'passed' AND v_workpiece.source_kind <> 'bouquet_component' THEN
+    INSERT INTO public.finished_goods_stock(
+      workpiece_id, product_name, product_slug, size, color,
+      image_url, stock_status, source_kind
+    )
+    VALUES(
+      v_workpiece.id,
+      v_workpiece.product_name,
+      v_workpiece.product_slug,
+      v_workpiece.size,
+      v_workpiece.color,
+      v_workpiece.image_url,
+      'in_stock',
+      CASE
+        WHEN v_workpiece.source_kind = 'ready_made_bouquet' THEN 'ready_made_bouquet'
+        ELSE 'production'
+      END
+    )
+    ON CONFLICT(workpiece_id) DO UPDATE
+      SET stock_status='in_stock',
+          source_kind=EXCLUDED.source_kind,
+          updated_at=now()
+    RETURNING id INTO v_stock_id;
+  ELSIF v_workpiece.source_kind = 'ready_made_bouquet' AND p_result <> 'passed' THEN
+    UPDATE public.finished_goods_stock
+    SET stock_status='rejected', updated_at=now()
+    WHERE workpiece_id = p_workpiece_id;
+  END IF;
+
+  return jsonb_build_object(
+    'success',true,'workpiece_id',p_workpiece_id,'qc_result',p_result,
+    'stock_added',p_result='passed' AND v_workpiece.source_kind <> 'bouquet_component','stock_id',v_stock_id
+  );
+end;
+$function$
+
+
+
 COMMIT;
