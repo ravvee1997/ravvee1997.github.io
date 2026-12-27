@@ -4305,6 +4305,18 @@ function filterHandmadeCategory(category = 'all') {
 function applyStoreTheme(theme){
   const normalized = theme === 'dark' ? 'dark' : 'light';
   document.body.dataset.storeTheme = normalized;
+  const trackingLink = document.querySelector('.header-tracking-link');
+  if (trackingLink) {
+    if (normalized === 'dark') {
+      trackingLink.style.setProperty('background-color', '#806d62', 'important');
+      trackingLink.style.setProperty('color', '#ffffff', 'important');
+      trackingLink.style.setProperty('border-color', '#6f594d', 'important');
+    } else {
+      trackingLink.style.removeProperty('background-color');
+      trackingLink.style.removeProperty('color');
+      trackingLink.style.removeProperty('border-color');
+    }
+  }
   const button = document.getElementById('themeToggle');
   if(button){
     const nextTheme = normalized === 'dark' ? 'light' : 'dark';
