@@ -53,6 +53,6 @@ test("BOM versions preserve snapshots and do not rewrite started work", () => {
   assert.match(migration, /production_material_recipe_versions/);
   assert.match(migration, /recipe_snapshot/);
   assert.match(migration, /work_sessions/);
-  assert.match(migration, /production_material_readiness_status/);
+  assert.match(migration, /material_readiness_status/);
   assert.doesNotMatch(migration, /CREATE\s+TRIGGER/i);
 });
