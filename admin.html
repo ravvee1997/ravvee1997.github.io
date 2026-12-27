@@ -2786,6 +2786,19 @@ body.print-admin-order-bill
 
 /* Hide navigation while the printable order bill is open */
 body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important}
+
+.admin-cost-analysis-filter{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:14px 0}
+.admin-cost-analysis-filter label{display:flex;flex-direction:column;gap:5px;color:#746a62;font-size:12px}
+.admin-cost-analysis-filter input{min-height:36px;padding:7px 9px;border:1px solid #d9d0c8;border-radius:8px;background:#fff;color:#2e2926}
+.admin-cost-analysis-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.admin-cost-analysis-card{padding:13px;border:1px solid #e8ded5;border-radius:12px;background:#fffdfb}
+.admin-cost-analysis-card small{display:block;color:#83786f;font-size:11px}
+.admin-cost-analysis-card strong{display:block;margin-top:5px;color:#2e2926;font-size:19px}
+.admin-cost-analysis-table{width:100%;border-collapse:collapse;min-width:640px;background:#fff}
+.admin-cost-analysis-table th,.admin-cost-analysis-table td{padding:9px 10px;border-bottom:1px solid #eee7e0;text-align:left;font-size:12px;white-space:nowrap}
+.admin-cost-analysis-table th{background:#f7f2ec;color:#655a52}
+.admin-cost-analysis-empty{padding:14px;border:1px dashed #ddd1c7;border-radius:10px;color:#83786f;font-size:12px}
+@media(max-width:700px){.admin-cost-analysis-summary{grid-template-columns:1fr 1fr}.admin-cost-analysis-card strong{font-size:16px}}
 </style>
 <style>
 .admin-page-header{width:min(1100px,calc(100% - 28px));margin:20px auto 0;padding:16px 20px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -2982,12 +2995,14 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 <div class="admin-menu-group"><h3>🧰 Inventory &amp; Purchasing</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="production-materials-admin" onclick="showAdminSection('production-materials-admin')">🧵 Raw Materials · วัตถุดิบ</button>
 <button type="button" data-admin-section="production-bom-admin" onclick="showAdminSection('production-bom-admin')">🧩 BOM · สูตรวัสดุต่อสินค้า</button>
+<button type="button" onclick="window.location.href='production-planner.html#material-usage'">📊 Actual Usage · ใช้วัสดุจริง</button>
 </div></div>
 <div class="admin-menu-group"><h3>🚚 Shipping</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="shipping-admin" onclick="showAdminSection('shipping-admin')">🚚 บริการขนส่ง</button>
 </div></div>
 <div class="admin-menu-group"><h3>💼 Business &amp; Finance</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="discount-admin" onclick="showAdminSection('discount-admin')">🏷️ จัดการส่วนลด</button>
+<button type="button" data-admin-section="cost-analysis-admin" onclick="showAdminSection('cost-analysis-admin')">📈 Cost Analysis · วิเคราะห์ต้นทุน</button>
 </div></div>
 <div class="admin-menu-group"><h3>⚙️ Settings &amp; Export</h3><div class="admin-menu-buttons">
 <button type="button" data-admin-section="flower-admin" onclick="showAdminSection('flower-admin')">🌸 ข้อมูลดอกไม้</button>
@@ -3994,6 +4009,23 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] { color:#332
   </div>
   <div id="pm-recipe-current" class="admin-material-recipe-current"></div>
   <div id="pm-recipe-history" class="admin-material-recipe-history"></div>
+</section>
+<section id="cost-analysis-admin" class="admin-window" hidden>
+  <h2>Cost Analysis · ต้นทุนวัสดุผลิต</h2>
+  <p class="admin-section-note">เปรียบเทียบ Standard BOM กับ Actual Usage · แยกต้นทุน Rework และของเสีย · ใช้ต้นทุน snapshot ณ วันที่บันทึก</p>
+  <div class="admin-cost-analysis-filter">
+    <label>จากวันที่ <input type="date" id="cost-analysis-from"></label>
+    <label>ถึงวันที่ <input type="date" id="cost-analysis-to"></label>
+    <button type="button" onclick="loadProductionMaterialCostAnalysis()">แสดงผล</button>
+    <button type="button" class="secondary" onclick="exportProductionMaterialCostAnalysis()">Export CSV</button>
+  </div>
+  <div id="cost-analysis-status" class="admin-inline-status"></div>
+  <div id="cost-analysis-summary" class="admin-cost-analysis-summary"></div>
+  <h3>ต้นทุนแยกตามสินค้า</h3>
+  <div id="cost-analysis-by-product" class="admin-table-wrap"></div>
+  <h3>ต้นทุนแยกตามวัตถุดิบ</h3>
+  <div id="cost-analysis-by-material" class="admin-table-wrap"></div>
+  <p class="admin-section-note">รายงานนี้ไม่ใช่ระบบบัญชีเต็มรูปแบบ และไม่หักยอดวัตถุดิบคงเหลืออัตโนมัติ</p>
 </section>
 <!-- END BOM ADMIN -->
 
