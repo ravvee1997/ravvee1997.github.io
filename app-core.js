@@ -7801,9 +7801,7 @@ function editCraftedProductAdmin(id) {
   document.getElementById('crafted-product-minutes').value = product.production_standard_minutes ?? '';
   document.getElementById('crafted-product-description').value = product.description || '';
   document.getElementById('crafted-product-image').value = product.image_url || '';
-  document.getElementById('crafted-product-stages').value = (product.production_stages || []).map(stage =>
-    [stage.stage_name, stage.stage_order, stage.allocation_percent].join(' | ')
-  ).join('\n');
+  document.getElementById('crafted-product-stages').value = (product.production_stages || []).map(stage => stage.stage_name).join('\n');
   document.getElementById('crafted-product-active').checked = !!product.is_active;
   document.getElementById('crafted-product-order').value = product.display_order ?? 0;
   document.getElementById('crafted-product-form').scrollIntoView({behavior:'smooth',block:'start'});
@@ -7812,12 +7810,16 @@ function editCraftedProductAdmin(id) {
 async function saveCraftedProductAdmin(event) {
   event.preventDefault();
   const lines = document.getElementById('crafted-product-stages').value.split('\n').map(line => line.trim()).filter(Boolean);
-  const stages = lines.map((line,index) => {
-    const parts = line.split('|').map(value => value.trim());
-    return {stage_name:parts[0] || '', stage_order:Number(parts[1] || index+1), allocation_percent:Number(parts[2] || 0)};
-  });
-  if (stages.some(stage => !stage.stage_name || stage.stage_order < 1 || stage.allocation_percent <= 0)) {
-    productSetAdminStatus('crafted-product-status','กรุณาตรวจสอบขั้นตอนผลิต: ชื่อ ลำดับ และสัดส่วนเวลาต้องครบ');
+  const baseAllocation = lines.length ? Number((100 / lines.length).toFixed(2)) : 0;
+  const stages = lines.map((stageName,index) => ({
+    stage_name:stageName,
+    stage_order:index + 1,
+    allocation_percent:index === lines.length - 1
+      ? Number((100 - baseAllocation * (lines.length - 1)).toFixed(2))
+      : baseAllocation
+  }));
+  if (stages.some(stage => !stage.stage_name)) {
+    productSetAdminStatus('crafted-product-status','กรุณาระบุชื่อขั้นตอนผลิตให้ครบทุกบรรทัด');
     return;
   }
   const isActive = document.getElementById('crafted-product-active').checked;
