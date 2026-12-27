@@ -7,6 +7,7 @@ const migration = read("../supabase/migrations/20261227200000_product_set_produc
 const checkout = read("../supabase/functions/create-order/index.ts");
 const planner = read("../supabase/functions/production-planner/index.ts");
 const plannerPage = read("../production-planner.html");
+const archive = read("../supabase/functions/admin-order-archive/index.ts");
 
 test("Product Set checkout freezes assembly settings with the immutable order snapshot", () => {
   assert.match(checkout, /assembly_standard_minutes:Number\(set\.assembly_standard_minutes\)/);
@@ -62,4 +63,11 @@ test("planner gates Product Set assembly and exposes the component hierarchy", (
   assert.match(plannerPage, /ส่วนประกอบของชุดนี้/);
   assert.match(plannerPage, /productSetComponentsReady/);
   assert.match(plannerPage, /พร้อมประกอบชุดสินค้า/);
+});
+
+test("monthly order archive preserves Product Set snapshots and physical component relationships", () => {
+  assert.match(archive, /assembly_standard_minutes/);
+  assert.match(archive, /product_set_workpiece_components/);
+  assert.match(archive, /product_set_workpiece_components\.csv/);
+  assert.match(archive, /component_snapshot/);
 });
