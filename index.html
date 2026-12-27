@@ -2899,6 +2899,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
         <span>เลือกช่อสำเร็จรูป</span>
       </button>
+      <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
     </nav>
     <h2>Flower Gallery</h2>
     <p class="note">Our handmade collection</p>
@@ -2969,6 +2973,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
         <span>เลือกช่อสำเร็จรูป</span>
       </button>
+      <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
     </nav>
 
     <h2>Wrapping Options</h2>
@@ -3035,6 +3043,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       <button type="button" class="shop-switch-button" onclick="showFlowerPage()"><span>เลือกดอกไม้</span></button>
       <button type="button" class="shop-switch-button" onclick="showWrappingPage()"><span>เลือกวัสดุห่อ</span></button>
       <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()"><span>เลือกช่อสำเร็จรูป</span></button>
+      <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
     </nav>
     <h2>Ready-made Bouquet</h2>
     <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้</p>
@@ -3099,7 +3111,179 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 .ready-made-quantity-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ready-made-quantity-row input{width:76px;margin:0}
 @media(max-width:620px){.ready-made-product-grid{grid-template-columns:1fr 1fr}.ready-made-selected-layout{grid-template-columns:1fr}.ready-made-selected-layout img{max-width:140px}}
+
+/* Crafted products and Product Set storefront */
+#handmade-page { display: contents; }
+#handmade-page[hidden] { display: none !important; }
+.shop-page-switch {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.shop-switch-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 7px;
+  border: 1px solid #e8e1d8;
+  border-radius: 10px;
+  background: #fffdfb;
+  color: #665b52;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.shop-switch-button svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shop-switch-button.is-active {
+  background: #f3eee8;
+  border-color: #b9a99a;
+  color: #57483e;
+}
+.handmade-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px;
+  margin: 8px 0 24px;
+}
+.handmade-product-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #eee7df;
+  border-radius: 12px;
+  background: #fff;
+}
+.handmade-product-card > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #faf8f5;
+}
+.handmade-product-card-body { padding: 13px; }
+.handmade-product-card h3 {
+  margin: 0 0 7px;
+  color: #51483f;
+  font-size: 15px;
+}
+.handmade-product-card p {
+  margin: 0 0 8px;
+  color: #85796f;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.handmade-product-card .handmade-components {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #faf8f5;
+  color: #6d6259;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.handmade-product-card .handmade-price {
+  margin: 10px 0;
+  color: #51483f;
+  font-size: 17px;
+  font-weight: 700;
+}
+.handmade-product-card button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cfc4b9;
+  border-radius: 8px;
+  background: #806d62;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+.handmade-product-card button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.handmade-section-divider {
+  margin: 22px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid #eee7df;
+}
+.handmade-section-divider h2 { margin: 0 0 4px; font-size: 19px; color: #51483f; }
+.handmade-section-divider p { margin: 0; }
+@media (max-width: 1000px) {
+  .shop-page-switch { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 620px) {
+  .handmade-product-grid { grid-template-columns: 1fr; }
+  .handmade-product-card { display: grid; grid-template-columns: 112px minmax(0,1fr); }
+  .handmade-product-card > img { height: 100%; min-height: 150px; aspect-ratio: auto; }
+  .handmade-product-card-body { padding: 10px; }
+  .handmade-product-card h3 { font-size: 14px; }
+  .handmade-product-card .handmade-price { font-size: 15px; }
+}
+
+.cart-item-custom-details {
+  display: block;
+  margin-top: 5px;
+  color: #887b70;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.cart-item-custom-details small { display: block; }
 </style>
+
+<div id="handmade-page" hidden>
+  <section class="gallery-panel">
+    <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
+      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/></svg>
+        <span>เลือกดอกไม้</span>
+      </button>
+      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/></svg>
+        <span>เลือกวัสดุห่อ</span>
+      </button>
+      <button type="button" class="shop-switch-button" onclick="showReadyMadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1"/></svg>
+        <span>ช่อสำเร็จรูป</span>
+      </button>
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
+    </nav>
+    <h2>Crafted & Sets</h2>
+    <p class="note">สินค้าประดิษฐ์และชุดสินค้าที่จัดเตรียมไว้</p>
+    <p id="handmadeCatalogStatus" class="note">กำลังโหลดรายการสินค้า...</p>
+  </section>
+
+  <section class="product-panel">
+    <div class="product-panel-heading">
+      <h2>Crafted Products</h2>
+      <p class="note">สินค้าประดิษฐ์แฮนด์เมด</p>
+    </div>
+    <div id="craftedProductsGrid" class="handmade-product-grid">
+      <p class="note">กำลังโหลดสินค้า...</p>
+    </div>
+
+    <div class="handmade-section-divider">
+      <h2>Product Sets</h2>
+      <p class="note">ชุดสินค้าที่รวมชิ้นงานและการประกอบไว้ในชุดเดียว</p>
+    </div>
+    <div id="productSetsGrid" class="handmade-product-grid">
+      <p class="note">กำลังโหลดชุดสินค้า...</p>
+    </div>
+  </section>
+</div>
 
 <aside class="cart-summary">
   <section class="panel">
@@ -3184,6 +3368,18 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   <div class="total">
     <span class="summary-label">ช่อสำเร็จรูป</span>
     <span class="summary-price"><span id="readyMadeBouquetTotal">0</span> บาท</span>
+  </div>
+
+  <!-- Crafted Product Total -->
+  <div class="total">
+    <span class="summary-label">สินค้าประดิษฐ์</span>
+    <span class="summary-price"><span id="craftedProductTotal">0</span> บาท</span>
+  </div>
+
+  <!-- Product Set Total -->
+  <div class="total">
+    <span class="summary-label">ชุดสินค้า</span>
+    <span class="summary-price"><span id="productSetTotal">0</span> บาท</span>
   </div>
 
   <!-- Wrapping Total -->
@@ -3302,6 +3498,8 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
       <div id="billFlowerItems"></div>
       <div id="billReadyMadeBouquetItems"></div>
+      <div id="billCraftedProductItems"></div>
+      <div id="billProductSetItems"></div>
       <div id="billWrappingItems"></div>
 
    <div id="billProductSubtotal" class="bill-product-summary"></div>
@@ -3902,6 +4100,8 @@ function bottomNavGo(destination) {
     document.querySelector('.cart-summary')?.scrollIntoView({behavior:'smooth', block:'start'});
   } else if (destination === 'ready-made') {
     showReadyMadePage();
+  } else if (destination === 'handmade') {
+    showHandmadePage();
   }
 }
 // ===== END MOBILE / TABLET BOTTOM NAVIGATION =====
@@ -3911,6 +4111,7 @@ function bottomNavGo(destination) {
 function showWrappingPage() {
   document.getElementById('flower-page').hidden = true;
   document.getElementById('ready-made-page').hidden = true;
+  document.getElementById('handmade-page').hidden = true;
   document.getElementById('wrapping-page').hidden = false;
   setBottomNavActive('wrapping');
   window.scrollTo(0, 0);
@@ -3919,6 +4120,7 @@ function showWrappingPage() {
 function showFlowerPage() {
   document.getElementById('wrapping-page').hidden = true;
   document.getElementById('ready-made-page').hidden = true;
+  document.getElementById('handmade-page').hidden = true;
   document.getElementById('flower-page').hidden = false;
   setBottomNavActive('flowers');
   window.scrollTo(0, 0);
@@ -3927,9 +4129,20 @@ function showFlowerPage() {
 function showReadyMadePage() {
   document.getElementById('flower-page').hidden = true;
   document.getElementById('wrapping-page').hidden = true;
+  document.getElementById('handmade-page').hidden = true;
   document.getElementById('ready-made-page').hidden = false;
   setBottomNavActive('ready-made');
   void loadReadyMadeCatalog();
+  window.scrollTo(0, 0);
+}
+
+function showHandmadePage() {
+  document.getElementById('flower-page').hidden = true;
+  document.getElementById('wrapping-page').hidden = true;
+  document.getElementById('ready-made-page').hidden = true;
+  document.getElementById('handmade-page').hidden = false;
+  setBottomNavActive('handmade');
+  void loadCraftedSetStorefrontCatalog();
   window.scrollTo(0, 0);
 }
 // ===== END PAGE NAVIGATION =====
@@ -3999,7 +4212,7 @@ function addFlower() {
 
   // ค้นหาสินค้าแบบเดียวกันในตะกร้า
   const existingItem = cart.find(item =>
-    item.item_type !== 'ready_made_bouquet' &&
+    !['ready_made_bouquet','crafted_product','product_set'].includes(item.item_type) &&
     item.name === itemName &&
     item.price === unitPrice
   );
@@ -4045,7 +4258,7 @@ function renderCart() {
 
   if (cart.length === 0) {
     area.innerHTML =
-      '<p class="note">ยังไม่มีดอกไม้ในรายการ</p>';
+      '<p class="note">ยังไม่มีสินค้าในรายการ</p>';
   } else {
     area.innerHTML = cart.map((item, index) =>
       '<div class="cart-item">' +
@@ -4092,6 +4305,19 @@ function renderCart() {
                 : '<small>แบบต้นฉบับ</small>') +
             '</div>'
           : '') +
+        (item.item_type === 'product_set' && Array.isArray(item.component_details)
+          ? '<div class="cart-item-custom-details">' +
+              item.component_details.map(component =>
+                '<small>' +
+                String(component.product_name || 'ส่วนประกอบ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                (component.size ? ' · ' + String(component.size).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
+                (component.color ? ' · ' + String(component.color).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
+                ' × ' + Number(component.quantity || 0) +
+                '</small>'
+              ).join('') + '</div>'
+          : item.item_type === 'crafted_product'
+            ? '<div class="cart-item-custom-details"><small>สินค้าแฮนด์เมด</small></div>'
+            : '') +
 
         '<div class="cart-item-bottom">' +
           '<div class="cart-item-controls">' +
@@ -4136,14 +4362,14 @@ function removeFlower(index) {
 // ===== AUTO SHIPPING BOX SIZE =====
 function calculateShippingBoxSize() {
   // นับจำนวนดอกไม้ทั้งหมดในตะกร้า
-  const totalFlowers = cart.reduce(
-    (sum, item) => sum + (Number(item.qty) || 0) * (
-      item.item_type === 'ready_made_bouquet'
-        ? Math.max(1, Number(item.shipping_flower_count) || 1)
-        : 1
-    ),
-    0
-  );
+  const totalFlowers = cart.reduce((sum, item) => {
+    const quantity = Math.max(0, Number(item.qty) || 0);
+    if (item.item_type === 'crafted_product') return sum;
+    if (item.item_type === 'ready_made_bouquet' || item.item_type === 'product_set') {
+      return sum + quantity * Math.max(0, Number(item.shipping_flower_count) || 0);
+    }
+    return sum + quantity;
+  }, 0);
 
   if (totalFlowers === 0) return null;
 
@@ -4158,6 +4384,8 @@ function calculateShippingBoxSize() {
 function updateTotal() {
   const flowerTotalEl = document.getElementById('flowerTotal');
   const readyMadeBouquetTotalEl = document.getElementById('readyMadeBouquetTotal');
+  const craftedProductTotalEl = document.getElementById('craftedProductTotal');
+  const productSetTotalEl = document.getElementById('productSetTotal');
   const wrapTotalEl = document.getElementById('wrapTotal');
   const shippingFeeEl = document.getElementById('shippingFee');
   const grandTotalEl = document.getElementById('grandTotal');
@@ -4165,12 +4393,22 @@ function updateTotal() {
   const discountEl = document.getElementById('discountTotal');
   
   // 1. คำนวณยอดสินค้า
-  const flowerSum = cart.filter(item => item.item_type !== 'ready_made_bouquet').reduce(
+  const flowerSum = cart.filter(item => !['ready_made_bouquet','crafted_product','product_set'].includes(item.item_type)).reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
     0
   );
 
   const readyMadeBouquetSum = cart.filter(item => item.item_type === 'ready_made_bouquet').reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
+
+  const craftedProductSum = cart.filter(item => item.item_type === 'crafted_product').reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
+
+  const productSetSum = cart.filter(item => item.item_type === 'product_set').reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
     0
   );
@@ -4249,6 +4487,14 @@ shippingIslandFee = 0;
     readyMadeBouquetTotalEl.textContent = readyMadeBouquetSum.toLocaleString('th-TH');
   }
 
+  if (craftedProductTotalEl) {
+    craftedProductTotalEl.textContent = craftedProductSum.toLocaleString('th-TH');
+  }
+
+  if (productSetTotalEl) {
+    productSetTotalEl.textContent = productSetSum.toLocaleString('th-TH');
+  }
+
   if (wrapTotalEl) {
     wrapTotalEl.textContent =
       wrapSum.toLocaleString('th-TH');
@@ -4322,7 +4568,7 @@ if (cart.length && provider && !shippingReady) {
 } else {
 
   const grandTotal =
-    discountedSubtotal + (shippingReady ? shippingAmount : 0);
+    discountedSubtotal + craftedProductSum + productSetSum + (shippingReady ? shippingAmount : 0);
 
   grandTotalEl.textContent =
     grandTotal.toLocaleString('th-TH');
@@ -5010,9 +5256,15 @@ async function confirmOrder() {
   // ตรวจสอบข้อมูลผู้รับ
   if (!validateBillCustomerForm()) return;
 
-  // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการ
-  if (!Array.isArray(cart) || !cart.some(item => item.item_type === 'ready_made_bouquet' || (item.product_slug && item.item_type !== 'wrapping'))) {
-    alert('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
+  // ต้องมีสินค้าที่ผลิตได้อย่างน้อย 1 รายการ
+  if (!Array.isArray(cart) || !cart.some(item => item.product_slug && item.item_type !== 'wrapping')) {
+    alert('กรุณาเลือกสินค้าอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
+    return;
+  }
+
+  const hasNewCatalogItems = cart.some(item => ['crafted_product','product_set'].includes(item.item_type));
+  if (hasNewCatalogItems && !calculateShippingBoxSize()) {
+    alert('ยังไม่สามารถคำนวณขนาดกล่องจัดส่งสำหรับสินค้ากลุ่มนี้ที่ไม่มีดอกไม้ได้ค่ะ');
     return;
   }
 
@@ -5026,12 +5278,26 @@ async function confirmOrder() {
   }
 
   // แยกรายการดอกไม้และช่อสำเร็จรูป
-  const flowers = cart.filter(item => item.item_type !== 'ready_made_bouquet').map(item => ({
+  const flowers = cart.filter(item => !['ready_made_bouquet','crafted_product','product_set'].includes(item.item_type)).map(item => ({
     product_slug: item.product_slug,
     size: item.size,
     color: item.color || '',
     quantity: Number(item.qty),
     unit: item.unit || 'ชิ้น'
+  }));
+
+  const crafted_products = cart.filter(item => item.item_type === 'crafted_product').map(item => ({
+    product_slug: item.product_slug,
+    quantity: Number(item.qty),
+    expected_unit_price: Number(item.price),
+    expected_catalog_version: Number(item.catalog_version)
+  }));
+
+  const product_sets = cart.filter(item => item.item_type === 'product_set').map(item => ({
+    product_slug: item.product_slug,
+    quantity: Number(item.qty),
+    expected_unit_price: Number(item.price),
+    expected_component_version: Number(item.component_version)
   }));
 
   const ready_made_bouquets = cart.filter(item => item.item_type === 'ready_made_bouquet').map(item => ({
@@ -5095,6 +5361,8 @@ async function confirmOrder() {
 
     flowers,
     ready_made_bouquets,
+    crafted_products,
+    product_sets,
     wrapping
   };
 

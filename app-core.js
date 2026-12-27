@@ -6847,22 +6847,34 @@ function calculateBillDiscount(productSubtotal) {
 function renderOrderBill() {
   const flowerArea = document.getElementById('billFlowerItems');
   const bouquetArea = document.getElementById('billReadyMadeBouquetItems');
+  const craftedArea = document.getElementById('billCraftedProductItems');
+  const productSetArea = document.getElementById('billProductSetItems');
   const wrappingArea = document.getElementById('billWrappingItems');
   const subtotalArea = document.getElementById('billProductSubtotal');
 
-  if (!flowerArea || !bouquetArea || !wrappingArea || !subtotalArea) {
+  if (!flowerArea || !bouquetArea || !craftedArea || !productSetArea || !wrappingArea || !subtotalArea) {
     console.error('ไม่พบพื้นที่แสดงรายการในหน้าบิล');
     return;
   }
 
-  const flowerItems = cart.filter(item => item.item_type !== 'ready_made_bouquet');
+  const flowerItems = cart.filter(item => !['ready_made_bouquet','crafted_product','product_set'].includes(item.item_type));
   const bouquetItems = cart.filter(item => item.item_type === 'ready_made_bouquet');
+  const craftedItems = cart.filter(item => item.item_type === 'crafted_product');
+  const productSetItems = cart.filter(item => item.item_type === 'product_set');
 
   const flowerSum = flowerItems.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
     0
   );
   const bouquetSum = bouquetItems.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+  const craftedSum = craftedItems.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+  const productSetSum = productSetItems.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
     0
   );
@@ -6931,6 +6943,46 @@ function renderOrderBill() {
     }).join('');
   }
 
+  craftedArea.innerHTML = craftedItems.length
+    ? craftedItems.map(item => {
+        const name = escapeBillHTML(item.name || item.product_name || 'สินค้าแฮนด์เมด');
+        const qty = Number(item.qty || 0);
+        const total = Number(item.price || 0) * qty;
+        return `
+          <div class="bill-item">
+            <div class="bill-item-info">
+              <strong>${name}</strong>
+              <span>จำนวน ${qty} ชิ้น</span>
+            </div>
+            <strong class="bill-item-price">${formatBillPrice(total)}</strong>
+          </div>`;
+      }).join('')
+    : '';
+
+  productSetArea.innerHTML = productSetItems.length
+    ? productSetItems.map(item => {
+        const name = escapeBillHTML(item.name || item.product_name || 'ชุดสินค้า');
+        const qty = Number(item.qty || 0);
+        const total = Number(item.price || 0) * qty;
+        const components = Array.isArray(item.component_details) ? item.component_details : [];
+        const componentText = components.map(component => {
+          const label = escapeBillHTML(component.product_name || 'ส่วนประกอบ');
+          const size = component.size ? ' · ' + escapeBillHTML(component.size) : '';
+          const color = component.color ? ' · ' + escapeBillHTML(component.color) : '';
+          return label + size + color + ' × ' + Number(component.quantity || 0);
+        }).join(' / ');
+        return `
+          <div class="bill-item">
+            <div class="bill-item-info">
+              <strong>${name}</strong>
+              <span>จำนวน ${qty} ชุด</span>
+              ${componentText ? `<span>ส่วนประกอบ: ${componentText}</span>` : ''}
+            </div>
+            <strong class="bill-item-price">${formatBillPrice(total)}</strong>
+          </div>`;
+      }).join('')
+    : '';
+
   const bouquetWrappingItems = bouquetItems.flatMap(bouquet => (bouquet.wrapping_choices || []).map(choice => ({
     name: choice.material_name || 'วัสดุห่อ',
     default_name: choice.default_material_name || '',
@@ -6983,8 +7035,9 @@ function renderOrderBill() {
     }).join('');
   }
 
-  const productSubtotal = flowerSum + bouquetSum + wrappingSum;
-  const discountAmount = calculateBillDiscount(productSubtotal);
+  const discountableSubtotal = flowerSum + bouquetSum + wrappingSum;
+  const productSubtotal = discountableSubtotal + craftedSum + productSetSum;
+  const discountAmount = calculateBillDiscount(discountableSubtotal);
   const discountArea = document.getElementById('billDiscountDetails');
 
   if (discountArea) {
@@ -7012,6 +7065,14 @@ function renderOrderBill() {
     <div class="bill-summary-row">
       <span>รวมค่าช่อสำเร็จรูป</span>
       <strong>${formatBillPrice(bouquetSum)}</strong>
+    </div>
+    <div class="bill-summary-row">
+      <span>รวมค่าสินค้าประดิษฐ์</span>
+      <strong>${formatBillPrice(craftedSum)}</strong>
+    </div>
+    <div class="bill-summary-row">
+      <span>รวมค่า Product Set</span>
+      <strong>${formatBillPrice(productSetSum)}</strong>
     </div>
     <div class="bill-summary-row">
       <span>รวมค่าวัสดุห่อ</span>
@@ -8032,3 +8093,182 @@ async function saveProductSetAdmin(event) {
   } finally {if(submit)submit.disabled=false;}
 }
 /* ===== END PRODUCT SET + CRAFTED PRODUCT ADMIN ===== */
+
+
+// ===== PUBLIC CRAFTED PRODUCT + PRODUCT SET STOREFRONT =====
+let storefrontProductCatalog = { crafted_products: [], product_sets: [] };
+let storefrontProductCatalogLoaded = false;
+const CRAFTED_PRODUCT_STORE_CHECKOUT_ENABLED = false;
+const PRODUCT_SET_STORE_CHECKOUT_ENABLED = false;
+
+function escapeStorefrontHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[character]);
+}
+
+function safeStorefrontImageUrl(value) {
+  const raw = String(value || '').trim();
+  if (/^https:\/\/[^\s"'<>]+$/i.test(raw)) return raw;
+  if (/^images\/[a-z0-9_./-]+$/i.test(raw)) return raw;
+  return 'images/LOGO_ravvee1997_white.jpg';
+}
+
+function storefrontMoney(value) {
+  return Math.max(0, Number(value) || 0).toLocaleString('th-TH');
+}
+
+function renderCraftedProductStorefrontCard(product) {
+  const id = escapeStorefrontHtml(product.id);
+  const image = escapeStorefrontHtml(safeStorefrontImageUrl(product.image_url));
+  const name = escapeStorefrontHtml(product.name || 'สินค้าแฮนด์เมด');
+  const description = escapeStorefrontHtml(product.description || '');
+  return `
+    <article class="handmade-product-card">
+      <img src="${image}" alt="${name}" loading="lazy">
+      <div class="handmade-product-card-body">
+        <h3>${name}</h3>
+        ${description ? `<p>${description}</p>` : ''}
+        <div class="handmade-price">฿${storefrontMoney(product.retail_price)}</div>
+        <button type="button" disabled aria-disabled="true"
+          onclick="addCraftedProductToCart('${id}')">ยังไม่เปิดรับออเดอร์</button>
+      </div>
+    </article>`;
+}
+
+function renderProductSetStorefrontCard(product) {
+  const id = escapeStorefrontHtml(product.id);
+  const image = escapeStorefrontHtml(safeStorefrontImageUrl(product.image_url));
+  const name = escapeStorefrontHtml(product.name || 'ชุดสินค้า');
+  const description = escapeStorefrontHtml(product.description || '');
+  const components = Array.isArray(product.components) ? product.components : [];
+  const componentHtml = components.map(component => {
+    const label = escapeStorefrontHtml(component.product_name || 'ส่วนประกอบ');
+    const size = component.size ? ' · ' + escapeStorefrontHtml(component.size) : '';
+    const color = component.color ? ' · ' + escapeStorefrontHtml(component.color) : '';
+    return `<div>${label}${size}${color} × ${Math.max(1,Number(component.quantity)||1)}</div>`;
+  }).join('');
+  const skillFee = Number(product.skill_fee) > 0
+    ? `<p>ค่าฝีมือรวมในราคา ฿${storefrontMoney(product.skill_fee)}</p>`
+    : '';
+  return `
+    <article class="handmade-product-card">
+      <img src="${image}" alt="${name}" loading="lazy">
+      <div class="handmade-product-card-body">
+        <h3>${name}</h3>
+        ${description ? `<p>${description}</p>` : ''}
+        <div class="handmade-components">${componentHtml || 'รายละเอียดส่วนประกอบจะแสดงที่นี่'}</div>
+        ${skillFee}
+        <div class="handmade-price">฿${storefrontMoney(product.retail_price)}</div>
+        <button type="button" disabled aria-disabled="true"
+          onclick="addProductSetToCart('${id}')">ยังไม่เปิดรับออเดอร์</button>
+      </div>
+    </article>`;
+}
+
+function renderCraftedSetStorefrontCatalog() {
+  const craftedGrid = document.getElementById('craftedProductsGrid');
+  const setsGrid = document.getElementById('productSetsGrid');
+  const status = document.getElementById('handmadeCatalogStatus');
+  if (!craftedGrid || !setsGrid) return;
+
+  const crafted = Array.isArray(storefrontProductCatalog.crafted_products)
+    ? storefrontProductCatalog.crafted_products : [];
+  const sets = Array.isArray(storefrontProductCatalog.product_sets)
+    ? storefrontProductCatalog.product_sets : [];
+
+  craftedGrid.innerHTML = crafted.length
+    ? crafted.map(renderCraftedProductStorefrontCard).join('')
+    : '<p class="note">ยังไม่มีสินค้าประดิษฐ์ที่เปิดขายในขณะนี้</p>';
+  setsGrid.innerHTML = sets.length
+    ? sets.map(renderProductSetStorefrontCard).join('')
+    : '<p class="note">ยังไม่มีชุดสินค้าที่เปิดขายในขณะนี้</p>';
+
+  if (status) {
+    status.textContent = crafted.length || sets.length
+      ? 'แสดงเฉพาะสินค้าที่เปิดใช้งานและพร้อมผลิต'
+      : 'ขณะนี้ยังไม่มีสินค้าประดิษฐ์หรือชุดสินค้าที่เปิดขาย';
+  }
+}
+
+async function loadCraftedSetStorefrontCatalog(force = false) {
+  const status = document.getElementById('handmadeCatalogStatus');
+  if (storefrontProductCatalogLoaded && !force) {
+    renderCraftedSetStorefrontCatalog();
+    return;
+  }
+  if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+    if (status) status.textContent = 'ระบบเชื่อมต่อสินค้าไม่พร้อมใช้งาน';
+    return;
+  }
+
+  if (status) status.textContent = 'กำลังโหลดรายการสินค้า...';
+  const { data, error } = await supabaseClient.rpc('get_public_product_catalog');
+  if (error || !data || typeof data !== 'object') {
+    console.error('PUBLIC PRODUCT CATALOG ERROR:', error);
+    if (status) status.textContent = 'โหลดรายการสินค้าไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+    storefrontProductCatalogLoaded = false;
+    return;
+  }
+
+  storefrontProductCatalog = {
+    crafted_products: Array.isArray(data.crafted_products) ? data.crafted_products : [],
+    product_sets: Array.isArray(data.product_sets) ? data.product_sets : []
+  };
+  storefrontProductCatalogLoaded = true;
+  renderCraftedSetStorefrontCatalog();
+}
+
+function addCraftedProductToCart(productId) {
+  if (!CRAFTED_PRODUCT_STORE_CHECKOUT_ENABLED) {
+    alert('สินค้ากลุ่มนี้ยังไม่เปิดรับออเดอร์ค่ะ');
+    return;
+  }
+  const product = storefrontProductCatalog.crafted_products.find(item => String(item.id) === String(productId));
+  if (!product || !Array.isArray(cart)) return;
+  const existing = cart.find(item => item.item_type === 'crafted_product' &&
+    item.product_slug === product.slug && Number(item.catalog_version) === Number(product.catalog_version));
+  if (existing) {
+    existing.qty = Math.min(100, Number(existing.qty || 0) + 1);
+    existing.line_total = Number(existing.unit_price) * existing.qty;
+  } else {
+    const price = Number(product.retail_price) || 0;
+    cart.push({
+      item_type:'crafted_product',name:product.name,product_name:product.name,
+      product_slug:product.slug,image_url:product.image_url || null,
+      size:'ชิ้น',color:'',unit:'ชิ้น',qty:1,price,unit_price:price,line_total:price,
+      catalog_version:Number(product.catalog_version),
+      expected_catalog_version:Number(product.catalog_version)
+    });
+  }
+  renderCart();updateTotal();updateBottomNavCartCount();
+}
+
+function addProductSetToCart(productId) {
+  if (!PRODUCT_SET_STORE_CHECKOUT_ENABLED) {
+    alert('ชุดสินค้ายังไม่เปิดรับออเดอร์ค่ะ');
+    return;
+  }
+  const product = storefrontProductCatalog.product_sets.find(item => String(item.id) === String(productId));
+  if (!product || !Array.isArray(cart)) return;
+  const existing = cart.find(item => item.item_type === 'product_set' &&
+    item.product_slug === product.slug && Number(item.component_version) === Number(product.component_version));
+  if (existing) {
+    existing.qty = Math.min(100, Number(existing.qty || 0) + 1);
+    existing.line_total = Number(existing.unit_price) * existing.qty;
+  } else {
+    const price = Number(product.retail_price) || 0;
+    cart.push({
+      item_type:'product_set',name:product.name,product_name:product.name,
+      product_slug:product.slug,image_url:product.image_url || null,
+      size:'ชุดสินค้า',color:'',unit:'ชุด',qty:1,price,unit_price:price,line_total:price,
+      skill_fee:Number(product.skill_fee)||0,
+      component_version:Number(product.component_version),
+      expected_component_version:Number(product.component_version),
+      shipping_flower_count:Number(product.component_flower_count)||0,
+      component_details:Array.isArray(product.components) ? product.components : []
+    });
+  }
+  renderCart();updateTotal();updateBottomNavCartCount();
+}
+// ===== END PUBLIC CRAFTED PRODUCT + PRODUCT SET STOREFRONT =====

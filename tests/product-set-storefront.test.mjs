@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const storefront = read("../index.html");
+const appCore = read("../app-core.js");
+const checkout = read("../supabase/functions/create-order/index.ts");
+const migration = read("../supabase/migrations/20261227230000_public_crafted_set_catalog.sql");
+
+test("storefront has a separate page for crafted products and Product Sets", () => {
+  assert.match(storefront, /id="handmade-page"/);
+  assert.match(storefront, /id="craftedProductsGrid"/);
+  assert.match(storefront, /id="productSetsGrid"/);
+  assert.match(storefront, /function showHandmadePage\(\)/);
+  assert.match(appCore, /function loadCraftedSetStorefrontCatalog/);
+  assert.match(appCore, /rpc\('get_public_product_catalog'\)/);
+});
+
+test("public catalog exposes only active customer-safe product fields", () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.get_public_product_catalog/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_public_product_catalog\(\) TO anon,authenticated/);
+  assert.match(migration, /'component_flower_count'/);
+  assert.match(migration, /production_settings/);
+  assert.match(migration, /production_stage_templates/);
+  assert.match(migration, /ready_made_bouquet_production_settings/);
+  assert.doesNotMatch(migration, /jsonb_build_object\([\s\S]{0,500}'production_stages'/);
+  assert.doesNotMatch(migration, /'production_standard_minutes'|'unit_cost'|'assembly_standard_minutes'|'assembly_stage_name'/);
+  assert.doesNotMatch(migration, /'component_note'/);
+});
+
+test("crafted and Product Set checkout remain disabled until end-to-end approval", () => {
+  assert.match(appCore, /CRAFTED_PRODUCT_STORE_CHECKOUT_ENABLED = false/);
+  assert.match(appCore, /PRODUCT_SET_STORE_CHECKOUT_ENABLED = false/);
+  assert.match(checkout, /CRAFTED_PRODUCT_CHECKOUT_ENABLED = false/);
+  assert.match(checkout, /PRODUCT_SET_CHECKOUT_ENABLED = false/);
+  assert.match(appCore, /ยังไม่เปิดรับออเดอร์/);
+});
+
+test("checkout sends distinct crafted and Product Set arrays with stale-price guards", () => {
+  assert.match(storefront, /const crafted_products = cart\.filter\(item => item\.item_type === 'crafted_product'\)/);
+  assert.match(storefront, /expected_catalog_version/);
+  assert.match(storefront, /const product_sets = cart\.filter\(item => item\.item_type === 'product_set'\)/);
+  assert.match(storefront, /expected_component_version/);
+  assert.match(storefront, /    crafted_products,/);
+  assert.match(storefront, /    product_sets,/);
+});
+
+test("discount excludes crafted products and Product Sets, and zero-flower shipping is guarded", () => {
+  assert.match(checkout, /const discountableSubtotal = flowerSubtotal \+ readyMadeBouquetSubtotal \+ wrappingSubtotal/);
+  assert.match(checkout, /calculateDiscount\(discountableSubtotal, discount\)/);
+  assert.match(checkout, /shipping_box_size_requires_flower_count/);
+  assert.match(storefront, /!\['ready_made_bouquet','crafted_product','product_set'\]\.includes\(item\.item_type\)/);
+  assert.match(storefront, /craftedProductSum \+ productSetSum/);
+});
+
+test("cart and customer bill render crafted products and Product Sets separately", () => {
+  assert.match(storefront, /id="craftedProductTotal"/);
+  assert.match(storefront, /id="productSetTotal"/);
+  assert.match(storefront, /id="billCraftedProductItems"/);
+  assert.match(storefront, /id="billProductSetItems"/);
+  assert.match(appCore, /const craftedItems = cart\.filter\(item => item\.item_type === 'crafted_product'\)/);
+  assert.match(appCore, /const productSetItems = cart\.filter\(item => item\.item_type === 'product_set'\)/);
+  assert.match(appCore, /billCraftedProductItems/);
+  assert.match(appCore, /billProductSetItems/);
+});
+
+test("storefront and shared app scripts parse without JavaScript syntax errors", () => {
+  assert.doesNotThrow(() => new Script(appCore));
+  const inlineScripts = [...storefront.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(match => match[1]).filter(source => source.trim());
+  assert.ok(inlineScripts.length > 0);
+  for (const source of inlineScripts) {
+    assert.doesNotThrow(() => new Script(source));
+  }
+});
