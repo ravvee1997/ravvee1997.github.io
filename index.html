@@ -630,25 +630,19 @@ main{
   .shop-switch-button svg{width:18px;height:18px;flex-basis:18px}
 }
 
-/* ===== HANDMADE CATEGORY LAYOUT ===== */
-#handmade-page .gallery-panel{display:none}
-#handmade-page .product-panel{grid-column:1 / span 2;min-height:360px}
-#handmade-page .handmade-section-divider{
-  margin:22px 0 14px;
-  padding:18px 16px 12px;
-  border-top:1px solid #eee7df;
-  text-align:left;
-}
-#handmade-page .handmade-section-divider h2{
-  margin:0 0 6px;
-  text-align:left;
-  font-size:22px;
-}
+/* ===== HANDMADE CATEGORY FILTER LAYOUT ===== */
+#handmade-page .gallery-panel{display:flex;flex-direction:column;gap:14px;min-height:300px}
+#handmade-page .product-panel{grid-column:auto;min-height:360px}
+.handmade-category-panel h2{margin:0 0 6px;text-align:left;font-size:21px}
+.handmade-category-panel>.note{margin:0 0 14px;text-align:left}
+.handmade-category-filters{display:flex;flex-direction:column;gap:8px}
+.handmade-filter-button{width:100%;padding:11px 13px;border:1px solid #e5ddd3;border-radius:10px;background:#fffdfb;color:#65594f;font:inherit;text-align:left;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.handmade-filter-button.is-active{background:#806d62;border-color:#806d62;color:#fff}
+#handmade-page .handmade-section-divider{margin:8px 0 14px;padding:8px 0 10px;border-top:1px solid #eee7df;text-align:left}
+#handmade-page .handmade-section-divider h2{margin:0 0 6px;text-align:left;font-size:21px}
 #handmade-page .handmade-section-divider .note{text-align:left;margin:0}
 #handmade-page .handmade-product-grid{margin-bottom:24px}
-@media(max-width:1000px){
-  #handmade-page .product-panel{grid-column:1 / -1}
-}
+@media(max-width:1000px){#handmade-page .product-panel{grid-column:1 / -1}.handmade-category-filters{flex-direction:row;flex-wrap:wrap}.handmade-filter-button{width:auto;flex:1 1 auto;text-align:center}}
 
 /* ===== RESPONSIVE: MEDIUM SCREENS ===== */
 
@@ -2778,7 +2772,7 @@ body.print-admin-order-bill
   .shop-page-switch{display:none!important}
   .mobile-bottom-nav{
     position:fixed;left:0;right:0;bottom:0;z-index:3000;
-    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
     align-items:stretch;gap:0;
     min-height:60px;
     padding:5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
@@ -2924,10 +2918,6 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       <button type="button" class="shop-switch-button" onclick="showReadyMadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
         <span>เลือกช่อสำเร็จรูป</span>
-      </button>
-      <button type="button" class="shop-switch-button" onclick="showHandmadePage('sets')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v13H3zM2 5h20v3H2zM12 5v16"/><path d="M12 5C8 5 6 3 7 1.8 9 1 11 2.8 12 5Zm0 0c0-3 2-4.5 4-3.5 1.2 2.1-.4 3.5-4 3.5Z"/></svg>
-        <span>เซ็ตคู่</span>
       </button>
       <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
@@ -3276,32 +3266,16 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
 <div id="handmade-page" hidden>
   <section class="gallery-panel">
-    <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
-      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/></svg>
-        <span>เลือกดอกไม้</span>
-      </button>
-      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/></svg>
-        <span>เลือกวัสดุห่อ</span>
-      </button>
-      <button type="button" class="shop-switch-button" onclick="showReadyMadePage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1"/></svg>
-        <span>ช่อสำเร็จรูป</span>
-      </button>
-      <button type="button" class="shop-switch-button" onclick="showHandmadePage('sets')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v13H3zM2 5h20v3H2zM12 5v16"/><path d="M12 5C8 5 6 3 7 1.8 9 1 11 2.8 12 5Zm0 0c0-3 2-4.5 4-3.5 1.2 2.1-.4 3.5-4 3.5Z"/></svg>
-        <span>เซ็ตคู่</span>
-      </button>
-      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showHandmadePage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
-        <span>สินค้าอื่นๆ</span>
-      </button>
-    </nav>
-    <h2>สินค้าแฮนด์เมดอื่นๆ</h2>
-    <p class="note">ชิ้นงานแฮนด์เมดอื่นๆ ที่ไม่ใช่ดอกไม้ และเซ็ตช่อคู่ที่จัดไว้ให้</p>
-    <p id="handmadeCatalogStatus" class="note">กำลังโหลดรายการสินค้า...</p>
-  </section>
+    <div class="handmade-category-panel">
+      <h2>สินค้าแฮนด์เมด</h2>
+      <p class="note">เลือกหมวดสินค้าที่ต้องการดู</p>
+      <div class="handmade-category-filters" role="group" aria-label="กรองหมวดสินค้าแฮนด์เมด">
+        <button type="button" class="handmade-filter-button is-active" data-handmade-filter="all" aria-pressed="true" onclick="filterHandmadeCategory('all')">ทั้งหมด</button>
+        <button type="button" class="handmade-filter-button" data-handmade-filter="sets" aria-pressed="false" onclick="filterHandmadeCategory('sets')">เซ็ตช่อคู่</button>
+        <button type="button" class="handmade-filter-button" data-handmade-filter="crafted" aria-pressed="false" onclick="filterHandmadeCategory('crafted')">สินค้าอื่น ๆ</button>
+      </div>
+      <p id="handmadeCatalogStatus" class="note">กำลังโหลดรายการสินค้า...</p>
+    </div>  </section>
 
   <section class="product-panel">
     <div class="handmade-section-divider" id="productSetsSection">
@@ -4139,8 +4113,8 @@ function bottomNavGo(destination) {
     showReadyMadePage();
   } else if (destination === 'handmade') {
     showHandmadePage('crafted');
-  } else if (destination === 'product-sets') {
-    showHandmadePage('sets');
+  } else if (destination === 'handmade') {
+    showHandmadePage('all');
   }
 }
 // ===== END MOBILE / TABLET BOTTOM NAVIGATION =====
@@ -4180,14 +4154,28 @@ function showHandmadePage(section = 'crafted') {
   document.getElementById('wrapping-page').hidden = true;
   document.getElementById('ready-made-page').hidden = true;
   document.getElementById('handmade-page').hidden = false;
-  setBottomNavActive(section === 'sets' ? 'product-sets' : 'handmade');
+  setBottomNavActive('handmade');
   void loadCraftedSetStorefrontCatalog();
   window.scrollTo(0, 0);
-  if (section === 'sets') {
-    requestAnimationFrame(() => document.getElementById('productSetsSection')?.scrollIntoView({behavior:'smooth',block:'start'}));
-  } else if (section === 'crafted') {
-    requestAnimationFrame(() => document.getElementById('craftedProductsSection')?.scrollIntoView({behavior:'smooth',block:'start'}));
-  }
+  filterHandmadeCategory(section === 'sets' ? 'sets' : section === 'crafted' ? 'crafted' : 'all');
+}
+
+function filterHandmadeCategory(category = 'all') {
+  const showSets = category === 'all' || category === 'sets';
+  const showCrafted = category === 'all' || category === 'crafted';
+  ['productSetsSection','productSetsGrid'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !showSets;
+  });
+  ['craftedProductsSection','craftedProductsGrid'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !showCrafted;
+  });
+  document.querySelectorAll('[data-handmade-filter]').forEach(button => {
+    const active = button.dataset.handmadeFilter === category;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 }
 // ===== END PAGE NAVIGATION =====
   
@@ -5526,10 +5514,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   <button type="button" data-bottom-nav="ready-made" onclick="bottomNavGo('ready-made')" aria-label="เลือกช่อสำเร็จรูป">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
     <span class="nav-label">ช่อสำเร็จ</span>
-  </button>
-  <button type="button" data-bottom-nav="product-sets" onclick="bottomNavGo('product-sets')" aria-label="เซ็ตช่อคู่แบบสำเร็จ">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v13H3zM2 5h20v3H2zM12 5v16"/><path d="M12 5C8 5 6 3 7 1.8 9 1 11 2.8 12 5Zm0 0c0-3 2-4.5 4-3.5 1.2 2.1-.4 3.5-4 3.5Z"/></svg>
-    <span class="nav-label">เซ็ตคู่</span>
   </button>
   <button type="button" data-bottom-nav="handmade" onclick="bottomNavGo('handmade')" aria-label="สินค้าแฮนด์เมดอื่นๆ">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 8v9l8 4 8-4V8l-8-5Z"/><path d="m4 8 8 5 8-5M12 13v8M8 5l8 5"/></svg>
