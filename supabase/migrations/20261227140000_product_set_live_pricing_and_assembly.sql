@@ -194,7 +194,7 @@ CREATE OR REPLACE FUNCTION public.validate_active_crafted_product_production()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
-AS $
+AS $$
 BEGIN
   IF NEW.is_active THEN
     IF jsonb_typeof(NEW.production_stages) IS DISTINCT FROM 'array'
@@ -217,7 +217,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS crafted_products_require_production_stages ON public.crafted_products;
 CREATE TRIGGER crafted_products_require_production_stages
