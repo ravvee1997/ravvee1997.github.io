@@ -80,6 +80,12 @@ ALTER TABLE public.order_items
 
 -- Component workpieces are never standalone finished-flower stock.
 -- Parent bouquet workpieces reference the customer-facing bouquet order line.
+ALTER TABLE public.finished_goods_stock
+  DROP CONSTRAINT IF EXISTS finished_goods_stock_source_kind_check;
+ALTER TABLE public.finished_goods_stock
+  ADD CONSTRAINT finished_goods_stock_source_kind_check
+  CHECK (source_kind = ANY (ARRAY['production'::text, 'off_system'::text, 'ready_made_bouquet'::text]));
+
 ALTER TABLE public.production_workpieces
   DROP CONSTRAINT IF EXISTS production_workpiece_source_check;
 ALTER TABLE public.production_workpieces
@@ -1514,7 +1520,7 @@ begin
     RETURNING id INTO v_stock_id;
   ELSIF v_workpiece.source_kind = 'ready_made_bouquet' AND p_result <> 'passed' THEN
     UPDATE public.finished_goods_stock
-    SET stock_status='rejected', updated_at=now()
+    SET stock_status='removed', updated_at=now()
     WHERE workpiece_id = p_workpiece_id;
   END IF;
 
