@@ -89,7 +89,7 @@
           '<div class="pp-material-item-row" data-material-item-id="' + Number(item.id) + '" data-required="' + Number(item.required_quantity) + '">' +
             '<div class="pp-material-item-name"><strong>' + mrEscape(item.material_name_snapshot) + '</strong><small>ต้องใช้ ' +
               mrNumber(item.required_quantity) + ' ' + mrEscape(item.unit_snapshot) + '</small></div>' +
-            '<label>มีอยู่<input type="number" min="0" step="0.001" class="pp-material-available" value="' + Number(item.available_quantity) + '"></label>' +
+            '<label>มีอยู่<input type="number" min="0" step="0.001" class="pp-material-available" data-original-available="' + Number(item.available_quantity) + '" value="' + Number(item.available_quantity) + '" oninput="updateMaterialReadinessShortage(this)"></label>' +
             '<div class="pp-material-shortage">ขาด <strong>' + mrNumber(item.shortage_quantity) + '</strong> ' + mrEscape(item.unit_snapshot) + '</div>' +
             '<label>สถานะซื้อ<select class="pp-material-purchase" data-original-purchase="' + mrEscape(item.purchase_status) + '" onchange="updateMaterialReadinessShortage(this)">' +
               '<option value="to_buy"' + (item.purchase_status === "to_buy" ? " selected" : "") + '>ต้องซื้อ</option>' +
