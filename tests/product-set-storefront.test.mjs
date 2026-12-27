@@ -35,7 +35,7 @@ test("crafted and Product Set checkout remain disabled until end-to-end approval
   assert.match(appCore, /PRODUCT_SET_STORE_CHECKOUT_ENABLED = false/);
   assert.match(checkout, /CRAFTED_PRODUCT_CHECKOUT_ENABLED = false/);
   assert.match(checkout, /PRODUCT_SET_CHECKOUT_ENABLED = false/);
-  assert.match(storefront, /ยังไม่เปิดรับออเดอร์/);
+  assert.match(appCore, /ยังไม่เปิดรับออเดอร์/);
 });
 
 test("checkout sends distinct crafted and Product Set arrays with stale-price guards", () => {
