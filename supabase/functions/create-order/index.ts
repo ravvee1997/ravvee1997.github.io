@@ -451,6 +451,18 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
     snapshot.assembly_standard_minutes = Number(assemblySettings.assembly_standard_minutes);
     snapshot.assembly_stage_name = clean(assemblySettings.assembly_stage_name);
 
+    // Detect an owner edit that happened while checkout was reading the recipe.
+    const { data: currentBouquet, error: currentBouquetError } = await db
+      .from('ready_made_bouquets')
+      .select('recipe_version,retail_price,is_active')
+      .eq('id', bouquet.id)
+      .maybeSingle();
+    if (currentBouquetError || !currentBouquet || !currentBouquet.is_active ||
+        Number(currentBouquet.recipe_version) !== Number(bouquet.recipe_version) ||
+        Number(currentBouquet.retail_price) !== Number(bouquet.retail_price)) {
+      throw new Error('ช่อสำเร็จรูปมีการเปลี่ยนแปลงระหว่างทำรายการ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง');
+    }
+
     const unitPrice = numberValue(bouquet.retail_price);
     if (!Number.isFinite(unitPrice) || unitPrice < 0) {
       throw new Error('ราคาช่อสำเร็จรูปไม่ถูกต้อง');
