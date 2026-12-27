@@ -121,12 +121,12 @@ test('crafted product cards do not reference the Product Set-only gallery variab
   const start=appCore.indexOf('function renderCraftedProductStorefrontCard(product)');
   const end=appCore.indexOf('function renderProductSetStorefrontCard(product)',start);
   assert.ok(start>=0&&end>start);
-  assert.doesNotMatch(appCore.slice(start,end),/\\$\\{galleryHtml\\}/);
+  assert.doesNotMatch(appCore.slice(start,end),/\$\{galleryHtml\}/);
   assert.match(appCore.slice(end),/const galleryHtml=/);
 });
 
 test('Product Set gallery edits protect existing images and enforce the 20-image limit',()=>{
   assert.match(appCore,/productSetGalleryLoadFailed=true/);
-  assert.match(appCore,/productSetGalleryLoading\\|\\|/);
-  assert.match(appCore,/productSetPendingGalleryUrls\\.length\\+galleryFiles\\.length>20/);
+  assert.match(appCore,/productSetGalleryLoading\|\|/);
+  assert.match(appCore,/productSetPendingGalleryUrls\.length\+galleryFiles\.length>20/);
 });
