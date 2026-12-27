@@ -73,7 +73,7 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
   return { valid: errors.length === 0, errors };
 }
 
-export function createReadyMadeRecipeSnapshot(bouquet, recipeItems, flowerCatalog, createdAt = new Date().toISOString()) {
+export function createReadyMadeRecipeSnapshot(bouquet, recipeItems, flowerCatalog, createdAt = new Date().toISOString(), orderQuantity = 1) {
   const validation = validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog);
   if (!validation.valid) {
     const error = new Error("invalid_ready_made_recipe");
@@ -81,7 +81,7 @@ export function createReadyMadeRecipeSnapshot(bouquet, recipeItems, flowerCatalo
     throw error;
   }
 
-  const components = recipeItems.map(item => {
+  if (!Number.isSafeInteger(orderQuantity) || orderQuantity <= 0 || orderQuantity > 100) {\n    throw new Error("invalid_bouquet_order_quantity");\n  }\n\n  const components = recipeItems.map(item => {
     const flower = flowerCatalog.find(row => row.slug === item.flower_slug);
     const size = flower.sizes.find(row => String(row.name) === String(item.size));
     const quantity = Number(item.quantity);
@@ -91,7 +91,7 @@ export function createReadyMadeRecipeSnapshot(bouquet, recipeItems, flowerCatalo
       flower_slug: flower.slug,
       flower_name: flower.name_th || flower.name_en || flower.slug,
       size: String(item.size),
-      color: String(item.color || ""),
+      color: String(item.color || (Array.isArray(flower.colors) && flower.colors.length === 1 ? flower.colors[0] : "")),
       quantity,
       unit_cost: unitCost,
       line_cost: Number((quantity * unitCost).toFixed(2)),
