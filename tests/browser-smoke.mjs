@@ -187,6 +187,12 @@ await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
   if (await page.locator('#pp-daily-missions').count() !== 1) throw new Error('Production Planner daily mission checklist is missing');
+  if (await page.locator('#pp-performance-section').count() !== 1) throw new Error('Production performance report is missing');
+  if (await page.locator('#pp-performance-days').count() !== 1) throw new Error('Production performance range selector is missing');
+  if (await page.locator('button[onclick*="ppExportDailyMissionsCsv"]').count() !== 1) throw new Error('Daily mission CSV export is missing');
+  if (await page.locator('button[onclick*="ppExportProductionPerformanceCsv"]').count() !== 1) throw new Error('Production performance CSV export is missing');
+  if (!(await page.locator('script[src="production-performance.js"]').count())) throw new Error('Production performance logic is not loaded');
+  if (await page.evaluate(() => typeof window.RavveeProductionPerformance?.buildProductionPerformance) !== 'function') throw new Error('Production performance builder is unavailable');
   if (!(await page.locator('script[src="production-missions.js"]').count())) throw new Error('Production mission logic is not loaded');
   if (await page.evaluate(() => typeof window.RavveeProductionMissions?.buildDailyMissions) !== 'function') throw new Error('Production mission builder is unavailable');
   if (!(await page.locator('button[onclick*="admin.html"]').count())) throw new Error('Planner has no Admin Dashboard navigation button');
