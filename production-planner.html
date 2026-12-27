@@ -1571,6 +1571,7 @@ async function loadProductionPlanner() {
     const reworkResult = await supabaseClient.from("production_rework_cases").select("*").order("created_at", { ascending: false }).limit(1000);
     if (reworkResult.error) throw reworkResult.error;
     productionReworkCases = reworkResult.data || [];
+    productionPlannerData.production_rework_cases = productionReworkCases;
     renderProductionPlanner();
     await ppLoadDueDateChangeRequests();
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
@@ -1621,10 +1622,10 @@ function ppRenderDailyMissions(data) {
   }
   const orderHtml = result.orders.map(order => {
     const items = order.missions.map(item => {
-      const label = item.type === "production"
+      const label = ["production","rework"].includes(item.type)
         ? ppEscape(item.stageName) + ' · ' + ppEscape(item.productName)
         : ppEscape(item.productName);
-      const meta = item.type === "production"
+      const meta = ["production","rework"].includes(item.type)
         ? [item.size, item.color, item.workpieceNo ? "ชิ้น #" + item.workpieceNo : ""].filter(Boolean).map(ppEscape).join(" · ")
         : item.type === "final_qc" ? "ตรวจคุณภาพก่อนแพ็ก" : "เตรียมสินค้าเพื่อจัดส่ง";
       const state = item.completed ? "เสร็จแล้ว" : item.taskStatus === "in_progress" ? "กำลังทำ" : "รอทำ";
