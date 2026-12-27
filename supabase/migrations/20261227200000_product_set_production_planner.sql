@@ -1,3 +1,55 @@
+-- Freeze Product Set assembly settings at checkout. Production must never
+-- read today's catalog settings to decide how an already-paid order is built.
+ALTER TABLE public.product_set_order_snapshots
+  ADD COLUMN IF NOT EXISTS assembly_standard_minutes integer,
+  ADD COLUMN IF NOT EXISTS assembly_stage_name text;
+
+UPDATE public.product_set_order_snapshots snapshot
+SET assembly_standard_minutes=COALESCE(set_row.assembly_standard_minutes,1),
+    assembly_stage_name=COALESCE(NULLIF(BTRIM(set_row.assembly_stage_name),''),'ประกอบชุดสินค้า')
+FROM public.product_sets set_row
+WHERE set_row.id=snapshot.product_set_id
+  AND (snapshot.assembly_standard_minutes IS NULL OR snapshot.assembly_stage_name IS NULL);
+
+UPDATE public.product_set_order_snapshots
+SET assembly_standard_minutes=COALESCE(assembly_standard_minutes,1),
+    assembly_stage_name=COALESCE(NULLIF(BTRIM(assembly_stage_name),''),'ประกอบชุดสินค้า')
+WHERE assembly_standard_minutes IS NULL OR assembly_stage_name IS NULL;
+
+ALTER TABLE public.product_set_order_snapshots
+  ALTER COLUMN assembly_standard_minutes SET NOT NULL,
+  ALTER COLUMN assembly_stage_name SET NOT NULL,
+  ADD CONSTRAINT product_set_snapshot_assembly_minutes_positive
+    CHECK (assembly_standard_minutes > 0),
+  ADD CONSTRAINT product_set_snapshot_assembly_stage_name_nonempty
+    CHECK (BTRIM(assembly_stage_name) <> '');
+
+DO $$
+DECLARE
+  v_definition text;
+  v_old_columns text := 'set_unit_price,set_total,skill_fee,component_flower_count,component_snapshot';
+  v_new_columns text := 'set_unit_price,set_total,skill_fee,component_flower_count,assembly_standard_minutes,assembly_stage_name,component_snapshot';
+  v_old_values text := '      (v_snapshot->>''skill_fee'')::numeric,' || chr(10) ||
+                       '      (v_snapshot->>''component_flower_count'')::integer,' || chr(10) ||
+                       '      v_snapshot->''component_snapshot''';
+  v_new_values text := '      (v_snapshot->>''skill_fee'')::numeric,' || chr(10) ||
+                       '      (v_snapshot->>''component_flower_count'')::integer,' || chr(10) ||
+                       '      (v_snapshot->>''assembly_standard_minutes'')::integer,' || chr(10) ||
+                       '      v_snapshot->>''assembly_stage_name'',' || chr(10) ||
+                       '      v_snapshot->''component_snapshot''';
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.create_order_transaction(jsonb,jsonb,jsonb,jsonb,jsonb,jsonb)'::regprocedure
+  ) INTO v_definition;
+  IF position(v_old_columns IN v_definition)=0 OR position(v_old_values IN v_definition)=0 THEN
+    RAISE EXCEPTION 'product_set_snapshot_assembly_patch_target_not_found';
+  END IF;
+  v_definition:=replace(v_definition,v_old_columns,v_new_columns);
+  v_definition:=replace(v_definition,v_old_values,v_new_values);
+  EXECUTE v_definition;
+END;
+$$;
+
 -- Product Set + crafted-product production lifecycle.
 -- Keeps existing flower and ready-made bouquet generation intact, then appends
 -- immutable-snapshot workpieces for crafted products and Product Set units.
@@ -305,7 +357,7 @@ BEGIN
               image_url,source_kind,stock_status
             ) VALUES (
               v_po_id,v_item.id,v_bouquet_unit,v_component->>'product_name',
-              'ready-made-bouquet:'||v_component->>'product_slug',
+              'ready-made-bouquet:'||(v_component->>'product_slug'),
               'ช่อสำเร็จรูป',NULL,NULL,'ready_made_bouquet','not_eligible'
             ) RETURNING id INTO v_bouquet_id;
 
@@ -367,7 +419,7 @@ BEGIN
               standard_unit_minutes,estimated_minutes,task_status
             ) VALUES (
               v_po_id,v_item.id,v_bouquet_id,NULL,
-              v_component->>'product_name','ready-made-bouquet:'||v_component->>'product_slug',
+              v_component->>'product_name','ready-made-bouquet:'||(v_component->>'product_slug'),
               'ช่อสำเร็จรูป',1,v_component->'recipe_snapshot'->>'assembly_stage_name',
               999999,v_standard,v_standard,'pending'
             );
@@ -378,11 +430,7 @@ BEGIN
         END IF;
       END LOOP;
 
-      v_standard := COALESCE((
-        SELECT ps.assembly_standard_minutes
-        FROM public.product_sets ps
-        WHERE ps.id=v_set_snapshot.product_set_id
-      ),0);
+      v_standard := v_set_snapshot.assembly_standard_minutes;
       IF v_standard < 1 THEN RAISE EXCEPTION 'product_set_assembly_settings_missing:%',v_item.id; END IF;
       v_expected_task_count := v_expected_task_count + 1;
       v_added_minutes := v_added_minutes + v_standard;
@@ -392,12 +440,12 @@ BEGIN
         product_name,product_slug,size,quantity,stage_name,stage_order,
         standard_unit_minutes,estimated_minutes,task_status
       )
-      SELECT v_po_id,v_item.id,v_parent_id,NULL,
+      VALUES (
+        v_po_id,v_item.id,v_parent_id,NULL,
         v_item.product_name,'product-set:'||v_item.product_slug,'ชุดสินค้า',1,
-        ps.assembly_stage_name,999999,ps.assembly_standard_minutes,
-        ps.assembly_standard_minutes,'pending'
-      FROM public.product_sets ps
-      WHERE ps.id=v_set_snapshot.product_set_id;
+        v_set_snapshot.assembly_stage_name,999999,v_set_snapshot.assembly_standard_minutes,
+        v_set_snapshot.assembly_standard_minutes,'pending'
+      );
     END LOOP;
   END LOOP;
 
