@@ -103,7 +103,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const readyMadeBottomNav = page.locator('.mobile-bottom-nav [data-bottom-nav="ready-made"]');
   if (!(await readyMadeBottomNav.isVisible())) throw new Error('Mobile bottom navigation has no Ready-made Bouquet item');
-  const expectedNavOrder = ['flowers', 'wrapping', 'ready-made', 'cart', 'admin'];
+  const expectedNavOrder = ['flowers', 'wrapping', 'ready-made', 'handmade', 'product-sets', 'cart', 'admin'];
   const actualNavOrder = await page.locator('.mobile-bottom-nav [data-bottom-nav]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bottom-nav')));
   if (JSON.stringify(actualNavOrder) !== JSON.stringify(expectedNavOrder)) {
     throw new Error('Mobile bottom navigation order is incorrect: ' + actualNavOrder.join(', '));
@@ -113,6 +113,11 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   }
   await readyMadeBottomNav.click();
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Mobile Ready-made Bouquet navigation did not open its page');
+  await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').click();
+  if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade-other navigation did not open its page');
+  await page.locator('.mobile-bottom-nav [data-bottom-nav="product-sets"]').click();
+  if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile paired-set navigation did not open its page');
+  if (!(await page.locator('#productSetsSection').isVisible())) throw new Error('Mobile paired-set navigation did not reach the paired-set section');
 });
 
 await checkPage('admin.html', async (page, appRequests) => {
