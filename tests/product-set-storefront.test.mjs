@@ -11,16 +11,23 @@ const checkout = read("../supabase/functions/create-order/index.ts");
 const migration = read("../supabase/migrations/20261227230000_public_crafted_set_catalog.sql");
 const galleryMigration = read("../supabase/migrations/20261228010000_product_set_image_gallery.sql");
 
-test("storefront has a separate page for crafted products and Product Sets", () => {
-  assert.match(storefront, /id="handmade-page"/);
-  assert.match(storefront, /id="craftedProductsGrid"/);
-  assert.match(storefront, /id="productSetsGrid"/);
-  assert.match(storefront, /function showHandmadePage\(section = 'crafted'\)/);
-  assert.match(storefront, /data-bottom-nav="product-sets"/);
-  assert.match(storefront, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
-  assert.match(storefront, /\.shop-page-switch\{display:none!important\}/);
+test("storefront combines paired sets and separately sold products on one filterable page", () => {
+  assert.ok(storefront.includes('id="handmade-page"'));
+  assert.ok(storefront.includes('id="craftedProductsGrid"'));
+  assert.ok(storefront.includes('id="productSetsGrid"'));
+  assert.ok(storefront.includes('<h2>เซ็ตและสินค้าเพิ่มเติม</h2>'));
+  assert.ok(storefront.includes('data-handmade-filter="all"'));
+  assert.ok(storefront.includes('data-handmade-filter="sets"'));
+  assert.ok(storefront.includes('data-handmade-filter="crafted"'));
+  assert.ok(storefront.includes("function showHandmadePage(section = 'all')"));
+  assert.ok(storefront.includes("function filterHandmadeCategory(category = 'all')"));
+  assert.ok(storefront.includes('data-bottom-nav="handmade"'));
+  assert.ok(storefront.includes('<span class="nav-label">เซ็ตและสินค้าเพิ่มเติม</span>'));
+  assert.doesNotMatch(storefront, /data-bottom-nav="product-sets"/);
+  assert.ok(storefront.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
+  assert.ok(storefront.includes('.shop-page-switch{display:none!important}'));
   assert.match(appCore, /function loadCraftedSetStorefrontCatalog/);
-  assert.match(appCore, /rpc\('get_public_product_catalog'\)/);
+  assert.ok(appCore.includes("rpc('get_public_product_catalog')"));
 });
 
 test("public catalog exposes only active customer-safe product fields", () => {

@@ -37,8 +37,8 @@ async function checkPage(path, checks) {
     const mobileEntry = path === 'index.html'
       ? page.locator('.owner-login-icon')
       : page.locator('#owner-panel');
-    if (path === 'index.html' && !(await page.locator('.mobile-bottom-nav a[data-bottom-nav="admin"][href="admin.html"]').isVisible())) {
-      throw new Error('Mobile bottom navigation has no working Admin login link');
+    if (path === 'index.html' && !(await page.locator('.owner-login-icon[href="admin.html"]').isVisible())) {
+      throw new Error('Owner login entry is not visible on mobile');
     }
     if (path !== 'status.html' && !(await mobileEntry.isVisible())) {
       throw new Error('Owner/login entry is not visible at the mobile viewport');
@@ -119,7 +119,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   }
   const readyMadeBottomNav = page.locator('.mobile-bottom-nav [data-bottom-nav="ready-made"]');
   if (!(await readyMadeBottomNav.isVisible())) throw new Error('Mobile bottom navigation has no Ready-made Bouquet item');
-  const expectedNavOrder = ['flowers', 'wrapping', 'ready-made', 'handmade', 'product-sets', 'cart', 'admin'];
+  const expectedNavOrder = ['flowers', 'wrapping', 'ready-made', 'handmade', 'cart'];
   const actualNavOrder = await page.locator('.mobile-bottom-nav [data-bottom-nav]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bottom-nav')));
   if (JSON.stringify(actualNavOrder) !== JSON.stringify(expectedNavOrder)) {
     throw new Error('Mobile bottom navigation order is incorrect: ' + actualNavOrder.join(', '));
@@ -130,9 +130,14 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await readyMadeBottomNav.click();
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Mobile Ready-made Bouquet navigation did not open its page');
   await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').click();
-  if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade-other navigation did not open its page');
-  await page.locator('.mobile-bottom-nav [data-bottom-nav="product-sets"]').click();
-  if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile paired-set navigation did not open its page');
+  if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade category navigation did not open its page');
+  const handmadeFilters = page.locator('#handmade-page [data-handmade-filter]');
+  if (await handmadeFilters.count() !== 3) throw new Error('Combined handmade category must expose exactly three filters');
+  await page.locator('#handmade-page [data-handmade-filter="sets"]').click();
+  if (!(await page.locator('#productSetsSection').isVisible())) throw new Error('Paired-set filter did not show the paired-set section');
+  await page.locator('#handmade-page [data-handmade-filter="crafted"]').click();
+  if (!(await page.locator('#craftedProductsSection').isVisible())) throw new Error('Separately sold products filter did not show the crafted-products section');
+  await page.locator('#handmade-page [data-handmade-filter="all"]').click();
   if (!(await page.locator('#productSetsSection').isVisible())) throw new Error('Mobile paired-set navigation did not reach the paired-set section');
 });
 
