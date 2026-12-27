@@ -3699,7 +3699,7 @@ async function selectReadyMadeBouquet(bouquetId) {
       }
       const initial = choices.find(choice => choice.is_default) || choices[0];
       const initialColors = Array.isArray(initial.colors) ? initial.colors : [];
-      const initialColor = initial.id === slot.default_material_id && slot.default_color && initialColors.includes(slot.default_color)
+      const initialColor = Number(initial.material_id) === Number(slot.default_material_id) && slot.default_color && initialColors.includes(slot.default_color)
         ? slot.default_color
         : (initialColors[0] || '');
       selectedReadyMadeWrappingChoices[index] = {
@@ -3736,7 +3736,9 @@ async function selectReadyMadeBouquet(bouquetId) {
           materialSelect.addEventListener('change',() => {
             const nextChoice = choices.find(choice => String(choice.material_id) === materialSelect.value) || choices[0];
             const nextColors = Array.isArray(nextChoice.colors) ? nextChoice.colors : [];
-            const nextColor = nextColors[0] || '';
+            const nextColor = Number(nextChoice.material_id) === Number(slot.default_material_id) && slot.default_color && nextColors.includes(slot.default_color)
+              ? slot.default_color
+              : (nextColors[0] || '');
             selectedReadyMadeWrappingChoices[index] = {
               ...selectedReadyMadeWrappingChoices[index],
               material_id:Number(nextChoice.material_id),
@@ -4070,7 +4072,17 @@ function renderCart() {
                 ' × ' + Number(component.quantity || 0) +
                 '</small>'
               ).join('') +
-              (item.is_color_customized ? '<strong class="cart-customization-tag">ปรับแต่งสีดอกไม้</strong>' : '<small>แบบต้นฉบับ</small>') +
+              (Array.isArray(item.wrapping_choices) ? item.wrapping_choices.map(choice =>
+                '<small>วัสดุห่อ · ' +
+                String(choice.slot_label || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                ': ' + String(choice.material_name || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                (choice.color ? ' · ' + String(choice.color).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
+                ' × ' + Number(choice.quantity || 0) + ' · ' +
+                (Number(choice.unit_price || 0) * Number(choice.quantity || 0)).toLocaleString('th-TH') + ' บาท</small>'
+              ).join('') : '') +
+              (item.customization_labels?.length
+                ? item.customization_labels.map(label => '<strong class="cart-customization-tag">' + String(label).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</strong>').join('')
+                : '<small>แบบต้นฉบับ</small>') +
             '</div>'
           : '') +
 
@@ -4156,10 +4168,18 @@ function updateTotal() {
     0
   );
 
-  const wrapSum = wrappingCart.reduce(
+  const looseWrappingSum = wrappingCart.reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
     0
   );
+  const bouquetWrappingSum = cart.filter(item => item.item_type === 'ready_made_bouquet').reduce(
+    (sum,item) => sum + (Array.isArray(item.wrapping_choices) ? item.wrapping_choices.reduce(
+      (slotSum,choice) => slotSum + Number(choice.unit_price || 0) * Number(choice.quantity || 0) * Number(item.qty || 0),
+      0
+    ) : 0),
+    0
+  );
+  const wrapSum = looseWrappingSum + bouquetWrappingSum;
 
 // 2. รีเซ็ตค่าจัดส่งก่อนคำนวณใหม่
 shippingBaseFee = 0;
@@ -5012,7 +5032,12 @@ async function confirmOrder() {
     quantity: Number(item.qty),
     expected_unit_price: Number(item.price),
     expected_recipe_version: Number(item.recipe_version),
-    component_colors: Array.isArray(item.component_colors) ? item.component_colors : []
+    component_colors: Array.isArray(item.component_colors) ? item.component_colors : [],
+    wrapping_choices: Array.isArray(item.wrapping_choices) ? item.wrapping_choices.map(choice => ({
+      slot_id: choice.slot_id,
+      material_id: choice.material_id,
+      color: choice.color || ''
+    })) : []
   }));
 
   // แปลงข้อมูลวัสดุห่อจาก wrappingCart
