@@ -22,41 +22,6 @@ function json(body: unknown, status = 200) {
   });
 }
 
-async function fetchAllByColumn(
-  admin: any,
-  table: string,
-  selectColumns: string,
-  filterColumn: string,
-  values: number[],
-  orderColumn: string
-) {
-  const rows: any[] = [];
-  const batchSize = 100;
-  const pageSize = 1000;
-
-  for (let i = 0; i < values.length; i += batchSize) {
-    const batch = values.slice(i, i + batchSize);
-    const { count, error: countError } = await admin
-      .from(table)
-      .select(orderColumn, { count: "exact", head: true })
-      .in(filterColumn, batch);
-    if (countError) return { data: null, error: countError };
-
-    for (let offset = 0; offset < (count || 0); offset += pageSize) {
-      const { data, error } = await admin
-        .from(table)
-        .select(selectColumns)
-        .in(filterColumn, batch)
-        .order(orderColumn, { ascending: true })
-        .range(offset, offset + pageSize - 1);
-      if (error) return { data: null, error };
-      rows.push(...(data || []));
-    }
-  }
-
-  return { data: rows, error: null };
-}
-
 function bangkokDate(offsetDays = 0) {
   const now = new Date(Date.now() + offsetDays * 86400000);
   return new Intl.DateTimeFormat("en-CA", {
@@ -672,12 +637,15 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, entries, sessions, calendar, overtimeLogs, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
+        admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
         admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
         admin.from("production_calendar_overtime_log").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("created_at", { ascending: false }).limit(1000),
+        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,source_kind,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
+        admin.from("production_workpiece_quality_checks").select("*").order("checked_at", { ascending: false }).limit(5000),
         admin.from("production_stock_batches").select("*").order("created_at", { ascending: false }).limit(100),
         admin.from("production_settings").select("*").eq("is_active", true).order("product_name", { ascending: true }).order("size", { ascending: true }),
         admin.from("finished_goods_stock").select("*").order("added_at", { ascending: false }).limit(3000),
@@ -686,44 +654,12 @@ Deno.serve(async (req) => {
         admin.from("finished_goods_stock_intake_logs").select("id,note,source_kind,quantity,created_at").order("created_at", { ascending: false }).limit(1000),
       ]);
 
-      const initialErrors = [orders, entries, sessions, calendar, overtimeLogs, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs].filter((r) => r.error);
-      if (initialErrors.length) {
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs].filter((r) => r.error);
+      if (errors.length) {
         return json({
           success: false,
           error: "dashboard_query_failed",
-          details: initialErrors.map((r) => r.error?.message),
-        }, 500);
-      }
-
-      const productionOrderIds = (orders.data || []).map((row: any) => Number(row.id));
-      const [tasks, workpieces] = await Promise.all([
-        fetchAllByColumn(admin, "production_tasks", "*", "production_order_id", productionOrderIds, "id"),
-        fetchAllByColumn(admin, "production_workpieces", "id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,source_kind,product_name,product_slug,size,color,image_url", "production_order_id", productionOrderIds, "id"),
-      ]);
-
-      if (tasks.error || workpieces.error) {
-        return json({
-          success: false,
-          error: "dashboard_production_detail_query_failed",
-          details: [tasks.error?.message, workpieces.error?.message].filter(Boolean),
-        }, 500);
-      }
-
-      const workpieceIds = (workpieces.data || []).map((piece: any) => Number(piece.id));
-      const qualityChecks = await fetchAllByColumn(
-        admin,
-        "production_workpiece_quality_checks",
-        "id,workpiece_id,result,note,checked_at",
-        "workpiece_id",
-        workpieceIds,
-        "id"
-      );
-
-      if (qualityChecks.error) {
-        return json({
-          success: false,
-          error: "dashboard_quality_check_query_failed",
-          details: [qualityChecks.error.message],
+          details: errors.map((r) => r.error?.message),
         }, 500);
       }
 
