@@ -7759,6 +7759,11 @@ async function saveCraftedProductAdmin(event) {
     productSetAdminStatus('crafted-product-status','กรุณาตรวจสอบขั้นตอนผลิต: ชื่อ ลำดับ และสัดส่วนเวลาต้องครบ');
     return;
   }
+  const isActive = document.getElementById('crafted-product-active').checked;
+  if (isActive && stages.length === 0) {
+    productSetAdminStatus('crafted-product-status','ก่อนเปิดใช้งาน ต้องกำหนดขั้นตอนผลิตอย่างน้อย 1 ขั้นตอน');
+    return;
+  }
   if (stages.length && Math.abs(stages.reduce((sum,stage)=>sum+stage.allocation_percent,0)-100) > 0.01) {
     productSetAdminStatus('crafted-product-status','สัดส่วนเวลาของทุกขั้นตอนต้องรวมกันเท่ากับ 100%');
     return;
@@ -7772,7 +7777,7 @@ async function saveCraftedProductAdmin(event) {
     retail_price:Number(document.getElementById('crafted-product-price').value),
     production_standard_minutes:Number(document.getElementById('crafted-product-minutes').value),
     production_stages:stages,
-    is_active:document.getElementById('crafted-product-active').checked,
+    is_active:isActive,
     display_order:Number(document.getElementById('crafted-product-order').value || 0)
   };
   productSetAdminStatus('crafted-product-status','กำลังบันทึก...');
