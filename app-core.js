@@ -928,7 +928,9 @@ async function loadAdminOrderDetail(orderId) {
   items,
   history,
   paymentSubmissions = [],
-  readyMadeBouquetSnapshots = []
+  readyMadeBouquetSnapshots = [],
+  productSetSnapshots = [],
+  craftedProductSnapshots = []
 } = data;
 
 // ตรวจสอบข้อมูลการแจ้งชำระเงินที่ได้รับจาก Server
@@ -1086,6 +1088,8 @@ adminBillPage.innerHTML = `
       </div>
       <div id="adminSavedBillFlowerItems"></div>
       <div id="adminSavedBillReadyMadeBouquetItems"></div>
+      <div id="adminSavedBillCraftedProductItems"></div>
+      <div id="adminSavedBillProductSetItems"></div>
       <div id="adminSavedBillWrappingItems"></div>
       <div id="adminSavedBillProductSubtotal"></div>
     </section>
@@ -1187,6 +1191,12 @@ function renderAdminSavedBill() {
   const bouquetContainer =
     adminBillPage.querySelector('#adminSavedBillReadyMadeBouquetItems');
 
+  const craftedContainer =
+    adminBillPage.querySelector('#adminSavedBillCraftedProductItems');
+
+  const productSetContainer =
+    adminBillPage.querySelector('#adminSavedBillProductSetItems');
+
   const wrappingContainer =
     adminBillPage.querySelector('#adminSavedBillWrappingItems');
 
@@ -1205,6 +1215,8 @@ function renderAdminSavedBill() {
   [
     flowerContainer,
     bouquetContainer,
+    craftedContainer,
+    productSetContainer,
     wrappingContainer,
     subtotalContainer,
     discountContainer,
@@ -1320,6 +1332,25 @@ adminBillPage.classList.toggle(
       flowerContainer.appendChild(row);
     } else if (item.item_type === 'ready_made_bouquet') {
       bouquetContainer.appendChild(row);
+    } else if (item.item_type === 'crafted_product') {
+      craftedContainer.appendChild(row);
+      const snapshot = craftedProductSnapshots.find(row => String(row.order_item_id) === String(item.id));
+      if (snapshot) description.appendChild(element('small','ขั้นตอนผลิต '+snapshot.production_stages.length+' ขั้น · '+snapshot.production_standard_minutes+' นาที/ชิ้น'));
+    } else if (item.item_type === 'product_set') {
+      productSetContainer.appendChild(row);
+      const snapshot = productSetSnapshots.find(row => String(row.order_item_id) === String(item.id));
+      if (snapshot) {
+        description.appendChild(element('small','สูตร v'+snapshot.component_version+' · ค่าทักษะ '+billMoney(snapshot.skill_fee)+' · ประกอบ '+snapshot.order_quantity+' ชุด'));
+        const components = Array.isArray(snapshot.component_snapshot) ? snapshot.component_snapshot : [];
+        if (components.length) {
+          description.appendChild(element('small','ส่วนประกอบ: '+components.map(component =>
+            (component.product_name || component.product_slug || 'สินค้า')+
+            (component.size ? ' · '+component.size : '')+
+            (component.color ? ' · '+component.color : '')+
+            ' × '+Number(component.quantity||0)
+          ).join(' / ')));
+        }
+      }
     } else if (item.item_type === 'wrapping') {
       wrappingContainer.appendChild(row);
     }
@@ -1332,6 +1363,8 @@ adminBillPage.classList.toggle(
   if (!bouquetContainer.children.length) {
     bouquetContainer.textContent = '';
   }
+  if (!craftedContainer.children.length) craftedContainer.textContent = '';
+  if (!productSetContainer.children.length) productSetContainer.textContent = '';
 
   if (!wrappingContainer.children.length) {
     wrappingContainer.textContent = 'ไม่มีรายการวัสดุห่อ';
@@ -1349,6 +1382,20 @@ adminBillPage.classList.toggle(
     subtotalContainer,
     'ยอดช่อสำเร็จรูป',
     billMoney(order.ready_made_bouquet_subtotal),
+    'bill-subtotal-row'
+  );
+
+  addAdminBillRow(
+    subtotalContainer,
+    'ยอดสินค้าแฮนด์เมด',
+    billMoney(order.crafted_product_subtotal),
+    'bill-subtotal-row'
+  );
+
+  addAdminBillRow(
+    subtotalContainer,
+    'ยอดชุดสินค้า',
+    billMoney(order.product_set_subtotal),
     'bill-subtotal-row'
   );
 
