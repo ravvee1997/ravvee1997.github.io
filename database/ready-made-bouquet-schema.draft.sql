@@ -645,4 +645,756 @@ REVOKE ALL ON FUNCTION public.create_order_transaction(jsonb, jsonb, jsonb, json
 GRANT EXECUTE ON FUNCTION public.create_order_transaction(jsonb, jsonb, jsonb, jsonb)
   TO service_role;
 
+
+-- Extend the existing production generator without changing the flower-only path.
+CREATE OR REPLACE FUNCTION public.generate_production_order(p_order_id bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_order public.orders%ROWTYPE;
+  v_item public.order_items%ROWTYPE;
+  v_bouquet_item public.order_items%ROWTYPE;
+  v_bouquet_snapshot public.ready_made_bouquet_order_snapshots%ROWTYPE;
+  v_component jsonb;
+
+  v_production_order_id bigint;
+  v_standard_minutes integer;
+  v_stage_count integer;
+  v_stage_total numeric;
+
+  v_planned_minutes numeric := 0;
+  v_buffer_minutes integer;
+
+  v_flower_count integer := 0;
+  v_bouquet_count integer := 0;
+  v_component_unit_no integer := 0;
+  v_component_instance_no integer;
+  v_component_quantity integer;
+  v_component_standard_minutes integer;
+  v_component_stage_count integer;
+  v_component_stage_total numeric;
+  v_component_flower_count integer;
+  v_bouquet_unit_no integer;
+  v_bouquet_workpiece_id bigint;
+  v_component_workpiece_id bigint;
+  v_component_slug text;
+  v_component_name text;
+  v_component_size text;
+  v_component_color text;
+  v_assembly_minutes integer;
+  v_assembly_stage_name text;
+  v_expected_task_count integer := 0;
+  v_created_task_count integer := 0;
+  v_unit_no integer;
+  v_workpiece_id bigint;
+
+  v_issues jsonb := '[]'::jsonb;
+  v_issue jsonb;
+  v_issue_key text;
+
+  v_error_message text;
+  v_error_state text;
+
+BEGIN
+  -- อนุญาตเฉพาะ service_role
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'code', 'unauthorized',
+      'message', 'ไม่ได้รับอนุญาตให้เรียกฟังก์ชันนี้'
+    );
+  END IF;
+
+  -- ตรวจสอบและล็อกออเดอร์
+  SELECT *
+  INTO v_order
+  FROM public.orders
+  WHERE id = p_order_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'code', 'order_not_found'
+    );
+  END IF;
+
+  -- ตรวจสอบสถานะออเดอร์
+  IF v_order.status IS NULL OR v_order.status NOT IN (
+    'confirmed',
+    'payment_confirmed',
+    'preparing'
+  ) THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'code', 'not_eligible',
+      'current_status', v_order.status
+    );
+  END IF;
+
+  -- ป้องกันการสร้างงานซ้ำ
+  SELECT id
+  INTO v_production_order_id
+  FROM public.production_orders
+  WHERE order_id = p_order_id;
+
+  IF FOUND THEN
+    RETURN jsonb_build_object(
+      'success', true,
+      'code', 'already_exists',
+      'production_order_id', v_production_order_id
+    );
+  END IF;
+
+  /*
+    ล็อกตารางตั้งค่าการผลิตชั่วคราว
+    ป้องกัน INSERT / UPDATE / DELETE
+    ระหว่างตรวจสอบและสร้าง Tasks
+  */
+  LOCK TABLE
+    public.production_settings,
+    public.production_stage_templates
+  IN SHARE MODE;
+
+  -- ตรวจสอบรายการดอกไม้ทั้งหมดก่อนสร้าง
+  -- เพิ่ม FOR UPDATE เพื่อป้องกันข้อมูลสินค้าเปลี่ยนระหว่างทำงาน
+  FOR v_item IN
+    SELECT oi.*
+    FROM public.order_items oi
+    WHERE oi.order_id = p_order_id
+      AND oi.item_type = 'flower'
+    ORDER BY oi.id
+    FOR UPDATE OF oi
+  LOOP
+    v_flower_count := v_flower_count + 1;
+
+    -- ตรวจสอบข้อมูลสินค้า
+    IF NULLIF(trim(v_item.product_name), '') IS NULL
+       OR NULLIF(trim(v_item.product_slug), '') IS NULL
+       OR NULLIF(trim(v_item.size), '') IS NULL
+       OR v_item.quantity IS NULL
+       OR v_item.quantity <= 0 THEN
+
+      v_issues := v_issues || jsonb_build_array(
+        jsonb_build_object(
+          'item_id', v_item.id,
+          'type', 'invalid_product_data',
+          'title', 'ข้อมูลสินค้าไม่ครบ',
+          'message', 'กรุณาตรวจสอบชื่อสินค้า slug ขนาด และจำนวนสินค้า'
+        )
+      );
+
+      CONTINUE;
+    END IF;
+
+    -- ตรวจเวลาผลิตมาตรฐาน
+    SELECT standard_minutes
+    INTO v_standard_minutes
+    FROM public.production_settings
+    WHERE product_slug = v_item.product_slug
+      AND size = v_item.size
+      AND is_active = true;
+
+    IF NOT FOUND THEN
+      v_issues := v_issues || jsonb_build_array(
+        jsonb_build_object(
+          'item_id', v_item.id,
+          'product_name', v_item.product_name,
+          'product_slug', v_item.product_slug,
+          'size', v_item.size,
+          'type', 'missing_standard_time',
+          'title', 'ไม่มีเวลาผลิตมาตรฐาน',
+          'message', 'กรุณากำหนดเวลาผลิตมาตรฐานของสินค้ารายการนี้'
+        )
+      );
+
+      CONTINUE;
+    END IF;
+
+    -- ตรวจ Stage Template
+    SELECT
+      COUNT(*),
+      COALESCE(SUM(allocation_percent), 0)
+    INTO
+      v_stage_count,
+      v_stage_total
+    FROM public.production_stage_templates
+    WHERE product_slug = v_item.product_slug
+      AND size = v_item.size
+      AND is_active = true;
+
+    IF v_stage_count = 0 THEN
+      v_issues := v_issues || jsonb_build_array(
+        jsonb_build_object(
+          'item_id', v_item.id,
+          'product_name', v_item.product_name,
+          'product_slug', v_item.product_slug,
+          'size', v_item.size,
+          'type', 'missing_stage_template',
+          'title', 'ไม่มีขั้นตอนการผลิต',
+          'message', 'กรุณากำหนด Stage Template ของสินค้านี้'
+        )
+      );
+
+      CONTINUE;
+    END IF;
+
+    -- ตรวจชื่อขั้นตอนต้องไม่ว่าง
+    IF EXISTS (
+      SELECT 1
+      FROM public.production_stage_templates
+      WHERE product_slug = v_item.product_slug
+        AND size = v_item.size
+        AND is_active = true
+        AND NULLIF(BTRIM(stage_name), '') IS NULL
+    ) THEN
+      v_issues := v_issues || jsonb_build_array(
+        jsonb_build_object(
+          'item_id', v_item.id,
+          'product_name', v_item.product_name,
+          'product_slug', v_item.product_slug,
+          'size', v_item.size,
+          'type', 'invalid_stage_template',
+          'title', 'ชื่อขั้นตอนการผลิตไม่ถูกต้อง',
+          'message', 'พบขั้นตอนการผลิตที่ไม่มีชื่อ กรุณาตรวจสอบ Stage Template'
+        )
+      );
+
+      CONTINUE;
+    END IF;
+
+    -- ตรวจสัดส่วนเวลารวม
+    IF v_stage_total <> 100 THEN
+      v_issues := v_issues || jsonb_build_array(
+        jsonb_build_object(
+          'item_id', v_item.id,
+          'product_name', v_item.product_name,
+          'product_slug', v_item.product_slug,
+          'size', v_item.size,
+          'type', 'invalid_stage_allocation',
+          'title', 'สัดส่วนเวลาไม่ครบ 100%',
+          'message', 'กรุณาปรับสัดส่วนเวลาให้รวมเท่ากับ 100%'
+        )
+      );
+
+      CONTINUE;
+    END IF;
+
+    -- รวมจำนวน Tasks ที่ควรสร้าง
+    v_expected_task_count := v_expected_task_count + (v_stage_count * v_item.quantity);
+
+    -- เวลาผลิตรวม = เวลามาตรฐาน x จำนวนสินค้า
+    v_planned_minutes :=
+      v_planned_minutes
+      + (v_standard_minutes * v_item.quantity);
+
+  END LOOP;
+
+  -- ตรวจสอบสูตรช่อสำเร็จรูปและ snapshot ขั้นตอนผลิตก่อนสร้างงาน
+  FOR v_bouquet_item IN
+    SELECT oi.*
+    FROM public.order_items oi
+    WHERE oi.order_id = p_order_id
+      AND oi.item_type = 'ready_made_bouquet'
+    ORDER BY oi.id
+    FOR UPDATE OF oi
+  LOOP
+    v_bouquet_count := v_bouquet_count + 1;
+
+    SELECT * INTO v_bouquet_snapshot
+    FROM public.ready_made_bouquet_order_snapshots
+    WHERE order_item_id = v_bouquet_item.id
+    FOR UPDATE;
+
+    IF NOT FOUND
+       OR v_bouquet_snapshot.order_quantity IS DISTINCT FROM v_bouquet_item.quantity
+       OR jsonb_typeof(v_bouquet_snapshot.recipe_snapshot->'components') IS DISTINCT FROM 'array'
+       OR jsonb_array_length(COALESCE(v_bouquet_snapshot.recipe_snapshot->'components','[]'::jsonb)) = 0 THEN
+      v_issues := v_issues || jsonb_build_array(jsonb_build_object(
+        'item_id', v_bouquet_item.id,
+        'type', 'missing_bouquet_snapshot',
+        'title', 'ไม่พบสูตรช่อที่บันทึกไว้',
+        'message', 'ไม่สามารถสร้างงานผลิตได้ เนื่องจาก snapshot สูตรช่อไม่ครบ'
+      ));
+      CONTINUE;
+    END IF;
+
+    v_assembly_minutes := NULLIF(v_bouquet_snapshot.recipe_snapshot->>'assembly_standard_minutes','')::integer;
+    v_assembly_stage_name := NULLIF(BTRIM(v_bouquet_snapshot.recipe_snapshot->>'assembly_stage_name'),'');
+    IF v_assembly_minutes IS NULL OR v_assembly_minutes <= 0 OR v_assembly_stage_name IS NULL THEN
+      v_issues := v_issues || jsonb_build_array(jsonb_build_object(
+        'item_id', v_bouquet_item.id,
+        'type', 'missing_bouquet_assembly_settings',
+        'title', 'ไม่มีเวลาประกอบช่อ',
+        'message', 'snapshot ของช่อไม่มีเวลาหรือชื่อขั้นตอนประกอบที่ถูกต้อง'
+      ));
+      CONTINUE;
+    END IF;
+
+    v_component_flower_count := 0;
+
+    FOR v_component IN
+      SELECT value
+      FROM jsonb_array_elements(v_bouquet_snapshot.recipe_snapshot->'components')
+    LOOP
+      v_component_slug := NULLIF(BTRIM(v_component->>'flower_slug'),'');
+      v_component_name := NULLIF(BTRIM(v_component->>'flower_name'),'');
+      v_component_size := NULLIF(BTRIM(v_component->>'size'),'');
+      v_component_color := NULLIF(BTRIM(v_component->>'color'),'');
+      v_component_quantity := NULLIF(v_component->>'quantity','')::integer;
+      v_component_standard_minutes := NULLIF(v_component->>'standard_minutes','')::integer;
+      v_component_stage_count := CASE
+        WHEN jsonb_typeof(v_component->'stages') = 'array'
+          THEN jsonb_array_length(v_component->'stages')
+        ELSE 0
+      END;
+
+      SELECT COALESCE(SUM(NULLIF(value->>'allocation_percent','')::numeric),0)
+      INTO v_component_stage_total
+      FROM jsonb_array_elements(COALESCE(v_component->'stages','[]'::jsonb));
+
+      IF v_component_slug IS NULL
+         OR v_component_name IS NULL
+         OR v_component_size IS NULL
+         OR v_component_quantity IS NULL
+         OR v_component_quantity <= 0
+         OR v_component_standard_minutes IS NULL
+         OR v_component_standard_minutes <= 0
+         OR v_component_stage_count = 0
+         OR v_component_stage_total <> 100
+         OR EXISTS (
+           SELECT 1
+           FROM jsonb_array_elements(COALESCE(v_component->'stages','[]'::jsonb)) st
+           WHERE NULLIF(BTRIM(st->>'stage_name'),'') IS NULL
+              OR NULLIF(st->>'stage_order','') IS NULL
+              OR NULLIF(st->>'allocation_percent','') IS NULL
+         ) THEN
+        v_issues := v_issues || jsonb_build_array(jsonb_build_object(
+          'item_id', v_bouquet_item.id,
+          'product_slug', v_component_slug,
+          'size', v_component_size,
+          'type', 'invalid_component_production_snapshot',
+          'title', 'ข้อมูลการผลิตดอกไม้ในสูตรไม่ครบ',
+          'message', 'ตรวจพบส่วนประกอบที่ไม่มีเวลามาตรฐานหรือ Stage Template ที่ถูกต้อง'
+        ));
+        CONTINUE;
+      END IF;
+
+      v_component_flower_count := v_component_flower_count + v_component_quantity;
+      v_expected_task_count := v_expected_task_count
+        + (v_component_stage_count * v_component_quantity * v_bouquet_item.quantity);
+      v_planned_minutes := v_planned_minutes
+        + (v_component_standard_minutes * v_component_quantity * v_bouquet_item.quantity);
+    END LOOP;
+
+    IF v_component_flower_count * v_bouquet_item.quantity
+       <> v_bouquet_snapshot.component_flower_count THEN
+      v_issues := v_issues || jsonb_build_array(jsonb_build_object(
+        'item_id', v_bouquet_item.id,
+        'type', 'invalid_bouquet_snapshot',
+        'title', 'จำนวนดอกไม้ในสูตรไม่ตรงกัน',
+        'message', 'จำนวนส่วนประกอบใน snapshot ไม่ตรงกับจำนวนที่บันทึกไว้ในคำสั่งซื้อ'
+      ));
+    END IF;
+
+    v_expected_task_count := v_expected_task_count + v_bouquet_item.quantity;
+    v_planned_minutes := v_planned_minutes + (v_assembly_minutes * v_bouquet_item.quantity);
+  END LOOP;
+
+  -- ต้องมีรายการดอกไม้อย่างน้อยหนึ่งรายการ
+  IF v_flower_count = 0 AND v_bouquet_count = 0 THEN
+    v_issues := v_issues || jsonb_build_array(
+      jsonb_build_object(
+        'item_id', NULL,
+        'type', 'invalid_product_data',
+        'title', 'ไม่มีรายการดอกไม้',
+        'message', 'ออเดอร์นี้ไม่มีสินค้าในประเภทดอกไม้สำหรับผลิต'
+      )
+    );
+  END IF;
+
+  -- หากข้อมูลไม่ครบ บันทึก Alert และหยุด
+  IF jsonb_array_length(v_issues) > 0 THEN
+
+    FOR v_issue IN
+      SELECT value
+      FROM jsonb_array_elements(v_issues)
+    LOOP
+      v_issue_key :=
+        'order:' || p_order_id
+        || ':item:' || COALESCE(v_issue->>'item_id', 'none')
+        || ':' || (v_issue->>'type');
+
+      INSERT INTO public.production_alerts (
+        order_id,
+        order_number,
+        alert_key,
+        alert_type,
+        severity,
+        title,
+        message,
+        details,
+        status
+      )
+      VALUES (
+        p_order_id,
+        v_order.order_number,
+        v_issue_key,
+        v_issue->>'type',
+        'warning',
+        v_issue->>'title',
+        v_issue->>'message',
+        v_issue,
+        'open'
+      )
+      ON CONFLICT (alert_key) WHERE status = 'open'
+      DO UPDATE SET
+        last_seen = now(),
+        updated_at = now(),
+        details = EXCLUDED.details,
+        message = EXCLUDED.message,
+        title = EXCLUDED.title;
+
+    END LOOP;
+
+    RETURN jsonb_build_object(
+      'success', false,
+      'code', 'validation_failed',
+      'order_id', p_order_id,
+      'issues', v_issues
+    );
+  END IF;
+
+  -- Safety Buffer 20% แยกจากเวลาผลิต
+  v_buffer_minutes := CEIL(v_planned_minutes * 0.20);
+
+  -- สร้าง Production Order และ Tasks
+  -- หากเกิดข้อผิดพลาด ให้ย้อนกลับการสร้างทั้งชุด
+  BEGIN
+
+    INSERT INTO public.production_orders (
+      order_id,
+      priority_level,
+      production_status,
+      planned_minutes,
+      buffer_minutes,
+      created_by
+    )
+    VALUES (
+      p_order_id,
+      3,
+      'pending',
+      v_planned_minutes::integer,
+      v_buffer_minutes,
+      '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid
+    )
+    RETURNING id INTO v_production_order_id;
+
+    -- สร้าง Tasks เฉพาะรายการดอกไม้
+    -- แถว order_items ถูกล็อกไว้ตั้งแต่รอบตรวจสอบแล้ว
+    FOR v_item IN
+      SELECT *
+      FROM public.order_items
+      WHERE order_id = p_order_id
+        AND item_type = 'flower'
+      ORDER BY id
+    LOOP
+
+      SELECT standard_minutes
+      INTO v_standard_minutes
+      FROM public.production_settings
+      WHERE product_slug = v_item.product_slug
+        AND size = v_item.size
+        AND is_active = true;
+
+      /*
+        Largest Remainder Method
+        กระจายนาทีที่เหลือหลังปัดเศษ
+        เศษเท่ากันให้ stage_order น้อยกว่าก่อน
+      */
+
+      -- สร้าง Workpiece แยกตามจำนวนจริง แล้วสร้าง Tasks ต่อชิ้น
+      FOR v_unit_no IN 1..v_item.quantity LOOP
+        INSERT INTO public.production_workpieces (
+          production_order_id, order_item_id, unit_no
+        ) VALUES (
+          v_production_order_id, v_item.id, v_unit_no
+        ) RETURNING id INTO v_workpiece_id;
+
+        INSERT INTO public.production_tasks (
+          production_order_id, order_item_id, workpiece_id, stage_template_id,
+          product_name, product_slug, size, quantity, stage_name, stage_order,
+          standard_unit_minutes, estimated_minutes, task_status
+        )
+        WITH stage_base AS (
+          SELECT st.id AS stage_template_id, st.stage_name, st.stage_order,
+            FLOOR(v_standard_minutes * st.allocation_percent / 100)::integer AS base_minutes,
+            (v_standard_minutes * st.allocation_percent / 100)
+              - FLOOR(v_standard_minutes * st.allocation_percent / 100) AS fractional_minutes
+          FROM public.production_stage_templates st
+          WHERE st.product_slug = v_item.product_slug
+            AND st.size = v_item.size
+            AND st.is_active = true
+        ),
+        stage_ranked AS (
+          SELECT *,
+            ROW_NUMBER() OVER (ORDER BY fractional_minutes DESC, stage_order ASC) AS remainder_rank,
+            v_standard_minutes - SUM(base_minutes) OVER () AS remaining_minutes
+          FROM stage_base
+        )
+        SELECT
+          v_production_order_id, v_item.id, v_workpiece_id, stage_template_id,
+          v_item.product_name, v_item.product_slug, v_item.size, 1,
+          stage_name, stage_order,
+          base_minutes + CASE WHEN remainder_rank <= remaining_minutes THEN 1 ELSE 0 END,
+          base_minutes + CASE WHEN remainder_rank <= remaining_minutes THEN 1 ELSE 0 END,
+          'pending'
+        FROM stage_ranked
+        ORDER BY stage_order;
+      END LOOP;
+
+    END LOOP;
+
+    -- สร้าง Workpiece ดอกไม้ส่วนประกอบและ Workpiece ช่อแยกเป็นรายชิ้นจริง
+    FOR v_bouquet_item IN
+      SELECT oi.*
+      FROM public.order_items oi
+      WHERE oi.order_id = p_order_id
+        AND oi.item_type = 'ready_made_bouquet'
+      ORDER BY oi.id
+    LOOP
+      SELECT * INTO v_bouquet_snapshot
+      FROM public.ready_made_bouquet_order_snapshots
+      WHERE order_item_id = v_bouquet_item.id;
+
+      v_assembly_minutes := (v_bouquet_snapshot.recipe_snapshot->>'assembly_standard_minutes')::integer;
+      v_assembly_stage_name := v_bouquet_snapshot.recipe_snapshot->>'assembly_stage_name';
+
+      FOR v_bouquet_unit_no IN 1..v_bouquet_item.quantity LOOP
+        INSERT INTO public.production_workpieces (
+          production_order_id, order_item_id, unit_no,
+          product_name, product_slug, size, color, image_url,
+          source_kind, stock_status
+        )
+        VALUES (
+          v_production_order_id,
+          v_bouquet_item.id,
+          v_bouquet_unit_no,
+          v_bouquet_item.product_name,
+          'ready-made-bouquet:' || v_bouquet_item.product_slug,
+          'ช่อสำเร็จรูป',
+          NULL,
+          v_bouquet_item.image_url,
+          'ready_made_bouquet',
+          'not_eligible'
+        )
+        RETURNING id INTO v_bouquet_workpiece_id;
+
+        FOR v_component IN
+          SELECT value
+          FROM jsonb_array_elements(v_bouquet_snapshot.recipe_snapshot->'components')
+        LOOP
+          v_component_slug := v_component->>'flower_slug';
+          v_component_name := v_component->>'flower_name';
+          v_component_size := v_component->>'size';
+          v_component_color := NULLIF(v_component->>'color','');
+          v_component_quantity := (v_component->>'quantity')::integer;
+          v_component_standard_minutes := (v_component->>'standard_minutes')::integer;
+
+          FOR v_component_instance_no IN 1..v_component_quantity LOOP
+            v_component_unit_no := v_component_unit_no + 1;
+
+            INSERT INTO public.production_workpieces (
+              production_order_id, order_item_id, unit_no,
+              product_name, product_slug, size, color, image_url,
+              source_kind, stock_status
+            )
+            VALUES (
+              v_production_order_id,
+              NULL,
+              v_component_unit_no,
+              v_component_name,
+              v_component_slug,
+              v_component_size,
+              v_component_color,
+              NULL,
+              'bouquet_component',
+              'not_eligible'
+            )
+            RETURNING id INTO v_component_workpiece_id;
+
+            INSERT INTO public.ready_made_bouquet_workpiece_components (
+              bouquet_workpiece_id,
+              component_workpiece_id,
+              recipe_component_snapshot
+            )
+            VALUES (
+              v_bouquet_workpiece_id,
+              v_component_workpiece_id,
+              v_component || jsonb_build_object(
+                'bouquet_unit_no', v_bouquet_unit_no,
+                'component_instance_no', v_component_instance_no
+              )
+            );
+
+            INSERT INTO public.production_tasks (
+              production_order_id, order_item_id, workpiece_id, stage_template_id,
+              product_name, product_slug, size, quantity, stage_name, stage_order,
+              standard_unit_minutes, estimated_minutes, task_status
+            )
+            WITH stage_base AS (
+              SELECT
+                st.value->>'stage_name' AS stage_name,
+                (st.value->>'stage_order')::integer AS stage_order,
+                FLOOR(v_component_standard_minutes * (st.value->>'allocation_percent')::numeric / 100)::integer AS base_minutes,
+                (v_component_standard_minutes * (st.value->>'allocation_percent')::numeric / 100)
+                  - FLOOR(v_component_standard_minutes * (st.value->>'allocation_percent')::numeric / 100) AS fractional_minutes
+              FROM jsonb_array_elements(v_component->'stages') st(value)
+            ),
+            stage_ranked AS (
+              SELECT *,
+                ROW_NUMBER() OVER (ORDER BY fractional_minutes DESC, stage_order ASC) AS remainder_rank,
+                v_component_standard_minutes - SUM(base_minutes) OVER () AS remaining_minutes
+              FROM stage_base
+            )
+            SELECT
+              v_production_order_id, NULL, v_component_workpiece_id, NULL,
+              v_component_name, v_component_slug, v_component_size, 1,
+              stage_name, stage_order,
+              base_minutes + CASE WHEN remainder_rank <= remaining_minutes THEN 1 ELSE 0 END,
+              base_minutes + CASE WHEN remainder_rank <= remaining_minutes THEN 1 ELSE 0 END,
+              'pending'
+            FROM stage_ranked
+            ORDER BY stage_order;
+          END LOOP;
+        END LOOP;
+
+        -- Assembly task is always ordered after all component production stages.
+        INSERT INTO public.production_tasks (
+          production_order_id, order_item_id, workpiece_id, stage_template_id,
+          product_name, product_slug, size, quantity, stage_name, stage_order,
+          standard_unit_minutes, estimated_minutes, task_status
+        )
+        VALUES (
+          v_production_order_id,
+          v_bouquet_item.id,
+          v_bouquet_workpiece_id,
+          NULL,
+          v_bouquet_item.product_name,
+          'ready-made-bouquet:' || v_bouquet_item.product_slug,
+          'ช่อสำเร็จรูป',
+          1,
+          v_assembly_stage_name,
+          999999,
+          v_assembly_minutes,
+          v_assembly_minutes,
+          'pending'
+        );
+      END LOOP;
+    END LOOP;
+
+    -- ตรวจจำนวน Tasks ที่สร้างได้จริง
+    SELECT COUNT(*)
+    INTO v_created_task_count
+    FROM public.production_tasks
+    WHERE production_order_id = v_production_order_id;
+
+    -- หากจำนวนไม่ตรง ให้ Rollback ทั้งชุด
+    IF v_created_task_count <> v_expected_task_count THEN
+      RAISE EXCEPTION
+        'Task count mismatch: expected %, created %',
+        v_expected_task_count,
+        v_created_task_count;
+    END IF;
+
+  EXCEPTION
+    WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS
+        v_error_message = MESSAGE_TEXT,
+        v_error_state = RETURNED_SQLSTATE;
+
+      v_issue_key :=
+        'order:' || p_order_id || ':generation_failed';
+
+      INSERT INTO public.production_alerts (
+        order_id,
+        order_number,
+        alert_key,
+        alert_type,
+        severity,
+        title,
+        message,
+        details,
+        status
+      )
+      VALUES (
+        p_order_id,
+        v_order.order_number,
+        v_issue_key,
+        'generation_failed',
+        'urgent',
+        'สร้างงานผลิตไม่สำเร็จ',
+        'ระบบไม่สามารถสร้าง Production Order และ Tasks ได้',
+        jsonb_build_object(
+          'sqlstate', v_error_state,
+          'error', v_error_message,
+          'expected_task_count', v_expected_task_count,
+          'created_task_count', v_created_task_count
+        ),
+        'open'
+      )
+      ON CONFLICT (alert_key) WHERE status = 'open'
+      DO UPDATE SET
+        last_seen = now(),
+        updated_at = now(),
+        details = EXCLUDED.details,
+        message = EXCLUDED.message;
+
+      RETURN jsonb_build_object(
+        'success', false,
+        'code', 'generation_failed',
+        'order_id', p_order_id,
+        'error', v_error_message
+      );
+  END;
+
+  -- ปิด Alert เก่าที่เกี่ยวกับการสร้างงาน
+  UPDATE public.production_alerts
+  SET
+    status = 'resolved',
+    resolved_at = now(),
+    resolved_by =
+      '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid,
+    updated_at = now()
+  WHERE order_id = p_order_id
+    AND status = 'open'
+    AND alert_type IN (
+      'missing_standard_time',
+      'missing_stage_template',
+      'invalid_stage_allocation',
+      'invalid_product_data',
+      'invalid_stage_template',
+      'generation_failed'
+    );
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'code', 'created',
+    'order_id', p_order_id,
+    'production_order_id', v_production_order_id,
+    'flower_item_count', v_flower_count,
+    'planned_minutes', v_planned_minutes,
+    'buffer_minutes', v_buffer_minutes,
+    'expected_task_count', v_expected_task_count,
+    'created_task_count', v_created_task_count
+  );
+
+END;
+$function$
+
+
+
 COMMIT;
