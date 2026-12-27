@@ -661,7 +661,7 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, productSetLinks] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
@@ -676,10 +676,9 @@ Deno.serve(async (req) => {
         admin.from("flowers").select("slug,name_th,colors,sizes").eq("is_active", true).order("display_order", { ascending: true }),
         admin.from("flower_image_settings").select("flower_slug,color_slug,image_filename,image_role,item_type").eq("item_type", "flower").eq("image_role", "main"),
         admin.from("finished_goods_stock_intake_logs").select("id,note,source_kind,quantity,created_at").order("created_at", { ascending: false }).limit(1000),
-        admin.from("product_set_workpiece_components").select("product_set_workpiece_id,component_workpiece_id,component_snapshot").limit(10000),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, productSetLinks].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
@@ -741,13 +740,21 @@ Deno.serve(async (req) => {
         bouquetComponentLinks.push(...(linkRows || []));
       }
 
-      const productSetComponentLinks = productSetLinks.data || [];
       const productSetParentIds = (workpieces.data || [])
         .filter((piece: any) => piece.source_kind === "product_set")
         .map((piece: any) => Number(piece.id));
-      const productSetLinksForOrders = productSetComponentLinks.filter((link: any) =>
-        productSetParentIds.includes(Number(link.product_set_workpiece_id))
-      );
+      let productSetLinksForOrders: any[] = [];
+      for (let i = 0; i < productSetParentIds.length; i += 100) {
+        const parentBatch = productSetParentIds.slice(i, i + 100);
+        const { data: linkRows, error: linkError } = await admin
+          .from("product_set_workpiece_components")
+          .select("product_set_workpiece_id,component_workpiece_id,component_snapshot")
+          .in("product_set_workpiece_id", parentBatch);
+        if (linkError) {
+          return json({ success: false, error: "dashboard_product_set_component_query_failed", details: linkError.message }, 500);
+        }
+        productSetLinksForOrders.push(...(linkRows || []));
+      }
       const rawWorkpieceById = new Map((workpieces.data || []).map((piece: any) => [String(piece.id), piece]));
       const parentByComponentId = new Map(
         bouquetComponentLinks.map((link: any) => [String(link.component_workpiece_id), link])
