@@ -116,3 +116,17 @@ test("server shipping maps zero flowers to S and Product Set count includes flow
 test('paired set cover and gallery upload flow is wired',()=>{assert.match(admin,/product-set-cover-file/);assert.match(admin,/product-set-gallery-files/);assert.match(appCore,/save_product_set_image_gallery/);assert.match(appCore,/get_product_set_image_galleries/);assert.match(appCore,/productSetUploadImage/);});
 
 test('paired set gallery thumbnails are rendered on storefront cards',()=>{assert.match(appCore,/\$\{galleryHtml\}/);assert.match(appCore,/handmade-set-gallery/);});
+
+test('crafted product cards do not reference the Product Set-only gallery variable',()=>{
+  const start=appCore.indexOf('function renderCraftedProductStorefrontCard(product)');
+  const end=appCore.indexOf('function renderProductSetStorefrontCard(product)',start);
+  assert.ok(start>=0&&end>start);
+  assert.doesNotMatch(appCore.slice(start,end),/\\$\\{galleryHtml\\}/);
+  assert.match(appCore.slice(end),/const galleryHtml=/);
+});
+
+test('Product Set gallery edits protect existing images and enforce the 20-image limit',()=>{
+  assert.match(appCore,/productSetGalleryLoadFailed=true/);
+  assert.match(appCore,/productSetGalleryLoading\\|\\|/);
+  assert.match(appCore,/productSetPendingGalleryUrls\\.length\\+galleryFiles\\.length>20/);
+});
