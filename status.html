@@ -1408,6 +1408,10 @@
 
           <div id="savedBillReadyMadeBouquetItems"></div>
 
+          <div id="savedBillCraftedProductItems"></div>
+
+          <div id="savedBillProductSetItems"></div>
+
           <div id="savedBillWrappingItems"></div>
 
           <div id="savedBillProductSubtotal"></div>
@@ -2456,11 +2460,19 @@ function renderSavedOrderBill(order, items) {
   const bouquetContainer =
     document.getElementById('savedBillReadyMadeBouquetItems');
 
+  const craftedContainer =
+    document.getElementById('savedBillCraftedProductItems');
+
+  const productSetContainer =
+    document.getElementById('savedBillProductSetItems');
+
   const wrappingContainer =
     document.getElementById('savedBillWrappingItems');
 
   flowerContainer.replaceChildren();
   bouquetContainer.replaceChildren();
+  craftedContainer.replaceChildren();
+  productSetContainer.replaceChildren();
   wrappingContainer.replaceChildren();
 
   function createItemRow(item) {
@@ -2500,7 +2512,7 @@ function renderSavedOrderBill(order, items) {
     }
 
     const savedComponents = Array.isArray(item.item_details?.components) ? item.item_details.components : [];
-    if (item.item_type === 'ready_made_bouquet' && savedComponents.length) {
+    if ((item.item_type === 'ready_made_bouquet' || item.item_type === 'product_set') && savedComponents.length) {
       const componentsLine = document.createElement('div');
       componentsLine.textContent = 'ส่วนประกอบ: ' + savedComponents.map(component => {
         const originalColor = String(component.original_color || component.selected_color || '');
@@ -2564,6 +2576,14 @@ function renderSavedOrderBill(order, items) {
 
       bouquetContainer.appendChild(createItemRow(item));
 
+    } else if (item.item_type === 'crafted_product') {
+
+      craftedContainer.appendChild(createItemRow(item));
+
+    } else if (item.item_type === 'product_set') {
+
+      productSetContainer.appendChild(createItemRow(item));
+
     } else if (item.item_type === 'wrapping') {
 
       wrappingContainer.appendChild(createItemRow(item));
@@ -2607,6 +2627,18 @@ function renderSavedOrderBill(order, items) {
     productSubtotal,
     'รวมค่าช่อสำเร็จรูป',
     order.ready_made_bouquet_subtotal
+  );
+
+  addSummaryRow(
+    productSubtotal,
+    'รวมค่าสินค้าแฮนด์เมด',
+    order.crafted_product_subtotal
+  );
+
+  addSummaryRow(
+    productSubtotal,
+    'รวมค่าชุดสินค้า',
+    order.product_set_subtotal
   );
 
   addSummaryRow(
