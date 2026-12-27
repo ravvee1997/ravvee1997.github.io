@@ -1237,6 +1237,12 @@ adminBillPage.classList.toggle(
 
     description.append(name, details);
 
+    if (item.item_type === 'wrapping' && item.item_details?.bouquet_name) {
+      const linkedBouquet = document.createElement('small');
+      linkedBouquet.textContent = 'สำหรับ ' + item.item_details.bouquet_name + ' · ' + (item.item_details.bouquet_wrapping_slot || '');
+      description.appendChild(linkedBouquet);
+    }
+
     if (item.item_type === 'ready_made_bouquet') {
       const snapshot = readyMadeBouquetSnapshots.find(row =>
         String(row.order_item_id) === String(item.id)
@@ -1267,15 +1273,35 @@ adminBillPage.classList.toggle(
               ' × ' + Number(component.quantity || 0);
           }).join(' / ');
           description.appendChild(recipeDetails);
-          if (recipeComponents.some(component =>
-            String(component.original_color || component.color || '') !==
-            String(component.selected_color || component.color || '')
-          )) {
-            const customizationTag = document.createElement('strong');
-            customizationTag.textContent = 'ปรับแต่งสีดอกไม้';
-            customizationTag.className = 'bill-customization-tag';
-            description.appendChild(customizationTag);
-          }
+        }
+        const wrappingComponents = Array.isArray(snapshot.recipe_snapshot?.wrapping_components)
+          ? snapshot.recipe_snapshot.wrapping_components
+          : [];
+        if (wrappingComponents.length) {
+          const wrappingDetails = document.createElement('small');
+          wrappingDetails.textContent = 'วัสดุห่อ: ' + wrappingComponents.map(component =>
+            (component.label || 'วัสดุห่อ') + ' · ' + (component.material_name || '') +
+            (component.color ? ' · ' + component.color : '') +
+            ' × ' + Number(component.quantity_per_bouquet || 0)
+          ).join(' / ');
+          description.appendChild(wrappingDetails);
+        }
+        const changedColors = recipeComponents.some(component =>
+          String(component.original_color || component.color || '') !==
+          String(component.selected_color || component.color || '')
+        );
+        const changedWrapping = wrappingComponents.some(component =>
+          component.is_material_customized || component.is_color_customized
+        );
+        const customizationLabels = [
+          ...(changedColors ? ['ปรับแต่งสีดอกไม้'] : []),
+          ...(changedWrapping ? ['ปรับแต่งวัสดุห่อ'] : [])
+        ];
+        if (customizationLabels.length) {
+          const customizationTag = document.createElement('strong');
+          customizationTag.textContent = customizationLabels.join(' · ');
+          customizationTag.className = 'bill-customization-tag';
+          description.appendChild(customizationTag);
         }
       }
     }
