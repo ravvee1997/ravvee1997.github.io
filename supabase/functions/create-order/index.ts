@@ -7,6 +7,11 @@ import { withSupabase } from 'npm:@supabase/server@1';
 
 const BUCKET_NAME = 'flower-images';
 
+// Keep these sale paths closed until storefront, bills, archive and Production Planner
+// have all passed the end-to-end integration checks.
+const CRAFTED_PRODUCT_CHECKOUT_ENABLED = false;
+const PRODUCT_SET_CHECKOUT_ENABLED = false;
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -1101,6 +1106,13 @@ export default {
         const craftedProducts = Array.isArray(body.crafted_products) ? body.crafted_products : [];
         const productSets = Array.isArray(body.product_sets) ? body.product_sets : [];
         const wrapping = Array.isArray(body.wrapping) ? body.wrapping : [];
+
+        if (craftedProducts.length && !CRAFTED_PRODUCT_CHECKOUT_ENABLED) {
+          return fail('ระบบสั่งซื้อสินค้าแฮนด์เมดยังอยู่ระหว่างเชื่อมระบบผลิต', 403);
+        }
+        if (productSets.length && !PRODUCT_SET_CHECKOUT_ENABLED) {
+          return fail('ระบบสั่งซื้อชุดสินค้ายังอยู่ระหว่างเชื่อมระบบผลิต', 403);
+        }
 
         // ต้องมีสินค้าที่ผลิตได้อย่างน้อยหนึ่งรายการ ไม่อนุญาตให้สั่งวัสดุห่ออย่างเดียว
         if (flowers.length + readyMadeBouquets.length + craftedProducts.length + productSets.length === 0) {
