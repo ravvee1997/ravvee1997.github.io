@@ -58,6 +58,10 @@ function validQuantity(value: unknown): number | null {
   return qty;
 }
 
+function roundCurrency(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
 function roundMoney(value: number): number {
   return Math.round(value);
 }
@@ -783,7 +787,7 @@ async function validateCraftedProducts(db: any, items: any[]) {
     result.push({
       item_type:'crafted_product',product_name:clean(product.name),product_slug:slug,
       image_url:product.image_url||null,size:'ชิ้น',color:'',quantity,unit:'ชิ้น',
-      unit_price:Number(product.retail_price),line_total:Number(product.retail_price)*quantity,
+      unit_price:Number(product.retail_price),line_total:roundCurrency(Number(product.retail_price)*quantity),
       item_details:{crafted_product_id:product.id,catalog_version:Number(product.catalog_version)}
     });
     snapshots.push({
@@ -804,7 +808,7 @@ async function validateProductSets(db: any, items: any[]) {
   for(const item of items) {
     const slug=clean(item.product_slug);
     const quantity=validQuantity(item.quantity);
-    if(!slug||quantity===null) throw new Error('ข้อมูลชุดสินค้าไม่ถูกต้อง');
+    if(!slug||quantity===null||quantity>100) throw new Error('จำนวนชุดสินค้าต้องอยู่ระหว่าง 1–100 ชุด');
     const {data:set,error:setError}=await db.from('product_sets')
       .select('id,slug,name,description,image_url,skill_fee,retail_price,is_active,component_version,assembly_standard_minutes,assembly_stage_name')
       .eq('slug',slug).eq('is_active',true).maybeSingle();
@@ -846,7 +850,7 @@ async function validateProductSets(db: any, items: any[]) {
         entry={
           component_type:'flower',flower_id:flower.id,product_name:clean(flower.name_th||flower.name_en),
           product_slug:flower.slug,size:clean(component.size),color,quantity:qty,
-          unit_price:unitPrice,line_total:unitPrice*qty,...production,
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),...production,
           component_note:clean(component.component_note)
         };
         componentFlowerCountPerSet+=qty;
@@ -860,7 +864,7 @@ async function validateProductSets(db: any, items: any[]) {
         entry={
           component_type:'ready_made_bouquet',ready_made_bouquet_id:bouquet.id,
           product_name:clean(bouquet.name),product_slug:bouquet.slug,quantity:qty,
-          unit_price:unitPrice,line_total:unitPrice*qty,recipe_version:Number(bouquet.recipe_version),
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),recipe_version:Number(bouquet.recipe_version),
           recipe_snapshot:recipeSnapshot,component_flower_count_per_bouquet:Number(recipeSnapshot.component_flower_count_per_bouquet)
         };
         componentFlowerCountPerSet+=Number(recipeSnapshot.component_flower_count_per_bouquet)*qty;
@@ -878,7 +882,7 @@ async function validateProductSets(db: any, items: any[]) {
         entry={
           component_type:'crafted_product',crafted_product_id:product.id,
           product_name:clean(product.name),product_slug:product.slug,quantity:qty,
-          unit_price:unitPrice,line_total:unitPrice*qty,
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),
           catalog_version:Number(product.catalog_version),
           standard_minutes:Number(product.production_standard_minutes),
           stages:stages.map((row:any)=>({stage_name:clean(row.stage_name),stage_order:Number(row.stage_order),allocation_percent:Number(row.allocation_percent)}))
@@ -895,7 +899,7 @@ async function validateProductSets(db: any, items: any[]) {
         entry={
           component_type:'wrapping_material',wrapping_material_id:material.id,
           product_name:clean(material.name),product_slug:material.slug,color,quantity:qty,
-          unit_price:unitPrice,line_total:unitPrice*qty
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty)
         };
       } else {
         throw new Error('พบประเภทส่วนประกอบของชุดที่ไม่รองรับ');
@@ -910,7 +914,7 @@ async function validateProductSets(db: any, items: any[]) {
     }
 
     const skillFee=Number(set.skill_fee);
-    const calculatedPrice=Math.round((componentRetailSubtotal+skillFee)*100)/100;
+    const calculatedPrice=roundCurrency(componentRetailSubtotal+skillFee);
     if(!Number.isFinite(skillFee)||skillFee<0||calculatedPrice!==Number(set.retail_price)) {
       throw new Error('ราคาชุด '+clean(set.name)+' ไม่ตรงกับราคาส่วนประกอบปัจจุบัน กรุณาให้ร้านตรวจสอบ');
     }
@@ -924,7 +928,7 @@ async function validateProductSets(db: any, items: any[]) {
     }
 
     const setUnitPrice=Number(set.retail_price);
-    const setTotal=setUnitPrice*quantity;
+    const setTotal=roundCurrency(setUnitPrice*quantity);
     result.push({
       item_type:'product_set',product_name:clean(set.name),product_slug:slug,
       image_url:set.image_url||null,size:'ชุดสินค้า',color:'',quantity,unit:'ชุด',
