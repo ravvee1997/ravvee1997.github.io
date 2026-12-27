@@ -598,16 +598,20 @@ main{
   border-radius:10px;
   background:transparent;
   color:#75665c;
-  font-size:12px;
+  flex-direction:column;
+  gap:2px;
+  min-height:54px;
+  padding:5px 2px;
+  font-size:10px;
   font-weight:600;
   white-space:nowrap;
   cursor:pointer;
   transition:background .18s ease,color .18s ease,box-shadow .18s ease;
 }
 .shop-switch-button svg{
-  width:21px;
-  height:21px;
-  flex:0 0 21px;
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
   fill:none;
   stroke:currentColor;
   stroke-width:1.6;
@@ -2903,7 +2907,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       </button>
       <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
-        <span>อื่นๆ / เซ็ตช่อคู่</span>
+        <span>สินค้าอื่นๆ</span>
       </button>
     </nav>
     <h2>Flower Gallery</h2>
@@ -5497,11 +5501,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   </button>
   <button type="button" data-bottom-nav="handmade" onclick="bottomNavGo('handmade')" aria-label="สินค้าแฮนด์เมดอื่นๆ">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 8v9l8 4 8-4V8l-8-5Z"/><path d="m4 8 8 5 8-5M12 13v8M8 5l8 5"/></svg>
-    <span class="nav-label">แฮนด์เมดอื่นๆ</span>
+    <span class="nav-label">อื่นๆ</span>
   </button>
   <button type="button" data-bottom-nav="product-sets" onclick="bottomNavGo('product-sets')" aria-label="เซ็ตช่อคู่แบบสำเร็จ">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v13H3zM2 5h20v3H2zM12 5v16"/><path d="M12 5C8 5 6 3 7 1.8 9 1 11 2.8 12 5Zm0 0c0-3 2-4.5 4-3.5 1.2 2.1-.4 3.5-4 3.5Z"/></svg>
-    <span class="nav-label">เซ็ตช่อคู่</span>
+    <span class="nav-label">เซ็ตคู่</span>
   </button>
   <button type="button" data-bottom-nav="cart" onclick="bottomNavGo('cart')" aria-label="ดูตะกร้าสินค้า">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
