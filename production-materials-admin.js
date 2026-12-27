@@ -411,7 +411,7 @@
       row.standard_cost,row.actual_cost,row.waste_cost,row.variance_cost,""
     ]));
     (pmCostAnalysisData.by_material || []).forEach(row => rows.push([
-      "MATERIAL","","","","",row.material_name,row.work_type,"","",row.actual_quantity,
+      "MATERIAL","","","",row.material_name,row.unit,row.work_type,"","",row.actual_quantity,
       row.waste_quantity,"",row.actual_cost,row.waste_cost,"",row.uncosted_lines
     ]));
     const csv = "\ufeff" + rows.map(row => row.map(value =>
