@@ -114,7 +114,7 @@ BEGIN
        OR NOT EXISTS (
          SELECT 1 FROM public.wrapping_materials wm
          WHERE wm.id = v_default_material_id AND wm.is_active = true
-           AND (cardinality(wm.colors) = 0 OR v_default_color = ANY(wm.colors))
+           AND (COALESCE(cardinality(wm.colors),0) = 0 OR (v_default_color <> '' AND v_default_color = ANY(wm.colors)))
        ) THEN
       RAISE EXCEPTION 'invalid_bouquet_wrapping_slot';
     END IF;
