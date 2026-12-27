@@ -268,6 +268,7 @@
           '<button type="button" class="secondary" onclick="loadProductionMaterialRecipeVersion(' + Number(v.id) + ')">คัดลอกสูตรนี้เพื่อสร้างเวอร์ชันใหม่</button></article>'
         ).join("") : "";
       if (current) setRecipeEditor(pmRecipeItems.filter(i => Number(i.recipe_version_id) === Number(current.id)));
+      else setRecipeEditor([]);
     } catch (error) {
       currentEl.innerHTML = '<p class="note">' + pmEscape(pmErrorMessage(error)) + '</p>';
     }
@@ -301,6 +302,9 @@
     if (!reason) return pmMessage("pm-recipe-status", "กรุณาระบุเหตุผลการสร้างเวอร์ชัน", true);
     if (!items.length || items.some(i => !Number.isInteger(i.material_id) || !Number.isFinite(i.quantity_per_unit) || i.quantity_per_unit <= 0)) {
       return pmMessage("pm-recipe-status", "กรุณาเลือกวัตถุดิบและปริมาณต่อชิ้นให้ครบทุกแถว", true);
+    }
+    if (new Set(items.map(i => i.material_id)).size !== items.length) {
+      return pmMessage("pm-recipe-status", "วัตถุดิบแต่ละรายการใส่ได้ครั้งเดียวในสูตรเดียว", true);
     }
     pmMessage("pm-recipe-status", "กำลังบันทึกเวอร์ชันสูตร…");
     try {
