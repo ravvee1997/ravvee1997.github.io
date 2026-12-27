@@ -74,6 +74,8 @@ active_sets AS (
     ),'[]'::jsonb) AS components
   FROM public.product_sets ps
   WHERE ps.is_active
+    AND ps.assembly_standard_minutes>0
+    AND NULLIF(BTRIM(ps.assembly_stage_name),'') IS NOT NULL
     AND EXISTS (
       SELECT 1 FROM public.product_set_components c
       WHERE c.product_set_id=ps.id
@@ -92,11 +94,54 @@ active_sets AS (
             AND f.colors ? c.color
             AND EXISTS (
               SELECT 1 FROM jsonb_array_elements(f.sizes) AS size_row(value)
-              WHERE size_row.value->>'size'=c.size
+              WHERE size_row.value->>'name'=c.size
                 AND NULLIF(size_row.value->>'price','') IS NOT NULL
             )
+            AND EXISTS (
+              SELECT 1 FROM public.production_settings setting
+              WHERE setting.product_slug=f.slug AND setting.size=c.size
+                AND setting.is_active=true AND setting.standard_minutes>0
+            )
+            AND EXISTS (
+              SELECT 1 FROM public.production_stage_templates stage
+              WHERE stage.product_slug=f.slug AND stage.size=c.size AND stage.is_active=true
+              GROUP BY stage.product_slug,stage.size
+              HAVING SUM(stage.allocation_percent)=100
+            )
           )
-          WHEN 'ready_made_bouquet' THEN NOT (b.id IS NOT NULL AND b.is_active)
+          WHEN 'ready_made_bouquet' THEN NOT (
+            b.id IS NOT NULL AND b.is_active
+            AND EXISTS (
+              SELECT 1 FROM public.ready_made_bouquet_production_settings setting
+              WHERE setting.bouquet_id=b.id AND setting.assembly_standard_minutes>0
+                AND NULLIF(BTRIM(setting.assembly_stage_name),'') IS NOT NULL
+            )
+            AND EXISTS (
+              SELECT 1 FROM public.ready_made_bouquet_recipe_items recipe
+              WHERE recipe.bouquet_id=b.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM public.ready_made_bouquet_recipe_items recipe
+              JOIN public.flowers source_flower ON source_flower.id=recipe.flower_id
+              WHERE recipe.bouquet_id=b.id
+                AND (
+                  source_flower.is_active IS NOT TRUE
+                  OR NOT EXISTS (
+                    SELECT 1 FROM public.production_settings setting
+                    WHERE setting.product_slug=source_flower.slug AND setting.size=recipe.size
+                      AND setting.is_active=true AND setting.standard_minutes>0
+                  )
+                  OR NOT EXISTS (
+                    SELECT 1 FROM public.production_stage_templates stage
+                    WHERE stage.product_slug=source_flower.slug AND stage.size=recipe.size
+                      AND stage.is_active=true
+                    GROUP BY stage.product_slug,stage.size
+                    HAVING SUM(stage.allocation_percent)=100
+                  )
+                )
+            )
+          )
           WHEN 'crafted_product' THEN cp.id IS NULL
           WHEN 'wrapping_material' THEN NOT (
             w.id IS NOT NULL AND w.is_active
