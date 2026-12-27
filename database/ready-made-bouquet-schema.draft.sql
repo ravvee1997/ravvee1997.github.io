@@ -967,10 +967,10 @@ BEGIN
          OR v_component_stage_total <> 100
          OR EXISTS (
            SELECT 1
-           FROM jsonb_array_elements(COALESCE(v_component->'stages','[]'::jsonb)) st
-           WHERE NULLIF(BTRIM(st->>'stage_name'),'') IS NULL
-              OR NULLIF(st->>'stage_order','') IS NULL
-              OR NULLIF(st->>'allocation_percent','') IS NULL
+           FROM jsonb_array_elements(COALESCE(v_component->'stages','[]'::jsonb)) AS st(value)
+           WHERE NULLIF(BTRIM(st.value->>'stage_name'),'') IS NULL
+              OR NULLIF(st.value->>'stage_order','') IS NULL
+              OR NULLIF(st.value->>'allocation_percent','') IS NULL
          ) THEN
         v_issues := v_issues || jsonb_build_array(jsonb_build_object(
           'item_id', v_bouquet_item.id,
