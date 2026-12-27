@@ -1406,6 +1406,8 @@
 
           <div id="savedBillFlowerItems"></div>
 
+          <div id="savedBillReadyMadeBouquetItems"></div>
+
           <div id="savedBillWrappingItems"></div>
 
           <div id="savedBillProductSubtotal"></div>
@@ -2451,10 +2453,14 @@ function renderSavedOrderBill(order, items) {
   const flowerContainer =
     document.getElementById('savedBillFlowerItems');
 
+  const bouquetContainer =
+    document.getElementById('savedBillReadyMadeBouquetItems');
+
   const wrappingContainer =
     document.getElementById('savedBillWrappingItems');
 
   flowerContainer.replaceChildren();
+  bouquetContainer.replaceChildren();
   wrappingContainer.replaceChildren();
 
   function createItemRow(item) {
@@ -2501,6 +2507,10 @@ function renderSavedOrderBill(order, items) {
 
       flowerContainer.appendChild(createItemRow(item));
 
+    } else if (item.item_type === 'ready_made_bouquet') {
+
+      bouquetContainer.appendChild(createItemRow(item));
+
     } else if (item.item_type === 'wrapping') {
 
       wrappingContainer.appendChild(createItemRow(item));
@@ -2538,6 +2548,12 @@ function renderSavedOrderBill(order, items) {
     productSubtotal,
     'รวมค่าดอกไม้',
     order.flower_subtotal
+  );
+
+  addSummaryRow(
+    productSubtotal,
+    'รวมค่าช่อสำเร็จรูป',
+    order.ready_made_bouquet_subtotal
   );
 
   addSummaryRow(
