@@ -5036,7 +5036,8 @@ async function confirmOrder() {
     wrapping_choices: Array.isArray(item.wrapping_choices) ? item.wrapping_choices.map(choice => ({
       slot_id: choice.slot_id,
       material_id: choice.material_id,
-      color: choice.color || ''
+      color: choice.color || '',
+      expected_unit_price: Number(choice.unit_price || 0)
     })) : []
   }));
 
