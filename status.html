@@ -1036,7 +1036,62 @@
 
 /* ===== END COMPLETED STATUS ===== */
     
-  </style>
+  
+
+/* ===== TRACKING PAGE: READABLE FRAME + WIDE DESKTOP ===== */
+body {
+  background-color:#f7f2ec!important;
+  background-image:url("images/a_clean_minimalist_seamless_pattern_wallpaper_an.png")!important;
+  background-repeat:repeat!important;background-size:420px auto!important;
+  color:#332a25!important;
+}
+.status-header { background:#29221e!important;color:#fff!important;border-bottom:1px solid #55463d; }
+.status-header :is(.shop-name,.shop-subtitle) { color:#fff!important; }
+.status-container {
+  background:#fff!important;color:#332a25!important;border-color:#d7cbc1!important;
+  box-shadow:0 6px 24px rgba(45,32,24,.10);
+}
+.status-container :is(h1,h2,h3,h4,p,label,strong,small,span,li) { text-shadow:none; }
+.page-description,.order-number small,.tracking-form label,.recovery-form label,
+.status-en,.status-th,.tracking-cancel-policy,.footer { color:#55483f!important; }
+.tracking-form,.recovery-form,.payment-box,.payment-submission-box {
+  background:#f7f2ec!important;color:#332a25!important;border-color:#d7cbc1!important;
+}
+.tracking-form input,.recovery-form input,.recovery-form textarea,
+.status-container input,.status-container select,.status-container textarea {
+  background:#fff!important;color:#29221e!important;border-color:#9c887a!important;
+}
+.tracking-form input::placeholder,.recovery-form input::placeholder,
+.recovery-form textarea::placeholder { color:#75685f!important;opacity:1; }
+.tracking-button,.recovery-form button,.tracking-payment-toggle {
+  background:#735d50!important;color:#fff!important;border-color:#594538!important;
+}
+.status-item.completed .status-en { color:#397348!important; }
+.status-item.completed .status-th { color:#526b55!important; }
+.status-item.current .status-en { color:#9b4f61!important; }
+.status-item.current .status-icon { background:#f4e5e8!important;border-color:#bd7b8c!important;color:#963f55!important; }
+.order-bill { background:#fff!important;color:#332a25!important; }
+@media (min-width:1001px) {
+  body { font-size:16px; }
+  .status-header { padding:24px 32px; }
+  .shop-name { font-size:30px; }
+  .shop-subtitle { font-size:13px; }
+  .status-container { width:min(1500px,calc(100% - 64px));max-width:1500px;padding:42px 48px; }
+  .page-title { font-size:30px; }
+  .page-description { font-size:16px; }
+  .tracking-form { max-width:900px;padding:28px; }
+  .tracking-form label,.recovery-form label { font-size:14px; }
+  .tracking-form input,.recovery-form input,.recovery-form textarea { font-size:16px;padding:14px; }
+  .tracking-button,.recovery-form button { font-size:15px;padding:15px; }
+  .status-list { max-width:950px; }
+  .status-en { font-size:17px; }
+  .status-th { font-size:15px; }
+  .order-bill { width:min(100%,900px); }
+}
+@media print { body { background:#fff!important;color:#000!important; } }
+/* ===== END TRACKING CONTRAST + LAYOUT ===== */
+
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  
 <script>
   const SUPABASE_URL = 'https://baahpqngdxapttwbdvwt.supabase.co';

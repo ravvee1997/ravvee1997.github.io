@@ -3445,6 +3445,101 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 #product-set-admin .product-set-component-row input,#product-set-admin .product-set-component-row select{min-width:0;width:100%}
 #product-set-admin .product-set-gallery-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#product-set-admin .product-set-gallery-preview img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #e8e1d8}#product-set-admin .catalog-admin-card{padding:12px;margin:10px 0;border:1px solid #e8e1d8;border-radius:12px;background:#fffdfb}
 @media(max-width:760px){#product-set-admin .product-set-component-row{grid-template-columns:1fr 1fr}}
+
+
+/* ===== ADMIN: READABLE DARK FRAME / LIGHT CONTENT ===== */
+html[data-page="admin"] body {
+  background-color:#f7f2ec!important;
+  background-image:url("images/a_clean_minimalist_seamless_pattern_wallpaper_an.png")!important;
+  background-repeat:repeat!important;background-size:420px auto!important;
+  color:#332a25!important;font-size:16px;
+}
+html[data-page="admin"] .admin-page-header {
+  background:#29221e!important;color:#fff!important;border-color:#55463d!important;
+}
+html[data-page="admin"] .admin-page-header strong,
+html[data-page="admin"] .admin-page-header .note { color:#fff!important; }
+html[data-page="admin"] #owner-panel,
+html[data-page="admin"] #upload-area .admin-window,
+html[data-page="admin"] #upload-area .panel,
+html[data-page="admin"] #upload-area .admin-menu-group,
+html[data-page="admin"] #upload-area .shipping-rate-card,
+html[data-page="admin"] #upload-area .shipping-rate-group,
+html[data-page="admin"] #upload-area .shipping-provider-row,
+html[data-page="admin"] #upload-area .admin-summary-card {
+  background:#fff!important;color:#332a25!important;border:1px solid #d7cbc1!important;
+  box-shadow:0 4px 18px rgba(45,32,24,.10)!important;
+}
+html[data-page="admin"] #owner-panel h2,
+html[data-page="admin"] #upload-area h2,
+html[data-page="admin"] #upload-area h3,
+html[data-page="admin"] #upload-area h4,
+html[data-page="admin"] #upload-area p,
+html[data-page="admin"] #upload-area label,
+html[data-page="admin"] #upload-area td,
+html[data-page="admin"] #upload-area th,
+html[data-page="admin"] #upload-area strong,
+html[data-page="admin"] #upload-area .note,
+html[data-page="admin"] #upload-area small,
+html[data-page="admin"] .admin-summary-label,
+html[data-page="admin"] .admin-summary-card strong { color:#332a25!important; }
+html[data-page="admin"] #owner-panel input,
+html[data-page="admin"] #upload-area input,
+html[data-page="admin"] #upload-area select,
+html[data-page="admin"] #upload-area textarea {
+  background:#fff!important;color:#29221e!important;border-color:#9c887a!important;
+}
+html[data-page="admin"] #owner-panel input::placeholder,
+html[data-page="admin"] #upload-area input::placeholder,
+html[data-page="admin"] #upload-area textarea::placeholder { color:#75685f!important;opacity:1; }
+html[data-page="admin"] #owner-panel button,
+html[data-page="admin"] #upload-area button {
+  background:#735d50!important;color:#fff!important;border:1px solid #594538!important;
+}
+html[data-page="admin"] #upload-area button.secondary,
+html[data-page="admin"] #upload-area .admin-menu-buttons button {
+  background:#eee7e0!important;color:#382e28!important;border-color:#9c887a!important;
+}
+html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active {
+  background:#735d50!important;color:#fff!important;border-color:#594538!important;
+}
+html[data-page="admin"] .admin-quick-menu {
+  background:#fff!important;color:#332a25!important;border-color:#b9a99b!important;
+}
+html[data-page="admin"] .admin-quick-menu .admin-menu-heading { background:#fff!important;border-color:#d7cbc1!important; }
+html[data-page="admin"] .admin-quick-menu .admin-menu-heading h2 { color:#332a25!important; }
+html[data-page="admin"] .admin-quick-menu .admin-menu-close {
+  background:#735d50!important;color:#fff!important;border-color:#594538!important;
+}
+html[data-page="admin"] .admin-summary-icon { background:#f0e8e1!important; }
+html[data-page="admin"] #upload-area [style*="background:#fff"],
+html[data-page="admin"] #upload-area [style*="background: #fff"],
+html[data-page="admin"] #upload-area [style*="background:#fffdfb"],
+html[data-page="admin"] #upload-area [style*="background: #fffdfb"],
+html[data-page="admin"] #upload-area [style*="background:#faf8f5"],
+html[data-page="admin"] #upload-area [style*="background: #faf8f5"],
+html[data-page="admin"] #upload-area [style*="background:#fcfaf8"],
+html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] { color:#332a25!important; }
+@media (min-width:1001px) {
+  html[data-page="admin"] body { font-size:16px; }
+  html[data-page="admin"] main { width:calc(100% - 64px);max-width:1800px;padding:34px 0; }
+  html[data-page="admin"] .admin-window { width:calc(100% - 64px);max-width:1800px;margin:24px auto;padding:30px; }
+  html[data-page="admin"] #shipping-admin { width:calc(100% - 64px);max-width:1800px; }
+  html[data-page="admin"] .admin-page-header { padding:16px 32px; }
+  html[data-page="admin"] .admin-summary-grid { width:calc(100% - 64px);max-width:1800px; }
+  html[data-page="admin"] #owner-panel { width:min(100% - 64px,780px);max-width:780px;padding:28px; }
+  html[data-page="admin"] #upload-area .note,
+  html[data-page="admin"] #upload-area small { font-size:14px; }
+  html[data-page="admin"] #upload-area label { font-size:15px; }
+  html[data-page="admin"] #upload-area button,
+  html[data-page="admin"] #upload-area input,
+  html[data-page="admin"] #upload-area select,
+  html[data-page="admin"] #upload-area textarea { font-size:15px; }
+  html[data-page="admin"] #upload-area table { font-size:14px; }
+}
+@media print { html[data-page="admin"] body { background:#fff!important;color:#000!important; } }
+/* ===== END ADMIN CONTRAST + LAYOUT ===== */
+
 </style>
 <!-- END PRODUCT SET AND CRAFTED PRODUCT ADMIN -->
 

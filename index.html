@@ -3356,6 +3356,72 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   line-height: 1.5;
 }
 .cart-item-custom-details small { display: block; }
+
+
+/* ===== GLOBAL CONTRAST + WIDE DESKTOP LAYOUT ===== */
+@media (min-width: 1001px) {
+  body { font-size:16px; }
+  main { width:calc(100% - 64px); max-width:1800px; padding:34px 0; }
+  .shop-layout { gap:22px; }
+  .panel,.gallery-panel,.product-panel,.cart-summary { font-size:16px; }
+  .note,.price,.shipping-fee-label,.cart-item { font-size:14px; }
+  label { font-size:15px; }
+  input,select,textarea { font-size:16px; }
+  button { font-size:15px; }
+  .logo { font-size:clamp(24px,2.2vw,29px); }
+  .sub { font-size:11px; }
+}
+body[data-store-theme="dark"] {
+  background-color:#f7f2ec!important;
+  color:#332a25!important;
+}
+body[data-store-theme="dark"] header {
+  background:#29221e!important;
+  color:#fff!important;
+  border-color:#55463d!important;
+}
+body[data-store-theme="dark"] .logo,
+body[data-store-theme="dark"] .sub,
+body[data-store-theme="dark"] .contact-links,
+body[data-store-theme="dark"] header a { color:#fff!important; }
+body[data-store-theme="dark"] .gallery-panel,
+body[data-store-theme="dark"] .product-panel,
+body[data-store-theme="dark"] .cart-summary .panel,
+body[data-store-theme="dark"] .panel,
+body[data-store-theme="dark"] .handmade-category-panel {
+  background:#fff!important;color:#332a25!important;border-color:#b9a99b!important;
+  box-shadow:0 4px 18px rgba(45,32,24,.16)!important;
+}
+body[data-store-theme="dark"] :is(.note,.price,.muted,.description,.shipping-fee-label,.shipping-fee-label span,.shipping-fee-price,.cart-item small,.cart-item .note,.handmade-category-panel>.note) {
+  color:#55483f!important;
+}
+body[data-store-theme="dark"] :is(h1,h2,h3,h4,p,strong,small,label,span,li) { text-shadow:none; }
+body[data-store-theme="dark"] input,
+body[data-store-theme="dark"] select,
+body[data-store-theme="dark"] textarea {
+  background:#fff!important;color:#29221e!important;border:1px solid #9c887a!important;
+}
+body[data-store-theme="dark"] input::placeholder,
+body[data-store-theme="dark"] textarea::placeholder { color:#75685f!important;opacity:1; }
+body[data-store-theme="dark"] button:not(.is-active):not(.theme-toggle):not(.header-tracking-link) {
+  background:#eee7e0!important;color:#382e28!important;border-color:#9c887a!important;
+}
+body[data-store-theme="dark"] button:disabled { color:#6f655e!important;opacity:.8; }
+body[data-store-theme="dark"] .shop-page-switch { background:#e9e1d9!important;border-color:#b9a99b!important; }
+body[data-store-theme="dark"] .shop-switch-button { color:#382e28!important; }
+body[data-store-theme="dark"] .shop-switch-button.is-active,
+body[data-store-theme="dark"] .handmade-filter-button.is-active {
+  background:#735d50!important;color:#fff!important;border-color:#594538!important;
+}
+body[data-store-theme="dark"] .contact-links a.header-tracking-link,
+body[data-store-theme="dark"] a.header-tracking-link { background:#735d50!important;color:#fff!important;border-color:#594538!important; }
+body[data-store-theme="dark"] .mobile-bottom-nav { background:#fff!important;border-color:#b9a99b!important;color:#382e28!important; }
+body[data-store-theme="dark"] .mobile-bottom-nav button { background:transparent!important;color:#382e28!important; }
+body[data-store-theme="dark"] .mobile-bottom-nav .is-active { background:#735d50!important;color:#fff!important; }
+body[data-store-theme="dark"] .ready-made-promise { background:#f4eee8!important;color:#45382f!important; }
+@media print { body[data-store-theme="dark"] { background:#fff!important;color:#000!important; } }
+/* ===== END GLOBAL CONTRAST + WIDE DESKTOP LAYOUT ===== */
+
 </style>
 
 <div id="handmade-page" hidden>
