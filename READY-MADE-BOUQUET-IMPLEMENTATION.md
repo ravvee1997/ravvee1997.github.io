@@ -40,16 +40,30 @@ The existing custom flower + wrapping checkout remains unchanged. Existing order
 - Reuse the existing owner Auth identity and existing Edge Function owner checks.
 - No new public SECURITY DEFINER function with default PUBLIC execute. Any privileged RPC must have a fixed search_path, explicit service-role authorization, and narrow grants.
 
-## Delivery gates
+## Implementation completed in the feature branch
 
-1. Implement and review additive schema + constraints + RLS + indexes.
-2. Update checkout Edge Function and transaction RPC with backward-compatible behavior.
-3. Add admin recipe/cost management and customer catalog/cart display.
-4. Extend production generation, dependency gating, QC, cancellation and stock handling.
-5. Add regression tests for legacy custom orders, mixed carts, recipe snapshots, private cost visibility, multi-unit production, QC blocking, and cancellation.
-6. Run static/browser tests and inspect Supabase security/performance advisors.
-7. Apply the reviewed migration and deploy Edge Functions as a controlled release. Do not enable the storefront feature before database and function versions are compatible.
+- Customer storefront has a third Ready-made Bouquet category, catalog cards, quantity selection, and cart subtotal. Wrapping remains a separate add-on.
+- Owner admin has recipe, retail-price, per-component cost, assembly-time, active/display-order management, plus cover upload into the existing `flower-images` bucket (no new bucket).
+- Checkout revalidates catalog price, fixed recipe, component variants, cost, and production stage settings from Supabase. A concurrent recipe/price edit is detected before the order is accepted.
+- The four-argument order transaction is a backward-compatible overload. It writes the bouquet order line and private recipe/cost snapshot atomically; the original three-argument transaction remains available to existing callers.
+- Customer order bill and tracking bill display the bouquet line and subtotal, without exposing recipe or cost.
+- Owner order detail shows the historical recipe version, recipe cost, and margin before other expenses. Cost snapshots are not returned by the customer tracking endpoint.
+- Production generation creates a parent bouquet workpiece and individually tracked component workpieces for each actual bouquet unit. The recipe snapshot also freezes component production times/stages and bouquet assembly time.
+- Assembly cannot start until every component is completed and QC-passed. Component QC never creates individual flower stock; bouquet stock is created only after assembly and bouquet QC pass.
+- Cancellation preserves all components and assembly for any bouquet unit where one component has started. Unstarted units can be released.
+- Monthly archive exports private recipe snapshots and parent/component workpiece links. Preview and final deletion both block orders that still have production or QC work.
+- The legacy amendment editor is deliberately disabled for orders containing ready-made bouquets until a snapshot-aware amendment transaction exists; the server also rejects those amendment requests. This prevents the old flower/wrapping editor from silently dropping bouquet lines.
+- The existing custom flower + wrapping flow, owner Auth identity, shipping rules, discount rules, and customer tracking authorization remain unchanged.
 
-## Current verification limitation
+## Verification completed in GitHub
 
-The production Supabase project is being inspected read-only. No database schema, data, policies, Edge Functions, or production order flows are changed by this design artifact. A free isolated Supabase database test environment is not available, and a paid Supabase branch is explicitly out of scope. Therefore a production-readiness claim requires a final migration review and a controlled live verification window; static tests alone are not a substitute for database integration tests.
+- Deno type-check for the changed checkout, tracking, archive, amendment, admin detail, and production planner Edge Functions.
+- Node regression tests for recipe validation, costs, snapshot scaling, checkout wiring, private-cost visibility, production/QC gates, archive protections, and helper parity.
+- Playwright browser smoke tests for storefront, admin, production planner, and customer tracking pages.
+- GitHub Actions run #99 passed. A subsequent verification run is checking the final SQL and production-planner refinements.
+
+## Release boundary and remaining live verification
+
+No production database schema, customer/order data, RLS policies, Storage objects, or deployed Edge Functions have been changed by this branch. The SQL migration remains a reviewable draft and the feature branch is not merged or deployed.
+
+A paid Supabase branch or other paid service is not part of this implementation. Because there is no isolated free Supabase database available, static and browser tests cannot prove database integration. Before enabling the storefront feature, the additive SQL migration must be reviewed and applied once, followed by deploying the changed Edge Functions in dependency order and verifying one owner-created bouquet, one test checkout, production generation, component QC, assembly QC, stock creation, cancellation behavior, archive preview, and archive deletion. The storefront catalog should remain unavailable until the migration and Edge Functions are compatible.
