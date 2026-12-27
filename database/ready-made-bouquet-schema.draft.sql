@@ -1624,4 +1624,162 @@ end $function$
 
 
 
+-- Recheck production and QC again at delete time to close the download-to-delete gap.
+CREATE OR REPLACE FUNCTION public.delete_archived_orders(p_archive_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_batch RECORD;
+  v_order RECORD;
+  v_expected JSONB;
+  v_count INTEGER := 0;
+  v_slips JSONB;
+  v_qrs JSONB;
+  v_history_images JSONB;
+BEGIN
+
+  -- 1. Lock archive batch
+  SELECT *
+  INTO v_batch
+  FROM public.order_archive_batches
+  WHERE id = p_archive_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Archive batch not found';
+  END IF;
+
+  IF v_batch.deleted_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Archive batch already deleted';
+  END IF;
+
+  IF COALESCE(cardinality(v_batch.order_ids), 0) = 0 THEN
+    RAISE EXCEPTION 'Archive batch has no orders';
+  END IF;
+
+  -- 2. Lock and validate every archived order
+  FOR v_order IN
+    SELECT *
+    FROM public.orders
+    WHERE id = ANY(v_batch.order_ids)
+    ORDER BY id
+    FOR UPDATE
+  LOOP
+
+    SELECT value
+    INTO v_expected
+    FROM jsonb_array_elements(v_batch.order_versions)
+    WHERE (value->>'id')::BIGINT = v_order.id;
+
+    IF v_expected IS NULL THEN
+      RAISE EXCEPTION 'Order % missing from archive snapshot', v_order.id;
+    END IF;
+
+    IF v_order.status NOT IN ('delivered', 'canceled') THEN
+      RAISE EXCEPTION 'Order % is not eligible for deletion', v_order.id;
+    END IF;
+
+    IF v_order.status IS DISTINCT FROM v_expected->>'status'
+       OR v_order.updated_at IS DISTINCT FROM
+          (v_expected->>'updated_at')::TIMESTAMPTZ THEN
+      RAISE EXCEPTION 'Order % has changed since archive', v_order.id;
+    END IF;
+
+    -- Recheck production/QC immediately before deletion. A canceled order may
+    -- still contain a started bouquet unit that must finish assembly and QC.
+    PERFORM 1
+    FROM public.production_orders
+    WHERE order_id = v_order.id
+    FOR UPDATE;
+
+    PERFORM 1
+    FROM public.production_workpieces piece
+    JOIN public.production_orders production
+      ON production.id = piece.production_order_id
+    WHERE production.order_id = v_order.id
+    FOR UPDATE OF piece;
+
+    IF EXISTS (
+      SELECT 1
+      FROM public.production_orders production
+      LEFT JOIN public.production_workpieces piece
+        ON piece.production_order_id = production.id
+      WHERE production.order_id = v_order.id
+        AND (
+          COALESCE(production.production_status,'') NOT IN ('completed','canceled')
+          OR (
+            piece.id IS NOT NULL
+            AND (
+              COALESCE(piece.workpiece_status,'') NOT IN ('completed','canceled')
+              OR (
+                piece.workpiece_status = 'completed'
+                AND piece.qc_status IS DISTINCT FROM 'passed'
+              )
+            )
+          )
+        )
+    ) THEN
+      RAISE EXCEPTION 'Order % still has production or QC work to complete', v_order.id;
+    END IF;
+
+  END LOOP;
+
+  -- Ensure every archived order still exists
+  SELECT COUNT(*)
+  INTO v_count
+  FROM public.orders
+  WHERE id = ANY(v_batch.order_ids);
+
+  IF v_count <> cardinality(v_batch.order_ids) THEN
+    RAISE EXCEPTION 'Some archived orders are missing';
+  END IF;
+
+  -- 3. Collect storage paths before deletion
+  SELECT COALESCE(jsonb_agg(slip_path), '[]'::jsonb)
+  INTO v_slips
+  FROM public.payment_submissions
+  WHERE order_id = ANY(v_batch.order_ids)
+    AND slip_path IS NOT NULL;
+
+  SELECT COALESCE(jsonb_agg(payment_qr_path), '[]'::jsonb)
+  INTO v_qrs
+  FROM public.orders
+  WHERE id = ANY(v_batch.order_ids)
+    AND payment_qr_path IS NOT NULL;
+
+  SELECT COALESCE(jsonb_agg(image_url), '[]'::jsonb)
+  INTO v_history_images
+  FROM public.order_status_history
+  WHERE order_id = ANY(v_batch.order_ids)
+    AND image_url IS NOT NULL;
+
+  -- 4. Delete exact archived orders
+  DELETE FROM public.orders
+  WHERE id = ANY(v_batch.order_ids);
+
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+
+  -- 5. Mark archive batch as deleted
+  UPDATE public.order_archive_batches
+  SET
+    deleted_at = NOW(),
+    deleted_count = v_count
+  WHERE id = p_archive_id;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'archive_id', p_archive_id,
+    'deleted_count', v_count,
+    'payment_slips', v_slips,
+    'payment_qrs', v_qrs,
+    'history_images', v_history_images
+  );
+
+END;
+$function$
+
+
 COMMIT;
