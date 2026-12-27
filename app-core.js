@@ -3279,7 +3279,13 @@ async function saveReadyMadeBouquet(event) {
     resetReadyMadeBouquetForm();
     await loadReadyMadeBouquetAdmin();
   } catch (error) {
-    readyMadeSetStatus('บันทึกไม่สำเร็จ: ' + (error.message || error),true);
+    const rawMessage = error.message || String(error);
+    const friendlyMessage = rawMessage.includes('bouquet_component_production_settings_incomplete')
+      ? 'ดอกไม้บางชนิดในสูตรยังไม่ได้ตั้งค่าเวลามาตรฐานหรือ Stage Template ให้ครบ 100% กรุณาตรวจหน้าตั้งค่าการผลิตก่อน'
+      : rawMessage.includes('invalid_bouquet_component_count')
+        ? 'สูตรช่อต้องมีจำนวนดอกรวม 1–100 ดอกต่อช่อ'
+        : rawMessage;
+    readyMadeSetStatus('บันทึกไม่สำเร็จ: ' + friendlyMessage,true);
   } finally {
     if (submitButton) submitButton.disabled = false;
   }
