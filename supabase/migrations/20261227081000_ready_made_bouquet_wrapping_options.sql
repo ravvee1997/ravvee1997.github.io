@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS public.ready_made_bouquet_wrapping_slots (
   slot_key text NOT NULL CHECK (btrim(slot_key) <> ''),
   label text NOT NULL CHECK (btrim(label) <> ''),
   default_material_id bigint NOT NULL REFERENCES public.wrapping_materials(id) ON DELETE RESTRICT,
+  default_color text NOT NULL DEFAULT '',
   quantity integer NOT NULL DEFAULT 1 CHECK (quantity BETWEEN 1 AND 20),
   is_changeable boolean NOT NULL DEFAULT true,
   display_order integer NOT NULL DEFAULT 0,
@@ -66,6 +67,7 @@ DECLARE
   v_slot_key text;
   v_label text;
   v_default_material_id bigint;
+  v_default_color text;
   v_quantity integer;
   v_is_changeable boolean;
   v_material_ids bigint[];
@@ -91,6 +93,7 @@ BEGIN
     v_slot_key := NULLIF(btrim(v_slot->>'slot_key'), '');
     v_label := NULLIF(btrim(v_slot->>'label'), '');
     v_default_material_id := NULLIF(v_slot->>'default_material_id','')::bigint;
+    v_default_color := COALESCE(v_slot->>'default_color','');
     v_quantity := NULLIF(v_slot->>'quantity','')::integer;
     v_is_changeable := COALESCE((v_slot->>'is_changeable')::boolean, false);
 
@@ -111,6 +114,7 @@ BEGIN
        OR NOT EXISTS (
          SELECT 1 FROM public.wrapping_materials wm
          WHERE wm.id = v_default_material_id AND wm.is_active = true
+           AND (cardinality(wm.colors) = 0 OR v_default_color = ANY(wm.colors))
        ) THEN
       RAISE EXCEPTION 'invalid_bouquet_wrapping_slot';
     END IF;
@@ -124,10 +128,10 @@ BEGIN
     END IF;
 
     INSERT INTO public.ready_made_bouquet_wrapping_slots (
-      bouquet_id, slot_key, label, default_material_id, quantity, is_changeable, display_order
+      bouquet_id, slot_key, label, default_material_id, default_color, quantity, is_changeable, display_order
     )
     VALUES (
-      p_bouquet_id, v_slot_key, v_label, v_default_material_id, v_quantity, v_is_changeable, v_order
+      p_bouquet_id, v_slot_key, v_label, v_default_material_id, v_default_color, v_quantity, v_is_changeable, v_order
     )
     RETURNING id INTO v_slot_id;
 
@@ -222,6 +226,7 @@ AS $function$
           'slot_key', s.slot_key,
           'label', s.label,
           'default_material_id', s.default_material_id,
+          'default_color', s.default_color,
           'quantity', s.quantity,
           'is_changeable', s.is_changeable,
           'choices', COALESCE((
