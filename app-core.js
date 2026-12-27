@@ -3036,7 +3036,8 @@ const adminSections = [
   'tracking-recovery-admin',
   'order-archive-admin',
   'production-materials-admin',
-  'production-bom-admin'
+  'production-bom-admin',
+  'cost-analysis-admin'
 ];
 
   // ซ่อนเฉพาะหน้าเนื้อหา ไม่ซ่อนเมนู
@@ -3090,6 +3091,11 @@ if (sectionId === 'production-materials-admin') {
 // BOM / สูตรวัสดุมาตรฐาน
 if (sectionId === 'production-bom-admin') {
   await loadProductionMaterialRecipesAdmin();
+}
+
+// Cost Analysis จาก Actual Usage และ Rework
+if (sectionId === 'cost-analysis-admin') {
+  await loadProductionMaterialCostAnalysis();
 }
 
 // หน้าเพิ่มและจัดการวัสดุห่อ
