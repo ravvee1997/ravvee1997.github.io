@@ -3526,7 +3526,7 @@ async function loadReadyMadeCatalog(force = false) {
   try {
     const { data, error } = await supabaseClient
       .from('ready_made_bouquets')
-      .select('id,slug,name,description,image_url,retail_price,shipping_flower_count')
+      .select('id,slug,name,description,image_url,retail_price,recipe_version,shipping_flower_count')
       .eq('is_active', true)
       .order('display_order', { ascending: true })
       .order('name', { ascending: true });
@@ -3612,6 +3612,7 @@ function addReadyMadeBouquet() {
       name: selectedReadyMadeBouquet.name,
       product_name: selectedReadyMadeBouquet.name,
       product_slug: selectedReadyMadeBouquet.slug,
+      recipe_version: Number(selectedReadyMadeBouquet.recipe_version),
       image_url: selectedReadyMadeBouquet.image_url || '',
       size: 'ช่อสำเร็จรูป',
       color: '',
@@ -4758,7 +4759,9 @@ async function confirmOrder() {
 
   const ready_made_bouquets = cart.filter(item => item.item_type === 'ready_made_bouquet').map(item => ({
     product_slug: item.product_slug,
-    quantity: Number(item.qty)
+    quantity: Number(item.qty),
+    expected_unit_price: Number(item.price),
+    expected_recipe_version: Number(item.recipe_version)
   }));
 
   // แปลงข้อมูลวัสดุห่อจาก wrappingCart
