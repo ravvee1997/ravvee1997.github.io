@@ -1527,4 +1527,95 @@ $function$
 
 
 
+
+-- On cancellation, a bouquet unit is preserved as a whole if any component
+-- has started. Its remaining components and assembly must still be completed.
+CREATE OR REPLACE FUNCTION public.apply_production_order_cancellation(p_order_id bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_po public.production_orders%rowtype; v_started integer:=0; v_unstarted integer:=0; v_cancelled_entries integer:=0; v_preserved_bouquet_workpiece_ids bigint[] := ARRAY[]::bigint[];
+begin
+  if auth.role() is distinct from 'service_role' then raise exception 'unauthorized'; end if;
+  select * into v_po from public.production_orders where order_id=p_order_id for update;
+  if not found then return jsonb_build_object('success',true,'production_order_found',false); end if;
+  perform 1 from public.production_workpieces where production_order_id=v_po.id order by id for update;
+
+  -- If any component of a bouquet unit has started, preserve every component
+  -- in that same unit and its parent assembly workpiece for completion.
+  SELECT COALESCE(array_agg(DISTINCT preserved.id), ARRAY[]::bigint[])
+  INTO v_preserved_bouquet_workpiece_ids
+  FROM (
+    SELECT link.bouquet_workpiece_id AS id
+    FROM public.ready_made_bouquet_workpiece_components link
+    JOIN public.production_workpieces component
+      ON component.id = link.component_workpiece_id
+    WHERE component.production_order_id = v_po.id
+      AND component.workpiece_status IN ('in_progress','completed')
+
+    UNION
+
+    SELECT link.component_workpiece_id AS id
+    FROM public.ready_made_bouquet_workpiece_components link
+    WHERE link.bouquet_workpiece_id IN (
+      SELECT started_link.bouquet_workpiece_id
+      FROM public.ready_made_bouquet_workpiece_components started_link
+      JOIN public.production_workpieces started_component
+        ON started_component.id = started_link.component_workpiece_id
+      WHERE started_component.production_order_id = v_po.id
+        AND started_component.workpiece_status IN ('in_progress','completed')
+    )
+  ) preserved;
+  select count(*) into v_started from public.production_workpieces where production_order_id=v_po.id and workpiece_status in ('in_progress','completed');
+  select count(*) into v_unstarted from public.production_workpieces w
+    where w.production_order_id=v_po.id and w.workpiece_status='pending'
+      and NOT (w.id = ANY(v_preserved_bouquet_workpiece_ids))
+      and not exists(select 1 from public.production_tasks t where t.workpiece_id=w.id and (t.task_status<>'pending' or t.started_at is not null or t.completed_at is not null))
+      and not exists(select 1 from public.production_work_sessions s where s.production_task_id in(select t.id from public.production_tasks t where t.workpiece_id=w.id));
+  with target_workpieces as (
+    select w.id from public.production_workpieces w where w.production_order_id=v_po.id and w.workpiece_status='pending'
+      and NOT (w.id = ANY(v_preserved_bouquet_workpiece_ids))
+      and not exists(select 1 from public.production_tasks t where t.workpiece_id=w.id and (t.task_status<>'pending' or t.started_at is not null or t.completed_at is not null))
+      and not exists(select 1 from public.production_work_sessions s where s.production_task_id in(select t.id from public.production_tasks t where t.workpiece_id=w.id))
+  ), canceled as (
+    update public.production_schedule_entries e set entry_status='canceled',updated_at=now()
+    where e.production_task_id in(select t.id from public.production_tasks t join target_workpieces w on w.id=t.workpiece_id)
+      and e.entry_status='planned' returning e.id
+  ) select count(*) into v_cancelled_entries from canceled;
+  update public.production_schedule_entries b set entry_status='canceled',updated_at=now()
+  where b.entry_type='safety_buffer' and b.entry_status='planned'
+    and b.related_schedule_entry_id in(
+      select e.id from public.production_schedule_entries e join public.production_tasks t on t.id=e.production_task_id
+      join public.production_workpieces w on w.id=t.workpiece_id
+      where w.production_order_id=v_po.id and w.workpiece_status='pending'
+        and NOT (w.id = ANY(v_preserved_bouquet_workpiece_ids))
+        and not exists(select 1 from public.production_tasks x where x.workpiece_id=w.id and (x.task_status<>'pending' or x.started_at is not null or x.completed_at is not null))
+    );
+  with skipped as (
+    update public.production_tasks t set task_status='skipped',updated_at=now()
+    where t.production_order_id=v_po.id and t.task_status='pending'
+      and t.workpiece_id in(
+        select w.id from public.production_workpieces w where w.production_order_id=v_po.id and w.workpiece_status='pending'
+          and NOT (w.id = ANY(v_preserved_bouquet_workpiece_ids))
+          and not exists(select 1 from public.production_tasks x where x.workpiece_id=w.id and (x.task_status<>'pending' or x.started_at is not null or x.completed_at is not null))
+          and not exists(select 1 from public.production_work_sessions s where s.production_task_id in(select x.id from public.production_tasks x where x.workpiece_id=w.id))
+      ) returning t.id
+  )
+  insert into public.production_task_history(task_id,old_status,new_status,note,created_by)
+  select id,'pending','skipped','ยกเลิกออเดอร์ก่อนเริ่มผลิตชิ้นงาน','3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid from skipped;
+  if v_started=0 then
+    update public.production_orders set production_status='canceled',updated_at=now() where id=v_po.id;
+  elsif exists(select 1 from public.production_tasks t where t.production_order_id=v_po.id and t.task_status in ('pending','in_progress')) then
+    update public.production_orders set production_status='in_progress',updated_at=now() where id=v_po.id;
+  else
+    update public.production_orders set production_status='completed',updated_at=now() where id=v_po.id;
+  end if;
+  return jsonb_build_object('success',true,'production_order_id',v_po.id,'started_workpieces',v_started,
+    'unstarted_workpieces_skipped',v_unstarted,'schedule_entries_canceled',v_cancelled_entries);
+end $function$
+
+
+
 COMMIT;
