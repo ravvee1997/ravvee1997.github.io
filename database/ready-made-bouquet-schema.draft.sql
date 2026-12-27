@@ -174,8 +174,7 @@ REVOKE ALL ON public.ready_made_bouquet_recipe_items,
   public.ready_made_bouquet_workpiece_components
   FROM PUBLIC, anon;
 GRANT SELECT ON public.ready_made_bouquets TO anon, authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.ready_made_bouquets,
-  public.ready_made_bouquet_recipe_items,
+GRANT SELECT ON public.ready_made_bouquet_recipe_items,
   public.ready_made_bouquet_production_settings
   TO authenticated;
 GRANT SELECT ON public.ready_made_bouquet_order_snapshots,
