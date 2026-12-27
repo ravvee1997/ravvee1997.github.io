@@ -7734,6 +7734,7 @@ function productSetAdminMoney(value) {
 }
 
 async function loadProductSetAdminCatalog() {
+  productSetBindImageInputs();
   productSetAdminStatus('crafted-product-status', 'กำลังโหลดแคตตาล็อก...');
   productSetAdminStatus('product-set-status', '');
   try {
@@ -7767,7 +7768,7 @@ function renderCraftedProductAdminList() {
   list.innerHTML = '';
   const rows = productSetAdminCatalog?.crafted_products || [];
   if (!rows.length) {
-    list.textContent = 'ยังไม่มีสินค้าแฮนด์เมดที่ไม่ใช่ดอกไม้';
+    list.textContent = 'ยังไม่มีสินค้าแฮนด์เมดอื่นๆ';
     return;
   }
   rows.forEach(product => {
@@ -7801,9 +7802,7 @@ function editCraftedProductAdmin(id) {
   document.getElementById('crafted-product-minutes').value = product.production_standard_minutes ?? '';
   document.getElementById('crafted-product-description').value = product.description || '';
   document.getElementById('crafted-product-image').value = product.image_url || '';
-  document.getElementById('crafted-product-stages').value = (product.production_stages || []).map(stage =>
-    [stage.stage_name, stage.stage_order, stage.allocation_percent].join(' | ')
-  ).join('\n');
+  document.getElementById('crafted-product-stages').value = (product.production_stages || []).map(stage => stage.stage_name).join('\n');
   document.getElementById('crafted-product-active').checked = !!product.is_active;
   document.getElementById('crafted-product-order').value = product.display_order ?? 0;
   document.getElementById('crafted-product-form').scrollIntoView({behavior:'smooth',block:'start'});
@@ -7812,12 +7811,16 @@ function editCraftedProductAdmin(id) {
 async function saveCraftedProductAdmin(event) {
   event.preventDefault();
   const lines = document.getElementById('crafted-product-stages').value.split('\n').map(line => line.trim()).filter(Boolean);
-  const stages = lines.map((line,index) => {
-    const parts = line.split('|').map(value => value.trim());
-    return {stage_name:parts[0] || '', stage_order:Number(parts[1] || index+1), allocation_percent:Number(parts[2] || 0)};
-  });
-  if (stages.some(stage => !stage.stage_name || stage.stage_order < 1 || stage.allocation_percent <= 0)) {
-    productSetAdminStatus('crafted-product-status','กรุณาตรวจสอบขั้นตอนผลิต: ชื่อ ลำดับ และสัดส่วนเวลาต้องครบ');
+  const baseAllocation = lines.length ? Number((100 / lines.length).toFixed(2)) : 0;
+  const stages = lines.map((stageName,index) => ({
+    stage_name:stageName,
+    stage_order:index + 1,
+    allocation_percent:index === lines.length - 1
+      ? Number((100 - baseAllocation * (lines.length - 1)).toFixed(2))
+      : baseAllocation
+  }));
+  if (stages.some(stage => !stage.stage_name)) {
+    productSetAdminStatus('crafted-product-status','กรุณาระบุชื่อขั้นตอนผลิตให้ครบทุกบรรทัด');
     return;
   }
   const isActive = document.getElementById('crafted-product-active').checked;
@@ -8006,12 +8009,27 @@ function productSetRefreshPricePreview() {
   preview.textContent=valid && rowCount>0 ? productSetAdminMoney(subtotal+fee) : 'กรุณาเลือกส่วนประกอบให้ครบ';
 }
 
+
+let productSetPendingGalleryUrls=[];
+let productSetGalleryLoading=false;
+let productSetGalleryLoadFailed=false;
+function productSetValidateImages(files){for(const f of files){if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5242880)throw new Error('รูปภาพต้องเป็น JPG, PNG หรือ WEBP และไม่เกิน 5 MB ต่อไฟล์');}}
+function productSetRenderGalleryPreview(urls){const box=document.getElementById('product-set-gallery-preview');if(!box)return;box.innerHTML='';urls.forEach(url=>{const img=document.createElement('img');img.src=url;img.alt='ภาพเพิ่มเติมของเซ็ต';img.loading='lazy';box.appendChild(img);});}
+async function productSetUploadImage(file,slug,kind,index=0){productSetValidateImages([file]);const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const token=globalThis.crypto?.randomUUID?.()||(Date.now()+'-'+Math.random().toString(36).slice(2));const path='product-sets/'+slug+'/'+kind+'-'+index+'-'+token+'.'+ext;const {error}=await supabaseClient.storage.from('flower-images').upload(path,file,{upsert:false,contentType:file.type,cacheControl:'31536000'});if(error)throw error;return supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl;}
+function productSetBindImageInputs(){const c=document.getElementById('product-set-cover-file'),g=document.getElementById('product-set-gallery-files');if(c&&!c.dataset.bound){c.dataset.bound='1';c.addEventListener('change',()=>{const f=c.files?.[0],p=document.getElementById('product-set-cover-preview');try{if(f)productSetValidateImages([f]);if(f&&p){p.src=URL.createObjectURL(f);p.hidden=false;}else if(p)p.hidden=true;}catch(e){productSetAdminStatus('product-set-status',e.message);c.value='';}});}if(g&&!g.dataset.bound){g.dataset.bound='1';g.addEventListener('change',()=>{try{const fs=Array.from(g.files||[]);productSetValidateImages(fs);productSetRenderGalleryPreview([...productSetPendingGalleryUrls,...fs.map(f=>URL.createObjectURL(f))]);}catch(e){productSetAdminStatus('product-set-status',e.message);g.value='';}});}}
+async function productSetLoadGalleries(){const {data,error}=await supabaseClient.rpc('get_product_set_image_galleries');if(error)throw error;return new Map((Array.isArray(data)?data:[]).map(row=>[String(row.product_set_id),Array.isArray(row.image_gallery)?row.image_gallery:[]]));}
+
 function resetProductSetForm() {
   const form=document.getElementById('product-set-form');
   if(form) form.reset();
   document.getElementById('product-set-id').value='';
   document.getElementById('product-set-order').value='0';
   document.getElementById('product-set-skill-fee').value='0';
+  productSetPendingGalleryUrls=[];productSetGalleryLoading=false;productSetGalleryLoadFailed=false;productSetRenderGalleryPreview([]);
+  const cp=document.getElementById('product-set-cover-preview');if(cp)cp.hidden=true;
+  const ci=document.getElementById('product-set-cover-file');if(ci)ci.value='';
+  const gi=document.getElementById('product-set-gallery-files');if(gi)gi.value='';
+  document.getElementById('product-set-image').value='';
   const rows=document.getElementById('product-set-component-rows');
   if(rows) rows.innerHTML='';
   addProductSetComponentRow();
@@ -8019,7 +8037,7 @@ function resetProductSetForm() {
   productSetRefreshPricePreview();
 }
 
-function editProductSetAdmin(id) {
+async function editProductSetAdmin(id) {
   const product=(productSetAdminCatalog?.product_sets||[]).find(row=>row.id===id);
   if(!product) return;
   document.getElementById('product-set-id').value=product.id;
@@ -8027,6 +8045,12 @@ function editProductSetAdmin(id) {
   document.getElementById('product-set-slug').value=product.slug||'';
   document.getElementById('product-set-description').value=product.description||'';
   document.getElementById('product-set-image').value=product.image_url||'';
+  productSetGalleryLoading=true;productSetGalleryLoadFailed=false;
+  try{const galleryMap=await productSetLoadGalleries();productSetPendingGalleryUrls=galleryMap.get(String(product.id))||[];productSetRenderGalleryPreview(productSetPendingGalleryUrls);}
+  catch(error){productSetGalleryLoadFailed=true;productSetAdminStatus('product-set-status','โหลดภาพเพิ่มเติมไม่สำเร็จ กรุณาลองเปิดแก้ไขอีกครั้งก่อนบันทึก: '+error.message);}
+  finally{productSetGalleryLoading=false;}
+  const cp=document.getElementById('product-set-cover-preview');if(cp){cp.src=product.image_url||'';cp.hidden=!product.image_url;}
+  const ci=document.getElementById('product-set-cover-file');if(ci)ci.value='';const gi=document.getElementById('product-set-gallery-files');if(gi)gi.value='';
   document.getElementById('product-set-skill-fee').value=product.skill_fee??0;
   document.getElementById('product-set-assembly-minutes').value=product.assembly_standard_minutes??1;
   document.getElementById('product-set-assembly-stage').value=product.assembly_stage_name||'ประกอบชุดสินค้า';
@@ -8064,33 +8088,26 @@ async function saveProductSetAdmin(event) {
   event.preventDefault();
   const rows=Array.from(document.querySelectorAll('#product-set-component-rows .product-set-component-row'));
   let components;
-  try {components=rows.map((row,index)=>productSetBuildComponentPayload(row,index));}
-  catch(error){productSetAdminStatus('product-set-status',error.message);return;}
-  const payload={
-    id:document.getElementById('product-set-id').value||null,
-    name:document.getElementById('product-set-name').value.trim(),
-    slug:document.getElementById('product-set-slug').value.trim().toLowerCase(),
-    description:document.getElementById('product-set-description').value.trim(),
-    image_url:document.getElementById('product-set-image').value.trim()||null,
-    skill_fee:Number(document.getElementById('product-set-skill-fee').value),
-    assembly_standard_minutes:Number(document.getElementById('product-set-assembly-minutes').value),
-    assembly_stage_name:document.getElementById('product-set-assembly-stage').value.trim(),
-    is_active:document.getElementById('product-set-active').checked,
-    display_order:Number(document.getElementById('product-set-order').value||0),
-    components
-  };
-  productSetAdminStatus('product-set-status','กำลังบันทึกและคำนวณราคา...');
+  try{components=rows.map((row,index)=>productSetBuildComponentPayload(row,index));}catch(error){productSetAdminStatus('product-set-status',error.message);return;}
+  const slug=document.getElementById('product-set-slug').value.trim().toLowerCase();
+  const coverFile=document.getElementById('product-set-cover-file')?.files?.[0]||null;
+  const galleryFiles=Array.from(document.getElementById('product-set-gallery-files')?.files||[]);
+  if(productSetGalleryLoading||(document.getElementById('product-set-id').value&&productSetGalleryLoadFailed)){productSetAdminStatus('product-set-status','ยังโหลดภาพเดิมไม่สำเร็จ กรุณาเปิดแก้ไขเซ็ตอีกครั้งก่อนบันทึก เพื่อป้องกันภาพเดิมสูญหาย');return;}
+  if(productSetPendingGalleryUrls.length+galleryFiles.length>20){productSetAdminStatus('product-set-status','เซ็ตหนึ่งชุดมีภาพเพิ่มเติมได้ไม่เกิน 20 ภาพ');return;}
+  try{productSetValidateImages([...(coverFile?[coverFile]:[]),...galleryFiles]);}catch(error){productSetAdminStatus('product-set-status',error.message);return;}
   const submit=event.submitter;if(submit)submit.disabled=true;
-  try {
-    const {error}=await supabaseClient.rpc('save_product_set',{p_payload:payload});
-    if(error)throw error;
-    resetProductSetForm();
-    await loadProductSetAdminCatalog();
-    productSetAdminStatus('product-set-status','บันทึกชุดสินค้าเรียบร้อย ระบบคำนวณราคาจากแคตตาล็อกปัจจุบันแล้ว');
-  } catch(error) {
-    console.error('SAVE PRODUCT SET:',error);
-    productSetAdminStatus('product-set-status','บันทึกไม่สำเร็จ: '+(error.message||'เกิดข้อผิดพลาด'));
-  } finally {if(submit)submit.disabled=false;}
+  productSetAdminStatus('product-set-status','กำลังอัปโหลดภาพและบันทึกเซ็ต...');
+  try{
+    let imageUrl=document.getElementById('product-set-image').value.trim()||null;
+    if(coverFile)imageUrl=await productSetUploadImage(coverFile,slug,'cover');
+    const payload={id:document.getElementById('product-set-id').value||null,name:document.getElementById('product-set-name').value.trim(),slug,description:document.getElementById('product-set-description').value.trim(),image_url:imageUrl,skill_fee:Number(document.getElementById('product-set-skill-fee').value),assembly_standard_minutes:Number(document.getElementById('product-set-assembly-minutes').value),assembly_stage_name:document.getElementById('product-set-assembly-stage').value.trim(),is_active:document.getElementById('product-set-active').checked,display_order:Number(document.getElementById('product-set-order').value||0),components};
+    const {data,error}=await supabaseClient.rpc('save_product_set',{p_payload:payload});if(error)throw error;
+    const setId=data?.id||data;if(!setId)throw new Error('ไม่พบรหัสเซ็ตหลังบันทึก');
+    const urls=[...productSetPendingGalleryUrls];for(let i=0;i<galleryFiles.length;i++)urls.push(await productSetUploadImage(galleryFiles[i],slug,'gallery',i));
+    const {error:galleryError}=await supabaseClient.rpc('save_product_set_image_gallery',{p_set_id:setId,p_image_gallery:urls});if(galleryError)throw galleryError;
+    resetProductSetForm();await loadProductSetAdminCatalog();productSetAdminStatus('product-set-status','บันทึกเซ็ตและรูปภาพเรียบร้อย');
+  }catch(error){console.error('SAVE PRODUCT SET:',error);productSetAdminStatus('product-set-status','บันทึกไม่สำเร็จ: '+(error.message||'เกิดข้อผิดพลาด'));}
+  finally{if(submit)submit.disabled=false;}
 }
 /* ===== END PRODUCT SET + CRAFTED PRODUCT ADMIN ===== */
 
@@ -8142,11 +8159,17 @@ function renderProductSetStorefrontCard(product) {
   const name = escapeStorefrontHtml(product.name || 'ชุดสินค้า');
   const description = escapeStorefrontHtml(product.description || '');
   const components = Array.isArray(product.components) ? product.components : [];
+  const gallery=Array.isArray(product.image_gallery)?product.image_gallery:[];
+  const galleryHtml=gallery.length?'<div class="handmade-set-gallery">'+gallery.map(url=>'<img src="'+escapeStorefrontHtml(safeStorefrontImageUrl(url))+'" alt="'+name+' ภาพเพิ่มเติม" loading="lazy">').join('')+'</div>':'';
   const componentHtml = components.map(component => {
     const label = escapeStorefrontHtml(component.product_name || 'ส่วนประกอบ');
     const size = component.size ? ' · ' + escapeStorefrontHtml(component.size) : '';
     const color = component.color ? ' · ' + escapeStorefrontHtml(component.color) : '';
-    return `<div>${label}${size}${color} × ${Math.max(1,Number(component.quantity)||1)}</div>`;
+    const componentImage = component.image_url
+      ? '<img class="handmade-set-component-image" src="' + escapeStorefrontHtml(safeStorefrontImageUrl(component.image_url)) + '" alt="' + label + '" loading="lazy">'
+      : '<span class="handmade-set-component-placeholder" aria-hidden="true">✿</span>';
+    return '<div class="handmade-set-component">' + componentImage +
+      '<span>' + label + size + color + ' × ' + Math.max(1,Number(component.quantity)||1) + '</span></div>';
   }).join('');
   const skillFee = Number(product.skill_fee) > 0
     ? `<p>ค่าฝีมือรวมในราคา ฿${storefrontMoney(product.skill_fee)}</p>`
@@ -8154,6 +8177,7 @@ function renderProductSetStorefrontCard(product) {
   return `
     <article class="handmade-product-card">
       <img src="${image}" alt="${name}" loading="lazy">
+      ${galleryHtml}
       <div class="handmade-product-card-body">
         <h3>${name}</h3>
         ${description ? `<p>${description}</p>` : ''}
@@ -8211,9 +8235,10 @@ async function loadCraftedSetStorefrontCatalog(force = false) {
     return;
   }
 
+  let galleryMap=new Map();try{galleryMap=await productSetLoadGalleries();}catch(error){console.warn('PRODUCT SET GALLERY:',error);}
   storefrontProductCatalog = {
     crafted_products: Array.isArray(data.crafted_products) ? data.crafted_products : [],
-    product_sets: Array.isArray(data.product_sets) ? data.product_sets : []
+    product_sets: (Array.isArray(data.product_sets) ? data.product_sets : []).map(item=>({...item,image_gallery:galleryMap.get(String(item.id))||[]}))
   };
   storefrontProductCatalogLoaded = true;
   renderCraftedSetStorefrontCatalog();

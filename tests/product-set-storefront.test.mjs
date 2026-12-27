@@ -5,15 +5,20 @@ import { Script, runInNewContext } from "node:vm";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const storefront = read("../index.html");
+const admin = read("../admin.html");
 const appCore = read("../app-core.js");
 const checkout = read("../supabase/functions/create-order/index.ts");
 const migration = read("../supabase/migrations/20261227230000_public_crafted_set_catalog.sql");
+const galleryMigration = read("../supabase/migrations/20261228010000_product_set_image_gallery.sql");
 
 test("storefront has a separate page for crafted products and Product Sets", () => {
   assert.match(storefront, /id="handmade-page"/);
   assert.match(storefront, /id="craftedProductsGrid"/);
   assert.match(storefront, /id="productSetsGrid"/);
-  assert.match(storefront, /function showHandmadePage\(\)/);
+  assert.match(storefront, /function showHandmadePage\(section = 'crafted'\)/);
+  assert.match(storefront, /data-bottom-nav="product-sets"/);
+  assert.match(storefront, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
+  assert.match(storefront, /\.shop-page-switch\{display:none!important\}/);
   assert.match(appCore, /function loadCraftedSetStorefrontCatalog/);
   assert.match(appCore, /rpc\('get_public_product_catalog'\)/);
 });
@@ -107,4 +112,39 @@ test("server shipping maps zero flowers to S and Product Set count includes flow
   const shippingCalculationStart = checkout.indexOf("// คำนวณค่าจัดส่งจากฐานข้อมูล", flowerCountStart);
   assert.ok(flowerCountStart >= 0 && shippingCalculationStart > flowerCountStart);
   assert.doesNotMatch(checkout.slice(flowerCountStart, shippingCalculationStart), /craftedItems/);
+});
+
+test('paired set cover and gallery upload flow is wired',()=>{assert.match(admin,/product-set-cover-file/);assert.match(admin,/product-set-gallery-files/);assert.match(appCore,/save_product_set_image_gallery/);assert.match(appCore,/get_product_set_image_galleries/);assert.match(appCore,/productSetUploadImage/);});
+
+test('paired set gallery thumbnails are rendered on storefront cards',()=>{assert.match(appCore,/\$\{galleryHtml\}/);assert.match(appCore,/handmade-set-gallery/);});
+
+test('crafted product cards do not reference the Product Set-only gallery variable',()=>{
+  const start=appCore.indexOf('function renderCraftedProductStorefrontCard(product)');
+  const end=appCore.indexOf('function renderProductSetStorefrontCard(product)',start);
+  assert.ok(start>=0&&end>start);
+  assert.doesNotMatch(appCore.slice(start,end),/\$\{galleryHtml\}/);
+  assert.match(appCore.slice(end),/const galleryHtml=/);
+});
+
+test('Product Set gallery edits protect existing images and enforce the 20-image limit',()=>{
+  assert.match(appCore,/productSetGalleryLoadFailed=true/);
+  assert.match(appCore,/productSetGalleryLoading\|\|/);
+  assert.match(appCore,/productSetPendingGalleryUrls\.length\+galleryFiles\.length>20/);
+});
+
+test('Product Set gallery RPC rejects missing sets and malformed or oversized galleries',()=>{
+  assert.match(galleryMigration,/p_set_id IS NULL OR NOT EXISTS/);
+  assert.match(galleryMigration,/p_image_gallery IS NULL OR jsonb_typeof/);
+  assert.match(galleryMigration,/jsonb_array_length\(p_image_gallery\)>20/);
+  assert.match(galleryMigration,/product_set_not_found/);
+});
+
+test('paired set cards show existing component product images alongside the set cover',()=>{
+  const start=appCore.indexOf('function renderProductSetStorefrontCard(product)');
+  const end=appCore.indexOf('function renderCraftedSetStorefrontCatalog()',start);
+  assert.ok(start>=0&&end>start);
+  assert.match(appCore.slice(start,end),/component\.image_url/);
+  assert.match(appCore.slice(start,end),/handmade-set-component-image/);
+  assert.match(appCore.slice(start,end),/handmade-set-gallery/);
+  assert.match(galleryMigration,/product_set_images/);
 });
