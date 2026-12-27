@@ -146,6 +146,10 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!backgroundImage.includes('a_clean_minimalist_seamless_pattern_wallpaper_an.png')) throw new Error('Dark theme must preserve the patterned storefront background');
   const darkPanel = await page.locator('#handmade-page .gallery-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
   if (darkPanel.background !== 'rgb(255, 255, 255)') throw new Error('Dark theme should keep content panels white');
+  const darkNote = await page.locator('#handmade-page .handmade-category-panel > .note').evaluate(el => getComputedStyle(el).color);
+  if (darkNote !== 'rgb(85, 72, 63)') throw new Error('Dark theme supporting text contrast is too low: ' + darkNote);
+  const desktopShopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
+  if (desktopShopWidth < 1200) throw new Error('Storefront desktop layout is not using the available width: ' + desktopShopWidth);
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.header-tracking-link')).color === 'rgb(255, 255, 255)');
   const trackingLink = await page.locator('.header-tracking-link').evaluate(el => ({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
   if (trackingLink.color !== 'rgb(255, 255, 255)' || trackingLink.background === 'rgba(0, 0, 0, 0)') throw new Error('Tracking order button contrast failed: ' + JSON.stringify(trackingLink));
@@ -168,6 +172,12 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
 
 await checkPage('admin.html', async (page, appRequests) => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
+  const adminPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
+  if (adminPanelTheme.background !== 'rgb(255, 255, 255)' || adminPanelTheme.color !== 'rgb(51, 42, 37)') throw new Error('Admin login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
+  const adminHeaderTheme = await page.locator('.admin-page-header').evaluate(el => getComputedStyle(el).backgroundColor);
+  if (adminHeaderTheme !== 'rgb(41, 34, 30)') throw new Error('Admin dark frame color is missing: ' + adminHeaderTheme);
+  const adminDesktopWidth = await page.locator('.admin-page-header').evaluate(el => el.getBoundingClientRect().width);
+  if (adminDesktopWidth < 1300) throw new Error('Admin header is not full width on desktop: ' + adminDesktopWidth);
   if (!(await page.locator('#admin-menu-toggle').isHidden())) throw new Error('Quick menu is visible without an owner session');
   if (!(await page.locator('#upload-area').isHidden())) throw new Error('Dashboard content is visible without an owner session');
   if (appRequests.some(url => /admin-orders|admin-order-detail|admin-tracking-recovery|admin-order-archive/.test(url))) {
@@ -185,6 +195,10 @@ await checkPage('admin.html', async (page, appRequests) => {
 
 await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
+  const plannerPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
+  if (plannerPanelTheme.background !== 'rgb(255, 255, 255)' || plannerPanelTheme.color !== 'rgb(51, 42, 37)') throw new Error('Production Planner login panel contrast failed: ' + JSON.stringify(plannerPanelTheme));
+  const plannerDesktopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
+  if (plannerDesktopWidth < 1200) throw new Error('Production Planner is not using the available desktop width: ' + plannerDesktopWidth);
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
   if (await page.locator('#pp-daily-missions').count() !== 1) throw new Error('Production Planner daily mission checklist is missing');
   if (await page.locator('#pp-performance-section').count() !== 1) throw new Error('Production performance report is missing');
@@ -200,6 +214,9 @@ await checkPage('production-planner.html', async page => {
 });
 
 await checkPage('status.html', async page => {
+  const trackingPanelTheme = await page.locator('.status-container').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width}));
+  if (trackingPanelTheme.background !== 'rgb(255, 255, 255)' || trackingPanelTheme.color !== 'rgb(51, 42, 37)') throw new Error('Tracking page panel contrast failed: ' + JSON.stringify(trackingPanelTheme));
+  if (trackingPanelTheme.width < 1200) throw new Error('Tracking page is not using the available desktop width: ' + trackingPanelTheme.width);
   if (!(await page.locator('#trackingForm').count())) throw new Error('Customer tracking form is missing');
   if (!(await page.locator('#trackingPhone').count())) throw new Error('Tracking phone field is missing');
   if (!(await page.locator('#trackingToken').count())) throw new Error('Tracking token field is missing');
