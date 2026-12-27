@@ -4543,7 +4543,6 @@ const discountedSubtotal = Math.max(
   0,
   subtotal - billDiscountAmount
 );
-const allProductSubtotal = subtotal + craftedProductSum + productSetSum;
 
 // รีเซ็ตรูปแบบสถานะก่อนแสดงผล
 grandTotalEl.classList.remove('shipping-waiting');
@@ -5248,9 +5247,15 @@ async function confirmOrder() {
   // ตรวจสอบข้อมูลผู้รับ
   if (!validateBillCustomerForm()) return;
 
-  // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการ
-  if (!Array.isArray(cart) || !cart.some(item => item.item_type === 'ready_made_bouquet' || (item.product_slug && item.item_type !== 'wrapping'))) {
-    alert('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
+  // ต้องมีสินค้าที่ผลิตได้อย่างน้อย 1 รายการ
+  if (!Array.isArray(cart) || !cart.some(item => item.product_slug && item.item_type !== 'wrapping')) {
+    alert('กรุณาเลือกสินค้าอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
+    return;
+  }
+
+  const hasNewCatalogItems = cart.some(item => ['crafted_product','product_set'].includes(item.item_type));
+  if (hasNewCatalogItems && !calculateShippingBoxSize()) {
+    alert('ยังไม่สามารถคำนวณขนาดกล่องจัดส่งสำหรับสินค้ากลุ่มนี้ที่ไม่มีดอกไม้ได้ค่ะ');
     return;
   }
 
@@ -5264,12 +5269,26 @@ async function confirmOrder() {
   }
 
   // แยกรายการดอกไม้และช่อสำเร็จรูป
-  const flowers = cart.filter(item => item.item_type !== 'ready_made_bouquet').map(item => ({
+  const flowers = cart.filter(item => !['ready_made_bouquet','crafted_product','product_set'].includes(item.item_type)).map(item => ({
     product_slug: item.product_slug,
     size: item.size,
     color: item.color || '',
     quantity: Number(item.qty),
     unit: item.unit || 'ชิ้น'
+  }));
+
+  const crafted_products = cart.filter(item => item.item_type === 'crafted_product').map(item => ({
+    product_slug: item.product_slug,
+    quantity: Number(item.qty),
+    expected_unit_price: Number(item.price),
+    expected_catalog_version: Number(item.catalog_version)
+  }));
+
+  const product_sets = cart.filter(item => item.item_type === 'product_set').map(item => ({
+    product_slug: item.product_slug,
+    quantity: Number(item.qty),
+    expected_unit_price: Number(item.price),
+    expected_component_version: Number(item.component_version)
   }));
 
   const ready_made_bouquets = cart.filter(item => item.item_type === 'ready_made_bouquet').map(item => ({
@@ -5333,6 +5352,8 @@ async function confirmOrder() {
 
     flowers,
     ready_made_bouquets,
+    crafted_products,
+    product_sets,
     wrapping
   };
 
