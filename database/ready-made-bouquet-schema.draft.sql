@@ -178,4 +178,248 @@ GRANT ALL ON public.ready_made_bouquets,
   public.ready_made_bouquet_workpiece_components
   TO service_role;
 
+
+-- Owner-only atomic save for bouquet catalog, recipe, and assembly settings.
+CREATE OR REPLACE FUNCTION public.save_ready_made_bouquet(
+  p_bouquet jsonb,
+  p_recipe_items jsonb,
+  p_production jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_owner uuid := '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid;
+  v_id uuid;
+  v_existing public.ready_made_bouquets%ROWTYPE;
+  v_recipe_version integer;
+  v_old_recipe jsonb := '[]'::jsonb;
+  v_new_recipe jsonb := '[]'::jsonb;
+  v_retail_price numeric;
+  v_assembly_minutes integer;
+  v_is_active boolean;
+BEGIN
+  IF (select auth.uid()) IS DISTINCT FROM v_owner THEN
+    RAISE EXCEPTION 'owner_only';
+  END IF;
+
+  IF jsonb_typeof(p_bouquet) IS DISTINCT FROM 'object'
+     OR jsonb_typeof(p_recipe_items) IS DISTINCT FROM 'array'
+     OR jsonb_array_length(p_recipe_items) < 1
+     OR jsonb_array_length(p_recipe_items) > 50
+     OR jsonb_typeof(p_production) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'invalid_ready_made_payload';
+  END IF;
+
+  IF NULLIF(BTRIM(p_bouquet->>'name'), '') IS NULL
+     OR NULLIF(BTRIM(p_bouquet->>'slug'), '') IS NULL THEN
+    RAISE EXCEPTION 'bouquet_name_and_slug_required';
+  END IF;
+
+  v_retail_price := NULLIF(p_bouquet->>'retail_price', '')::numeric;
+  IF v_retail_price IS NULL OR v_retail_price < 0 THEN
+    RAISE EXCEPTION 'invalid_bouquet_retail_price';
+  END IF;
+
+  v_assembly_minutes := NULLIF(p_production->>'assembly_standard_minutes', '')::integer;
+  IF v_assembly_minutes IS NULL OR v_assembly_minutes <= 0 THEN
+    RAISE EXCEPTION 'invalid_bouquet_assembly_minutes';
+  END IF;
+
+  v_is_active := COALESCE((p_bouquet->>'is_active')::boolean, false);
+  v_id := NULLIF(p_bouquet->>'id', '')::uuid;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_to_recordset(p_recipe_items) AS r(
+      flower_id bigint,
+      size text,
+      color text,
+      quantity integer,
+      unit_cost numeric
+    )
+    LEFT JOIN public.flowers f ON f.id = r.flower_id
+    WHERE f.id IS NULL
+       OR f.is_active IS DISTINCT FROM true
+       OR NULLIF(BTRIM(r.size), '') IS NULL
+       OR r.quantity IS NULL OR r.quantity < 1 OR r.quantity > 100
+       OR r.unit_cost IS NULL OR r.unit_cost < 0
+       OR NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(COALESCE(f.sizes, '[]'::jsonb)) s
+         WHERE s->>'name' = r.size
+       )
+       OR (
+         jsonb_array_length(COALESCE(f.colors, '[]'::jsonb)) > 1
+         AND NULLIF(BTRIM(COALESCE(r.color, '')), '') IS NULL
+       )
+       OR (
+         NULLIF(BTRIM(COALESCE(r.color, '')), '') IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM jsonb_array_elements_text(COALESCE(f.colors, '[]'::jsonb)) c
+           WHERE c = r.color
+         )
+       )
+  ) THEN
+    RAISE EXCEPTION 'invalid_ready_made_recipe_component';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_to_recordset(p_recipe_items) AS r(
+      flower_id bigint, size text, color text
+    )
+    GROUP BY r.flower_id, r.size,
+      COALESCE(NULLIF(BTRIM(r.color), ''), '')
+    HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'duplicate_ready_made_recipe_component';
+  END IF;
+
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'flower_id', r.flower_id,
+        'size', r.size,
+        'color', COALESCE(NULLIF(BTRIM(r.color), ''), CASE
+          WHEN jsonb_array_length(COALESCE(f.colors, '[]'::jsonb)) = 1 THEN f.colors->>0
+          ELSE ''
+        END),
+        'quantity', r.quantity,
+        'unit_cost', r.unit_cost,
+        'display_order', COALESCE(r.display_order, 0)
+      ) ORDER BY COALESCE(r.display_order, 0), r.flower_id, r.size
+    ),
+    '[]'::jsonb
+  )
+  INTO v_new_recipe
+  FROM jsonb_to_recordset(p_recipe_items) AS r(
+    flower_id bigint,
+    size text,
+    color text,
+    quantity integer,
+    unit_cost numeric,
+    display_order integer
+  )
+  JOIN public.flowers f ON f.id = r.flower_id;
+
+  IF v_id IS NULL THEN
+    INSERT INTO public.ready_made_bouquets (
+      slug, name, description, image_url, retail_price,
+      is_active, display_order, recipe_version
+    )
+    VALUES (
+      BTRIM(p_bouquet->>'slug'),
+      BTRIM(p_bouquet->>'name'),
+      COALESCE(p_bouquet->>'description', ''),
+      NULLIF(p_bouquet->>'image_url', ''),
+      v_retail_price,
+      false,
+      COALESCE(NULLIF(p_bouquet->>'display_order', '')::integer, 0),
+      1
+    )
+    RETURNING * INTO v_existing;
+    v_id := v_existing.id;
+    v_recipe_version := 1;
+  ELSE
+    SELECT * INTO v_existing
+    FROM public.ready_made_bouquets
+    WHERE id = v_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN RAISE EXCEPTION 'bouquet_not_found'; END IF;
+
+    SELECT COALESCE(
+      jsonb_agg(
+        jsonb_build_object(
+          'flower_id', ri.flower_id,
+          'size', ri.size,
+          'color', ri.color,
+          'quantity', ri.quantity,
+          'unit_cost', ri.unit_cost,
+          'display_order', ri.display_order
+        ) ORDER BY ri.display_order, ri.flower_id, ri.size, ri.color
+      ),
+      '[]'::jsonb
+    )
+    INTO v_old_recipe
+    FROM public.ready_made_bouquet_recipe_items ri
+    WHERE ri.bouquet_id = v_id;
+
+    v_recipe_version := v_existing.recipe_version
+      + CASE WHEN v_old_recipe IS DISTINCT FROM v_new_recipe THEN 1 ELSE 0 END;
+
+    UPDATE public.ready_made_bouquets
+    SET slug = BTRIM(p_bouquet->>'slug'),
+        name = BTRIM(p_bouquet->>'name'),
+        description = COALESCE(p_bouquet->>'description', ''),
+        image_url = NULLIF(p_bouquet->>'image_url', ''),
+        retail_price = v_retail_price,
+        is_active = false,
+        display_order = COALESCE(NULLIF(p_bouquet->>'display_order', '')::integer, 0),
+        recipe_version = v_recipe_version,
+        updated_at = now()
+    WHERE id = v_id;
+  END IF;
+
+  DELETE FROM public.ready_made_bouquet_recipe_items
+  WHERE bouquet_id = v_id;
+
+  INSERT INTO public.ready_made_bouquet_recipe_items (
+    bouquet_id, flower_id, size, color, quantity, unit_cost, display_order
+  )
+  SELECT
+    v_id,
+    r.flower_id,
+    r.size,
+    COALESCE(NULLIF(BTRIM(r.color), ''), CASE
+      WHEN jsonb_array_length(COALESCE(f.colors, '[]'::jsonb)) = 1 THEN f.colors->>0
+      ELSE ''
+    END),
+    r.quantity,
+    r.unit_cost,
+    COALESCE(r.display_order, 0)
+  FROM jsonb_to_recordset(p_recipe_items) AS r(
+    flower_id bigint,
+    size text,
+    color text,
+    quantity integer,
+    unit_cost numeric,
+    display_order integer
+  )
+  JOIN public.flowers f ON f.id = r.flower_id;
+
+  INSERT INTO public.ready_made_bouquet_production_settings (
+    bouquet_id, assembly_standard_minutes, assembly_stage_name, updated_at
+  )
+  VALUES (
+    v_id,
+    v_assembly_minutes,
+    COALESCE(NULLIF(BTRIM(p_production->>'assembly_stage_name'), ''), 'ประกอบช่อสำเร็จรูป'),
+    now()
+  )
+  ON CONFLICT (bouquet_id) DO UPDATE
+  SET assembly_standard_minutes = EXCLUDED.assembly_standard_minutes,
+      assembly_stage_name = EXCLUDED.assembly_stage_name,
+      updated_at = now();
+
+  UPDATE public.ready_made_bouquets
+  SET is_active = v_is_active, updated_at = now()
+  WHERE id = v_id;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'bouquet_id', v_id,
+    'recipe_version', v_recipe_version,
+    'is_active', v_is_active
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.save_ready_made_bouquet(jsonb, jsonb, jsonb)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_ready_made_bouquet(jsonb, jsonb, jsonb)
+  TO authenticated, service_role;
+
 COMMIT;
