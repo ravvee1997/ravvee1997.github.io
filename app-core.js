@@ -8197,7 +8197,7 @@ async function loadCraftedSetStorefrontCatalog(force = false) {
     renderCraftedSetStorefrontCatalog();
     return;
   }
-  if (!supabaseClient) {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient) {
     if (status) status.textContent = 'ระบบเชื่อมต่อสินค้าไม่พร้อมใช้งาน';
     return;
   }
