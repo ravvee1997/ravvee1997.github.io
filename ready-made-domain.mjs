@@ -61,6 +61,7 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
     }
 
     const colors = Array.isArray(flower.colors) ? flower.colors : [];
+    if (colors.length > 1 && !color) errors.push(`component_${index + 1}_color_required`);
     if (color && colors.length && !colors.includes(color)) {
       errors.push(`component_${index + 1}_color_unavailable`);
     }
@@ -92,7 +93,6 @@ export function createReadyMadeRecipeSnapshot(bouquet, recipeItems, flowerCatalo
       unit_cost: unitCost,
       line_cost: Number((quantity * unitCost).toFixed(2)),
       image_url: flower.image_url || null,
-      standard_minutes: Number(size.standard_minutes || 0)
     };
   });
 
