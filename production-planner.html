@@ -1456,55 +1456,40 @@ async function startProductionRework(workpieceId) {
   if (!Number.isSafeInteger(reworkMinutes) || reworkMinutes <= 0) return alert("กรุณาระบุเวลาเป็นจำนวนนาทีมากกว่า 0");
   const order = (d.production_orders || []).find(item => Number(item.id) === Number(workpiece.production_order_id));
   if (!order) return alert("ไม่พบ Production Order ของชิ้นงานนี้");
-  let transitDays = 0;
-  if (order.production_kind !== "stock") {
-    const transitResult = await supabaseClient.rpc("get_production_transit_estimate", { p_order_id: order.order_id });
-    if (transitResult.error) return alert("ตรวจสอบวันขนส่งไม่สำเร็จ: " + transitResult.error.message);
-    transitDays = Math.max(0, Number(transitResult.data?.transit_days) || 0);
-  }
-  const today = ppIsoDate(ppBangkokTodayDate());
-  const plan = window.RavveeProductionRework?.buildReworkPlan({
-    today, order, transitDays, workpiece, task, reworkMinutes,
-    calendarDays: d.production_calendar_days || [],
-    scheduleEntries: d.production_schedule_entries || [],
-    activeSessions: d.production_work_sessions || []
+  const previewResult = await supabaseClient.rpc("preview_production_rework", {
+    p_workpiece_id: workpieceId,
+    p_task_id: task.id,
+    p_rework_minutes: reworkMinutes
   });
-  if (!plan) return alert("ระบบคำนวณแผนแก้ไขยังไม่พร้อม กรุณารีเฟรชหน้า");
+  if (previewResult.error) return alert("ตรวจแผน Rework ไม่สำเร็จ: " + previewResult.error.message);
+  const plan = previewResult.data || {};
   if (!plan.ready) {
-    return alert("ยังไม่สามารถจัดตารางแก้ไขได้\n\n" + (plan.blockers || []).map((item,index) => (index + 1) + ". " + item).join("\n"));
+    return alert("ยังไม่สามารถจัดตารางแก้ไขได้\\n\\n" + (plan.blockers || []).map((item,index) => (index + 1) + ". " + item).join("\\n"));
   }
-  const workRows = plan.entries.filter(entry => entry.entry_type === "production");
-  const daySummary = plan.dailySummary.map(day =>
+  const workRows = (plan.entries || []).filter(entry => entry.entry_type === "production");
+  const daySummary = (plan.daily_summary || []).map(day =>
     day.work_date + " · ผลิต " + (day.rework_minutes || 0) + " นาที" +
     (day.safety_buffer_minutes ? " · Buffer " + day.safety_buffer_minutes + " นาที" : "") +
     (day.final_qc_minutes ? " · Final QC " + day.final_qc_minutes + " นาที" : "") +
     (day.packing_minutes ? " · Packing " + day.packing_minutes + " นาที" : "")
-  ).join("\n");
+  ).join("\\n");
   const summary = [
     "ตรวจแผน Rework ก่อนอนุมัติ",
     "ชิ้นงาน #" + workpieceId + " · Task #" + task.id + " · " + (task.stage_name || "ขั้นตอนผลิต"),
-    "เวลาแก้ไข " + plan.reworkMinutes + " นาที · Safety Buffer 20% = " + plan.safetyBufferMinutes + " นาที",
-    "แบ่งงาน " + workRows.length + " วัน · จบงานแก้ไข " + (plan.reworkEndDate || "—"),
+    "เวลาแก้ไข " + plan.rework_minutes + " นาที · Safety Buffer 20% = " + plan.safety_buffer_minutes + " นาที",
+    "แบ่งงาน " + workRows.length + " วัน · จบงานแก้ไข " + (plan.rework_end_date || "—"),
     order.production_kind === "stock" ? "ประเภทงาน: สต็อก" :
-      "Ship-by " + plan.shipBy + " · ต้องจบทุกขั้นตอนก่อน " + plan.shipBy,
+      "Ship-by " + plan.ship_by + " · ต้องจบทุกขั้นตอนก่อน " + plan.ship_by,
     order.production_kind === "stock" ? "งานสต็อกไม่มีขั้นตอน Final QC / Packing ของออเดอร์ลูกค้า" :
       "เลื่อน Final QC / Packing โดยคงรายการเดิมไว้",
     "", daySummary, "", "อนุมัติให้ระบบเปิด Rework และจองตารางตามแผนนี้หรือไม่?"
-  ].join("\n");
+  ].join("\\n");
   if (!window.confirm(summary)) return;
   const { data, error } = await supabaseClient.rpc("approve_production_rework", {
     p_workpiece_id: workpieceId,
     p_task_id: task.id,
     p_rework_minutes: reworkMinutes,
-    p_reason: reason.trim(),
-    p_plan: {
-      entries: plan.entries,
-      support_moves: plan.supportMoves,
-      ship_by: plan.shipBy,
-      latest_completion_date: plan.latestCompletionDate,
-      rework_minutes: plan.reworkMinutes,
-      safety_buffer_minutes: plan.safetyBufferMinutes
-    }
+    p_reason: reason.trim()
   });
   if (error) return alert("อนุมัติ Rework ไม่สำเร็จ: " + error.message);
   await loadProductionPlanner();
@@ -1956,7 +1941,8 @@ function renderProductionPlanner() {
         const activeEntry = entries.find(e => String(e.id) === String(session.schedule_entry_id));
         const activeTask = activeEntry ? tasks.find(t => String(t.id) === String(activeEntry.production_task_id)) : null;
         const activeType = activeEntry?.entry_type || "production";
-        const activeLabel = activeType === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย" :
+        const activeLabel = session.work_type === "rework" ? "แก้ไขงาน · " + ppTaskName(activeEntry?.production_task_id, tasks) :
+          activeType === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย" :
           activeType === "packing" ? "แพ็กสินค้า" : activeType === "safety_buffer" ? "เวลาสำรอง" : ppTaskName(activeEntry?.production_task_id, tasks);
         const remainingEntries = entries.filter(other =>
           String(other.production_task_id) === String(activeEntry?.production_task_id) &&
