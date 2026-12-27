@@ -3982,7 +3982,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] { color:#332
     <div class="admin-material-form-grid">
       <label>สินค้า<select id="pm-recipe-product" onchange="onProductionRecipeProductChange()"><option value="">กำลังโหลดสินค้า…</option></select></label>
       <label>ขนาด<select id="pm-recipe-size" onchange="loadProductionMaterialRecipeHistory()"><option value="">เลือกขนาด</option></select></label>
-      <label>สี<input id="pm-recipe-color" type="text" value="*" placeholder="ระบุสี หรือ * สำหรับทุกสี"></label>
+      <label>สี<input id="pm-recipe-color" type="text" value="*" placeholder="ระบุสี หรือ * สำหรับทุกสี" onchange="loadProductionMaterialRecipeHistory()"></label>
       <label>เหตุผลการเปลี่ยนสูตร<input id="pm-recipe-reason" type="text" placeholder="เช่น ปรับปริมาณมาตรฐาน"></label>
     </div>
     <div class="admin-material-recipe-heading"><h3>Standard BOM · ปริมาณมาตรฐานต่อ 1 ชิ้น</h3><button type="button" class="secondary" onclick="addProductionRecipeItemRow()">+ เพิ่มวัตถุดิบ</button></div>
