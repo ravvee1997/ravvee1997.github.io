@@ -95,7 +95,7 @@
         return '<div class="pp-material-usage-rework-row"><div><strong>Rework Case #' + Number(c.id) + '</strong><small>' +
           muEscape(label) + (reworkRows.length ? ' · ใช้จริง ' + muMoney(reworkCost.actual) : ' · ยังไม่บันทึกวัสดุ') +
           '</small></div><button type="button" class="secondary" onclick="openProductionMaterialUsageEditor(' +
-          Number(w.id) + ',\\'rework\\',' + Number(c.id) + ')">บันทึกวัสดุ Rework</button></div>';
+          Number(w.id) + ',\'rework\',' + Number(c.id) + ')">บันทึกวัสดุ Rework</button></div>';
       }).join("");
       return '<article class="pp-material-usage-card">' +
         '<header><div><strong>' + muEscape(w.product_name || w.product_slug) + '</strong><small>' +
@@ -109,7 +109,7 @@
         '</div>' +
         '<div class="pp-material-usage-actions"><span>' + (rows.length ? 'บันทึกแล้ว · ' + rows.length + ' วัตถุดิบ' : 'ยังไม่ได้บันทึก Actual Usage') +
           (cost.uncosted ? ' · ยังไม่มีต้นทุน ' + cost.uncosted + ' รายการ' : '') + '</span>' +
-          '<button type="button" onclick="openProductionMaterialUsageEditor(' + Number(w.id) + ',\\'production\\',null)">บันทึก Actual Usage</button></div>' +
+          '<button type="button" onclick="openProductionMaterialUsageEditor(' + Number(w.id) + ',\'production\',null)">บันทึก Actual Usage</button></div>' +
         (reworkButtons ? '<div class="pp-material-usage-rework-list">' + reworkButtons + '</div>' : '') +
       '</article>';
     }).join("");
