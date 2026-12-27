@@ -146,7 +146,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!backgroundImage.includes('a_clean_minimalist_seamless_pattern_wallpaper_an.png')) throw new Error('Dark theme must preserve the patterned storefront background');
   const darkPanel = await page.locator('#handmade-page .gallery-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
   if (darkPanel.background !== 'rgb(255, 255, 255)') throw new Error('Dark theme should keep content panels white');
-  const darkNote = await page.locator('#handmade-page .handmade-category-panel > .note').evaluate(el => getComputedStyle(el).color);
+  const darkNote = await page.locator('#handmade-page .handmade-category-panel > .note').first().evaluate(el => getComputedStyle(el).color);
   if (darkNote !== 'rgb(85, 72, 63)') throw new Error('Dark theme supporting text contrast is too low: ' + darkNote);
   const desktopShopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
   if (desktopShopWidth < 1200) throw new Error('Storefront desktop layout is not using the available width: ' + desktopShopWidth);
