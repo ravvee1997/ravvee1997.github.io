@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Script } from "node:vm";
+import { Script, runInNewContext } from "node:vm";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const storefront = read("../index.html");
@@ -47,10 +47,11 @@ test("checkout sends distinct crafted and Product Set arrays with stale-price gu
   assert.match(storefront, /    product_sets,/);
 });
 
-test("discount excludes crafted products and Product Sets, and zero-flower shipping is guarded", () => {
+test("discount excludes crafted products and Product Sets, and zero-flower shipping defaults to S", () => {
   assert.match(checkout, /const discountableSubtotal = flowerSubtotal \+ readyMadeBouquetSubtotal \+ wrappingSubtotal/);
   assert.match(checkout, /calculateDiscount\(discountableSubtotal, discount\)/);
-  assert.match(checkout, /shipping_box_size_requires_flower_count/);
+  assert.doesNotMatch(checkout, /shipping_box_size_requires_flower_count/);
+  assert.ok(checkout.includes("flowerCount <= 3 ? 'S'"));
   assert.match(storefront, /!\['ready_made_bouquet','crafted_product','product_set'\]\.includes\(item\.item_type\)/);
   assert.match(storefront, /craftedProductSum \+ productSetSum/);
 });
@@ -74,4 +75,36 @@ test("storefront and shared app scripts parse without JavaScript syntax errors",
   for (const source of inlineScripts) {
     assert.doesNotThrow(() => new Script(source));
   }
+});
+
+test("shipping ignores crafted products and defaults to S without flowers", () => {
+  const calculatorStart = storefront.indexOf("function calculateShippingBoxSize()");
+  const calculatorEnd = storefront.indexOf("// ===== UPDATE CART TOTAL =====", calculatorStart);
+  assert.ok(calculatorStart >= 0 && calculatorEnd > calculatorStart, "shipping box calculator must exist");
+  const calculate = storefront.slice(calculatorStart, calculatorEnd).trim();
+  const sizeFor = cart => runInNewContext(`${calculate}; calculateShippingBoxSize()`, { cart });
+
+  assert.equal(sizeFor([]), "S");
+  assert.equal(sizeFor([{item_type:"crafted_product",qty:12}]), "S");
+  assert.equal(sizeFor([{item_type:"product_set",qty:2,shipping_flower_count:0}]), "S");
+  assert.equal(sizeFor([
+    {item_type:"crafted_product",qty:20},
+    {item_type:"product_set",qty:1,shipping_flower_count:4}
+  ]), "M");
+  assert.equal(sizeFor([{item_type:"flower",qty:3}]), "S");
+  assert.equal(sizeFor([{item_type:"flower",qty:4}]), "M");
+  assert.equal(sizeFor([{item_type:"flower",qty:7}]), "L");
+  assert.equal(sizeFor([{item_type:"flower",qty:11}]), "XL");
+});
+
+test("server shipping maps zero flowers to S and Product Set count includes flowers only", () => {
+  assert.ok(checkout.includes("flowerCount <= 3 ? 'S' :"));
+  assert.ok(checkout.includes("productSetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0)"));
+  assert.ok(checkout.includes("const flowerCount = flowerItems.reduce"));
+  assert.ok(checkout.includes("+ bouquetSnapshots.reduce"));
+  assert.ok(checkout.includes("+ productSetSnapshots.reduce"));
+  const flowerCountStart = checkout.indexOf("const flowerCount =");
+  const shippingCalculationStart = checkout.indexOf("// คำนวณค่าจัดส่งจากฐานข้อมูล", flowerCountStart);
+  assert.ok(flowerCountStart >= 0 && shippingCalculationStart > flowerCountStart);
+  assert.doesNotMatch(checkout.slice(flowerCountStart, shippingCalculationStart), /craftedItems/);
 });
