@@ -96,6 +96,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!(await page.locator('#ready-made-product-grid').count())) throw new Error('Ready-made Bouquet catalog grid is missing');
   if (!(await page.locator('#ready-made-selected-panel').count())) throw new Error('Ready-made Bouquet selection panel is missing');
   if (!(await page.locator('#billReadyMadeBouquetItems').count())) throw new Error('Customer order bill has no Ready-made Bouquet area');
+  if (!(await page.locator('#readyMadeBouquetTotal').count())) throw new Error('Cart summary has no Ready-made Bouquet subtotal');
   await page.locator('#ready-made-page .shop-page-switch button[onclick="showFlowerPage()"]').click();
   if (!(await page.locator('#flower-page').isVisible())) throw new Error('Flower page did not reopen from Ready-made Bouquet');
 
