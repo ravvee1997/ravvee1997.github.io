@@ -208,6 +208,9 @@ await checkPage('production-planner.html', async page => {
   if (!(await page.locator('script[src="production-performance.js"]').count())) throw new Error('Production performance logic is not loaded');
   if (await page.evaluate(() => typeof window.RavveeProductionPerformance?.buildProductionPerformance) !== 'function') throw new Error('Production performance builder is unavailable');
   if (!(await page.locator('script[src="production-missions.js"]').count())) throw new Error('Production mission logic is not loaded');
+  if (!(await page.locator('script[src="production-quality.js"]').count())) throw new Error('Production QC history logic is not loaded');
+  if (await page.evaluate(() => typeof window.RavveeProductionQuality?.buildQualityHistory) !== 'function') throw new Error('Production QC history builder is unavailable');
+  if (!(await page.locator('script[src="production-performance.js"]').count())) throw new Error('Production performance logic is not loaded');
   if (await page.evaluate(() => typeof window.RavveeProductionMissions?.buildDailyMissions) !== 'function') throw new Error('Production mission builder is unavailable');
   if (!(await page.locator('button[onclick*="admin.html"]').count())) throw new Error('Planner has no Admin Dashboard navigation button');
   if (!(await page.locator('button[onclick*="index.html"]').count())) throw new Error('Planner has no storefront navigation button');
