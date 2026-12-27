@@ -93,9 +93,9 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!(await readyMadeSwitch.count())) throw new Error('Storefront has no Ready-made Bouquet page switch');
   await readyMadeSwitch.click();
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Ready-made Bouquet page did not open');
-  if (!(await page.locator('#ready-made-page').getByText('กำลังเตรียมคอลเลกชันช่อสำเร็จรูป').isVisible())) {
-    throw new Error('Ready-made Bouquet entry page content is missing');
-  }
+  if (!(await page.locator('#ready-made-product-grid').count())) throw new Error('Ready-made Bouquet catalog grid is missing');
+  if (!(await page.locator('#ready-made-selected-panel').count())) throw new Error('Ready-made Bouquet selection panel is missing');
+  if (!(await page.locator('#billReadyMadeBouquetItems').count())) throw new Error('Customer order bill has no Ready-made Bouquet area');
   await page.locator('#ready-made-page .shop-page-switch button[onclick="showFlowerPage()"]').click();
   if (!(await page.locator('#flower-page').isVisible())) throw new Error('Flower page did not reopen from Ready-made Bouquet');
 
@@ -142,6 +142,7 @@ await checkPage('status.html', async page => {
   if (!(await page.locator('#trackingForm').count())) throw new Error('Customer tracking form is missing');
   if (!(await page.locator('#trackingPhone').count())) throw new Error('Tracking phone field is missing');
   if (!(await page.locator('#trackingToken').count())) throw new Error('Tracking token field is missing');
+  if (!(await page.locator('#savedBillReadyMadeBouquetItems').count())) throw new Error('Customer tracking bill has no Ready-made Bouquet area');
 });
 
 await browser.close();
