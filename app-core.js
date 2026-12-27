@@ -1280,8 +1280,13 @@ adminBillPage.classList.toggle(
         if (wrappingComponents.length) {
           const wrappingDetails = document.createElement('small');
           wrappingDetails.textContent = 'วัสดุห่อ: ' + wrappingComponents.map(component =>
-            (component.label || 'วัสดุห่อ') + ' · ' + (component.material_name || '') +
-            (component.color ? ' · ' + component.color : '') +
+            (component.label || 'วัสดุห่อ') + ' · ' +
+            (component.is_material_customized
+              ? (component.default_material_name || 'วัสดุต้นฉบับ') + ' → ' + (component.material_name || '')
+              : (component.material_name || '')) +
+            (component.color ? ' · ' + (component.is_color_customized
+              ? (component.default_color || '') + ' → ' + component.color
+              : component.color) : '') +
             ' × ' + Number(component.quantity_per_bouquet || 0)
           ).join(' / ');
           description.appendChild(wrappingDetails);
@@ -1594,8 +1599,13 @@ window.addEventListener('afterprint', () => {
         const wrappingChoices = Array.isArray(item.item_details?.wrapping_choices) ? item.item_details.wrapping_choices : [];
         if (wrappingChoices.length) {
           const wrappingText = wrappingChoices.map(choice =>
-            (choice.label || 'วัสดุห่อ') + ' · ' + (choice.material_name || '') +
-            (choice.color ? ' · ' + choice.color : '') + ' × ' + Number(choice.quantity_per_bouquet || 0)
+            (choice.label || 'วัสดุห่อ') + ' · ' +
+            (choice.is_material_customized
+              ? (choice.default_material_name || 'วัสดุต้นฉบับ') + ' → ' + (choice.material_name || '')
+              : (choice.material_name || '')) +
+            (choice.color ? ' · ' + (choice.is_color_customized
+              ? (choice.default_color || '') + ' → ' + choice.color
+              : choice.color) : '') + ' × ' + Number(choice.quantity_per_bouquet || 0)
           ).join(' / ');
           itemContent.appendChild(element('small','วัสดุห่อ: ' + wrappingText,'admin-item-attributes'));
         }
