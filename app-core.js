@@ -8165,7 +8165,11 @@ function renderProductSetStorefrontCard(product) {
     const label = escapeStorefrontHtml(component.product_name || 'ส่วนประกอบ');
     const size = component.size ? ' · ' + escapeStorefrontHtml(component.size) : '';
     const color = component.color ? ' · ' + escapeStorefrontHtml(component.color) : '';
-    return `<div>${label}${size}${color} × ${Math.max(1,Number(component.quantity)||1)}</div>`;
+    const componentImage = component.image_url
+      ? '<img class="handmade-set-component-image" src="' + escapeStorefrontHtml(safeStorefrontImageUrl(component.image_url)) + '" alt="' + label + '" loading="lazy">'
+      : '<span class="handmade-set-component-placeholder" aria-hidden="true">✿</span>';
+    return '<div class="handmade-set-component">' + componentImage +
+      '<span>' + label + size + color + ' × ' + Math.max(1,Number(component.quantity)||1) + '</span></div>';
   }).join('');
   const skillFee = Number(product.skill_fee) > 0
     ? `<p>ค่าฝีมือรวมในราคา ฿${storefrontMoney(product.skill_fee)}</p>`
