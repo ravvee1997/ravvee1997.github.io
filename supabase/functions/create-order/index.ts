@@ -1202,9 +1202,8 @@ export default {
           + bouquetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0)
           + productSetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0);
 
-        if ((craftedItems.length > 0 || productSetItems.length > 0) && flowerCount <= 0) {
-          throw new Error('shipping_box_size_requires_flower_count');
-        }
+        // calculateShipping maps a zero flower count to the default S box.
+        // Crafted products do not affect the flower count; Product Sets contribute only their flower components.
 
         // คำนวณค่าจัดส่งจากฐานข้อมูล
         const shipping = await calculateShipping(
