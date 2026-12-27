@@ -99,12 +99,14 @@
             (itemRows ? '<div class="pp-material-items">' + itemRows + '</div>' : '<p class="pp-material-empty">ยังไม่มีรายการวัสดุ · ตรวจสอบ BOM ของสินค้านี้ก่อน</p>') +
             '<div class="pp-material-actions">' +
               '<button type="button" class="secondary" onclick="refreshProductionMaterialReadiness(' + Number(order.id) + ')">ตรวจวัสดุใหม่</button>' +
+              (status.cls !== "ready" ? '<button type="button" class="secondary" onclick="previewProductionSchedule(' + Number(order.id) + ')">ประเมินผลกระทบ Ship-by</button>' : '') +
               (itemRows ? '<button type="button" onclick="saveProductionMaterialReadiness(' + Number(check.id) + ')">บันทึกจำนวนที่มี</button>' : '') +
               '<button type="button" class="pp-material-confirm" ' + (check.status !== "pending" || blockers.length || shortage ? "disabled" : "") +
                 ' onclick="confirmProductionMaterialReadiness(' + Number(check.id) + ')">ยืนยันพร้อมผลิต</button>' +
             '</div></div>'
           : '<div class="pp-material-check-body"><p class="pp-material-empty">ยังไม่ได้ตรวจวัสดุ · กดตรวจเพื่อคำนวณจาก BOM ปัจจุบัน</p>' +
-            '<button type="button" onclick="refreshProductionMaterialReadiness(' + Number(order.id) + ')">เริ่มตรวจวัสดุ</button></div>';
+            '<div class="pp-material-actions"><button type="button" onclick="refreshProductionMaterialReadiness(' + Number(order.id) + ')">เริ่มตรวจวัสดุ</button>' +
+            '<button type="button" class="secondary" onclick="previewProductionSchedule(' + Number(order.id) + ')">ประเมินผลกระทบ Ship-by</button></div></div>';
         return '<article class="pp-material-order-card" data-check-id="' + (check ? Number(check.id) : "") + '">' +
           '<header><div><strong>' + mrEscape(mrOrderLabel(order)) + '</strong><small>Production Order #' + Number(order.id) + '</small></div>' +
           '<span class="pp-material-badge ' + status.cls + '">' + status.label + '</span></header>' +
