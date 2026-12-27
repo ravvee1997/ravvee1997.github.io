@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const checkout = read("../supabase/functions/create-order/index.ts");
+const planner = read("../supabase/functions/production-planner/index.ts");
+const archive = read("../supabase/functions/admin-order-archive/index.ts");
+const customerStatus = read("../supabase/functions/get-order-status/index.ts");
+const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
+const migration = read("../database/ready-made-bouquet-schema.draft.sql");
+const appCore = read("../app-core.js");
+const domainHelper = read("../ready-made-domain.mjs");
+const edgeDomainHelper = read("../supabase/functions/_shared/ready-made-domain.mjs");
+const storefront = read("../index.html");
+const plannerPage = read("../production-planner.html");
+
+test("checkout uses database-owned bouquet price and recipe, not browser-supplied cost", () => {
+  assert.match(checkout, /from\('ready_made_bouquets'\)/);
+  assert.match(checkout, /from\('ready_made_bouquet_recipe_items'\)/);
+  assert.match(checkout, /createReadyMadeRecipeSnapshot/);
+  assert.match(checkout, /p_bouquet_snapshots:\s*bouquetSnapshots/);
+  assert.match(checkout, /ready_made_bouquet_subtotal/);
+  assert.match(checkout, /expected_unit_price/);
+  assert.match(checkout, /expected_recipe_version/);
+});
+
+test("private recipe snapshots are inserted atomically with order items", () => {
+  assert.match(migration, /create_order_transaction\(p_order jsonb, p_items jsonb, p_history jsonb, p_bouquet_snapshots jsonb\)/);
+  assert.match(migration, /INSERT INTO public\.ready_made_bouquet_order_snapshots/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.create_order_transaction\(jsonb, jsonb, jsonb, jsonb\)\s+TO service_role/);
+});
+
+test("component QC cannot add individual flower stock and bouquet QC requires all components", () => {
+  assert.match(migration, /v_workpiece\.source_kind = 'bouquet_component'/);
+  assert.match(migration, /bouquet_components_not_qc_passed/);
+  assert.match(migration, /bouquet_component_production_settings_incomplete/);
+  assert.match(migration, /v_workpiece\.source_kind <> 'bouquet_component'/);
+  assert.match(migration, /ready_made_bouquet/);
+});
+
+test("assembly start is blocked until every linked component is completed and QC-passed", () => {
+  assert.match(planner, /bouquet_components_not_ready/);
+  assert.match(planner, /workpiece_status === "completed" && piece\.qc_status === "passed"/);
+});
+
+test("order archive retains private recipe snapshots and workpiece links", () => {
+  assert.match(archive, /ready_made_bouquet_order_snapshots\.csv/);
+  assert.match(archive, /ready_made_bouquet_workpiece_components\.csv/);
+  assert.match(archive, /productionStillActive/);
+  assert.match(archive, /workpieceStillActive/);
+  assert.match(migration, /still has production or QC work to complete/);
+});
+
+test("owner admin can view historical bouquet costs while customer tracking cannot", () => {
+  assert.match(adminOrderDetail, /ready_made_bouquet_order_snapshots/);
+  assert.match(adminOrderDetail, /readyMadeBouquetSnapshots/);
+  assert.doesNotMatch(customerStatus, /ready_made_bouquet_order_snapshots/);
+});
+
+test("admin archive workflow remains available and excludes production/QC-incomplete orders", () => {
+  assert.match(appCore, /async function initOrderArchive\(\)/);
+  assert.match(appCore, /data\.blocked_orders/);
+  assert.doesNotMatch(storefront, /async function initOrderArchive\(\)/);
+});
+
+test("browser and Edge Function recipe helpers stay in sync", () => {
+  assert.equal(edgeDomainHelper, domainHelper);
+});
+
+test("planner shows parent bouquet, per-component identity, and component QC state", () => {
+  assert.match(plannerPage, /ส่วนประกอบของช่อนี้/);
+  assert.match(plannerPage, /ชิ้นส่วนที่/);
+  assert.match(plannerPage, /ผ่าน QC · พร้อมประกอบช่อ/);
+});

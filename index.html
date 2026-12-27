@@ -3032,32 +3032,54 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 <div id="ready-made-page" hidden>
   <section class="gallery-panel">
     <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
-      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg>
-        <span>เลือกดอกไม้</span>
-      </button>
-      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
-        <span>เลือกวัสดุห่อ</span>
-      </button>
-      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
-        <span>เลือกช่อสำเร็จรูป</span>
-      </button>
+      <button type="button" class="shop-switch-button" onclick="showFlowerPage()"><span>เลือกดอกไม้</span></button>
+      <button type="button" class="shop-switch-button" onclick="showWrappingPage()"><span>เลือกวัสดุห่อ</span></button>
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()"><span>เลือกช่อสำเร็จรูป</span></button>
     </nav>
     <h2>Ready-made Bouquet</h2>
-    <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย</p>
-    <div class="panel" style="text-align:center;padding:28px 18px;">
-      <h3 style="margin:0 0 10px;color:#806d62;">กำลังเตรียมคอลเลกชันช่อสำเร็จรูป</h3>
-      <p class="note" style="margin:0;">เร็ว ๆ นี้ คุณจะสามารถเลือกแบบช่อที่ร้านจัดไว้ และเลือกวัสดุห่อที่ชอบได้ในขั้นตอนเดียว ♡</p>
+    <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้</p>
+    <p id="ready-made-catalog-status" class="note">กำลังโหลดคอลเลกชัน...</p>
+    <div id="ready-made-product-grid" class="ready-made-product-grid"></div>
+    <div id="ready-made-selected-panel" class="panel ready-made-selected-panel" hidden>
+      <div class="ready-made-selected-layout">
+        <img id="ready-made-selected-image" alt="" hidden>
+        <div>
+          <h3 id="ready-made-selected-name"></h3>
+          <p id="ready-made-selected-description" class="note"></p>
+          <strong id="ready-made-selected-price" class="ready-made-selected-price"></strong>
+          <div class="ready-made-quantity-row">
+            <label for="ready-made-qty">จำนวนช่อ</label>
+            <input id="ready-made-qty" type="number" min="1" max="100" value="1">
+            <button type="button" onclick="addReadyMadeBouquet()">เพิ่มลง Your Bouquet</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
   <section class="product-panel">
-    <h2>Ready-made Collection</h2>
-    <p class="note">ร้านกำลังจัดเตรียมแบบช่อและรายละเอียดสินค้า</p>
+    <h2>เลือกวัสดุห่อเพิ่มเติม</h2>
+    <p class="note">วัสดุห่อจะคิดราคาแยกจากราคาช่อสำเร็จรูป สามารถเลือกได้จากหมวดวัสดุห่อ</p>
+    <button type="button" class="secondary" onclick="showWrappingPage()">เลือกวัสดุห่อ</button>
   </section>
 </div>
-    
+<style>
+.ready-made-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ready-made-product-card{overflow:hidden;border:1px solid #e7dfd7;border-radius:12px;background:#fffdfb}
+.ready-made-product-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#f0ebe5}
+.ready-made-product-card .ready-made-card-copy{padding:12px}
+.ready-made-product-card h3{margin:0 0 6px;font-size:15px}
+.ready-made-product-card p{margin:4px 0;color:#80766e;font-size:12px;line-height:1.6}
+.ready-made-product-card strong{display:block;margin:8px 0;color:#806d62}
+.ready-made-product-card button{width:100%;margin-top:6px}
+.ready-made-selected-panel{margin-top:18px}
+.ready-made-selected-layout{display:grid;grid-template-columns:minmax(90px,140px) 1fr;gap:16px;align-items:center}
+.ready-made-selected-layout img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.ready-made-selected-price{display:block;margin:8px 0;color:#806d62}
+.ready-made-quantity-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ready-made-quantity-row input{width:76px;margin:0}
+@media(max-width:620px){.ready-made-product-grid{grid-template-columns:1fr 1fr}.ready-made-selected-layout{grid-template-columns:1fr}.ready-made-selected-layout img{max-width:140px}}
+</style>
+
 <aside class="cart-summary">
   <section class="panel">
     <h2>Your Bouquet</h2>
@@ -3135,6 +3157,12 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     <span class="summary-price">
       <span id="flowerTotal">0</span> บาท
     </span>
+  </div>
+
+  <!-- Ready-made Bouquet Total -->
+  <div class="total">
+    <span class="summary-label">ช่อสำเร็จรูป</span>
+    <span class="summary-price"><span id="readyMadeBouquetTotal">0</span> บาท</span>
   </div>
 
   <!-- Wrapping Total -->
@@ -3252,7 +3280,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       </div>
 
       <div id="billFlowerItems"></div>
-
+      <div id="billReadyMadeBouquetItems"></div>
       <div id="billWrappingItems"></div>
 
    <div id="billProductSubtotal" class="bill-product-summary"></div>
@@ -3484,6 +3512,122 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
   
 <script>
 const cart = [];
+let readyMadeCatalog = [];
+let readyMadeCatalogLoaded = false;
+let readyMadeCatalogLoading = false;
+let selectedReadyMadeBouquet = null;
+
+async function loadReadyMadeCatalog(force = false) {
+  const status = document.getElementById('ready-made-catalog-status');
+  const grid = document.getElementById('ready-made-product-grid');
+  if (!grid || readyMadeCatalogLoading || (readyMadeCatalogLoaded && !force)) return;
+  readyMadeCatalogLoading = true;
+  if (status) status.textContent = 'กำลังโหลดคอลเลกชัน...';
+  try {
+    const { data, error } = await supabaseClient
+      .from('ready_made_bouquets')
+      .select('id,slug,name,description,image_url,retail_price,recipe_version,shipping_flower_count')
+      .eq('is_active', true)
+      .order('display_order', { ascending: true })
+      .order('name', { ascending: true });
+    if (error) throw error;
+    readyMadeCatalog = data || [];
+    grid.innerHTML = '';
+    if (!readyMadeCatalog.length) {
+      if (status) status.textContent = 'ร้านกำลังเตรียมคอลเลกชันช่อสำเร็จรูป ♡';
+      readyMadeCatalogLoaded = true;
+      return;
+    }
+    readyMadeCatalog.forEach(bouquet => {
+      const card = document.createElement('article');
+      card.className = 'ready-made-product-card';
+      if (bouquet.image_url) {
+        const image = document.createElement('img');
+        image.src = bouquet.image_url;
+        image.alt = bouquet.name || '';
+        image.loading = 'lazy';
+        card.appendChild(image);
+      }
+      const copy = document.createElement('div');
+      copy.className = 'ready-made-card-copy';
+      const title = document.createElement('h3');
+      title.textContent = bouquet.name || '';
+      const description = document.createElement('p');
+      description.textContent = bouquet.description || '';
+      const price = document.createElement('strong');
+      price.textContent = Number(bouquet.retail_price).toLocaleString('th-TH') + ' บาท';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'เลือกช่อนี้';
+      button.addEventListener('click', () => selectReadyMadeBouquet(bouquet.id));
+      copy.append(title,description,price,button);
+      card.appendChild(copy);
+      grid.appendChild(card);
+    });
+    if (status) status.textContent = 'เลือกแบบช่อที่ต้องการได้เลยค่ะ';
+    readyMadeCatalogLoaded = true;
+  } catch (error) {
+    readyMadeCatalogLoaded = false;
+    if (status) status.textContent = 'โหลดช่อสำเร็จรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+    console.error('READY-MADE CATALOG ERROR:', error);
+  } finally {
+    readyMadeCatalogLoading = false;
+  }
+}
+
+function selectReadyMadeBouquet(bouquetId) {
+  selectedReadyMadeBouquet = readyMadeCatalog.find(item => String(item.id) === String(bouquetId)) || null;
+  const panel = document.getElementById('ready-made-selected-panel');
+  if (!selectedReadyMadeBouquet || !panel) return;
+  const image = document.getElementById('ready-made-selected-image');
+  image.hidden = !selectedReadyMadeBouquet.image_url;
+  if (selectedReadyMadeBouquet.image_url) image.src = selectedReadyMadeBouquet.image_url;
+  image.alt = selectedReadyMadeBouquet.name || '';
+  document.getElementById('ready-made-selected-name').textContent = selectedReadyMadeBouquet.name || '';
+  document.getElementById('ready-made-selected-description').textContent = selectedReadyMadeBouquet.description || '';
+  document.getElementById('ready-made-selected-price').textContent = Number(selectedReadyMadeBouquet.retail_price).toLocaleString('th-TH') + ' บาท/ช่อ';
+  document.getElementById('ready-made-qty').value = '1';
+  panel.hidden = false;
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function addReadyMadeBouquet() {
+  if (!selectedReadyMadeBouquet) {
+    alert('กรุณาเลือกแบบช่อก่อนค่ะ');
+    return;
+  }
+  const quantity = Math.max(1,Math.min(100,Math.floor(Number(document.getElementById('ready-made-qty')?.value) || 1)));
+  const unitPrice = Number(selectedReadyMadeBouquet.retail_price);
+  if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+    alert('ราคาช่อไม่ถูกต้อง กรุณาเลือกใหม่อีกครั้งค่ะ');
+    return;
+  }
+  const existing = cart.find(item => item.item_type === 'ready_made_bouquet' && item.product_slug === selectedReadyMadeBouquet.slug);
+  if (existing) {
+    existing.qty = Math.min(100,existing.qty + quantity);
+    existing.line_total = existing.unit_price * existing.qty;
+  } else {
+    cart.push({
+      item_type: 'ready_made_bouquet',
+      name: selectedReadyMadeBouquet.name,
+      product_name: selectedReadyMadeBouquet.name,
+      product_slug: selectedReadyMadeBouquet.slug,
+      recipe_version: Number(selectedReadyMadeBouquet.recipe_version),
+      image_url: selectedReadyMadeBouquet.image_url || '',
+      size: 'ช่อสำเร็จรูป',
+      color: '',
+      qty: quantity,
+      unit: 'ช่อ',
+      price: unitPrice,
+      unit_price: unitPrice,
+      line_total: unitPrice * quantity,
+      shipping_flower_count: Math.max(1,Number(selectedReadyMadeBouquet.shipping_flower_count) || 1)
+    });
+  }
+  renderCart();
+  alert('เพิ่มช่อสำเร็จรูปลง Your Bouquet แล้วค่ะ ♡');
+}
+
 
 // ===== MOBILE / TABLET BOTTOM NAVIGATION =====
 function setBottomNavActive(key) {
@@ -3545,6 +3689,7 @@ function showReadyMadePage() {
   document.getElementById('wrapping-page').hidden = true;
   document.getElementById('ready-made-page').hidden = false;
   setBottomNavActive('ready-made');
+  void loadReadyMadeCatalog();
   window.scrollTo(0, 0);
 }
 // ===== END PAGE NAVIGATION =====
@@ -3614,6 +3759,7 @@ function addFlower() {
 
   // ค้นหาสินค้าแบบเดียวกันในตะกร้า
   const existingItem = cart.find(item =>
+    item.item_type !== 'ready_made_bouquet' &&
     item.name === itemName &&
     item.price === unitPrice
   );
@@ -3681,7 +3827,7 @@ function renderCart() {
         '<div class="cart-item-bottom">' +
           '<div class="cart-item-controls">' +
             '<button type="button" onclick="changeFlowerQty(' + index + ',-1)">−</button>' +
-            '<span>' + item.qty + ' ชิ้น</span>' +
+            '<span>' + item.qty + ' ' + (item.unit || 'ชิ้น') + '</span>' +
             '<button type="button" onclick="changeFlowerQty(' + index + ',1)">+</button>' +
           '</div>' +
           '<button type="button" class="cart-delete" onclick="removeFlower(' + index + ')">ลบ</button>' +
@@ -3722,7 +3868,11 @@ function removeFlower(index) {
 function calculateShippingBoxSize() {
   // นับจำนวนดอกไม้ทั้งหมดในตะกร้า
   const totalFlowers = cart.reduce(
-    (sum, item) => sum + item.qty,
+    (sum, item) => sum + (Number(item.qty) || 0) * (
+      item.item_type === 'ready_made_bouquet'
+        ? Math.max(1, Number(item.shipping_flower_count) || 1)
+        : 1
+    ),
     0
   );
 
@@ -3738,6 +3888,7 @@ function calculateShippingBoxSize() {
 // ===== UPDATE CART TOTAL =====
 function updateTotal() {
   const flowerTotalEl = document.getElementById('flowerTotal');
+  const readyMadeBouquetTotalEl = document.getElementById('readyMadeBouquetTotal');
   const wrapTotalEl = document.getElementById('wrapTotal');
   const shippingFeeEl = document.getElementById('shippingFee');
   const grandTotalEl = document.getElementById('grandTotal');
@@ -3745,7 +3896,12 @@ function updateTotal() {
   const discountEl = document.getElementById('discountTotal');
   
   // 1. คำนวณยอดสินค้า
-  const flowerSum = cart.reduce(
+  const flowerSum = cart.filter(item => item.item_type !== 'ready_made_bouquet').reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
+
+  const readyMadeBouquetSum = cart.filter(item => item.item_type === 'ready_made_bouquet').reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
     0
   );
@@ -3812,6 +3968,10 @@ shippingIslandFee = 0;
       flowerSum.toLocaleString('th-TH');
   }
 
+  if (readyMadeBouquetTotalEl) {
+    readyMadeBouquetTotalEl.textContent = readyMadeBouquetSum.toLocaleString('th-TH');
+  }
+
   if (wrapTotalEl) {
     wrapTotalEl.textContent =
       wrapSum.toLocaleString('th-TH');
@@ -3855,7 +4015,7 @@ shippingIslandFee = 0;
   }
 
 // 7. แสดงยอดรวมหลังหักส่วนลด
-const subtotal = flowerSum + wrapSum;
+const subtotal = flowerSum + readyMadeBouquetSum + wrapSum;
   // คำนวณและแสดงส่วนลด
 billDiscountAmount = calculateBillDiscount(subtotal);
 
@@ -4573,9 +4733,9 @@ async function confirmOrder() {
   // ตรวจสอบข้อมูลผู้รับ
   if (!validateBillCustomerForm()) return;
 
-  // ต้องมีดอกไม้อย่างน้อย 1 รายการ
-  if (!Array.isArray(cart) || cart.length === 0) {
-    alert('กรุณาเลือกดอกไม้อย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
+  // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการ
+  if (!Array.isArray(cart) || !cart.some(item => item.item_type === 'ready_made_bouquet' || (item.product_slug && item.item_type !== 'wrapping'))) {
+    alert('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
     return;
   }
 
@@ -4588,13 +4748,20 @@ async function confirmOrder() {
     return;
   }
 
-  // แปลงข้อมูลดอกไม้จาก cart
-  const flowers = cart.map(item => ({
+  // แยกรายการดอกไม้และช่อสำเร็จรูป
+  const flowers = cart.filter(item => item.item_type !== 'ready_made_bouquet').map(item => ({
     product_slug: item.product_slug,
     size: item.size,
     color: item.color || '',
     quantity: Number(item.qty),
     unit: item.unit || 'ชิ้น'
+  }));
+
+  const ready_made_bouquets = cart.filter(item => item.item_type === 'ready_made_bouquet').map(item => ({
+    product_slug: item.product_slug,
+    quantity: Number(item.qty),
+    expected_unit_price: Number(item.price),
+    expected_recipe_version: Number(item.recipe_version)
   }));
 
   // แปลงข้อมูลวัสดุห่อจาก wrappingCart
@@ -4643,6 +4810,7 @@ async function confirmOrder() {
     shipping_provider: shippingProvider,
 
     flowers,
+    ready_made_bouquets,
     wrapping
   };
 
@@ -4750,433 +4918,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ==========================================
-// ORDER ARCHIVE - INITIALIZE
-// ==========================================
-
-async function initOrderArchive() {
-
-  const monthInput = document.getElementById('archive-month');
-  const previewButton = document.getElementById('archive-preview-button');
-  const downloadButton = document.getElementById('archive-download-button');
-  const deleteButton = document.getElementById('archive-delete-button');
-  const verifyBox = document.getElementById('archive-verify');
-  const verifyCheckbox = document.getElementById('archive-verified-checkbox');
-
-  if (
-    !monthInput ||
-    !previewButton ||
-    !downloadButton ||
-    !deleteButton ||
-    !verifyBox ||
-    !verifyCheckbox
-  ) return;
-
-  if (!monthInput.value) {
-    const now = new Date();
-
-    monthInput.value =
-      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  }
-
-  previewButton.onclick = previewOrderArchive;
-  downloadButton.onclick = downloadOrderArchive;
-  deleteButton.onclick = deleteArchivedOrders;
-
-  // เมื่อเปลี่ยนเดือน ต้องยืนยันและดาวน์โหลด ZIP ใหม่
-  monthInput.onchange = () => {
-
-    window.currentArchiveBatch = null;
-
-    verifyCheckbox.checked = false;
-    verifyBox.hidden = true;
-    deleteButton.disabled = true;
-
-  };
-
-  // เมื่อยืนยันไฟล์ ZIP
-  verifyCheckbox.onchange = () => {
-
-    const batch = window.currentArchiveBatch;
-
-    if (!batch) {
-      verifyCheckbox.checked = false;
-      deleteButton.disabled = true;
-      return;
-    }
-
-    batch.verified = verifyCheckbox.checked;
-
-    deleteButton.disabled = !batch.verified;
-
-  };
-
-}
-
-// ==========================================
-// PREVIEW ARCHIVE ORDERS
-// ==========================================
-
-async function previewOrderArchive() {
-  const month = document.getElementById('archive-month').value;
-  const statusBox = document.getElementById('archive-status');
-  const previewBox = document.getElementById('archive-preview');
-  const actionsBox = document.getElementById('archive-actions');
-  const previewButton = document.getElementById('archive-preview-button');
-
-  if (!month) {
-    statusBox.textContent = 'กรุณาเลือกเดือนก่อน';
-    return;
-  }
-
-  previewButton.disabled = true;
-  previewButton.textContent = 'กำลังตรวจสอบ...';
-  statusBox.textContent = 'กำลังค้นหาคำสั่งซื้อ...';
-  previewBox.replaceChildren();
-  actionsBox.hidden = true;
-  window.currentArchiveBatch = null;
-
-const verifyBox = document.getElementById('archive-verify');
-const verifyCheckbox = document.getElementById('archive-verified-checkbox');
-const deleteButton = document.getElementById('archive-delete-button');
-
-verifyBox.hidden = true;
-verifyCheckbox.checked = false;
-deleteButton.disabled = true;
-
-  try {
-    const { data, error } = await supabaseClient.functions.invoke(
-      'admin-order-archive',
-      {
-        body: {
-          action: 'preview',
-          month: month
-        }
-      }
-    );
-
-    if (error) throw error;
-
-    if (!data || !data.success) {
-      throw new Error(data?.message || 'ไม่สามารถตรวจสอบคำสั่งซื้อได้');
-    }
-
-    statusBox.textContent = data.message;
-
-    if (!data.orders || data.orders.length === 0) {
-      return;
-    }
-
-    // ตารางแสดงรายการคำสั่งซื้อ
-    const table = document.createElement('table');
-    table.className = 'archive-preview-table';
-
-    const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-
-    [
-      'หมายเลขคำสั่งซื้อ',
-      'สถานะ',
-      'ชื่อลูกค้า',
-      'เบอร์โทรศัพท์',
-      'ยอดรวม',
-      'วันที่สั่งซื้อ'
-    ].forEach(title => {
-      const th = document.createElement('th');
-      th.textContent = title;
-      headerRow.appendChild(th);
-    });
-
-    thead.appendChild(headerRow);
-    table.appendChild(thead);
-
-    const tbody = document.createElement('tbody');
-
-    data.orders.forEach(order => {
-      const row = document.createElement('tr');
-
-      const values = [
-        order.order_number || '-',
-        order.status === 'delivered' ? 'จัดส่งสำเร็จ' : 'ยกเลิก',
-        order.recipient_name || '-',
-        order.recipient_phone || '-',
-        `${Number(order.grand_total || 0).toLocaleString('th-TH')} บาท`,
-        order.created_at
-          ? new Date(order.created_at).toLocaleDateString('th-TH')
-          : '-'
-      ];
-
-      values.forEach(value => {
-        const td = document.createElement('td');
-        td.textContent = value;
-        row.appendChild(td);
-      });
-
-      tbody.appendChild(row);
-    });
-
-    table.appendChild(tbody);
-    previewBox.appendChild(table);
-
-    // แสดงจำนวนรายการ
-    const summary = document.createElement('p');
-    summary.textContent = `พบทั้งหมด ${data.total} คำสั่งซื้อ`;
-    previewBox.prepend(summary);
-
-// เปิดปุ่มดาวน์โหลดเมื่อพบรายการ
-actionsBox.hidden = false;
-
-const downloadButton = document.getElementById(
-  'archive-download-button'
-);
-
-downloadButton.disabled = false;
-
-  } catch (error) {
-    console.error('PREVIEW ORDER ARCHIVE ERROR:', error);
-    statusBox.textContent =
-      error.message || 'เกิดข้อผิดพลาดในการตรวจสอบ';
-  } finally {
-    previewButton.disabled = false;
-    previewButton.textContent = 'ตรวจสอบคำสั่งซื้อ';
-  }
-}
-
-// ==========================================
-// DOWNLOAD ORDER ARCHIVE
-// ==========================================
-
-async function downloadOrderArchive() {
-
-  const month = document.getElementById('archive-month').value;
-  const statusBox = document.getElementById('archive-status');
-  const downloadButton = document.getElementById('archive-download-button');
-
-  if (!month) {
-    statusBox.textContent = 'กรุณาเลือกเดือนก่อน';
-    return;
-  }
-
-  downloadButton.disabled = true;
-  downloadButton.textContent = 'กำลังสร้าง ZIP...';
-
-  statusBox.textContent = 'กำลังรวบรวมข้อมูลและรูปภาพ กรุณารอสักครู่';
-
-  try {
-
-    const {
-      data: { session },
-      error: sessionError
-    } = await supabaseClient.auth.getSession();
-
-    if (sessionError) throw sessionError;
-
-    if (!session) {
-      throw new Error('กรุณาเข้าสู่ระบบ Admin ใหม่');
-    }
-
-    const response = await fetch(
-      `${supabaseClient.supabaseUrl}/functions/v1/admin-order-archive`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-          'apikey': supabaseClient.supabaseKey
-        },
-        body: JSON.stringify({
-          action: 'download',
-          month: month
-        })
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json().catch(() => ({}));
-
-      throw new Error(
-        result.message || 'ไม่สามารถสร้างไฟล์ ZIP ได้'
-      );
-    }
-
-    // รับ Archive Batch ID จาก Supabase
-    const archiveBatchId =
-      response.headers.get('X-Archive-Batch-Id');
-
-    if (!archiveBatchId) {
-      throw new Error(
-        'ไม่พบ Archive Batch ID กรุณาตรวจสอบ Edge Function'
-      );
-    }
-
-    const blob = await response.blob();
-
-    if (!blob.size) {
-      throw new Error('ไฟล์ ZIP ไม่มีข้อมูล');
-    }
-
-    // เก็บ Archive ID ไว้สำหรับขั้นตอนลบข้อมูล
-    window.currentArchiveBatch = {
-      id: archiveBatchId,
-      month: month,
-      downloadedAt: new Date().toISOString(),
-      verified: false
-    };
-
-        const verifyBox = document.getElementById('archive-verify');
-    const verifyCheckbox = document.getElementById('archive-verified-checkbox');
-    const deleteButton = document.getElementById('archive-delete-button');
-    
-    verifyCheckbox.checked = false;
-    verifyBox.hidden = false;
-    deleteButton.disabled = true;
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download = `ravvee1997-archive-${month}.zip`;
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 60000);
-
-    statusBox.textContent =
-      `สร้างไฟล์ ZIP สำเร็จแล้ว กรุณาแตกไฟล์และตรวจสอบข้อมูลก่อนดำเนินการลบ`;
-
-    console.log('ARCHIVE BATCH ID:', archiveBatchId);
-
-  } catch (error) {
-
-    console.error('DOWNLOAD ARCHIVE ERROR:', error);
-
-    statusBox.textContent =
-      error.message || 'เกิดข้อผิดพลาดในการดาวน์โหลด';
-
-  } finally {
-
-    downloadButton.disabled = false;
-    downloadButton.textContent = 'Download Archive · ดาวน์โหลด ZIP';
-
-  }
-}
-
-  // ==========================================
-// DELETE ARCHIVED ORDERS
-// ==========================================
-
-async function deleteArchivedOrders() {
-
-  const statusBox = document.getElementById('archive-status');
-  const deleteButton = document.getElementById('archive-delete-button');
-  const verifyCheckbox = document.getElementById('archive-verified-checkbox');
-
-  const batch = window.currentArchiveBatch;
-
-  // ตรวจสอบ Archive Batch
-  if (!batch || !batch.id) {
-    statusBox.textContent = 'ไม่พบ Archive Batch กรุณาดาวน์โหลด ZIP ใหม่';
-    return;
-  }
-
-  // ตรวจสอบการยืนยัน
-  if (!batch.verified || !verifyCheckbox.checked) {
-    statusBox.textContent = 'กรุณายืนยันว่าได้ตรวจสอบไฟล์ ZIP แล้ว';
-    return;
-  }
-
-  const confirmed = confirm(
-    `คุณกำลังจะลบคำสั่งซื้อที่อยู่ใน Archive เดือน ${batch.month}\n\n` +
-    `Archive ID:\n${batch.id}\n\n` +
-    `การลบนี้ไม่สามารถย้อนกลับได้\n\n` +
-    `ยืนยันว่าต้องการลบข้อมูลชุดนี้หรือไม่?`
-  );
-
-  if (!confirmed) return;
-
-  deleteButton.disabled = true;
-  deleteButton.textContent = 'กำลังลบข้อมูล...';
-
-  statusBox.textContent = 'กำลังลบคำสั่งซื้อที่จัดเก็บไว้...';
-
-  try {
-
-    const {
-      data: { session },
-      error: sessionError
-    } = await supabaseClient.auth.getSession();
-
-    if (sessionError) throw sessionError;
-
-    if (!session) {
-      throw new Error('กรุณาเข้าสู่ระบบ Admin ใหม่');
-    }
-
-    const response = await fetch(
-      `${supabaseClient.supabaseUrl}/functions/v1/admin-order-archive`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-          'apikey': supabaseClient.supabaseKey
-        },
-        body: JSON.stringify({
-          action: 'delete',
-          archive_id: batch.id
-        })
-      }
-    );
-
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message || 'ไม่สามารถลบข้อมูลได้'
-      );
-    }
-
-    // ป้องกันการใช้ Archive ID เดิมซ้ำ
-    window.currentArchiveBatch = null;
-
-    verifyCheckbox.checked = false;
-    document.getElementById('archive-verify').hidden = true;
-
-    statusBox.textContent =
-      `ลบข้อมูลสำเร็จ ${result.deleted_count} คำสั่งซื้อ`;
-
-    if (result.storage_cleanup_error) {
-
-      statusBox.textContent +=
-        `\nคำเตือน: ลบข้อมูลคำสั่งซื้อแล้ว แต่ลบรูปภาพบางส่วนไม่สำเร็จ: ${result.storage_cleanup_error}`;
-
-    } else if (result.storage?.failed?.length) {
-
-      statusBox.textContent +=
-        `\nคำเตือน: มีรูปภาพ ${result.storage.failed.length} ไฟล์ที่ลบไม่สำเร็จ`;
-
-    }
-
-    deleteButton.textContent = 'ลบข้อมูลเรียบร้อยแล้ว';
-
-  } catch (error) {
-
-    console.error('DELETE ARCHIVE ERROR:', error);
-
-    statusBox.textContent =
-      error.message || 'เกิดข้อผิดพลาดในการลบข้อมูล';
-
-    deleteButton.disabled = false;
-    deleteButton.textContent = 'Delete Archived Orders · ลบข้อมูลที่จัดเก็บแล้ว';
-
-  }
-
-}
-  
 </script>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

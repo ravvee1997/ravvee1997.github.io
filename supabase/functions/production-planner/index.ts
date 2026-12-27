@@ -62,6 +62,52 @@ async function validateScheduleEntryStart(admin: any, scheduleEntryId: number) {
     return { ok: false, status: 409, error: "calendar_day_locked" };
   }
 
+  if (entry.production_task_id) {
+    const { data: task, error: taskError } = await admin
+      .from("production_tasks")
+      .select("id,workpiece_id")
+      .eq("id", entry.production_task_id)
+      .maybeSingle();
+    if (taskError) return { ok: false, status: 400, error: taskError.message };
+
+    if (task?.workpiece_id) {
+      const { data: workpiece, error: workpieceError } = await admin
+        .from("production_workpieces")
+        .select("id,source_kind")
+        .eq("id", task.workpiece_id)
+        .maybeSingle();
+      if (workpieceError) return { ok: false, status: 400, error: workpieceError.message };
+
+      if (workpiece?.source_kind === "ready_made_bouquet") {
+        const { data: links, error: linksError } = await admin
+          .from("ready_made_bouquet_workpiece_components")
+          .select("component_workpiece_id")
+          .eq("bouquet_workpiece_id", workpiece.id);
+        if (linksError) return { ok: false, status: 400, error: linksError.message };
+
+        const componentIds = (links || []).map((row: any) => Number(row.component_workpiece_id));
+        if (!componentIds.length) {
+          return { ok: false, status: 409, error: "bouquet_components_not_ready" };
+        }
+
+        const { data: components, error: componentsError } = await admin
+          .from("production_workpieces")
+          .select("id,workpiece_status,qc_status")
+          .in("id", componentIds);
+        if (componentsError) return { ok: false, status: 400, error: componentsError.message };
+
+        const allComponentsPassed = (components || []).length === componentIds.length &&
+          (components || []).every((piece: any) =>
+            piece.workpiece_status === "completed" && piece.qc_status === "passed"
+          );
+
+        if (!allComponentsPassed) {
+          return { ok: false, status: 409, error: "bouquet_components_not_ready" };
+        }
+      }
+    }
+  }
+
   return { ok: true, entry };
 }
 
@@ -438,10 +484,78 @@ Deno.serve(async (req) => {
       if (!productSlug || !size || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
         return json({ success: false, error: "invalid_stock_batch_request" }, 400);
       }
+      const color = String(body?.color || "").trim();
+      if (!color) return json({ success: false, error: "stock_color_required" }, 400);
+      const [flowerResult, settingResult] = await Promise.all([
+        admin.from("flowers").select("slug,colors,sizes").eq("slug", productSlug).eq("is_active", true).maybeSingle(),
+        admin.from("production_settings").select("id").eq("product_slug", productSlug).eq("size", size).eq("is_active", true).limit(1),
+      ]);
+      if (flowerResult.error || settingResult.error) {
+        return json({ success: false, error: flowerResult.error?.message || settingResult.error?.message }, 400);
+      }
+      const flower = flowerResult.data;
+      const validColors = Array.isArray(flower?.colors) ? flower.colors : [];
+      const validSizes = Array.isArray(flower?.sizes) ? flower.sizes.map((item: any) => String(item?.name || "")) : [];
+      if (!flower || !validColors.includes(color) || !validSizes.includes(size) || !settingResult.data?.length) {
+        return json({ success: false, error: "invalid_stock_product_size_or_color" }, 400);
+      }
       const { data, error } = await admin.rpc("create_production_stock_batch", {
         p_product_slug: productSlug,
         p_size: size,
-        p_color: body?.color == null ? null : String(body.color).slice(0, 100),
+        p_color: color,
+        p_quantity: quantity,
+        p_note: body?.note == null ? null : String(body.note).slice(0, 1000),
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: data?.success === true, data });
+    }
+
+    if (action === "skip_stock_workpiece") {
+      const workpieceId = Number(body?.workpiece_id);
+      if (!Number.isSafeInteger(workpieceId) || workpieceId <= 0) {
+        return json({ success: false, error: "invalid_workpiece_id" }, 400);
+      }
+      const { data, error } = await admin.rpc("skip_production_stock_workpiece", {
+        p_workpiece_id: workpieceId,
+        p_note: body?.note == null ? null : String(body.note).slice(0, 700),
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 400);
+      return json({ success: data?.success === true, data });
+    }
+
+
+    if (action === "cancel_stock_batch") {
+      const stockBatchId = Number(body?.stock_batch_id);
+      if (!Number.isSafeInteger(stockBatchId) || stockBatchId <= 0) {
+        return json({ success: false, error: "invalid_stock_batch_id" }, 400);
+      }
+      const { data, error } = await admin.rpc("cancel_production_stock_batch", {
+        p_stock_batch_id: stockBatchId,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 409);
+      return json({ success: data?.success === true, data });
+    }
+
+    if (action === "record_offsystem_stock") {
+      const productSlug = String(body?.product_slug || "").trim();
+      const size = String(body?.size || "").trim();
+      const color = String(body?.color || "").trim();
+      const quantity = Number(body?.quantity);
+      if (!productSlug || !size || !color || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+        return json({ success: false, error: "invalid_offsystem_stock_request" }, 400);
+      }
+      const { data: flower, error: flowerError } = await admin
+        .from("flowers").select("slug,colors,sizes").eq("slug", productSlug).eq("is_active", true).maybeSingle();
+      if (flowerError) return json({ success: false, error: flowerError.message }, 400);
+      const validColors = Array.isArray(flower?.colors) ? flower.colors : [];
+      const validSizes = Array.isArray(flower?.sizes) ? flower.sizes.map((item: any) => String(item?.name || "")) : [];
+      if (!flower || !validColors.includes(color) || !validSizes.includes(size)) {
+        return json({ success: false, error: "invalid_stock_product_size_or_color" }, 400);
+      }
+      const { data, error } = await admin.rpc("record_finished_goods_stock_offsystem", {
+        p_product_slug: productSlug,
+        p_size: size,
+        p_color: color,
         p_quantity: quantity,
         p_note: body?.note == null ? null : String(body.note).slice(0, 1000),
       });
@@ -465,6 +579,48 @@ Deno.serve(async (req) => {
       return json({ success: data?.success === true, data });
     }
 
+    if (action === "notification_badge") {
+      const since = new Date(Date.now() - 90 * 86400000).toISOString();
+      const { data, error } = await admin.rpc("get_owner_notification_unread_count", { p_since: since });
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json({ success: true, data: Number(data || 0) });
+    }
+
+    if (action === "notification_feed") {
+      const isIsoDate = (value: unknown): value is string =>
+        typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        !Number.isNaN(Date.parse(value + "T00:00:00Z")) &&
+        new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
+      const fromDate = body?.from_date;
+      const toDate = body?.to_date;
+      if (!isIsoDate(fromDate) || !isIsoDate(toDate) || fromDate >= toDate) {
+        return json({ success: false, error: "invalid_notification_date_range" }, 400);
+      }
+      const spanDays = (Date.parse(toDate + "T00:00:00Z") - Date.parse(fromDate + "T00:00:00Z")) / 86400000;
+      if (spanDays > 31) return json({ success: false, error: "notification_range_too_large" }, 400);
+      const fromTs = new Date(fromDate + "T00:00:00+07:00").toISOString();
+      const toTs = new Date(toDate + "T00:00:00+07:00").toISOString();
+      const { data, error } = await admin.rpc("get_owner_notification_feed", {
+        p_from: fromTs, p_to: toTs
+      });
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json({ success: true, data: data || [] });
+    }
+
+    if (action === "mark_notifications_read") {
+      const keys: string[] = (Array.isArray(body?.event_keys)
+        ? [...new Set(body.event_keys.filter((key: any) => typeof key === "string" && key.length > 0 && key.length <= 200))].slice(0, 500)
+        : []) as string[];
+      if (!keys.length) return json({ success: true, data: { marked: 0 } });
+      const rows = keys.map((event_key: string) => ({
+        event_key, read_by: OWNER_UID
+      }));
+      const { error } = await admin.from("owner_notification_reads")
+        .upsert(rows, { onConflict: "event_key", ignoreDuplicates: true });
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json({ success: true, data: { marked: rows.length } });
+    }
+
     if (action === "dashboard") {
       const calendarSeed = await admin.rpc("generate_production_calendar", {
         p_from_date: bangkokDate(),
@@ -481,26 +637,53 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings, finishedStock] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
         admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
         admin.from("production_calendar_overtime_log").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("created_at", { ascending: false }).limit(1000),
-        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
+        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,source_kind,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
+        admin.from("production_workpiece_quality_checks").select("*").order("checked_at", { ascending: false }).limit(5000),
         admin.from("production_stock_batches").select("*").order("created_at", { ascending: false }).limit(100),
         admin.from("production_settings").select("*").eq("is_active", true).order("product_name", { ascending: true }).order("size", { ascending: true }),
         admin.from("finished_goods_stock").select("*").order("added_at", { ascending: false }).limit(3000),
+        admin.from("flowers").select("slug,name_th,colors,sizes").eq("is_active", true).order("display_order", { ascending: true }),
+        admin.from("flower_image_settings").select("flower_slug,color_slug,image_filename,image_role,item_type").eq("item_type", "flower").eq("image_role", "main"),
+        admin.from("finished_goods_stock_intake_logs").select("id,note,source_kind,quantity,created_at").order("created_at", { ascending: false }).limit(1000),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, stockBatches, productionSettings, finishedStock].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
           error: "dashboard_query_failed",
           details: errors.map((r) => r.error?.message),
         }, 500);
+      }
+
+      const stockProductionOrderIds = (orders.data || [])
+        .filter((order: any) => order.production_kind === "stock" && order.stock_batch_id != null)
+        .map((order: any) => Number(order.id));
+      let stockScheduledOrderIds: number[] = [];
+      let stockTimerOrderIds: number[] = [];
+      if (stockProductionOrderIds.length) {
+        const [stockSchedules, stockSessions] = await Promise.all([
+          admin.from("production_schedule_entries").select("production_order_id")
+            .in("production_order_id", stockProductionOrderIds).limit(10000),
+          admin.from("production_work_sessions").select("production_order_id")
+            .in("production_order_id", stockProductionOrderIds).limit(10000),
+        ]);
+        if (stockSchedules.error || stockSessions.error) {
+          return json({
+            success: false,
+            error: "stock_cancel_eligibility_query_failed",
+            details: [stockSchedules.error?.message, stockSessions.error?.message].filter(Boolean),
+          }, 500);
+        }
+        stockScheduledOrderIds = [...new Set((stockSchedules.data || []).map((row: any) => Number(row.production_order_id)))];
+        stockTimerOrderIds = [...new Set((stockSessions.data || []).map((row: any) => Number(row.production_order_id)))];
       }
 
       const orderItemIds = [...new Set((tasks.data || [])
@@ -516,7 +699,60 @@ Deno.serve(async (req) => {
         orderItems = itemRows || [];
       }
       const colorByOrderItemId = new Map(orderItems.map((item: any) => [String(item.id), item.color]));
-      const workpieceById = new Map((workpieces.data || []).map((piece: any) => [String(piece.id), piece]));
+
+      const bouquetParentIds = (workpieces.data || [])
+        .filter((piece: any) => piece.source_kind === "ready_made_bouquet")
+        .map((piece: any) => Number(piece.id));
+      let bouquetComponentLinks: any[] = [];
+      for (let i = 0; i < bouquetParentIds.length; i += 100) {
+        const parentBatch = bouquetParentIds.slice(i, i + 100);
+        const { data: linkRows, error: linkError } = await admin
+          .from("ready_made_bouquet_workpiece_components")
+          .select("bouquet_workpiece_id,component_workpiece_id,recipe_component_snapshot")
+          .in("bouquet_workpiece_id", parentBatch);
+        if (linkError) {
+          return json({ success: false, error: "dashboard_bouquet_component_query_failed", details: linkError.message }, 500);
+        }
+        bouquetComponentLinks.push(...(linkRows || []));
+      }
+
+      const rawWorkpieceById = new Map((workpieces.data || []).map((piece: any) => [String(piece.id), piece]));
+      const parentByComponentId = new Map(
+        bouquetComponentLinks.map((link: any) => [String(link.component_workpiece_id), link])
+      );
+      const linksByParentId = new Map<string, any[]>();
+      bouquetComponentLinks.forEach((link: any) => {
+        const key = String(link.bouquet_workpiece_id);
+        if (!linksByParentId.has(key)) linksByParentId.set(key, []);
+        linksByParentId.get(key)!.push(link);
+      });
+
+      const enrichedWorkpieces = (workpieces.data || []).map((piece: any) => {
+        if (piece.source_kind === "ready_made_bouquet") {
+          const links = linksByParentId.get(String(piece.id)) || [];
+          return {
+            ...piece,
+            bouquet_components: links.map((link: any) => ({
+              ...rawWorkpieceById.get(String(link.component_workpiece_id)),
+              recipe_component_snapshot: link.recipe_component_snapshot
+            }))
+          };
+        }
+        if (piece.source_kind === "bouquet_component") {
+          const link = parentByComponentId.get(String(piece.id));
+          const parent = link ? rawWorkpieceById.get(String(link.bouquet_workpiece_id)) : null;
+          return {
+            ...piece,
+            bouquet_parent_id: parent?.id || null,
+            bouquet_parent_name: parent?.product_name || null,
+            bouquet_unit_no: parent?.unit_no || null,
+            recipe_component_snapshot: link?.recipe_component_snapshot || null
+          };
+        }
+        return piece;
+      });
+
+      const workpieceById = new Map(enrichedWorkpieces.map((piece: any) => [String(piece.id), piece]));
       const tasksWithColor = (tasks.data || []).map((task: any) => {
         const piece = workpieceById.get(String(task.workpiece_id));
         return {
@@ -526,6 +762,9 @@ Deno.serve(async (req) => {
           workpiece_status: piece?.workpiece_status || null,
           qc_status: piece?.qc_status || null,
           stock_status: piece?.stock_status || null,
+          workpiece_source_kind: piece?.source_kind || null,
+          bouquet_parent_name: piece?.bouquet_parent_name || null,
+          bouquet_unit_no: piece?.bouquet_unit_no || null,
         };
       });
 
@@ -534,10 +773,17 @@ Deno.serve(async (req) => {
         data: {
           production_orders: orders.data || [],
           production_tasks: tasksWithColor,
-          production_workpieces: workpieces.data || [],
+          production_workpieces: enrichedWorkpieces,
+          ready_made_bouquet_workpiece_components: bouquetComponentLinks,
+          production_workpiece_quality_checks: qualityChecks.data || [],
           production_stock_batches: stockBatches.data || [],
           production_settings: productionSettings.data || [],
+          flower_catalog: flowerCatalog.data || [],
+          flower_image_settings: flowerImages.data || [],
+          finished_goods_stock_intake_logs: stockIntakeLogs.data || [],
           finished_goods_stock: finishedStock.data || [],
+          stock_scheduled_order_ids: stockScheduledOrderIds,
+          stock_timer_order_ids: stockTimerOrderIds,
           production_schedule_entries: entries.data || [],
           production_work_sessions: sessions.data || [],
           production_calendar_days: calendar.data || [],

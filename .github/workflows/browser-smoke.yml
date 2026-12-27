@@ -25,6 +25,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check ready-made checkout Edge Function
+        run: deno check supabase/functions/create-order/index.ts supabase/functions/get-order-status/index.ts supabase/functions/admin-order-archive/index.ts supabase/functions/admin-order-amendments/index.ts supabase/functions/admin-order-detail/index.ts supabase/functions/production-planner/index.ts
+
       - name: Install Playwright
         run: npm install --no-save playwright@1.55.0
 
@@ -41,6 +49,9 @@ jobs:
           done
           cat /tmp/ravvee-http.log
           exit 1
+
+      - name: Run ready-made bouquet domain tests
+        run: node --test tests/ready-made-*.test.mjs
 
       - name: Run browser smoke tests
         run: node tests/browser-smoke.mjs

@@ -93,9 +93,10 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!(await readyMadeSwitch.count())) throw new Error('Storefront has no Ready-made Bouquet page switch');
   await readyMadeSwitch.click();
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Ready-made Bouquet page did not open');
-  if (!(await page.locator('#ready-made-page').getByText('กำลังเตรียมคอลเลกชันช่อสำเร็จรูป').isVisible())) {
-    throw new Error('Ready-made Bouquet entry page content is missing');
-  }
+  if (!(await page.locator('#ready-made-product-grid').count())) throw new Error('Ready-made Bouquet catalog grid is missing');
+  if (!(await page.locator('#ready-made-selected-panel').count())) throw new Error('Ready-made Bouquet selection panel is missing');
+  if (!(await page.locator('#billReadyMadeBouquetItems').count())) throw new Error('Customer order bill has no Ready-made Bouquet area');
+  if (!(await page.locator('#readyMadeBouquetTotal').count())) throw new Error('Cart summary has no Ready-made Bouquet subtotal');
   await page.locator('#ready-made-page .shop-page-switch button[onclick="showFlowerPage()"]').click();
   if (!(await page.locator('#flower-page').isVisible())) throw new Error('Flower page did not reopen from Ready-made Bouquet');
 
@@ -121,10 +122,14 @@ await checkPage('admin.html', async (page, appRequests) => {
   if (appRequests.some(url => /admin-orders|admin-order-detail|admin-tracking-recovery|admin-order-archive/.test(url))) {
     throw new Error('An owner-only Edge Function was called without an owner session');
   }
-  for (const section of ['flower-admin','flower-upload-admin','flower-image-manager','wrapping-admin','wrapping-image-admin','shipping-admin','discount-admin','order-admin','tracking-recovery-admin','order-archive-admin']) {
+  for (const section of ['flower-admin','flower-upload-admin','flower-image-manager','wrapping-admin','wrapping-image-admin','ready-made-admin','shipping-admin','discount-admin','order-admin','tracking-recovery-admin','order-archive-admin']) {
     if (!(await page.locator(`#${section}`).count())) throw new Error(`Missing dashboard section: ${section}`);
   }
   if (!(await page.locator('button[onclick*="production-planner.html"]').count())) throw new Error('Admin page has no Production Planner navigation action');
+  if (!(await page.locator('#admin-navigation [data-admin-section="ready-made-admin"]').count())) throw new Error('Admin quick menu has no Ready-made Bouquet section');
+  for (const field of ['ready-made-name','ready-made-slug','ready-made-price','ready-made-recipe-rows','ready-made-assembly-minutes','ready-made-image-file']) {
+    if (!(await page.locator('#' + field).count())) throw new Error('Ready-made Bouquet admin form is missing: ' + field);
+  }
 });
 
 await checkPage('production-planner.html', async page => {
@@ -138,6 +143,7 @@ await checkPage('status.html', async page => {
   if (!(await page.locator('#trackingForm').count())) throw new Error('Customer tracking form is missing');
   if (!(await page.locator('#trackingPhone').count())) throw new Error('Tracking phone field is missing');
   if (!(await page.locator('#trackingToken').count())) throw new Error('Tracking token field is missing');
+  if (!(await page.locator('#savedBillReadyMadeBouquetItems').count())) throw new Error('Customer tracking bill has no Ready-made Bouquet area');
 });
 
 await browser.close();
