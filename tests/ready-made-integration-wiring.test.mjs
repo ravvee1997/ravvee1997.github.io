@@ -209,3 +209,31 @@ test("bouquet catalog RLS uses one read policy per role/action", () => {
   assert.match(rlsMigration, /idx_ready_made_bouquet_wrapping_slots_default_material_id/);
   assert.doesNotMatch(rlsMigration, /CREATE POLICY ready_made_bouquets_owner_manage/);
 });
+
+
+test("Product Set foundation reuses canonical catalogs and stays unavailable to checkout until integration is complete", () => {
+  const productSetMigration = read("../supabase/migrations/20261227100000_product_set_catalog_foundation.sql");
+  assert.match(productSetMigration, /CREATE TABLE IF NOT EXISTS public\.crafted_products/);
+  assert.match(productSetMigration, /CREATE TABLE IF NOT EXISTS public\.product_sets/);
+  assert.match(productSetMigration, /CREATE TABLE IF NOT EXISTS public\.product_set_components/);
+  assert.match(productSetMigration, /REFERENCES public\.flowers\(id\) ON DELETE RESTRICT/);
+  assert.match(productSetMigration, /REFERENCES public\.ready_made_bouquets\(id\) ON DELETE RESTRICT/);
+  assert.match(productSetMigration, /REFERENCES public\.wrapping_materials\(id\) ON DELETE RESTRICT/);
+  assert.match(productSetMigration, /REFERENCES public\.crafted_products\(id\) ON DELETE RESTRICT/);
+  assert.match(productSetMigration, /product_set_component_source_matches_type/);
+  assert.match(productSetMigration, /product_set_component_workpiece_used_once/);
+  assert.match(productSetMigration, /ALTER TABLE public\.product_set_order_snapshots ENABLE ROW LEVEL SECURITY/);
+  assert.match(productSetMigration, /REVOKE ALL ON public\.crafted_products/);
+  assert.match(productSetMigration, /GRANT SELECT \(id, slug, name, description, image_url, retail_price, is_active, display_order\)/);
+  assert.doesNotMatch(productSetMigration, /ALTER TABLE public\.order_items/);
+  assert.doesNotMatch(productSetMigration, /INSERT INTO public\.product_sets/);
+});
+
+test("Product Set architecture explicitly gates checkout on complete production and archive integration", () => {
+  const architecture = read("../docs/product-set-architecture.md");
+  assert.match(architecture, /Phase 1 — catalog foundation/);
+  assert.match(architecture, /Checkout remains disabled/);
+  assert.match(architecture, /Production generation/);
+  assert.match(architecture, /QC gates/);
+  assert.match(architecture, /historical snapshots/);
+});
