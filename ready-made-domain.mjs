@@ -130,11 +130,20 @@ export function createReadyMadeRecipeSnapshot(
       (Array.isArray(flower.colors) && flower.colors.length === 1 ? flower.colors[0] : "")
     );
 
+    const originalColor = String(
+      item.original_color ??
+      item.recipe_color ??
+      color
+    );
     return {
+      recipe_item_id: item.recipe_item_id ?? null,
       flower_slug: flower.slug,
       flower_name: flower.name_th || flower.name_en || flower.slug,
       size: String(item.size),
+      original_color: originalColor,
       color,
+      selected_color: color,
+      is_color_customized: originalColor !== color,
       quantity,
       unit_cost: unitCost,
       line_cost: Number((quantity * unitCost).toFixed(2))
