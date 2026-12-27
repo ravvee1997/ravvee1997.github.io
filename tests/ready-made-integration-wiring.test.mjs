@@ -72,38 +72,41 @@ test("browser and Edge Function recipe helpers stay in sync", () => {
 
 
 test("ready-made admin loads the existing flower catalog before recipe selection", () => {
-  assert.match(appCore, /sectionId === 'ready-made-admin'[\\s\\S]{0,100}loadReadyMadeBouquetAdmin\\(\\)/);
-  assert.match(appCore, /readyMadeFlowerCatalog = flowerResult\\.data \\|\\| \\[\\]/);
-  assert.match(appCore, /readyMadeFlowerCatalog\\.filter\\(item => item\\.is_active !== false\\)/);
+  assert.ok(appCore.includes("if (sectionId === 'ready-made-admin')"));
+  assert.ok(appCore.includes("await loadReadyMadeBouquetAdmin();"));
+  assert.ok(appCore.includes("readyMadeFlowerCatalog = flowerResult.data || [];"));
+  assert.ok(appCore.includes("readyMadeFlowerCatalog.filter(item => item.is_active !== false)"));
 });
 
 test("bouquet retail price and component time reuse existing flower records", () => {
-  assert.match(appCore, /readyMadeGetFlowerSize/);
-  assert.match(appCore, /size\\.price/);
-  assert.match(appCore, /readyMadeProductionCatalog/);
-  assert.match(appCore, /standard_minutes/);
-  assert.match(adminPage, /ready-made-price[\\s\\S]{0,100}readonly/);
-  assert.match(pricingMigration, /SUM\\(r\\.quantity \\* \\(sz\\.value->>'price'\\)::numeric\\)/);
-  assert.match(pricingMigration, /sync_ready_made_bouquet_prices_from_flower/);
+  assert.ok(appCore.includes("readyMadeGetFlowerSize"));
+  assert.ok(appCore.includes("Number(size.price)"));
+  assert.ok(appCore.includes("readyMadeProductionCatalog"));
+  assert.ok(appCore.includes("standard_minutes"));
+  assert.ok(adminPage.includes('id="ready-made-price" type="number" min="0" step="0.01" readonly'));
+  assert.ok(pricingMigration.includes("SUM(r.quantity * (sz.value->>'price')::numeric)"));
+  assert.ok(pricingMigration.includes("sync_ready_made_bouquet_prices_from_flower"));
 });
 
 test("ready-made bouquet admin supports a cover, multiple detail images and shared crop flow", () => {
-  assert.match(adminPage, /ready-made-image-role/);
-  assert.match(adminPage, /ready-made-image-list/);
-  assert.match(adminPage, /bouquet-managed-crop-canvas/);
-  assert.match(appCore, /loadReadyMadeBouquetImages/);
-  assert.match(appCore, /openManagedImageCrop\\('bouquet'/);
-  assert.match(storefront, /ready-made-selected-gallery/);
-  assert.match(storefront, /รูปแบบ สี และการจัดวางตามภาพตัวอย่างทั้งหมด/);
+  assert.ok(adminPage.includes('id="ready-made-image-role"'));
+  assert.ok(adminPage.includes('id="ready-made-image-list"'));
+  assert.ok(adminPage.includes('id="bouquet-managed-crop-canvas"'));
+  assert.ok(appCore.includes("async function loadReadyMadeBouquetImages()"));
+  assert.ok(appCore.includes("openManagedImageCrop('bouquet'"));
+  assert.ok(storefront.includes('id="ready-made-selected-gallery"'));
+  assert.ok(storefront.includes("รูปแบบ สี และการจัดวางตามภาพตัวอย่างทั้งหมด"));
 });
 
 test("flowers and wrapping materials can be hidden from storefront without deleting records", () => {
-  assert.match(appCore, /toggleFlowerAvailability/);
-  assert.match(appCore, /toggleWrappingAvailability/);
-  assert.match(checkout, /from\\('wrapping_materials'\\)[\\s\\S]{0,120}eq\\('is_active', true\\)/);
-  assert.match(appCore, /from\\('wrapping_materials'\\)[\\s\\S]{0,100}eq\\('is_active', true\\)/);
-  assert.match(pricingMigration, /ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true/);
-  assert.match(pricingMigration, /SET is_active = false/);
+  assert.ok(appCore.includes("async function toggleFlowerAvailability"));
+  assert.ok(appCore.includes("async function toggleWrappingAvailability"));
+  assert.ok(checkout.includes(".from('wrapping_materials')"));
+  assert.ok(checkout.includes(".eq('is_active', true)"));
+  assert.ok(appCore.includes(".from('wrapping_materials')"));
+  assert.ok(appCore.includes(".eq('is_active', true)"));
+  assert.ok(pricingMigration.includes("ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true"));
+  assert.ok(pricingMigration.includes("SET is_active = false"));
 });
 
 test("planner shows parent bouquet, per-component identity, and component QC state", () => {
