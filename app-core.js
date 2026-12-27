@@ -3001,6 +3001,7 @@ if (sectionId === 'tracking-recovery-admin') {
 /* ===== READY-MADE BOUQUET ADMIN ===== */
 let readyMadeFlowerCatalog = [];
 let readyMadeProductionCatalog = [];
+let readyMadeWrappingCatalog = [];
 let readyMadeDomainPromise = null;
 
 async function getReadyMadeDomain() {
@@ -3038,6 +3039,99 @@ function readyMadeRefreshVariants(row, selectedSize = '', selectedColor = '') {
   else if ((flower.sizes || []).length === 1) sizeSelect.value = flower.sizes[0].name;
   if (selectedColor) colorSelect.value = selectedColor;
   if ((flower.colors || []).length === 1 && !selectedColor) colorSelect.value = flower.colors[0];
+}
+
+function addReadyMadeWrappingSlot(values = {}) {
+  const host = document.getElementById('ready-made-wrapping-slots');
+  if (!host) return;
+  const card = document.createElement('div');
+  card.className = 'ready-made-wrapping-slot';
+
+  const grid = document.createElement('div');
+  grid.className = 'ready-made-wrapping-slot-grid';
+
+  const labelWrap = document.createElement('label');
+  labelWrap.textContent = 'ส่วนวัสดุห่อ';
+  const labelInput = document.createElement('input');
+  labelInput.type = 'text';
+  labelInput.maxLength = 80;
+  labelInput.placeholder = 'เช่น กระดาษห่อ';
+  labelInput.value = values.label || '';
+  labelInput.dataset.field = 'label';
+  labelWrap.appendChild(labelInput);
+
+  const defaultWrap = document.createElement('label');
+  defaultWrap.textContent = 'วัสดุต้นฉบับ';
+  const defaultSelect = document.createElement('select');
+  defaultSelect.dataset.field = 'default_material_id';
+  readyMadeCreateOption(defaultSelect,'','เลือกวัสดุ');
+  readyMadeWrappingCatalog.forEach(material => {
+    readyMadeCreateOption(defaultSelect,material.id,
+      (material.is_active ? '' : 'ปิดขาย · ') + material.name);
+  });
+  if (values.default_material_id) defaultSelect.value = String(values.default_material_id);
+  defaultWrap.appendChild(defaultSelect);
+
+  const qtyWrap = document.createElement('label');
+  qtyWrap.textContent = 'จำนวน';
+  const qtyInput = document.createElement('input');
+  qtyInput.type = 'number';
+  qtyInput.min = '1';
+  qtyInput.max = '20';
+  qtyInput.step = '1';
+  qtyInput.value = String(values.quantity || 1);
+  qtyInput.dataset.field = 'quantity';
+  qtyWrap.appendChild(qtyInput);
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'secondary';
+  remove.textContent = 'ลบ';
+  remove.addEventListener('click',() => card.remove());
+
+  grid.append(labelWrap,defaultWrap,qtyWrap,remove);
+
+  const changeableLabel = document.createElement('label');
+  changeableLabel.className = 'ready-made-wrapping-changeable';
+  const changeable = document.createElement('input');
+  changeable.type = 'checkbox';
+  changeable.checked = values.is_changeable !== false;
+  changeable.dataset.field = 'is_changeable';
+  changeableLabel.append(changeable,document.createTextNode('อนุญาตให้ลูกค้าเปลี่ยนวัสดุส่วนนี้'));
+
+  const choices = document.createElement('div');
+  choices.className = 'ready-made-wrapping-choices';
+  const selectedIds = new Set((values.material_ids || [values.default_material_id]).map(String));
+  readyMadeWrappingCatalog.forEach(material => {
+    const choiceLabel = document.createElement('label');
+    choiceLabel.className = 'ready-made-wrapping-choice';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = String(material.id);
+    checkbox.dataset.field = 'material_choice';
+    checkbox.checked = selectedIds.has(String(material.id));
+    checkbox.disabled = material.is_active !== true && !checkbox.checked;
+    const name = document.createElement('span');
+    name.textContent = (material.is_active ? '' : 'ปิดขาย · ') + material.name;
+    choiceLabel.append(checkbox,name);
+    choices.appendChild(choiceLabel);
+  });
+
+  changeable.addEventListener('change',() => {
+    if (!changeable.checked) {
+      choices.querySelectorAll('[data-field="material_choice"]').forEach(input => {
+        input.checked = input.value === defaultSelect.value;
+      });
+    }
+  });
+  defaultSelect.addEventListener('change',() => {
+    const defaultChoice = [...choices.querySelectorAll('[data-field="material_choice"]')]
+      .find(input => input.value === defaultSelect.value);
+    if (defaultChoice) defaultChoice.checked = true;
+  });
+
+  card.append(grid,changeableLabel,choices);
+  host.appendChild(card);
 }
 
 function addReadyMadeRecipeRow(values = {}) {
