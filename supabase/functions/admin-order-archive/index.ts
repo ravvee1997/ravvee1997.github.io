@@ -601,6 +601,21 @@ export default {
         'order_item_id'
       );
 
+      const productSetSnapshots = await getAllRowsByColumn(
+        db,
+        'product_set_order_snapshots',
+        'order_item_id',
+        orderItemIds,
+        'order_item_id'
+      );
+      const craftedProductSnapshots = await getAllRowsByColumn(
+        db,
+        'crafted_product_order_snapshots',
+        'order_item_id',
+        orderItemIds,
+        'order_item_id'
+      );
+
       // โหลดขั้นตอนการผลิต
       const productionOrderIds = productionOrders.map(row => row.id);
 
@@ -680,6 +695,23 @@ export default {
           'component_flower_count',
           'recipe_snapshot',
           'created_at'
+        ]
+      ));
+
+      files['product_set_order_snapshots.csv'] = strToU8(makeCSV(
+        productSetSnapshots,
+        [
+          'order_item_id','product_set_id','component_version','order_quantity',
+          'set_unit_price','set_total','skill_fee','component_flower_count',
+          'component_snapshot','created_at'
+        ]
+      ));
+
+      files['crafted_product_order_snapshots.csv'] = strToU8(makeCSV(
+        craftedProductSnapshots,
+        [
+          'order_item_id','crafted_product_id','catalog_version',
+          'production_standard_minutes','production_stages','created_at'
         ]
       ));
 
