@@ -7767,7 +7767,7 @@ function renderCraftedProductAdminList() {
   list.innerHTML = '';
   const rows = productSetAdminCatalog?.crafted_products || [];
   if (!rows.length) {
-    list.textContent = 'ยังไม่มีสินค้าแฮนด์เมดที่ไม่ใช่ดอกไม้';
+    list.textContent = 'ยังไม่มีสินค้าแฮนด์เมดอื่นๆ';
     return;
   }
   rows.forEach(product => {
