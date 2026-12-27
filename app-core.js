@@ -3074,6 +3074,23 @@ function addReadyMadeWrappingSlot(values = {}) {
   if (values.default_material_id) defaultSelect.value = String(values.default_material_id);
   defaultWrap.appendChild(defaultSelect);
 
+  const defaultColorWrap = document.createElement('label');
+  defaultColorWrap.textContent = 'สีวัสดุต้นฉบับ';
+  const defaultColorSelect = document.createElement('select');
+  defaultColorSelect.dataset.field = 'default_color';
+  const refreshDefaultColors = selectedColor => {
+    defaultColorSelect.replaceChildren();
+    const material = readyMadeWrappingCatalog.find(item => String(item.id) === String(defaultSelect.value));
+    const colors = Array.isArray(material?.colors) ? material.colors : [];
+    readyMadeCreateOption(defaultColorSelect,'','ไม่ระบุสี');
+    colors.forEach(color => readyMadeCreateOption(defaultColorSelect,color,color));
+    if (selectedColor && colors.includes(selectedColor)) defaultColorSelect.value = selectedColor;
+    else if (colors.length) defaultColorSelect.value = colors[0];
+  };
+  refreshDefaultColors(values.default_color || '');
+  defaultSelect.addEventListener('change',() => refreshDefaultColors(''));
+  defaultColorWrap.appendChild(defaultColorSelect);
+
   const qtyWrap = document.createElement('label');
   qtyWrap.textContent = 'จำนวน';
   const qtyInput = document.createElement('input');
@@ -3091,7 +3108,7 @@ function addReadyMadeWrappingSlot(values = {}) {
   remove.textContent = 'ลบ';
   remove.addEventListener('click',() => card.remove());
 
-  grid.append(labelWrap,defaultWrap,qtyWrap,remove);
+  grid.append(labelWrap,defaultWrap,defaultColorWrap,qtyWrap,remove);
 
   const changeableLabel = document.createElement('label');
   changeableLabel.className = 'ready-made-wrapping-changeable';
@@ -3517,6 +3534,7 @@ async function saveReadyMadeBouquet(event) {
         slot_key: card.dataset.slotKey || ('slot-' + (index + 1)),
         label,
         default_material_id: defaultMaterialId,
+        default_color: card.querySelector('[data-field="default_color"]')?.value || '',
         quantity,
         is_changeable: isChangeable,
         material_ids: [...new Set(materialIds)]
