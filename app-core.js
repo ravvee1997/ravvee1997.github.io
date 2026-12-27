@@ -3145,7 +3145,7 @@ async function saveReadyMadeBouquet(event) {
     size: row.querySelector('[data-field="size"]')?.value || '',
     color: row.querySelector('[data-field="color"]')?.value || '',
     quantity: Number(row.querySelector('[data-field="quantity"]')?.value),
-    unit_cost: Number(row.querySelector('[data-field="unit_cost"]')?.value),
+    unit_cost: row.querySelector('[data-field="unit_cost"]')?.value.trim() === '' ? null : Number(row.querySelector('[data-field="unit_cost"]')?.value),
     display_order: index
   }));
   const recipeForValidation = recipeItems.map(item => {
