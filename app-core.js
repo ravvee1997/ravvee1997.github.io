@@ -1256,13 +1256,26 @@ adminBillPage.classList.toggle(
           : [];
         if (recipeComponents.length) {
           const recipeDetails = document.createElement('small');
-          recipeDetails.textContent = 'สูตรที่ใช้: ' + recipeComponents.map(component =>
-            (component.flower_name || component.flower_slug) + ' · ' +
-            (component.size || '-') +
-            (component.color ? ' · ' + component.color : '') +
-            ' × ' + Number(component.quantity || 0)
-          ).join(' / ');
+          recipeDetails.textContent = 'ส่วนประกอบ: ' + recipeComponents.map(component => {
+            const originalColor = String(component.original_color || component.color || '');
+            const selectedColor = String(component.selected_color || component.color || '');
+            const colorText = originalColor === selectedColor
+              ? (selectedColor ? ' · ' + selectedColor : '')
+              : ' · ' + originalColor + ' → ' + selectedColor;
+            return (component.flower_name || component.flower_slug) + ' · ' +
+              (component.size || '-') + colorText +
+              ' × ' + Number(component.quantity || 0);
+          }).join(' / ');
           description.appendChild(recipeDetails);
+          if (recipeComponents.some(component =>
+            String(component.original_color || component.color || '') !==
+            String(component.selected_color || component.color || '')
+          )) {
+            const customizationTag = document.createElement('strong');
+            customizationTag.textContent = 'ปรับแต่งสีดอกไม้';
+            customizationTag.className = 'bill-customization-tag';
+            description.appendChild(customizationTag);
+          }
         }
       }
     }
