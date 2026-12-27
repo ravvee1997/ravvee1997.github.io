@@ -10,6 +10,8 @@ const customerStatus = read("../supabase/functions/get-order-status/index.ts");
 const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
 const migration = read("../database/ready-made-bouquet-schema.draft.sql");
 const appCore = read("../app-core.js");
+const domainHelper = read("../ready-made-domain.mjs");
+const edgeDomainHelper = read("../supabase/functions/_shared/ready-made-domain.mjs");
 const storefront = read("../index.html");
 
 test("checkout uses database-owned bouquet price and recipe, not browser-supplied cost", () => {
@@ -56,4 +58,8 @@ test("admin archive workflow remains available and excludes production/QC-incomp
   assert.match(appCore, /async function initOrderArchive\(\)/);
   assert.match(appCore, /data\.blocked_orders/);
   assert.doesNotMatch(storefront, /async function initOrderArchive\(\)/);
+});
+
+test("browser and Edge Function recipe helpers stay in sync", () => {
+  assert.equal(edgeDomainHelper, domainHelper);
 });
