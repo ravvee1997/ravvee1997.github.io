@@ -338,6 +338,13 @@ test("new catalog checkout remains disabled until the Production Planner integra
   assert.match(checkout, /ระบบสั่งซื้อชุดสินค้ายังอยู่ระหว่างเชื่อมระบบผลิต/);
 });
 
+test("customer tracking receives the new catalog subtotal fields without private snapshots", () => {
+  assert.match(customerStatus, /crafted_product_subtotal/);
+  assert.match(customerStatus, /product_set_subtotal/);
+  assert.doesNotMatch(customerStatus, /product_set_order_snapshots/);
+  assert.doesNotMatch(customerStatus, /crafted_product_order_snapshots/);
+});
+
 test("customer and owner bills display crafted products and Product Set lines", () => {
   assert.match(customerStatusPage, /savedBillProductSetItems/);
   assert.match(customerStatusPage, /savedBillCraftedProductItems/);
