@@ -884,7 +884,9 @@ export default {
       // DOWNLOAD ZIP
       // ==================================
 
-      return new Response(zipData, {
+      const zipBuffer = new ArrayBuffer(zipData.byteLength);
+      new Uint8Array(zipBuffer).set(zipData);
+      return new Response(zipBuffer, {
         status: 200,
         headers: {
           'Content-Type': 'application/zip',
