@@ -3593,7 +3593,7 @@ async function saveReadyMadeBouquet(event) {
       if (!isChangeable) materialIds = [defaultMaterialId];
       if (!label || !Number.isSafeInteger(defaultMaterialId) || defaultMaterialId <= 0 ||
           !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20 ||
-          (isChangeable && materialIds.length < 2)) {
+          false) {
         throw new Error('กรุณาตรวจสอบชื่อ วัสดุต้นฉบับ จำนวน และตัวเลือกวัสดุห่อ');
       }
       return {
