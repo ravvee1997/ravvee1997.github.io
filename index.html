@@ -671,28 +671,62 @@ main{
   .handmade-filter-button{font-size:11px}
 }
 
-/* ===== STOREFRONT THEME TOGGLE ===== */
+/* ===== STOREFRONT THEME + HANDMADE CATEGORY REFINEMENT ===== */
+#handmade-page .shop-page-switch{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#handmade-page .shop-switch-button{min-width:0;min-height:62px;padding:6px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(8px,0.72vw,10px);line-height:1.2;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#handmade-page .shop-switch-button svg{display:block!important;visibility:visible!important;opacity:1!important;width:19px;height:19px;flex:0 0 19px}
+#handmade-page .shop-switch-button span{display:block;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.handmade-category-panel{padding:13px 12px;border:1px solid #e8dfd6;border-radius:12px;background:#fffdfb}
+.handmade-category-panel h2{margin:0 0 5px;font-size:19px;text-align:center}
+.handmade-category-panel>.note{margin:0 0 10px;font-size:12px;text-align:center}
+.handmade-category-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.handmade-filter-button{width:100%;min-width:0;padding:7px 4px;font-size:12px;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:anywhere}
+#handmade-page .product-panel-heading{text-align:center}
+#handmade-page .handmade-product-placeholder{min-height:190px;display:flex;align-items:center;justify-content:center;padding:10px 0}
+#handmade-page .handmade-product-placeholder img{max-width:230px;max-height:190px}
+#handmade-page .handmade-section-divider{display:none!important}
+#handmade-page .handmade-product-grid{margin:0 0 12px}
+#handmade-page .handmade-product-grid:empty{display:none}
+#handmade-page #handmadeCatalogStatus{margin:10px 0 0;text-align:center;color:#65594f;font-size:13px;line-height:1.55}
+@media(max-width:1000px){
+  #handmade-page .shop-page-switch{display:grid!important}
+  #handmade-page .shop-switch-button{min-height:58px;font-size:9px}
+  #handmade-page .handmade-category-panel{padding:11px 9px}
+}
+@media(max-width:420px){
+  #handmade-page .shop-switch-button{font-size:8px;padding:5px 2px}
+  .handmade-filter-button{font-size:11px}
+}
+/* The patterned storefront background remains visible in both themes. */
 .theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:8px;border:1px solid #e8dfd6;border-radius:50%;background:#fffdfb;color:#806d62;cursor:pointer;vertical-align:middle}
 .theme-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .theme-toggle .theme-icon-sun{display:none}
 body[data-store-theme="dark"] .theme-toggle .theme-icon-moon{display:none}
 body[data-store-theme="dark"] .theme-toggle .theme-icon-sun{display:block}
-body[data-store-theme="dark"]{background:#171513!important;color:#eee8e1!important}
-body[data-store-theme="dark"] header{background:#211e1b!important;color:#eee8e1!important;border-color:#403831!important}
-body[data-store-theme="dark"] .logo,body[data-store-theme="dark"] .sub,body[data-store-theme="dark"] .contact-links,body[data-store-theme="dark"] header a{color:#eee8e1!important}
-body[data-store-theme="dark"] .gallery-panel,body[data-store-theme="dark"] .product-panel,body[data-store-theme="dark"] .cart-summary .panel,body[data-store-theme="dark"] .panel,body[data-store-theme="dark"] .handmade-category-panel{background:#24201d!important;color:#eee8e1!important;border-color:#484039!important}
-body[data-store-theme="dark"] .note,body[data-store-theme="dark"] label,body[data-store-theme="dark"] .handmade-section-divider{color:#c9beb3!important}
-body[data-store-theme="dark"] input,body[data-store-theme="dark"] select,body[data-store-theme="dark"] textarea{background:#302a25!important;color:#f4eee8!important;border-color:#554a40!important}
-body[data-store-theme="dark"] button:not(.is-active):not(.theme-toggle){background:#302a25;color:#eee8e1;border-color:#554a40}
-body[data-store-theme="dark"] .shop-page-switch{background:#302a25;border-color:#554a40}
-body[data-store-theme="dark"] .shop-switch-button.is-active,body[data-store-theme="dark"] .handmade-filter-button.is-active{background:#806d62!important;color:#fff!important}
-body[data-store-theme="dark"] .mobile-bottom-nav{background:rgba(35,31,28,.98)!important;border-color:#484039!important;color:#eee8e1!important}
-body[data-store-theme="dark"] .mobile-bottom-nav button{color:#eee8e1}
+body[data-store-theme="dark"]{background-color:#f7f2ec!important;color:#403831!important}
+body[data-store-theme="dark"] header{background:#2d2723!important;color:#fff!important;border-color:#4b4038!important}
+body[data-store-theme="dark"] .logo,body[data-store-theme="dark"] .sub,body[data-store-theme="dark"] .contact-links,body[data-store-theme="dark"] header a{color:#fff!important}
+body[data-store-theme="dark"] .gallery-panel,body[data-store-theme="dark"] .product-panel,body[data-store-theme="dark"] .cart-summary .panel,body[data-store-theme="dark"] .panel,body[data-store-theme="dark"] .handmade-category-panel{background:#fff!important;color:#403831!important;border-color:#806d62!important;box-shadow:0 3px 14px rgba(55,40,30,.12)}
+body[data-store-theme="dark"] .gallery-panel .note,body[data-store-theme="dark"] .product-panel .note,body[data-store-theme="dark"] .panel .note,body[data-store-theme="dark"] .handmade-category-panel .note,body[data-store-theme="dark"] label,body[data-store-theme="dark"] .ready-made-promise{color:#51463e!important}
+body[data-store-theme="dark"] h1,body[data-store-theme="dark"] h2,body[data-store-theme="dark"] h3,body[data-store-theme="dark"] p,body[data-store-theme="dark"] strong,body[data-store-theme="dark"] small{color:inherit}
+body[data-store-theme="dark"] input,body[data-store-theme="dark"] select,body[data-store-theme="dark"] textarea{background:#fff!important;color:#403831!important;border-color:#b9a99b!important}
+body[data-store-theme="dark"] button:not(.is-active):not(.theme-toggle){background:#fff;color:#51463e;border-color:#b9a99b}
+body[data-store-theme="dark"] .shop-page-switch{background:#eee7df;border-color:#cbbcaf}
+body[data-store-theme="dark"] .shop-switch-button{color:#51463e!important}
+body[data-store-theme="dark"] .shop-switch-button.is-active,body[data-store-theme="dark"] .handmade-filter-button.is-active{background:#806d62!important;color:#fff!important;border-color:#6f594d!important}
+body[data-store-theme="dark"] .contact-links a.header-tracking-link,
+body[data-store-theme="dark"] .contact-links a.header-tracking-link:hover,
+body[data-store-theme="dark"] a.header-tracking-link{background:#806d62!important;background-color:#806d62!important;color:#fff!important;border-color:#6f594d!important;text-decoration:none!important}
+body[data-store-theme="dark"] .contact-links a.header-tracking-link span,
+body[data-store-theme="dark"] .contact-links a.header-tracking-link svg{color:#fff!important;stroke:#fff!important}
+body[data-store-theme="dark"] .mobile-bottom-nav{background:rgba(255,253,251,.98)!important;border-color:#cbbcaf!important;color:#51463e!important}
+body[data-store-theme="dark"] .mobile-bottom-nav button{color:#51463e!important}
 body[data-store-theme="dark"] .mobile-bottom-nav .is-active{background:#806d62!important;color:#fff!important}
-body[data-store-theme="dark"] .theme-toggle{background:#302a25;color:#eee8e1;border-color:#554a40}
-body[data-store-theme="dark"] .owner-login-icon{background:#302a25;color:#eee8e1;border-color:#554a40}
+body[data-store-theme="dark"] .theme-toggle{background:#fff;color:#806d62;border-color:#b9a99b}
+body[data-store-theme="dark"] .owner-login-icon{background:#fff;color:#806d62;border-color:#b9a99b}
+body[data-store-theme="dark"] .ready-made-promise{background:#f5f0ea!important;color:#51463e!important}
 @media(max-width:600px){.theme-toggle{width:32px;height:32px;margin-left:4px}}
-/* ===== END STOREFRONT THEME TOGGLE ===== */
+/* ===== END STOREFRONT THEME + HANDMADE CATEGORY REFINEMENT ===== */
 
 /* ===== RESPONSIVE: MEDIUM SCREENS ===== */
 
@@ -3114,9 +3148,15 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 <div id="ready-made-page" hidden>
   <section class="gallery-panel">
     <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
-      <button type="button" class="shop-switch-button" onclick="showFlowerPage()"><span>เลือกดอกไม้</span></button>
-      <button type="button" class="shop-switch-button" onclick="showWrappingPage()"><span>เลือกวัสดุห่อ</span></button>
-      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()"><span>เลือกช่อสำเร็จรูป</span></button>
+      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7m0-3c-1.5-1.8-3-2-4.2-1.6"/></svg>
+        <span>เลือกดอกไม้</span></button>
+      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/><path d="M12 6C7 6 5 4 6.5 2.5 9 1.5 11 3.5 12 6Zm0 0c0-3 2-5 4.5-4 1.5 2.5-.5 4-4.5 4Z"/></svg>
+        <span>เลือกวัสดุห่อ</span></button>
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
+        <span>เลือกช่อสำเร็จรูป</span></button>
       <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
         <span>เซ็ตและสินค้าเพิ่มเติม</span>
@@ -3171,7 +3211,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 .ready-made-selected-gallery{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .ready-made-selected-gallery button{padding:2px;border:1px solid #ddd;border-radius:7px;background:#fff}
 .ready-made-selected-gallery img{display:block;width:52px;height:52px;object-fit:cover;border-radius:5px}
-.ready-made-promise{padding:10px 12px;background:#f5f0ea;border-radius:9px;color:#5f5148}
+.ready-made-promise{padding:10px 12px;background:#f5f0ea;border:1px solid #e8dfd6;border-radius:9px;color:#51463e;font-weight:500}
 .ready-made-selected-price{display:block;margin:8px 0;color:#806d62}
 .ready-made-selected-components{display:grid;gap:9px;margin:12px 0}
 .ready-made-component-option{padding:10px;border:1px solid #e8e1d8;border-radius:9px;background:#fffdfb}
@@ -3352,28 +3392,15 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
   <section class="product-panel"> 
     <div class="product-panel-heading">
-      <h2>Additional Collection</h2>
+      <h2>ravvee1997</h2>
       <p class="note">เซ็ตและสินค้าเพิ่มเติมจาก ravvee1997</p>
     </div>
     <div class="product-image-area handmade-product-placeholder">
       <img id="handmadeMainImage" src="images/LOGO_ravvee1997_black.jpg" alt="ravvee1997" style="width:100%;max-width:320px;max-height:300px;object-fit:contain;border-radius:12px;">
     </div>
 
-    <div class="handmade-section-divider" id="productSetsSection">
-      <h2>เซ็ตช่อคู่</h2>
-      <p class="note">เซ็ตช่อดอกไม้ที่จับคู่ชิ้นงานไว้เรียบร้อย เช่น ช่อเจ้าสาวและช่อดอกไม้เข็มกลัดเจ้าบ่าว</p>
-    </div>
-    <div id="productSetsGrid" class="handmade-product-grid">
-      <p class="note">กำลังโหลดชุดสินค้า...</p>
-    </div>
-
-    <div class="handmade-section-divider" id="craftedProductsSection">
-      <h2>สินค้าแยกชิ้น</h2>
-      <p class="note">ชิ้นงานแฮนด์เมดอื่นๆ ที่จำหน่ายแยกชิ้น</p>
-    </div>
-    <div id="craftedProductsGrid" class="handmade-product-grid">
-      <p class="note">กำลังโหลดสินค้า...</p>
-    </div>
+    <div id="productSetsGrid" class="handmade-product-grid"></div>
+    <div id="craftedProductsGrid" class="handmade-product-grid"></div>
   </section>
 </div>
 
@@ -4255,10 +4282,41 @@ function filterHandmadeCategory(category = 'all') {
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
+  const status = document.getElementById('handmadeCatalogStatus');
+  if (status && !/กำลังโหลด|ไม่สำเร็จ|ไม่พร้อมใช้งาน/.test(status.textContent)) {
+    const visibleGrid = category === 'sets'
+      ? document.getElementById('productSetsGrid')
+      : category === 'crafted'
+        ? document.getElementById('craftedProductsGrid')
+        : null;
+    const allEmpty = !document.getElementById('productSetsGrid')?.children.length &&
+      !document.getElementById('craftedProductsGrid')?.children.length;
+    if (visibleGrid && !visibleGrid.children.length) {
+      status.textContent = category === 'sets'
+        ? 'ขณะนี้ยังไม่มีชุดสินค้าที่เปิดขาย'
+        : 'ขณะนี้ยังไม่มีสินค้าแยกชิ้นที่เปิดขาย';
+    } else if (category === 'all' && allEmpty) {
+      status.textContent = 'ขณะนี้ยังไม่มีสินค้าประดิษฐ์หรือชุดสินค้าที่เปิดขาย';
+    } else if (!allEmpty) {
+      status.textContent = 'แสดงรายการสินค้าที่เปิดขาย';
+    }
+  }
 }
 function applyStoreTheme(theme){
   const normalized = theme === 'dark' ? 'dark' : 'light';
   document.body.dataset.storeTheme = normalized;
+  const trackingLink = document.querySelector('.header-tracking-link');
+  if (trackingLink) {
+    if (normalized === 'dark') {
+      trackingLink.style.setProperty('background-color', '#806d62', 'important');
+      trackingLink.style.setProperty('color', '#ffffff', 'important');
+      trackingLink.style.setProperty('border-color', '#6f594d', 'important');
+    } else {
+      trackingLink.style.removeProperty('background-color');
+      trackingLink.style.removeProperty('color');
+      trackingLink.style.removeProperty('border-color');
+    }
+  }
   const button = document.getElementById('themeToggle');
   if(button){
     const nextTheme = normalized === 'dark' ? 'light' : 'dark';

@@ -8203,15 +8203,28 @@ function renderCraftedSetStorefrontCatalog() {
 
   craftedGrid.innerHTML = crafted.length
     ? crafted.map(renderCraftedProductStorefrontCard).join('')
-    : '<p class="note">ยังไม่มีสินค้าประดิษฐ์ที่เปิดขายในขณะนี้</p>';
+    : '';
   setsGrid.innerHTML = sets.length
     ? sets.map(renderProductSetStorefrontCard).join('')
-    : '<p class="note">ยังไม่มีชุดสินค้าที่เปิดขายในขณะนี้</p>';
+    : '';
 
   if (status) {
-    status.textContent = crafted.length || sets.length
-      ? 'แสดงเฉพาะสินค้าที่เปิดใช้งานและพร้อมผลิต'
-      : 'ขณะนี้ยังไม่มีสินค้าประดิษฐ์หรือชุดสินค้าที่เปิดขาย';
+    const selectedFilter = document.querySelector('[data-handmade-filter].is-active')?.dataset.handmadeFilter || 'all';
+    const hasVisibleItems = selectedFilter === 'sets'
+      ? sets.length > 0
+      : selectedFilter === 'crafted'
+        ? crafted.length > 0
+        : crafted.length > 0 || sets.length > 0;
+
+    if (hasVisibleItems) {
+      status.textContent = 'แสดงรายการสินค้าที่เปิดขาย';
+    } else if (selectedFilter === 'sets') {
+      status.textContent = 'ขณะนี้ยังไม่มีชุดสินค้าที่เปิดขาย';
+    } else if (selectedFilter === 'crafted') {
+      status.textContent = 'ขณะนี้ยังไม่มีสินค้าแยกชิ้นที่เปิดขาย';
+    } else {
+      status.textContent = 'ขณะนี้ยังไม่มีสินค้าประดิษฐ์หรือชุดสินค้าที่เปิดขาย';
+    }
   }
 }
 

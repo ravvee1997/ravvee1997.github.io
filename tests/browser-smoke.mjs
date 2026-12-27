@@ -129,6 +129,8 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   }
   await readyMadeBottomNav.click();
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Mobile Ready-made Bouquet navigation did not open its page');
+  const readyMadePageNav = page.locator('#ready-made-page .shop-page-switch');
+  if (await readyMadePageNav.locator('.shop-switch-button svg').count() !== 4) throw new Error('Ready-made navigation must retain all four category icons');
   await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').click();
   if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade category navigation did not open its page');
   const handmadePageNav = page.locator('#handmade-page .shop-page-switch');
@@ -140,16 +142,28 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!(await themeToggle.isVisible())) throw new Error('Storefront theme toggle is missing');
   await themeToggle.click();
   if (await page.locator('body').getAttribute('data-store-theme') !== 'dark') throw new Error('Theme toggle did not switch to dark mode');
+  const backgroundImage = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundImage);
+  if (!backgroundImage.includes('a_clean_minimalist_seamless_pattern_wallpaper_an.png')) throw new Error('Dark theme must preserve the patterned storefront background');
+  const darkPanel = await page.locator('#handmade-page .gallery-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
+  if (darkPanel.background !== 'rgb(255, 255, 255)') throw new Error('Dark theme should keep content panels white');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.header-tracking-link')).color === 'rgb(255, 255, 255)');
+  const trackingLink = await page.locator('.header-tracking-link').evaluate(el => ({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
+  if (trackingLink.color !== 'rgb(255, 255, 255)' || trackingLink.background === 'rgba(0, 0, 0, 0)') throw new Error('Tracking order button contrast failed: ' + JSON.stringify(trackingLink));
+  const promiseTextColor = await page.locator('.ready-made-promise').evaluate(el => getComputedStyle(el).color);
+  if (promiseTextColor === 'rgb(201, 190, 179)' || promiseTextColor === 'rgb(255, 255, 255)') throw new Error('Ready-made promise text must remain readable against its frame');
   await themeToggle.click();
   if (await page.locator('body').getAttribute('data-store-theme') !== 'light') throw new Error('Theme toggle did not switch back to light mode');
   const handmadeFilters = page.locator('#handmade-page [data-handmade-filter]');
   if (await handmadeFilters.count() !== 3) throw new Error('Combined handmade category must expose exactly three filters');
+  if (await page.locator('#handmade-page .handmade-section-divider').count()) throw new Error('Redundant handmade section headings should be removed');
   await page.locator('#handmade-page [data-handmade-filter="sets"]').click();
-  if (!(await page.locator('#productSetsSection').isVisible())) throw new Error('Paired-set filter did not show the paired-set section');
+  if (await page.locator('#handmade-page [data-handmade-filter="sets"]').getAttribute('aria-pressed') !== 'true') throw new Error('Paired-set filter did not become active');
+  if (!(await page.locator('#craftedProductsGrid').getAttribute('hidden') !== null)) throw new Error('Paired-set filter should hide separately sold products');
   await page.locator('#handmade-page [data-handmade-filter="crafted"]').click();
-  if (!(await page.locator('#craftedProductsSection').isVisible())) throw new Error('Separately sold products filter did not show the crafted-products section');
+  if (await page.locator('#handmade-page [data-handmade-filter="crafted"]').getAttribute('aria-pressed') !== 'true') throw new Error('Separately sold products filter did not become active');
+  if (!(await page.locator('#productSetsGrid').getAttribute('hidden') !== null)) throw new Error('Separately sold products filter should hide paired sets');
   await page.locator('#handmade-page [data-handmade-filter="all"]').click();
-  if (!(await page.locator('#productSetsSection').isVisible())) throw new Error('Mobile paired-set navigation did not reach the paired-set section');
+  if (await page.locator('#handmade-page [data-handmade-filter="all"]').getAttribute('aria-pressed') !== 'true') throw new Error('All-products filter did not become active');
 });
 
 await checkPage('admin.html', async (page, appRequests) => {
