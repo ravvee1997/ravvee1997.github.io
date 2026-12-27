@@ -105,7 +105,6 @@ BEGIN
        OR v_default_material_id IS NULL
        OR v_quantity IS NULL OR v_quantity < 1 OR v_quantity > 20
        OR NOT (v_default_material_id = ANY(v_material_ids))
-       OR (v_is_changeable AND cardinality(v_material_ids) < 2)
        OR EXISTS (
          SELECT 1 FROM unnest(v_material_ids) AS ids(id)
          LEFT JOIN public.wrapping_materials wm ON wm.id = ids.id
