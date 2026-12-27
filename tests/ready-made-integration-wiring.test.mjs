@@ -17,6 +17,7 @@ const domainHelper = read("../ready-made-domain.mjs");
 const edgeDomainHelper = read("../supabase/functions/_shared/ready-made-domain.mjs");
 const storefront = read("../index.html");
 const plannerPage = read("../production-planner.html");
+const productSetOrderMigration = read("../supabase/migrations/20261227150000_product_set_order_transaction.sql");
 
 test("checkout uses database-owned bouquet price and recipe, not browser-supplied cost", () => {
   assert.match(checkout, /from\('ready_made_bouquets'\)/);
@@ -308,4 +309,56 @@ test("active crafted products cannot be published without valid production stage
   assert.match(productSetLivePricingMigration, /validate_active_crafted_product_production/);
   assert.match(productSetLivePricingMigration, /active crafted product requires valid production stages totaling 100 percent/);
   assert.match(productSetLivePricingMigration, /BEFORE INSERT OR UPDATE OF is_active, production_stages ON public\.crafted_products/);
+});
+
+
+test("crafted products and Product Sets are persisted atomically with private production snapshots", () => {
+  assert.match(productSetOrderMigration, /'crafted_product'::text,'product_set'::text/);
+  assert.match(productSetOrderMigration, /crafted_product_subtotal numeric NOT NULL DEFAULT 0/);
+  assert.match(productSetOrderMigration, /product_set_subtotal numeric NOT NULL DEFAULT 0/);
+  assert.match(productSetOrderMigration, /create_order_transaction\([\s\S]*p_product_set_snapshots jsonb[\s\S]*p_crafted_product_snapshots jsonb/);
+  assert.match(productSetOrderMigration, /INSERT INTO public\.product_set_order_snapshots/);
+  assert.match(productSetOrderMigration, /INSERT INTO public\.crafted_product_order_snapshots/);
+  assert.match(productSetOrderMigration, /GRANT EXECUTE ON FUNCTION public\.create_order_transaction\(jsonb,jsonb,jsonb,jsonb,jsonb,jsonb\)\s+TO service_role/);
+});
+
+test("checkout validates current source data and freezes nested production recipes", () => {
+  assert.match(checkout, /async function validateCraftedProducts/);
+  assert.match(checkout, /async function validateProductSets/);
+  assert.match(checkout, /buildNestedBouquetProductionSnapshot/);
+  assert.match(checkout, /expected_component_version/);
+  assert.match(checkout, /component_flower_count/);
+  assert.match(checkout, /p_product_set_snapshots:\s*productSetSnapshots/);
+  assert.match(checkout, /p_crafted_product_snapshots:\s*craftedProductSnapshots/);
+});
+
+test("new catalog checkout remains disabled until the Production Planner integration is complete", () => {
+  assert.match(checkout, /const CRAFTED_PRODUCT_CHECKOUT_ENABLED = false/);
+  assert.match(checkout, /const PRODUCT_SET_CHECKOUT_ENABLED = false/);
+  assert.match(checkout, /ระบบสั่งซื้อชุดสินค้ายังอยู่ระหว่างเชื่อมระบบผลิต/);
+});
+
+test("customer tracking receives the new catalog subtotal fields without private snapshots", () => {
+  assert.match(customerStatus, /crafted_product_subtotal/);
+  assert.match(customerStatus, /product_set_subtotal/);
+  assert.doesNotMatch(customerStatus, /product_set_order_snapshots/);
+  assert.doesNotMatch(customerStatus, /crafted_product_order_snapshots/);
+});
+
+test("customer and owner bills display crafted products and Product Set lines", () => {
+  assert.match(customerStatusPage, /savedBillProductSetItems/);
+  assert.match(customerStatusPage, /savedBillCraftedProductItems/);
+  assert.match(customerStatusPage, /order\.product_set_subtotal/);
+  assert.match(customerStatusPage, /order\.crafted_product_subtotal/);
+  assert.match(appCore, /adminSavedBillProductSetItems/);
+  assert.match(appCore, /adminSavedBillCraftedProductItems/);
+  assert.match(adminOrderDetail, /productSetSnapshots/);
+  assert.match(adminOrderDetail, /craftedProductSnapshots/);
+});
+
+test("monthly order archive includes immutable crafted and Product Set snapshots", () => {
+  assert.match(archive, /product_set_order_snapshots\.csv/);
+  assert.match(archive, /crafted_product_order_snapshots\.csv/);
+  assert.match(archive, /productSetSnapshots/);
+  assert.match(archive, /craftedProductSnapshots/);
 });

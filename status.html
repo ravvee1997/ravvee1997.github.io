@@ -1408,6 +1408,10 @@
 
           <div id="savedBillReadyMadeBouquetItems"></div>
 
+          <div id="savedBillCraftedProductItems"></div>
+
+          <div id="savedBillProductSetItems"></div>
+
           <div id="savedBillWrappingItems"></div>
 
           <div id="savedBillProductSubtotal"></div>
@@ -2456,11 +2460,19 @@ function renderSavedOrderBill(order, items) {
   const bouquetContainer =
     document.getElementById('savedBillReadyMadeBouquetItems');
 
+  const craftedContainer =
+    document.getElementById('savedBillCraftedProductItems');
+
+  const productSetContainer =
+    document.getElementById('savedBillProductSetItems');
+
   const wrappingContainer =
     document.getElementById('savedBillWrappingItems');
 
   flowerContainer.replaceChildren();
   bouquetContainer.replaceChildren();
+  craftedContainer.replaceChildren();
+  productSetContainer.replaceChildren();
   wrappingContainer.replaceChildren();
 
   function createItemRow(item) {
@@ -2500,48 +2512,59 @@ function renderSavedOrderBill(order, items) {
     }
 
     const savedComponents = Array.isArray(item.item_details?.components) ? item.item_details.components : [];
-    if (item.item_type === 'ready_made_bouquet' && savedComponents.length) {
+    if ((item.item_type === 'ready_made_bouquet' || item.item_type === 'product_set') && savedComponents.length) {
       const componentsLine = document.createElement('div');
-      componentsLine.textContent = 'ส่วนประกอบ: ' + savedComponents.map(component => {
-        const originalColor = String(component.original_color || component.selected_color || '');
-        const selectedColor = String(component.selected_color || originalColor);
-        const colorText = originalColor === selectedColor
-          ? (selectedColor ? ' · ' + selectedColor : '')
-          : ' · ' + originalColor + ' → ' + selectedColor;
-        return (component.flower_name || component.flower_slug || 'ดอกไม้') +
-          ' ' + (component.size || '') + colorText + ' × ' + Number(component.quantity || 0);
-      }).join(' / ');
+      if (item.item_type === 'product_set') {
+        componentsLine.textContent = 'ส่วนประกอบชุด: ' + savedComponents.map(component =>
+          (component.product_name || 'สินค้า') +
+          (component.size ? ' ' + component.size : '') +
+          (component.color ? ' · ' + component.color : '') +
+          ' × ' + Number(component.quantity || 0)
+        ).join(' / ');
+      } else {
+        componentsLine.textContent = 'ส่วนประกอบ: ' + savedComponents.map(component => {
+          const originalColor = String(component.original_color || component.selected_color || '');
+          const selectedColor = String(component.selected_color || originalColor);
+          const colorText = originalColor === selectedColor
+            ? (selectedColor ? ' · ' + selectedColor : '')
+            : ' · ' + originalColor + ' → ' + selectedColor;
+          return (component.flower_name || component.flower_slug || 'ดอกไม้') +
+            ' ' + (component.size || '') + colorText + ' × ' + Number(component.quantity || 0);
+        }).join(' / ');
+      }
       componentsLine.style.color = '#756b63';
       componentsLine.style.fontSize = '11px';
       detail.appendChild(componentsLine);
-      const wrappingChoices = Array.isArray(item.item_details?.wrapping_choices) ? item.item_details.wrapping_choices : [];
-      if (wrappingChoices.length) {
-        const wrappingLine = document.createElement('div');
-        wrappingLine.textContent = 'วัสดุห่อ: ' + wrappingChoices.map(choice =>
-          (choice.label || 'วัสดุห่อ') + ' · ' +
-          (choice.is_material_customized
-            ? (choice.default_material_name || 'วัสดุต้นฉบับ') + ' → ' + (choice.material_name || '')
-            : (choice.material_name || '')) +
-          (choice.color ? ' · ' + (choice.is_color_customized
-            ? (choice.default_color || '') + ' → ' + choice.color
-            : choice.color) : '') +
-          ' × ' + Number(choice.quantity_per_bouquet || 0)
-        ).join(' / ');
-        wrappingLine.style.color = '#756b63';
-        wrappingLine.style.fontSize = '11px';
-        detail.appendChild(wrappingLine);
-      }
-      if (item.item_details.customization_label) {
-        const customizationTag = document.createElement('strong');
-        customizationTag.textContent = item.item_details.customization_label;
-        customizationTag.style.display = 'inline-block';
-        customizationTag.style.marginTop = '5px';
-        customizationTag.style.padding = '3px 8px';
-        customizationTag.style.borderRadius = '10px';
-        customizationTag.style.background = '#f1dfcc';
-        customizationTag.style.color = '#8a5b3d';
-        customizationTag.style.fontSize = '10px';
-        detail.appendChild(customizationTag);
+      if (item.item_type === 'ready_made_bouquet') {
+        const wrappingChoices = Array.isArray(item.item_details?.wrapping_choices) ? item.item_details.wrapping_choices : [];
+        if (wrappingChoices.length) {
+          const wrappingLine = document.createElement('div');
+          wrappingLine.textContent = 'วัสดุห่อ: ' + wrappingChoices.map(choice =>
+            (choice.label || 'วัสดุห่อ') + ' · ' +
+            (choice.is_material_customized
+              ? (choice.default_material_name || 'วัสดุต้นฉบับ') + ' → ' + (choice.material_name || '')
+              : (choice.material_name || '')) +
+            (choice.color ? ' · ' + (choice.is_color_customized
+              ? (choice.default_color || '') + ' → ' + choice.color
+              : choice.color) : '') +
+            ' × ' + Number(choice.quantity_per_bouquet || 0)
+          ).join(' / ');
+          wrappingLine.style.color = '#756b63';
+          wrappingLine.style.fontSize = '11px';
+          detail.appendChild(wrappingLine);
+        }
+        if (item.item_details.customization_label) {
+          const customizationTag = document.createElement('strong');
+          customizationTag.textContent = item.item_details.customization_label;
+          customizationTag.style.display = 'inline-block';
+          customizationTag.style.marginTop = '5px';
+          customizationTag.style.padding = '3px 8px';
+          customizationTag.style.borderRadius = '10px';
+          customizationTag.style.background = '#f1dfcc';
+          customizationTag.style.color = '#8a5b3d';
+          customizationTag.style.fontSize = '10px';
+          detail.appendChild(customizationTag);
+        }
       }
     }
 
@@ -2563,6 +2586,14 @@ function renderSavedOrderBill(order, items) {
     } else if (item.item_type === 'ready_made_bouquet') {
 
       bouquetContainer.appendChild(createItemRow(item));
+
+    } else if (item.item_type === 'crafted_product') {
+
+      craftedContainer.appendChild(createItemRow(item));
+
+    } else if (item.item_type === 'product_set') {
+
+      productSetContainer.appendChild(createItemRow(item));
 
     } else if (item.item_type === 'wrapping') {
 
@@ -2607,6 +2638,18 @@ function renderSavedOrderBill(order, items) {
     productSubtotal,
     'รวมค่าช่อสำเร็จรูป',
     order.ready_made_bouquet_subtotal
+  );
+
+  addSummaryRow(
+    productSubtotal,
+    'รวมค่าสินค้าแฮนด์เมด',
+    order.crafted_product_subtotal
+  );
+
+  addSummaryRow(
+    productSubtotal,
+    'รวมค่าชุดสินค้า',
+    order.product_set_subtotal
   );
 
   addSummaryRow(

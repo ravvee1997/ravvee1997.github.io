@@ -7,6 +7,11 @@ import { withSupabase } from 'npm:@supabase/server@1';
 
 const BUCKET_NAME = 'flower-images';
 
+// Keep these sale paths closed until storefront, bills, archive and Production Planner
+// have all passed the end-to-end integration checks.
+const CRAFTED_PRODUCT_CHECKOUT_ENABLED = false;
+const PRODUCT_SET_CHECKOUT_ENABLED = false;
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -56,6 +61,10 @@ function validQuantity(value: unknown): number | null {
   }
 
   return qty;
+}
+
+function roundCurrency(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function roundMoney(value: number): number {
@@ -665,6 +674,286 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
   return { items: result, snapshots, wrappingRequests };
 }
 
+
+
+// ==========================================
+// CRAFTED PRODUCT + PRODUCT SET CHECKOUT
+// Production data is frozen into private order snapshots at checkout.
+// ==========================================
+
+async function getFlowerProductionSnapshot(db: any, flower: any, size: string) {
+  const [settingResult, stagesResult] = await Promise.all([
+    db.from('production_settings')
+      .select('product_slug,size,product_name,standard_minutes,is_active')
+      .eq('product_slug',flower.slug).eq('size',size).eq('is_active',true).maybeSingle(),
+    db.from('production_stage_templates')
+      .select('stage_name,stage_order,allocation_percent,is_active')
+      .eq('product_slug',flower.slug).eq('size',size).eq('is_active',true)
+      .order('stage_order',{ascending:true})
+  ]);
+  if (settingResult.error || stagesResult.error) throw new Error('โหลดเวลาผลิตดอกไม้ไม่สำเร็จ');
+  const stages=stagesResult.data||[];
+  const total=stages.reduce((sum:number,row:any)=>sum+Number(row.allocation_percent||0),0);
+  if (!settingResult.data || Number(settingResult.data.standard_minutes)<=0 || !stages.length ||
+      stages.some((row:any)=>!clean(row.stage_name)) || total!==100) {
+    throw new Error('ดอกไม้ '+clean(flower.name_th||flower.name_en||flower.slug)+' ยังตั้งค่าเวลาหรือขั้นตอนผลิตไม่ครบ');
+  }
+  return {
+    standard_minutes:Number(settingResult.data.standard_minutes),
+    stages:stages.map((row:any)=>({
+      stage_name:clean(row.stage_name),
+      stage_order:Number(row.stage_order),
+      allocation_percent:Number(row.allocation_percent)
+    }))
+  };
+}
+
+async function buildNestedBouquetProductionSnapshot(db: any, bouquet: any) {
+  const {data:recipeRows,error:recipeError}=await db
+    .from('ready_made_bouquet_recipe_items')
+    .select('id,flower_id,size,color,quantity,unit_cost,display_order,flowers(id,slug,name_th,name_en,is_active,colors,sizes)')
+    .eq('bouquet_id',bouquet.id)
+    .order('display_order',{ascending:true});
+  if(recipeError||!Array.isArray(recipeRows)||!recipeRows.length) {
+    throw new Error('ช่อสำเร็จรูป '+clean(bouquet.name)+' ยังไม่มีสูตรที่สมบูรณ์');
+  }
+  const flowerCatalog=recipeRows.map((row:any)=>Array.isArray(row.flowers)?row.flowers[0]:row.flowers).filter(Boolean);
+  const recipeItems=recipeRows.map((row:any)=>{
+    const flower=Array.isArray(row.flowers)?row.flowers[0]:row.flowers;
+    if(!flower||flower.is_active!==true) throw new Error('ดอกไม้ในสูตรช่อ '+clean(bouquet.name)+' ปิดขายแล้ว');
+    return {
+      recipe_item_id:row.id,flower_slug:flower.slug,size:row.size,
+      original_color:clean(row.color),color:clean(row.color),
+      quantity:Number(row.quantity),unit_cost:Number(row.unit_cost)
+    };
+  });
+  const validation=validateReadyMadeRecipe(bouquet,recipeItems,flowerCatalog);
+  if(!validation.valid) throw new Error('สูตรช่อ '+clean(bouquet.name)+' ไม่ถูกต้อง');
+  const snapshot:any=createReadyMadeRecipeSnapshot(bouquet,recipeItems,flowerCatalog,new Date().toISOString(),1);
+
+  snapshot.components=await Promise.all(snapshot.components.map(async(component:any)=>{
+    const flower=flowerCatalog.find((row:any)=>row.slug===component.flower_slug);
+    const production=await getFlowerProductionSnapshot(db,flower,component.size);
+    return {...component,...production};
+  }));
+  const {data:assembly,error:assemblyError}=await db
+    .from('ready_made_bouquet_production_settings')
+    .select('assembly_standard_minutes,assembly_stage_name')
+    .eq('bouquet_id',bouquet.id).maybeSingle();
+  if(assemblyError||!assembly||Number(assembly.assembly_standard_minutes)<=0||!clean(assembly.assembly_stage_name)) {
+    throw new Error('ช่อ '+clean(bouquet.name)+' ยังไม่ได้ตั้งค่าเวลาประกอบ');
+  }
+  snapshot.assembly_standard_minutes=Number(assembly.assembly_standard_minutes);
+  snapshot.assembly_stage_name=clean(assembly.assembly_stage_name);
+
+  const {data:current,error:currentError}=await db
+    .from('ready_made_bouquets')
+    .select('recipe_version,retail_price,is_active')
+    .eq('id',bouquet.id).maybeSingle();
+  if(currentError||!current||current.is_active!==true||
+     Number(current.recipe_version)!==Number(bouquet.recipe_version)||
+     Number(current.retail_price)!==Number(bouquet.retail_price)) {
+    throw new Error('สูตรช่อสำเร็จรูปเปลี่ยนระหว่างทำรายการ กรุณาโหลดหน้าใหม่');
+  }
+  return snapshot;
+}
+
+async function validateCraftedProducts(db: any, items: any[]) {
+  const result:any[]=[];
+  const snapshots:any[]=[];
+  for(const item of items) {
+    const slug=clean(item.product_slug);
+    const quantity=validQuantity(item.quantity);
+    if(!slug||quantity===null) throw new Error('ข้อมูลสินค้าแฮนด์เมดไม่ถูกต้อง');
+    const {data:product,error}=await db.from('crafted_products')
+      .select('id,slug,name,description,image_url,retail_price,production_standard_minutes,production_stages,is_active,catalog_version')
+      .eq('slug',slug).eq('is_active',true).maybeSingle();
+    if(error||!product) throw new Error('ไม่พบสินค้าแฮนด์เมด '+slug);
+    const expectedPrice=Number(item.expected_unit_price);
+    const expectedVersion=Number(item.expected_catalog_version);
+    if(!Number.isFinite(expectedPrice)||expectedPrice!==Number(product.retail_price)||
+       !Number.isSafeInteger(expectedVersion)||expectedVersion!==Number(product.catalog_version)) {
+      throw new Error('ราคา/ข้อมูลการผลิตของ '+clean(product.name)+' เปลี่ยนแปลง กรุณาโหลดหน้าใหม่');
+    }
+    const stages=Array.isArray(product.production_stages)?product.production_stages:[];
+    const stageTotal=stages.reduce((sum:number,row:any)=>sum+Number(row.allocation_percent||0),0);
+    if(Number(product.production_standard_minutes)<=0||!stages.length||stageTotal!==100||
+       stages.some((row:any)=>!clean(row.stage_name)||Number(row.stage_order)<1)) {
+      throw new Error('สินค้า '+clean(product.name)+' ยังตั้งค่าการผลิตไม่ครบ');
+    }
+    const {data:current,error:currentError}=await db.from('crafted_products')
+      .select('retail_price,catalog_version,is_active')
+      .eq('id',product.id).maybeSingle();
+    if(currentError||!current||current.is_active!==true||
+       Number(current.retail_price)!==Number(product.retail_price)||
+       Number(current.catalog_version)!==Number(product.catalog_version)) {
+      throw new Error('ข้อมูลสินค้าแฮนด์เมดเปลี่ยนระหว่างทำรายการ กรุณาโหลดหน้าใหม่');
+    }
+    result.push({
+      item_type:'crafted_product',product_name:clean(product.name),product_slug:slug,
+      image_url:product.image_url||null,size:'ชิ้น',color:'',quantity,unit:'ชิ้น',
+      unit_price:Number(product.retail_price),line_total:roundCurrency(Number(product.retail_price)*quantity),
+      item_details:{crafted_product_id:product.id,catalog_version:Number(product.catalog_version)}
+    });
+    snapshots.push({
+      crafted_product_id:product.id,catalog_version:Number(product.catalog_version),
+      production_standard_minutes:Number(product.production_standard_minutes),
+      production_stages:stages.map((row:any)=>({
+        stage_name:clean(row.stage_name),stage_order:Number(row.stage_order),
+        allocation_percent:Number(row.allocation_percent)
+      }))
+    });
+  }
+  return {items:result,snapshots};
+}
+
+async function validateProductSets(db: any, items: any[]) {
+  const result:any[]=[];
+  const snapshots:any[]=[];
+  for(const item of items) {
+    const slug=clean(item.product_slug);
+    const quantity=validQuantity(item.quantity);
+    if(!slug||quantity===null||quantity>100) throw new Error('จำนวนชุดสินค้าต้องอยู่ระหว่าง 1–100 ชุด');
+    const {data:set,error:setError}=await db.from('product_sets')
+      .select('id,slug,name,description,image_url,skill_fee,retail_price,is_active,component_version,assembly_standard_minutes,assembly_stage_name')
+      .eq('slug',slug).eq('is_active',true).maybeSingle();
+    if(setError||!set) throw new Error('ไม่พบชุดสินค้า '+slug+' หรือชุดนี้ปิดขายแล้ว');
+    const expectedPrice=Number(item.expected_unit_price);
+    const expectedVersion=Number(item.expected_component_version);
+    if(!Number.isFinite(expectedPrice)||expectedPrice!==Number(set.retail_price)||
+       !Number.isSafeInteger(expectedVersion)||expectedVersion!==Number(set.component_version)) {
+      throw new Error('ราคา/สูตรของชุด '+clean(set.name)+' เปลี่ยนแปลง กรุณาโหลดหน้าใหม่');
+    }
+    if(Number(set.assembly_standard_minutes)<=0||!clean(set.assembly_stage_name)) {
+      throw new Error('ชุด '+clean(set.name)+' ยังไม่ได้ตั้งค่าเวลาประกอบ');
+    }
+
+    const {data:rows,error:rowsError}=await db.from('product_set_components')
+      .select('*').eq('product_set_id',set.id)
+      .order('display_order',{ascending:true}).order('created_at',{ascending:true});
+    if(rowsError||!Array.isArray(rows)||!rows.length) throw new Error('ชุด '+clean(set.name)+' ยังไม่มีส่วนประกอบ');
+    const componentSnapshot:any[]=[];
+    const displayComponents:any[]=[];
+    let componentRetailSubtotal=0;
+    let componentFlowerCountPerSet=0;
+
+    for(const component of rows) {
+      const qty=Number(component.quantity);
+      if(!Number.isSafeInteger(qty)||qty<1||qty>100) throw new Error('จำนวนส่วนประกอบในชุดไม่ถูกต้อง');
+      let entry:any=null;
+      if(component.component_type==='flower') {
+        const {data:flower,error}=await db.from('flowers')
+          .select('id,slug,name_th,name_en,colors,sizes,is_active')
+          .eq('id',component.flower_id).maybeSingle();
+        if(error||!flower||flower.is_active!==true) throw new Error('ดอกไม้ส่วนประกอบของชุดปิดขายแล้ว');
+        const size=(flower.sizes||[]).find((row:any)=>clean(row.name)===clean(component.size));
+        if(!size) throw new Error('ขนาดดอกไม้ในชุดไม่มีในแคตตาล็อกแล้ว');
+        const color=clean(component.color);
+        if(color && !(flower.colors||[]).includes(color)) throw new Error('สีดอกไม้ในชุดไม่มีในแคตตาล็อกแล้ว');
+        const production=await getFlowerProductionSnapshot(db,flower,clean(component.size));
+        const unitPrice=Number(size.price);
+        entry={
+          component_type:'flower',flower_id:flower.id,product_name:clean(flower.name_th||flower.name_en),
+          product_slug:flower.slug,size:clean(component.size),color,quantity:qty,
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),...production,
+          component_note:clean(component.component_note)
+        };
+        componentFlowerCountPerSet+=qty;
+      } else if(component.component_type==='ready_made_bouquet') {
+        const {data:bouquet,error}=await db.from('ready_made_bouquets')
+          .select('id,slug,name,description,image_url,retail_price,recipe_version,is_active')
+          .eq('id',component.ready_made_bouquet_id).maybeSingle();
+        if(error||!bouquet||bouquet.is_active!==true) throw new Error('ช่อสำเร็จรูปที่เป็นส่วนประกอบของชุดปิดขายแล้ว');
+        const recipeSnapshot=await buildNestedBouquetProductionSnapshot(db,bouquet);
+        const unitPrice=Number(bouquet.retail_price);
+        entry={
+          component_type:'ready_made_bouquet',ready_made_bouquet_id:bouquet.id,
+          product_name:clean(bouquet.name),product_slug:bouquet.slug,quantity:qty,
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),recipe_version:Number(bouquet.recipe_version),
+          recipe_snapshot:recipeSnapshot,component_flower_count_per_bouquet:Number(recipeSnapshot.component_flower_count_per_bouquet)
+        };
+        componentFlowerCountPerSet+=Number(recipeSnapshot.component_flower_count_per_bouquet)*qty;
+      } else if(component.component_type==='crafted_product') {
+        const {data:product,error}=await db.from('crafted_products')
+          .select('id,slug,name,description,image_url,retail_price,production_standard_minutes,production_stages,is_active,catalog_version')
+          .eq('id',component.crafted_product_id).maybeSingle();
+        if(error||!product||product.is_active!==true) throw new Error('สินค้าแฮนด์เมดที่เป็นส่วนประกอบของชุดปิดขายแล้ว');
+        const stages=Array.isArray(product.production_stages)?product.production_stages:[];
+        const total=stages.reduce((sum:number,row:any)=>sum+Number(row.allocation_percent||0),0);
+        if(!stages.length||total!==100||Number(product.production_standard_minutes)<=0) {
+          throw new Error('สินค้า '+clean(product.name)+' ยังตั้งค่าการผลิตไม่ครบ');
+        }
+        const unitPrice=Number(product.retail_price);
+        entry={
+          component_type:'crafted_product',crafted_product_id:product.id,
+          product_name:clean(product.name),product_slug:product.slug,quantity:qty,
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),
+          catalog_version:Number(product.catalog_version),
+          standard_minutes:Number(product.production_standard_minutes),
+          stages:stages.map((row:any)=>({stage_name:clean(row.stage_name),stage_order:Number(row.stage_order),allocation_percent:Number(row.allocation_percent)}))
+        };
+      } else if(component.component_type==='wrapping_material') {
+        const {data:material,error}=await db.from('wrapping_materials')
+          .select('id,slug,name,price,colors,is_active')
+          .eq('id',component.wrapping_material_id).maybeSingle();
+        if(error||!material||material.is_active!==true) throw new Error('วัสดุห่อที่เป็นส่วนประกอบของชุดปิดขายแล้ว');
+        const color=clean(component.color);
+        const colors=Array.isArray(material.colors)?material.colors:[];
+        if(colors.length&&(!color||!colors.includes(color))) throw new Error('สีวัสดุห่อของชุดไม่ถูกต้อง');
+        const unitPrice=Number(material.price);
+        entry={
+          component_type:'wrapping_material',wrapping_material_id:material.id,
+          product_name:clean(material.name),product_slug:material.slug,color,quantity:qty,
+          unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty)
+        };
+      } else {
+        throw new Error('พบประเภทส่วนประกอบของชุดที่ไม่รองรับ');
+      }
+      if(!Number.isFinite(entry.unit_price)||entry.unit_price<0) throw new Error('ราคาส่วนประกอบในชุดไม่ถูกต้อง');
+      componentRetailSubtotal+=entry.line_total;
+      componentSnapshot.push(entry);
+      displayComponents.push({
+        component_type:entry.component_type,product_name:entry.product_name,
+        size:entry.size||'',color:entry.color||'',quantity:qty
+      });
+    }
+
+    const skillFee=Number(set.skill_fee);
+    const calculatedPrice=roundCurrency(componentRetailSubtotal+skillFee);
+    if(!Number.isFinite(skillFee)||skillFee<0||calculatedPrice!==Number(set.retail_price)) {
+      throw new Error('ราคาชุด '+clean(set.name)+' ไม่ตรงกับราคาส่วนประกอบปัจจุบัน กรุณาให้ร้านตรวจสอบ');
+    }
+    const {data:currentSet,error:currentSetError}=await db.from('product_sets')
+      .select('retail_price,component_version,is_active')
+      .eq('id',set.id).maybeSingle();
+    if(currentSetError||!currentSet||currentSet.is_active!==true||
+       Number(currentSet.retail_price)!==Number(set.retail_price)||
+       Number(currentSet.component_version)!==Number(set.component_version)) {
+      throw new Error('ชุดสินค้าเปลี่ยนระหว่างทำรายการ กรุณาโหลดหน้าใหม่');
+    }
+
+    const setUnitPrice=Number(set.retail_price);
+    const setTotal=roundCurrency(setUnitPrice*quantity);
+    result.push({
+      item_type:'product_set',product_name:clean(set.name),product_slug:slug,
+      image_url:set.image_url||null,size:'ชุดสินค้า',color:'',quantity,unit:'ชุด',
+      unit_price:setUnitPrice,line_total:setTotal,
+      item_details:{
+        product_set_id:set.id,component_version:Number(set.component_version),
+        components:displayComponents
+      }
+    });
+    snapshots.push({
+      product_set_id:set.id,component_version:Number(set.component_version),
+      order_quantity:quantity,set_unit_price:setUnitPrice,set_total:setTotal,
+      skill_fee:skillFee,component_flower_count:componentFlowerCountPerSet*quantity,
+      component_snapshot:componentSnapshot
+    });
+  }
+  return {items:result,snapshots};
+}
+
+
 // ==========================================
 // SHIPPING CALCULATION
 // ==========================================
@@ -814,14 +1103,23 @@ export default {
         const readyMadeBouquets = Array.isArray(body.ready_made_bouquets)
           ? body.ready_made_bouquets
           : [];
+        const craftedProducts = Array.isArray(body.crafted_products) ? body.crafted_products : [];
+        const productSets = Array.isArray(body.product_sets) ? body.product_sets : [];
         const wrapping = Array.isArray(body.wrapping) ? body.wrapping : [];
 
-        // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อยหนึ่งรายการ
-        if (flowers.length === 0 && readyMadeBouquets.length === 0) {
-          return fail('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อ');
+        if (craftedProducts.length && !CRAFTED_PRODUCT_CHECKOUT_ENABLED) {
+          return fail('ระบบสั่งซื้อสินค้าแฮนด์เมดยังอยู่ระหว่างเชื่อมระบบผลิต', 403);
+        }
+        if (productSets.length && !PRODUCT_SET_CHECKOUT_ENABLED) {
+          return fail('ระบบสั่งซื้อชุดสินค้ายังอยู่ระหว่างเชื่อมระบบผลิต', 403);
         }
 
-        if (flowers.length + readyMadeBouquets.length + wrapping.length > 100) {
+        // ต้องมีสินค้าที่ผลิตได้อย่างน้อยหนึ่งรายการ ไม่อนุญาตให้สั่งวัสดุห่ออย่างเดียว
+        if (flowers.length + readyMadeBouquets.length + craftedProducts.length + productSets.length === 0) {
+          return fail('กรุณาเลือกสินค้าอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อ');
+        }
+
+        if (flowers.length + readyMadeBouquets.length + craftedProducts.length + productSets.length + wrapping.length > 100) {
           return fail('จำนวนรายการสินค้าเกินกำหนด');
         }
 
@@ -831,6 +1129,10 @@ export default {
         const flowerItems = await validateFlowers(db, flowers);
         const readyMadeResult = await validateReadyMadeBouquets(db, readyMadeBouquets);
         const readyMadeItems = readyMadeResult.items;
+        const craftedResult = await validateCraftedProducts(db, craftedProducts);
+        const craftedItems = craftedResult.items;
+        const productSetResult = await validateProductSets(db, productSets);
+        const productSetItems = productSetResult.items;
         const bouquetWrappingItems = await validateWrapping(db, readyMadeResult.wrappingRequests || [], true);
         const wrappingItems = [
           ...(await validateWrapping(db, wrapping)),
@@ -840,6 +1142,8 @@ export default {
         const allItems = [
           ...flowerItems,
           ...readyMadeItems,
+          ...craftedItems,
+          ...productSetItems,
           ...wrappingItems,
         ];
 
@@ -847,11 +1151,21 @@ export default {
           ...snapshot,
           item_index: flowerItems.length + index
         }));
+        const craftedProductSnapshots = craftedResult.snapshots.map((snapshot: any, index: number) => ({
+          ...snapshot,
+          item_index: flowerItems.length + readyMadeItems.length + index
+        }));
+        const productSetSnapshots = productSetResult.snapshots.map((snapshot: any, index: number) => ({
+          ...snapshot,
+          item_index: flowerItems.length + readyMadeItems.length + craftedItems.length + index
+        }));
 
         const flowerSubtotal = flowerItems.reduce((sum, item) => sum + item.line_total, 0);
         const readyMadeBouquetSubtotal = readyMadeItems.reduce((sum, item) => sum + item.line_total, 0);
+        const craftedProductSubtotal = craftedItems.reduce((sum, item) => sum + item.line_total, 0);
+        const productSetSubtotal = productSetItems.reduce((sum, item) => sum + item.line_total, 0);
         const wrappingSubtotal = wrappingItems.reduce((sum, item) => sum + item.line_total, 0);
-        const productSubtotal = flowerSubtotal + readyMadeBouquetSubtotal + wrappingSubtotal;
+        const productSubtotal = flowerSubtotal + readyMadeBouquetSubtotal + craftedProductSubtotal + productSetSubtotal + wrappingSubtotal;
 
         // โหลดส่วนลดล่าสุด
         const { data: discount, error: discountError } =
@@ -880,7 +1194,8 @@ export default {
 
         // คำนวณจำนวนดอกไม้ทั้งหมด
         const flowerCount = flowerItems.reduce((sum, item) => sum + item.quantity, 0)
-          + bouquetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0);
+          + bouquetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0)
+          + productSetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0);
 
         // คำนวณค่าจัดส่งจากฐานข้อมูล
         const shipping = await calculateShipping(
@@ -931,6 +1246,8 @@ export default {
 
           flower_subtotal: flowerSubtotal,
           ready_made_bouquet_subtotal: readyMadeBouquetSubtotal,
+          crafted_product_subtotal: craftedProductSubtotal,
+          product_set_subtotal: productSetSubtotal,
           wrapping_subtotal: wrappingSubtotal,
 
           discount_type: discountType,
@@ -957,6 +1274,8 @@ export default {
             },
 
             p_bouquet_snapshots: bouquetSnapshots,
+            p_product_set_snapshots: productSetSnapshots,
+            p_crafted_product_snapshots: craftedProductSnapshots,
 
           });
 
