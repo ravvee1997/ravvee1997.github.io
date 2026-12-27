@@ -868,7 +868,7 @@ async function validateProductSets(db: any, items: any[]) {
         const unitPrice=Number(bouquet.retail_price);
         entry={
           component_type:'ready_made_bouquet',ready_made_bouquet_id:bouquet.id,
-          product_name:clean(bouquet.name),product_slug:bouquet.slug,quantity:qty,
+          product_name:clean(bouquet.name),product_slug:bouquet.slug,image_url:bouquet.image_url||null,quantity:qty,
           unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),recipe_version:Number(bouquet.recipe_version),
           recipe_snapshot:recipeSnapshot,component_flower_count_per_bouquet:Number(recipeSnapshot.component_flower_count_per_bouquet)
         };
@@ -886,7 +886,7 @@ async function validateProductSets(db: any, items: any[]) {
         const unitPrice=Number(product.retail_price);
         entry={
           component_type:'crafted_product',crafted_product_id:product.id,
-          product_name:clean(product.name),product_slug:product.slug,quantity:qty,
+          product_name:clean(product.name),product_slug:product.slug,image_url:product.image_url||null,quantity:qty,
           unit_price:unitPrice,line_total:roundCurrency(unitPrice*qty),
           catalog_version:Number(product.catalog_version),
           standard_minutes:Number(product.production_standard_minutes),
@@ -910,6 +910,8 @@ async function validateProductSets(db: any, items: any[]) {
         throw new Error('พบประเภทส่วนประกอบของชุดที่ไม่รองรับ');
       }
       if(!Number.isFinite(entry.unit_price)||entry.unit_price<0) throw new Error('ราคาส่วนประกอบในชุดไม่ถูกต้อง');
+      entry.component_id=component.id;
+      entry.display_order=Number(component.display_order||0);
       componentRetailSubtotal+=entry.line_total;
       componentSnapshot.push(entry);
       displayComponents.push({
