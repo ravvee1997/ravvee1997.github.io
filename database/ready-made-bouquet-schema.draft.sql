@@ -270,8 +270,12 @@ BEGIN
     FROM jsonb_to_recordset(p_recipe_items) AS r(
       flower_id bigint, size text, color text
     )
+    JOIN public.flowers f ON f.id = r.flower_id
     GROUP BY r.flower_id, r.size,
-      COALESCE(NULLIF(BTRIM(r.color), ''), '')
+      COALESCE(NULLIF(BTRIM(r.color), ''), CASE
+        WHEN jsonb_array_length(COALESCE(f.colors, '[]'::jsonb)) = 1 THEN f.colors->>0
+        ELSE ''
+      END)
     HAVING COUNT(*) > 1
   ) THEN
     RAISE EXCEPTION 'duplicate_ready_made_recipe_component';
@@ -420,6 +424,6 @@ $function$;
 REVOKE ALL ON FUNCTION public.save_ready_made_bouquet(jsonb, jsonb, jsonb)
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_ready_made_bouquet(jsonb, jsonb, jsonb)
-  TO authenticated, service_role;
+  TO authenticated;
 
 COMMIT;
