@@ -146,7 +146,8 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!backgroundImage.includes('a_clean_minimalist_seamless_pattern_wallpaper_an.png')) throw new Error('Dark theme must preserve the patterned storefront background');
   const darkPanel = await page.locator('#handmade-page .gallery-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
   if (darkPanel.background !== 'rgb(255, 255, 255)') throw new Error('Dark theme should keep content panels white');
-  const trackingLink = await page.locator('.header-tracking-link').evaluate(el => ({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor,inlineStyle:el.getAttribute('style'),count:document.querySelectorAll('.header-tracking-link').length,theme:document.body.dataset.storeTheme,importantColor:el.style.getPropertyPriority('color')}));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.header-tracking-link')).color === 'rgb(255, 255, 255)');
+  const trackingLink = await page.locator('.header-tracking-link').evaluate(el => ({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
   if (trackingLink.color !== 'rgb(255, 255, 255)' || trackingLink.background === 'rgba(0, 0, 0, 0)') throw new Error('Tracking order button contrast failed: ' + JSON.stringify(trackingLink));
   const promiseTextColor = await page.locator('.ready-made-promise').evaluate(el => getComputedStyle(el).color);
   if (promiseTextColor === 'rgb(201, 190, 179)' || promiseTextColor === 'rgb(255, 255, 255)') throw new Error('Ready-made promise text must remain readable against its frame');
