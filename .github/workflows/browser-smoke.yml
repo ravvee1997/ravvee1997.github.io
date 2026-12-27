@@ -31,7 +31,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check ready-made checkout Edge Function
-        run: deno check supabase/functions/create-order/index.ts
+        run: deno check supabase/functions/create-order/index.ts supabase/functions/get-order-status/index.ts supabase/functions/admin-order-archive/index.ts
 
       - name: Install Playwright
         run: npm install --no-save playwright@1.55.0
