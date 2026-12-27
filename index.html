@@ -3609,7 +3609,7 @@ function addReadyMadeBouquet() {
   } else {
     cart.push({
       item_type: 'ready_made_bouquet',
-      name: selectedReadyMadeBouquet.name + ' · ช่อสำเร็จรูป',
+      name: selectedReadyMadeBouquet.name,
       product_name: selectedReadyMadeBouquet.name,
       product_slug: selectedReadyMadeBouquet.slug,
       image_url: selectedReadyMadeBouquet.image_url || '',
@@ -4733,7 +4733,7 @@ async function confirmOrder() {
   if (!validateBillCustomerForm()) return;
 
   // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการ
-  if (!Array.isArray(cart) || !cart.some(item => item.item_type === 'ready_made_bouquet' || item.item_type !== 'wrapping')) {
+  if (!Array.isArray(cart) || !cart.some(item => item.item_type === 'ready_made_bouquet' || (item.product_slug && item.item_type !== 'wrapping'))) {
     alert('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
     return;
   }
