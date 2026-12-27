@@ -58,7 +58,7 @@ CREATE OR REPLACE FUNCTION public.save_ready_made_bouquet_wrapping_options(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path TO 'pg_catalog, public'
 AS $function$
 DECLARE
   v_owner uuid := '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid;
@@ -159,7 +159,7 @@ CREATE OR REPLACE FUNCTION public.save_ready_made_bouquet_with_wrapping(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path TO 'pg_catalog, public'
 AS $function$
 DECLARE
   v_saved jsonb;
@@ -269,7 +269,7 @@ CREATE OR REPLACE FUNCTION public.disable_bouquets_when_recipe_color_unavailable
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path TO 'pg_catalog, public'
 AS $function$
 BEGIN
   IF NEW.colors IS DISTINCT FROM OLD.colors THEN
@@ -303,7 +303,7 @@ CREATE OR REPLACE FUNCTION public.disable_bouquets_when_wrapping_unavailable()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path TO 'pg_catalog, public'
 AS $function$
 BEGIN
   IF OLD.is_active IS DISTINCT FROM NEW.is_active AND NEW.is_active = false THEN
@@ -337,5 +337,8 @@ CREATE TRIGGER disable_bouquets_when_wrapping_unavailable
 AFTER UPDATE OF is_active ON public.wrapping_materials
 FOR EACH ROW
 EXECUTE FUNCTION public.disable_bouquets_when_wrapping_unavailable();
+
+REVOKE ALL ON FUNCTION public.disable_bouquets_when_recipe_color_unavailable() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.disable_bouquets_when_wrapping_unavailable() FROM PUBLIC, anon, authenticated;
 
 COMMIT;
