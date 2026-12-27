@@ -107,6 +107,38 @@ export default {
           }
         }
 
+        const productSetItemIds = (items || [])
+          .filter((item) => item.item_type === 'product_set')
+          .map((item) => item.id);
+        let productSetSnapshots: any[] = [];
+        if (productSetItemIds.length) {
+          const { data: snapshots, error: snapshotError } = await db
+            .from('product_set_order_snapshots')
+            .select('order_item_id,product_set_id,component_version,order_quantity,set_unit_price,set_total,skill_fee,component_flower_count,component_snapshot,created_at')
+            .in('order_item_id', productSetItemIds);
+          if (snapshotError) throw new Error('ไม่สามารถโหลด snapshot ชุดสินค้าได้');
+          productSetSnapshots = snapshots || [];
+          if (productSetSnapshots.length !== productSetItemIds.length) {
+            throw new Error('ไม่พบ snapshot ชุดสินค้าครบทุกชิ้น');
+          }
+        }
+
+        const craftedProductItemIds = (items || [])
+          .filter((item) => item.item_type === 'crafted_product')
+          .map((item) => item.id);
+        let craftedProductSnapshots: any[] = [];
+        if (craftedProductItemIds.length) {
+          const { data: snapshots, error: snapshotError } = await db
+            .from('crafted_product_order_snapshots')
+            .select('order_item_id,crafted_product_id,catalog_version,production_standard_minutes,production_stages,created_at')
+            .in('order_item_id', craftedProductItemIds);
+          if (snapshotError) throw new Error('ไม่สามารถโหลด snapshot สินค้าแฮนด์เมดได้');
+          craftedProductSnapshots = snapshots || [];
+          if (craftedProductSnapshots.length !== craftedProductItemIds.length) {
+            throw new Error('ไม่พบ snapshot สินค้าแฮนด์เมดครบทุกชิ้น');
+          }
+        }
+
         // โหลดประวัติสถานะทั้งหมด
         const { data: history, error: historyError } = await db
           .from('order_status_history')
@@ -172,6 +204,8 @@ export default {
               order,
               items: items || [],
               readyMadeBouquetSnapshots,
+              productSetSnapshots,
+              craftedProductSnapshots,
               history: history || [],
               paymentSubmissions: paymentSubmissions || []
             });
