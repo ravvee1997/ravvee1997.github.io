@@ -83,11 +83,11 @@ BEGIN
     RAISE EXCEPTION 'invalid price, production time, or stages';
   END IF;
   IF EXISTS (
-    SELECT 1 FROM jsonb_array_elements(v_stages) stage
-    WHERE jsonb_typeof(stage) <> 'object'
-      OR NULLIF(btrim(stage->>'stage_name'),'') IS NULL
-      OR COALESCE((stage->>'stage_order')::integer,0) < 1
-      OR COALESCE((stage->>'allocation_percent')::numeric,0) <= 0
+    SELECT 1 FROM jsonb_array_elements(v_stages) AS x(stage)
+    WHERE jsonb_typeof(x.stage) <> 'object'
+      OR NULLIF(btrim(x.stage->>'stage_name'),'') IS NULL
+      OR COALESCE((x.stage->>'stage_order')::integer,0) < 1
+      OR COALESCE((x.stage->>'allocation_percent')::numeric,0) <= 0
   ) THEN
     RAISE EXCEPTION 'invalid production stage definition';
   END IF;
