@@ -78,9 +78,10 @@ test("storefront and shared app scripts parse without JavaScript syntax errors",
 });
 
 test("shipping ignores crafted products and defaults to S without flowers", () => {
-  const match = storefront.match(/function calculateShippingBoxSize\\(\\) \\{[\\s\\S]*?\\n\\}/);
-  assert.ok(match, "shipping box calculator must exist");
-  const calculate = match[0];
+  const calculatorStart = storefront.indexOf("function calculateShippingBoxSize()");
+  const calculatorEnd = storefront.indexOf("// ===== UPDATE CART TOTAL =====", calculatorStart);
+  assert.ok(calculatorStart >= 0 && calculatorEnd > calculatorStart, "shipping box calculator must exist");
+  const calculate = storefront.slice(calculatorStart, calculatorEnd).trim();
   const sizeFor = cart => runInNewContext(`${calculate}; calculateShippingBoxSize()`, { cart });
 
   assert.equal(sizeFor([]), "S");
