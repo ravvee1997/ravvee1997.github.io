@@ -85,6 +85,25 @@ export default {
           throw new Error('ไม่สามารถโหลดรายการสินค้าได้');
         }
 
+        // โหลด snapshot ต้นทุนสูตรช่อสำหรับเจ้าของร้านเท่านั้น
+        const bouquetItemIds = (items || [])
+          .filter((item) => item.item_type === 'ready_made_bouquet')
+          .map((item) => item.id);
+
+        let readyMadeBouquetSnapshots: any[] = [];
+        if (bouquetItemIds.length) {
+          const { data: snapshots, error: snapshotError } = await db
+            .from('ready_made_bouquet_order_snapshots')
+            .select('order_item_id,bouquet_id,recipe_version,order_quantity,retail_price,retail_total,recipe_cost_per_bouquet,recipe_cost_total,component_flower_count,recipe_snapshot,created_at')
+            .in('order_item_id', bouquetItemIds);
+
+          if (snapshotError) {
+            console.error('ADMIN BOUQUET SNAPSHOT ERROR:', snapshotError);
+            throw new Error('ไม่สามารถโหลดต้นทุนสูตรช่อสำเร็จรูปได้');
+          }
+          readyMadeBouquetSnapshots = snapshots || [];
+        }
+
         // โหลดประวัติสถานะทั้งหมด
         const { data: history, error: historyError } = await db
           .from('order_status_history')
@@ -149,6 +168,7 @@ export default {
               success: true,
               order,
               items: items || [],
+              readyMadeBouquetSnapshots,
               history: history || [],
               paymentSubmissions: paymentSubmissions || []
             });
