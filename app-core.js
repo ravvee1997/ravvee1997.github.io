@@ -8111,7 +8111,7 @@ function safeStorefrontImageUrl(value) {
   const raw = String(value || '').trim();
   if (/^https:\/\/[^\s"'<>]+$/i.test(raw)) return raw;
   if (/^images\/[a-z0-9_./-]+$/i.test(raw)) return raw;
-  return 'images/LOGO_ravvee1997_black.jpg';
+  return 'images/LOGO_ravvee1997_white.jpg';
 }
 
 function storefrontMoney(value) {
