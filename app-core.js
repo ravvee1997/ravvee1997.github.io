@@ -1267,7 +1267,7 @@ adminBillPage.classList.toggle(
             const selectedColor = String(component.selected_color || component.color || '');
             const colorText = originalColor === selectedColor
               ? (selectedColor ? ' · ' + selectedColor : '')
-              : ' · ' + originalColor + ' → ' + selectedColor;
+              : ' · ' + escapeBillHTML(originalColor) + ' → ' + escapeBillHTML(selectedColor);
             return (component.flower_name || component.flower_slug) + ' · ' +
               (component.size || '-') + colorText +
               ' × ' + Number(component.quantity || 0);
@@ -6830,16 +6830,26 @@ function renderOrderBill() {
           escapeBillHTML(component.size || '') + colorText +
           ' × ' + Number(component.quantity || 0);
       }).join(' / ');
+      const wrappingChoices = Array.isArray(item.wrapping_choices) ? item.wrapping_choices : [];
       const changedColor = componentDetails.some(component =>
         String(component.default_color || '') !== String(component.color || '')
       );
+      const changedWrapping = wrappingChoices.some(choice =>
+        choice.is_material_customized || choice.is_color_customized
+      );
+      const customizationLabels = [
+        ...(changedColor ? ['ปรับแต่งสีดอกไม้'] : []),
+        ...(changedWrapping ? ['ปรับแต่งวัสดุห่อ'] : [])
+      ];
       return `
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}</strong>
             <span>จำนวน ${qty} ช่อ</span>
             ${componentText ? `<span>ส่วนประกอบ: ${componentText}</span>` : ''}
-            ${changedColor ? '<strong class="bill-customization-tag">ปรับแต่งสีดอกไม้</strong>' : '<span>แบบต้นฉบับ</span>'}
+            ${customizationLabels.length
+              ? customizationLabels.map(label => '<strong class="bill-customization-tag">' + label + '</strong>').join('')
+              : '<span>แบบต้นฉบับ</span>'}
           </div>
           <strong class="bill-item-price">${formatBillPrice(total)}</strong>
         </div>
