@@ -1439,7 +1439,7 @@ function renderProductionPlanner() {
       ? '<div class="pp-bouquet-components"><strong>ส่วนประกอบของช่อนี้</strong>' +
         w.bouquet_components.map(component => '<span>' + ppEscape(component.product_name) + ' · ' + ppEscape(component.size) +
           (component.color ? ' · ' + ppEscape(ppColorName(component.color) || component.color) : '') +
-          ' · ' + ppEscape(component.workpiece_status === 'completed' ? (component.qc_status === 'passed' ? 'ผ่าน QC' : 'รอ QC') : component.workpiece_status === 'in_progress' ? 'กำลังผลิต' : 'รอผลิต') +
+          ' · ' + ppEscape(component.workpiece_status === 'completed' ? (component.qc_status === 'passed' ? 'ผ่าน QC' : component.qc_status === 'failed' ? 'ไม่ผ่าน QC' : component.qc_status === 'rework' ? 'ต้องแก้ไข' : 'รอ QC') : component.workpiece_status === 'in_progress' ? 'กำลังผลิต' : 'รอผลิต') +
           '</span>').join('') + '</div>' : '';
     const bouquetParentNote = w.source_kind === 'bouquet_component'
       ? '<small>ชิ้นส่วนของช่อ ' + ppEscape(w.bouquet_parent_name || '-') + ' · ช่อที่ ' + ppEscape(w.bouquet_unit_no || '-') + '</small>' : '';
