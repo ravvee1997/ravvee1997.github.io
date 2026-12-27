@@ -1,0 +1,35 @@
+BEGIN;
+
+DROP POLICY IF EXISTS ready_made_bouquets_owner_manage ON public.ready_made_bouquets;
+DROP POLICY IF EXISTS ready_made_bouquets_public_active_read ON public.ready_made_bouquets;
+
+CREATE POLICY ready_made_bouquets_authenticated_read
+  ON public.ready_made_bouquets
+  FOR SELECT TO authenticated
+  USING (
+    is_active = true
+    OR (select auth.uid()) = '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid
+  );
+
+CREATE POLICY ready_made_bouquets_anon_active_read
+  ON public.ready_made_bouquets
+  FOR SELECT TO anon
+  USING (is_active = true);
+
+CREATE POLICY ready_made_bouquets_owner_insert
+  ON public.ready_made_bouquets
+  FOR INSERT TO authenticated
+  WITH CHECK ((select auth.uid()) = '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid);
+
+CREATE POLICY ready_made_bouquets_owner_update
+  ON public.ready_made_bouquets
+  FOR UPDATE TO authenticated
+  USING ((select auth.uid()) = '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid)
+  WITH CHECK ((select auth.uid()) = '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid);
+
+CREATE POLICY ready_made_bouquets_owner_delete
+  ON public.ready_made_bouquets
+  FOR DELETE TO authenticated
+  USING ((select auth.uid()) = '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid);
+
+COMMIT;
