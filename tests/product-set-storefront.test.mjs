@@ -47,11 +47,11 @@ test("checkout sends distinct crafted and Product Set arrays with stale-price gu
   assert.match(storefront, /    product_sets,/);
 });
 
-test("discount excludes crafted products and Product Sets, and zero-flower shipping is guarded", () => {
+test("discount excludes crafted products and Product Sets, and zero-flower shipping defaults to S", () => {
   assert.match(checkout, /const discountableSubtotal = flowerSubtotal \+ readyMadeBouquetSubtotal \+ wrappingSubtotal/);
   assert.match(checkout, /calculateDiscount\(discountableSubtotal, discount\)/);
   assert.doesNotMatch(checkout, /shipping_box_size_requires_flower_count/);
-  assert.match(checkout, /flowerCount <= 3 \\? 'S'/);
+  assert.ok(checkout.includes("flowerCount <= 3 ? 'S'"));
   assert.match(storefront, /!\['ready_made_bouquet','crafted_product','product_set'\]\.includes\(item\.item_type\)/);
   assert.match(storefront, /craftedProductSum \+ productSetSum/);
 });
