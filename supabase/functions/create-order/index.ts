@@ -511,7 +511,19 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
       unit_price: unitPrice,
       line_total: unitPrice * qty,
       item_details: {
-        description: clean(bouquet.description)
+        description: clean(bouquet.description),
+        customization_label: snapshot.components.some((component: any) =>
+          String(component.original_color || '') !== String(component.color || '')
+        ) ? 'ปรับแต่งสีดอกไม้' : '',
+        components: snapshot.components.map((component: any) => ({
+          flower_name: component.flower_name,
+          flower_slug: component.flower_slug,
+          size: component.size,
+          original_color: component.original_color || component.color || '',
+          selected_color: component.color || '',
+          quantity: Number(component.quantity || 0),
+          is_color_customized: String(component.original_color || '') !== String(component.color || '')
+        }))
       }
     });
 
