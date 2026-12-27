@@ -35,7 +35,7 @@ BEGIN
   IF auth.uid() IS DISTINCT FROM '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid THEN
     RAISE EXCEPTION 'owner access required' USING ERRCODE = '42501';
   END IF;
-  IF v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*
+  IF v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' OR v_name = '' OR v_skill < 0 OR v_assembly_minutes < 1 OR v_assembly_stage = '' THEN
     RAISE EXCEPTION 'invalid set name, slug, or skill fee';
   END IF;
   IF COALESCE(jsonb_typeof(p_payload->'components'),'') <> 'array'
