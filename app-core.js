@@ -7756,7 +7756,7 @@ function productSetComponentSourceRows(type) {
 
 function productSetComponentLabel(type,row) {
   const name = row.name_th || row.name || row.name_en || row.slug || 'สินค้า';
-  const price = type === 'flower' ? '' : (type === 'wrapping_material' ? row.price : row.retail_price);
+  const price = type === 'flower' ? null : (type === 'wrapping_material' ? row.price : row.retail_price);
   return (row.is_active === false ? '⏸ ' : '') + name + (price == null ? '' : ' · '+Number(price).toFixed(2)+' บาท');
 }
 
@@ -7877,8 +7877,9 @@ function productSetGetComponentPrice(type,sourceId,size) {
 function productSetRefreshPricePreview() {
   const preview=document.getElementById('product-set-price-preview');
   if(!preview) return;
-  let subtotal=0, valid=true;
+  let subtotal=0, valid=true, rowCount=0;
   document.querySelectorAll('#product-set-component-rows .product-set-component-row').forEach(row=>{
+    rowCount++;
     const type=row.querySelector('[data-field="component_type"]').value;
     const id=row.querySelector('[data-field="source_id"]').value;
     const size=row.querySelector('[data-field="size"]').value.trim();
@@ -7889,7 +7890,7 @@ function productSetRefreshPricePreview() {
   });
   const fee=Number(document.getElementById('product-set-skill-fee')?.value||0);
   if(!Number.isFinite(fee)||fee<0) valid=false;
-  preview.textContent=valid && subtotal>0 ? productSetAdminMoney(subtotal+fee) : 'กรุณาเลือกส่วนประกอบให้ครบ';
+  preview.textContent=valid && rowCount>0 ? productSetAdminMoney(subtotal+fee) : 'กรุณาเลือกส่วนประกอบให้ครบ';
 }
 
 function resetProductSetForm() {
