@@ -3139,6 +3139,9 @@ async function editReadyMadeBouquet(bouquetId) {
 
 async function saveReadyMadeBouquet(event) {
   event.preventDefault();
+  const submitButton = document.querySelector('#ready-made-bouquet-form button[type="submit"]');
+  if (submitButton?.disabled) return;
+  if (submitButton) submitButton.disabled = true;
   const rows = [...document.querySelectorAll('#ready-made-recipe-rows .ready-made-recipe-row')];
   const recipeItems = rows.map((row,index) => ({
     flower_id: Number(row.querySelector('[data-field="flower_id"]')?.value),
@@ -3189,6 +3192,8 @@ async function saveReadyMadeBouquet(event) {
     await loadReadyMadeBouquetAdmin();
   } catch (error) {
     readyMadeSetStatus('บันทึกไม่สำเร็จ: ' + (error.message || error),true);
+  } finally {
+    if (submitButton) submitButton.disabled = false;
   }
 }
 /* ===== END READY-MADE BOUQUET ADMIN ===== */
