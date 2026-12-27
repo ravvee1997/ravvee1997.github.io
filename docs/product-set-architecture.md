@@ -10,7 +10,7 @@ One canonical source record may be sold directly, reused in a ready-made bouquet
 - Existing wrapping material: standalone add-on or an explicitly allowed per-bouquet/per-set option.
 - Ready-made bouquet: a sellable composed product with a fixed recipe, row-level customer color options, and permitted wrapping options.
 - Crafted product: a future catalog type for items that are not a flower or wrapping material (for example, a groom boutonniere). It can be sold alone and reused in a set.
-- Special product set: a sellable parent containing ordered component rows and a separate skill/complexity fee.
+- Special product set: a sellable parent containing ordered component rows, a separate skill/complexity fee, and an explicit assembly-time/stage setting.
 
 ## Special set pricing
 
