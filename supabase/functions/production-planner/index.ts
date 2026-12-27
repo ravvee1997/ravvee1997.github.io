@@ -62,6 +62,52 @@ async function validateScheduleEntryStart(admin: any, scheduleEntryId: number) {
     return { ok: false, status: 409, error: "calendar_day_locked" };
   }
 
+  if (entry.production_task_id) {
+    const { data: task, error: taskError } = await admin
+      .from("production_tasks")
+      .select("id,workpiece_id")
+      .eq("id", entry.production_task_id)
+      .maybeSingle();
+    if (taskError) return { ok: false, status: 400, error: taskError.message };
+
+    if (task?.workpiece_id) {
+      const { data: workpiece, error: workpieceError } = await admin
+        .from("production_workpieces")
+        .select("id,source_kind")
+        .eq("id", task.workpiece_id)
+        .maybeSingle();
+      if (workpieceError) return { ok: false, status: 400, error: workpieceError.message };
+
+      if (workpiece?.source_kind === "ready_made_bouquet") {
+        const { data: links, error: linksError } = await admin
+          .from("ready_made_bouquet_workpiece_components")
+          .select("component_workpiece_id")
+          .eq("bouquet_workpiece_id", workpiece.id);
+        if (linksError) return { ok: false, status: 400, error: linksError.message };
+
+        const componentIds = (links || []).map((row: any) => Number(row.component_workpiece_id));
+        if (!componentIds.length) {
+          return { ok: false, status: 409, error: "bouquet_components_not_ready" };
+        }
+
+        const { data: components, error: componentsError } = await admin
+          .from("production_workpieces")
+          .select("id,workpiece_status,qc_status")
+          .in("id", componentIds);
+        if (componentsError) return { ok: false, status: 400, error: componentsError.message };
+
+        const allComponentsPassed = (components || []).length === componentIds.length &&
+          (components || []).every((piece: any) =>
+            piece.workpiece_status === "completed" && piece.qc_status === "passed"
+          );
+
+        if (!allComponentsPassed) {
+          return { ok: false, status: 409, error: "bouquet_components_not_ready" };
+        }
+      }
+    }
+  }
+
   return { ok: true, entry };
 }
 
