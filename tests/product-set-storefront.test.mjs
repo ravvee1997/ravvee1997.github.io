@@ -102,5 +102,8 @@ test("server shipping maps zero flowers to S and Product Set count includes flow
   assert.ok(checkout.includes("const flowerCount = flowerItems.reduce"));
   assert.ok(checkout.includes("+ bouquetSnapshots.reduce"));
   assert.ok(checkout.includes("+ productSetSnapshots.reduce"));
-  assert.doesNotMatch(checkout, /craftedItems/);
+  const flowerCountStart = checkout.indexOf("const flowerCount =");
+  const shippingCalculationStart = checkout.indexOf("// คำนวณค่าจัดส่งจากฐานข้อมูล", flowerCountStart);
+  assert.ok(flowerCountStart >= 0 && shippingCalculationStart > flowerCountStart);
+  assert.doesNotMatch(checkout.slice(flowerCountStart, shippingCalculationStart), /craftedItems/);
 });
