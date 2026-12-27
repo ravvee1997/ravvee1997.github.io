@@ -344,7 +344,18 @@ BEGIN
     );
   END IF;
 
-  IF NEW.is_active IS DISTINCT FROM OLD.is_active AND NEW.is_active = false THEN
+  IF (NEW.is_active IS DISTINCT FROM OLD.is_active AND NEW.is_active = false)
+     OR (NEW.sizes IS DISTINCT FROM OLD.sizes AND EXISTS (
+       SELECT 1
+       FROM public.ready_made_bouquet_recipe_items ri
+       WHERE ri.flower_id = NEW.id
+         AND NOT EXISTS (
+           SELECT 1 FROM jsonb_array_elements(COALESCE(NEW.sizes,'[]'::jsonb)) sz
+           WHERE sz->>'name' = ri.size
+             AND NULLIF(sz->>'price','') IS NOT NULL
+             AND (sz->>'price')::numeric >= 0
+         )
+     )) THEN
     UPDATE public.ready_made_bouquets b
     SET is_active = false, updated_at = now()
     WHERE b.is_active = true
