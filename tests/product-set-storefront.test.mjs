@@ -22,6 +22,9 @@ test("public catalog exposes only active customer-safe product fields", () => {
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.get_public_product_catalog/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_public_product_catalog\(\) TO anon,authenticated/);
   assert.match(migration, /'component_flower_count'/);
+  assert.match(migration, /production_settings/);
+  assert.match(migration, /production_stage_templates/);
+  assert.match(migration, /ready_made_bouquet_production_settings/);
   assert.doesNotMatch(migration, /jsonb_build_object\([\s\S]{0,500}'production_stages'/);
   assert.doesNotMatch(migration, /'production_standard_minutes'|'unit_cost'|'assembly_standard_minutes'|'assembly_stage_name'/);
   assert.doesNotMatch(migration, /'component_note'/);
