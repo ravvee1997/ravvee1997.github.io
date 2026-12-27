@@ -51,7 +51,7 @@ jobs:
           exit 1
 
       - name: Run ready-made bouquet domain tests
-        run: node --test tests/ready-made-*.test.mjs tests/product-set-*.test.mjs
+        run: node --test tests/ready-made-*.test.mjs tests/product-set-*.test.mjs tests/production-*.test.mjs
 
       - name: Run browser smoke tests
         run: node tests/browser-smoke.mjs
