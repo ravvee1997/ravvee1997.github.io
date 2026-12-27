@@ -50,6 +50,21 @@ BEGIN
 END;
 $$;
 
+-- Extend the workpiece source guard while preserving the original ownership
+-- rules: only top-level sale items carry order_item_id; component pieces do not.
+ALTER TABLE public.production_workpieces
+  DROP CONSTRAINT IF EXISTS production_workpiece_source_check;
+ALTER TABLE public.production_workpieces
+  ADD CONSTRAINT production_workpiece_source_check CHECK (
+    (source_kind='customer' AND stock_batch_id IS NULL)
+    OR (source_kind='stock' AND order_item_id IS NULL AND stock_batch_id IS NOT NULL)
+    OR (source_kind='bouquet_component' AND order_item_id IS NULL AND stock_batch_id IS NULL)
+    OR (source_kind='ready_made_bouquet' AND stock_batch_id IS NULL)
+    OR (source_kind='crafted_product' AND order_item_id IS NOT NULL AND stock_batch_id IS NULL)
+    OR (source_kind='product_set' AND order_item_id IS NOT NULL AND stock_batch_id IS NULL)
+    OR (source_kind='product_set_component' AND order_item_id IS NULL AND stock_batch_id IS NULL)
+  );
+
 -- Product Set + crafted-product production lifecycle.
 -- Keeps existing flower and ready-made bouquet generation intact, then appends
 -- immutable-snapshot workpieces for crafted products and Product Set units.
@@ -322,7 +337,7 @@ BEGIN
               production_order_id,order_item_id,unit_no,product_name,product_slug,size,color,
               image_url,source_kind,stock_status
             ) VALUES (
-              v_po_id,v_item.id,v_component_unit,
+              v_po_id,NULL,v_component_unit,
               v_component->>'product_name',v_component->>'product_slug',
               COALESCE(NULLIF(v_component->>'size',''),'ชิ้น'),
               NULLIF(v_component->>'color',''),NULL,
@@ -356,7 +371,7 @@ BEGIN
               production_order_id,order_item_id,unit_no,product_name,product_slug,size,color,
               image_url,source_kind,stock_status
             ) VALUES (
-              v_po_id,v_item.id,v_bouquet_unit,v_component->>'product_name',
+              v_po_id,NULL,v_bouquet_unit,v_component->>'product_name',
               'ready-made-bouquet:'||(v_component->>'product_slug'),
               'ช่อสำเร็จรูป',NULL,NULL,'ready_made_bouquet','not_eligible'
             ) RETURNING id INTO v_bouquet_id;
@@ -386,7 +401,7 @@ BEGIN
                   production_order_id,order_item_id,unit_no,product_name,product_slug,size,color,
                   image_url,source_kind,stock_status
                 ) VALUES (
-                  v_po_id,v_item.id,v_component_unit,
+                  v_po_id,NULL,v_component_unit,
                   v_recipe_component->>'flower_name',v_recipe_component->>'flower_slug',
                   v_recipe_component->>'size',NULLIF(v_recipe_component->>'color',''),
                   NULL,'bouquet_component','not_eligible'
