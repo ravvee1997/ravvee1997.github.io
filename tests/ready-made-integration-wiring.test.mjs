@@ -302,3 +302,10 @@ test("Product Set has a separately configured assembly stage and production read
   assert.match(adminPage, /id="product-set-assembly-minutes"/);
   assert.match(appCore, /assembly_standard_minutes:Number\(document\.getElementById\('product-set-assembly-minutes'\)\.value\)/);
 });
+
+
+test("active crafted products cannot be published without valid production stages", () => {
+  assert.match(productSetLivePricingMigration, /validate_active_crafted_product_production/);
+  assert.match(productSetLivePricingMigration, /active crafted product requires valid production stages totaling 100 percent/);
+  assert.match(productSetLivePricingMigration, /BEFORE INSERT OR UPDATE OF is_active, production_stages ON public\.crafted_products/);
+});
