@@ -574,6 +574,30 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 @media(max-width:800px){.pp-mission-columns{grid-template-columns:1fr}}
 @media(max-width:520px){.pp-missions-panel{padding:13px}.pp-mission-heading{gap:8px}.pp-mission-streak{min-width:78px;padding:7px 8px}.pp-mission-progress{grid-template-columns:1fr;gap:8px}}
 
+
+/* ===== PRODUCTION PERFORMANCE REPORT ===== */
+.pp-performance-panel{margin:18px 0 24px;padding:18px;border:1px solid var(--pp-line);border-radius:16px;background:#fff}
+.pp-performance-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.pp-performance-heading h3{margin:0!important}
+.pp-performance-heading h3:before{display:none!important}
+.pp-performance-heading p{margin:5px 0 0}
+.pp-performance-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pp-performance-tools label{font-size:10px;color:var(--pp-muted)}
+.pp-performance-tools select{display:block;min-width:112px;margin:4px 0 0;padding:8px 10px;border:1px solid var(--pp-line);border-radius:9px;background:#fff;color:var(--pp-ink);font-size:11px}
+.pp-performance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.pp-performance-stat{padding:12px;border:1px solid var(--pp-line);border-radius:11px;background:#fcfaf8;min-width:0}
+.pp-performance-stat small{display:block;color:var(--pp-muted);font-size:10px;line-height:1.4}
+.pp-performance-stat strong{display:block;margin-top:5px;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pp-performance-note{padding:9px 11px;margin:10px 0 12px;border-radius:10px;background:#f7f3ef;color:#75695f;font-size:11px;line-height:1.5}
+.pp-performance-table-wrap{overflow-x:auto;border:1px solid var(--pp-line);border-radius:11px}
+.pp-performance-table{width:100%;min-width:700px;border-collapse:collapse;font-size:11px}
+.pp-performance-table th,.pp-performance-table td{padding:9px 10px;border-bottom:1px solid #f0ebe6;text-align:left;white-space:nowrap}
+.pp-performance-table th{background:#f7f3ef;color:#75695f;font-size:10px;font-weight:650}
+.pp-performance-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.pp-performance-table tr:last-child td{border-bottom:0}
+.pp-performance-empty{padding:16px;text-align:center;color:var(--pp-muted);font-size:11px}
+@media(max-width:700px){.pp-performance-panel{padding:13px}.pp-performance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-performance-stat strong{font-size:16px}}
+
 </style></head><body>
 <header>
   <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
@@ -583,6 +607,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
       <nav id="pp-menu-panel" class="pp-header-popup pp-menu-panel" hidden aria-label="เมนูทางลัด">
         <strong class="pp-popup-title">ทางลัด Production Planner</strong>
         <button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button>
+        <button type="button" onclick="ppNavigateToSection('pp-performance-section')">▤ ประสิทธิภาพการผลิต</button>
         <button type="button" onclick="ppNavigateToSection('pp-active-sessions')">⏱ Production Planner-Timer</button>
         <button type="button" onclick="ppNavigateToSection('pp-orders-section')">▤ คิวคำสั่งผลิต</button>
         <button type="button" onclick="ppNavigateToSection('pp-stock-section')">✿ งานผลิตสต๊อก</button>
@@ -626,7 +651,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <button type="button" onclick="loadProductionPlanner()">รีเฟรชข้อมูล</button>
     <span id="production-planner-status" class="note" aria-live="polite"></span>
   </div>
-  <nav class="pp-quick-nav"><button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button><button type="button" onclick="ppScrollToActiveTimer()">⏱ Timer</button><button type="button" onclick="ppScrollToCalendar()">▦ ปฏิทิน</button><button type="button" onclick="ppShowFinishedStockPage(true)">✿ สินค้าสำเร็จรูป <span id="pp-quick-stock-count">0</span></button></nav>
+  <nav class="pp-quick-nav"><button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button><button type="button" onclick="ppNavigateToSection('pp-performance-section')">▤ ประสิทธิภาพ</button><button type="button" onclick="ppScrollToActiveTimer()">⏱ Timer</button><button type="button" onclick="ppScrollToCalendar()">▦ ปฏิทิน</button><button type="button" onclick="ppShowFinishedStockPage(true)">✿ สินค้าสำเร็จรูป <span id="pp-quick-stock-count">0</span></button></nav>
   <div id="production-planner-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">
     <div class="panel"><strong>คิวผลิต</strong><div id="pp-count-orders">—</div></div>
     <div class="panel"><strong>ขั้นตอนทั้งหมด</strong><div id="pp-count-tasks">—</div></div>
@@ -635,9 +660,16 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <div class="panel"><strong>สินค้าสำเร็จรูปในสต๊อก</strong><div id="pp-count-stock">—</div></div>
   </div>
   <section id="pp-daily-missions" class="pp-dashboard-panel pp-missions-panel">
-    <div class="pp-mission-heading"><div><h3>ภารกิจประจำวัน</h3><p class="note">เช็กลิสต์จากตารางผลิตจริง · แยกตามออเดอร์และสรุปจำนวนชิ้นตามสินค้า</p></div><div class="pp-mission-streak"><strong id="pp-mission-streak">0 วัน</strong><small>Daily Streak</small></div></div>
+    <div class="pp-mission-heading"><div><h3>ภารกิจประจำวัน</h3><p class="note">เช็กลิสต์จากตารางผลิตจริง · แยกตามออเดอร์และสรุปจำนวนชิ้นตามสินค้า</p></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" onclick="ppExportDailyMissionsCsv()">ส่งออก CSV</button><div class="pp-mission-streak"><strong id="pp-mission-streak">0 วัน</strong><small>Daily Streak</small></div></div></div>
     <div class="pp-mission-progress"><div><strong id="pp-mission-progress-count">— / —</strong><small id="pp-mission-progress-label">ภารกิจที่เสร็จแล้ว</small></div><div class="pp-progress-track"><div id="pp-mission-progress-fill" class="pp-progress-fill" style="width:0%"></div></div></div>
     <div class="pp-mission-columns"><div class="pp-mission-column"><h4>สรุปจำนวนชิ้นที่ต้องทำวันนี้</h4><div id="pp-mission-products"><div class="pp-mission-empty">กำลังสรุปภารกิจ…</div></div><p id="pp-mission-streak-note" class="pp-mission-streak-note"></p></div><div class="pp-mission-column"><h4>เช็กลิสต์แยกตามออเดอร์</h4><div id="pp-mission-orders"><div class="pp-mission-empty">กำลังโหลด…</div></div></div></div>
+  </section>
+  <section id="pp-performance-section" class="pp-dashboard-panel pp-performance-panel">
+    <div class="pp-performance-heading"><div><h3>ประสิทธิภาพการผลิต</h3><p class="note">เปรียบเทียบเวลาจริงกับเวลามาตรฐานจากขั้นตอนที่จับเวลาเสร็จแล้ว</p></div><div class="pp-performance-tools"><label for="pp-performance-days">ช่วงเวลา<select id="pp-performance-days" onchange="ppRenderProductionPerformance(productionPlannerData)"><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option><option value="365">365 วันล่าสุด</option></select></label><button type="button" onclick="ppExportProductionPerformanceCsv()">ส่งออก CSV</button></div></div>
+    <div class="pp-performance-summary"><div class="pp-performance-stat"><small>ขั้นตอนที่เสร็จ</small><strong id="pp-performance-completed">—</strong></div><div class="pp-performance-stat"><small>ขั้นตอนที่มีเวลาจริง</small><strong id="pp-performance-measured">—</strong></div><div class="pp-performance-stat"><small>เวลาตามแผน (เฉพาะงานที่จับเวลา)</small><strong id="pp-performance-planned">—</strong></div><div class="pp-performance-stat"><small>เวลาที่ใช้จริง</small><strong id="pp-performance-actual">—</strong></div></div>
+    <p id="pp-performance-variance" class="pp-performance-note">กำลังคำนวณประสิทธิภาพ…</p>
+    <div class="pp-performance-table-wrap"><table class="pp-performance-table"><thead><tr><th>สินค้า</th><th>ขนาด / สี</th><th>ขั้นตอน</th><th>เสร็จ</th><th>มีเวลาจริง</th><th>แผน (นาที)</th><th>จริง (นาที)</th><th>ต่างจากแผน</th><th>เทียบแผน</th></tr></thead><tbody id="pp-performance-rows"><tr><td colspan="9" class="pp-performance-empty">กำลังโหลดรายงาน…</td></tr></tbody></table></div>
+    <p class="note" style="margin:9px 0 0;font-size:10px">งานที่บันทึกว่าเสร็จนอกระบบโดยไม่มี Timer จะนับในจำนวนงานเสร็จ แต่ไม่นำไปคำนวณเวลาเทียบแผน</p>
   </section>
   <section id="pp-active-timer-section" class="pp-dashboard-panel pp-active-panel">
     <h3 style="margin-top:4px">Timer ที่กำลังทำงาน</h3>
@@ -730,7 +762,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
   </section>
   <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
-<script src="production-missions.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY='sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
 const OWNER_UID='3ee2f38f-0070-476f-b8fc-a15d7c20816c';
@@ -1432,6 +1464,83 @@ function ppRenderDailyMissions(data) {
   if (ordersBox) ordersBox.innerHTML = orderHtml || '<div class="pp-mission-empty">วันนี้ยังไม่มีออเดอร์หรือคิวสต๊อกที่ต้องทำ</div>';
 }
 
+
+function ppCsvDownload(filename, rows) {
+  const csv = rows.map(row => row.map(value => {
+    let cell = String(value == null ? "" : value);
+    if (/^[=+\-@]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replace(/"/g, '""') + '"';
+  }).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function ppExportDailyMissionsCsv() {
+  const data = productionPlannerData || {};
+  const today = ppIsoDate(ppBangkokTodayDate());
+  const result = window.RavveeProductionMissions?.buildDailyMissions(data, today);
+  if (!result) return alert("ยังไม่มีข้อมูลภารกิจให้ส่งออก");
+  const rows = [["วันที่", "ออเดอร์/คิวสต๊อก", "ประเภท", "สินค้า", "ขนาด", "สี", "ขั้นตอน", "สถานะ"]];
+  result.missions.forEach(item => rows.push([
+    today, item.orderLabel, item.type, item.productName, item.size, item.color,
+    item.stageName, item.completed ? "เสร็จแล้ว" : item.taskStatus === "in_progress" ? "กำลังทำ" : "รอทำ"
+  ]));
+  ppCsvDownload("ravvee-production-missions-" + today + ".csv", rows);
+}
+function ppRenderProductionPerformance(data) {
+  const today = ppIsoDate(ppBangkokTodayDate());
+  const days = Number(document.getElementById("pp-performance-days")?.value || 30);
+  const report = window.RavveeProductionPerformance?.buildProductionPerformance(data || {}, days, today);
+  if (!report) return;
+  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  set("pp-performance-completed", report.completedTasks.toLocaleString("th-TH"));
+  set("pp-performance-measured", report.measuredTasks.toLocaleString("th-TH"));
+  set("pp-performance-planned", report.plannedMinutes.toLocaleString("th-TH") + " นาที");
+  set("pp-performance-actual", report.actualMinutes.toLocaleString("th-TH") + " นาที");
+  const variance = report.varianceMinutes;
+  const varianceText = variance > 0 ? "ใช้เวลาเกินแผน " + variance.toLocaleString("th-TH") + " นาที"
+    : variance < 0 ? "ใช้เวลาน้อยกว่าแผน " + Math.abs(variance).toLocaleString("th-TH") + " นาที"
+    : "ใช้เวลาเท่ากับแผน";
+  set("pp-performance-variance", report.measuredTasks
+    ? report.startDate + " – " + report.endDate + " · " + varianceText + " · ใช้เวลา " + report.actualVsPlanPercent + "% ของแผน" +
+      (report.unmeasuredTasks ? " · ไม่รวมงานไม่มี Timer " + report.unmeasuredTasks + " ขั้นตอน" : "")
+    : report.startDate + " – " + report.endDate + " · ยังไม่มีขั้นตอนที่มีข้อมูลเวลาจริงในช่วงนี้");
+  const body = document.getElementById("pp-performance-rows");
+  if (!body) return;
+  body.innerHTML = report.rows.length ? report.rows.map(row => {
+    const delta = row.varianceMinutes > 0 ? "+" + row.varianceMinutes : String(row.varianceMinutes);
+    const ratio = row.actualVsPlanPercent == null ? "—" : row.actualVsPlanPercent + "%";
+    return '<tr><td>' + ppEscape(row.productName) + '</td><td>' +
+      ppEscape([row.size, row.color].filter(Boolean).join(" / ") || "—") + '</td><td>' +
+      ppEscape(row.stageName) + '</td><td class="num">' + row.completedTasks + '</td><td class="num">' +
+      row.measuredTasks + '</td><td class="num">' + row.plannedMinutes + '</td><td class="num">' +
+      row.actualMinutes + '</td><td class="num">' + delta + '</td><td class="num">' + ratio + '</td></tr>';
+  }).join("") : '<tr><td colspan="9" class="pp-performance-empty">ยังไม่มีขั้นตอนที่เสร็จและมีข้อมูลในช่วงเวลานี้</td></tr>';
+}
+function ppExportProductionPerformanceCsv() {
+  const today = ppIsoDate(ppBangkokTodayDate());
+  const days = Number(document.getElementById("pp-performance-days")?.value || 30);
+  const report = window.RavveeProductionPerformance?.buildProductionPerformance(productionPlannerData || {}, days, today);
+  if (!report) return alert("ยังไม่มีข้อมูลรายงานให้ส่งออก");
+  const rows = [
+    ["ช่วงเวลาเริ่ม", report.startDate], ["ช่วงเวลาสิ้นสุด", report.endDate],
+    ["ขั้นตอนที่เสร็จ", report.completedTasks], ["ขั้นตอนที่มีเวลาจริง", report.measuredTasks],
+    ["ขั้นตอนที่ไม่มี Timer", report.unmeasuredTasks], [],
+    ["สินค้า", "ขนาด", "สี", "ขั้นตอน", "เสร็จ", "มีเวลาจริง", "แผน (นาที)", "จริง (นาที)", "ต่างจากแผน (นาที)", "ใช้เวลาเทียบแผน (%)"]
+  ];
+  report.rows.forEach(row => rows.push([
+    row.productName, row.size, row.color, row.stageName, row.completedTasks, row.measuredTasks,
+    row.plannedMinutes, row.actualMinutes, row.varianceMinutes, row.actualVsPlanPercent == null ? "" : row.actualVsPlanPercent
+  ]));
+  ppCsvDownload("ravvee-production-performance-" + days + "d-" + today + ".csv", rows);
+}
+
 function renderProductionPlanner() {
   const d = productionPlannerData || {};
   const orders = d.production_orders || [];
@@ -1454,6 +1563,7 @@ function renderProductionPlanner() {
   const fs=document.getElementById("pp-finished-stock-summary"); if(fs)fs.textContent=finishedStock.length+" ชิ้นทั้งหมด · พร้อมขาย "+finishedStock.filter(x=>x.stock_status==="in_stock").length+" ชิ้น";
 
   ppRenderDailyMissions(d);
+  ppRenderProductionPerformance(d);
 
   const ordersList = document.getElementById("pp-orders-list");
   const customerOrders = orders.filter(order => order.production_kind !== 'stock');
