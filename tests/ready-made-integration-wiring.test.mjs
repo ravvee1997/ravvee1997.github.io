@@ -235,5 +235,5 @@ test("Product Set architecture explicitly gates checkout on complete production 
   assert.match(architecture, /does not expand `order_items\.item_type`, change checkout.*enable customer sales/);
   assert.match(architecture, /Production generation/);
   assert.match(architecture, /QC gates/);
-  assert.match(architecture, /historical snapshots/);
+  assert.match(architecture, /historical snapshot/);
 });
