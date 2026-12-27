@@ -3760,7 +3760,7 @@ async function selectReadyMadeBouquet(bouquetId) {
         const materialColors = Array.isArray(selectedChoice.material_id
           ? choices.find(choice => Number(choice.material_id) === Number(selectedChoice.material_id))?.colors
           : []) ? choices.find(choice => Number(choice.material_id) === Number(selectedChoice.material_id))?.colors || [] : [];
-        if (materialColors.length > 1) {
+        if (materialColors.length > 1 && slot.is_changeable) {
           const colorSelect = document.createElement('select');
           colorSelect.setAttribute('aria-label','เลือกสี' + slot.label);
           materialColors.forEach(color => {
