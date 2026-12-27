@@ -103,3 +103,11 @@ test("uses the sole available flower color as a fixed recipe value", () => {
   );
   assert.equal(snapshot.components[0].color, "Red");
 });
+
+test("caps total recipe flower quantity per bouquet at 100", () => {
+  const result = validateReadyMadeRecipe(bouquet, [
+    { flower_slug: "lotus", size: "M", color: "Pink", quantity: 60, unit_cost: 1 },
+    { flower_slug: "hibiscus", size: "M", color: "Red", quantity: 41, unit_cost: 1 }
+  ], catalog);
+  assert.ok(result.errors.includes("recipe_component_total_exceeds_limit"));
+});
