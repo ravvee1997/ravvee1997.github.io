@@ -671,6 +671,19 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
 @media print { body { background:#fff!important;color:#000!important; } }
 /* ===== END PRODUCTION PLANNER CONTRAST + LAYOUT ===== */
 
+
+
+/* ===== WORKPIECE QUALITY HISTORY ===== */
+.pp-qc-history{margin-top:9px;padding:9px 11px;border:1px solid #d7cbc1;border-radius:10px;background:#f8f3ee;color:#332a25}
+.pp-qc-history>summary{cursor:pointer;font-size:11px;font-weight:700;color:#4b3b31}
+.pp-qc-history>ol{margin:9px 0 0;padding-left:20px}
+.pp-qc-history>ol>li{padding:8px 0;border-top:1px solid #e5dbd2;color:#332a25}
+.pp-qc-history-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pp-qc-history-heading strong{font-size:11px;color:#4b3b31}
+.pp-qc-history-heading time{font-size:10px;color:#65584f}
+.pp-qc-history>ol>li p{margin:4px 0 0;font-size:11px;line-height:1.5;color:#44382f}
+.pp-qc-history>ol>li .pp-qc-history-empty-note{color:#75685f;font-style:italic}
+
 </style></head><body>
 <header>
   <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
@@ -835,7 +848,7 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
   </section>
   <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
-<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY='sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
 const OWNER_UID='3ee2f38f-0070-476f-b8fc-a15d7c20816c';
@@ -1409,10 +1422,21 @@ async function cancelProductionStockBatch(stockBatchId) {
  }
 }
 async function recordProductionWorkpieceQC(workpieceId, result) {
-  const labels = {passed:"ผ่าน QC",failed:"ไม่ผ่าน QC",rework:"ต้องแก้ไขงาน"};
+  const labels = {passed:"ผ่าน QC",failed:"ไม่ผ่าน QC",rework:"ส่งแก้ไขงาน"};
+  const notePrompt = result === "passed"
+    ? "หมายเหตุการตรวจ QC (ไม่บังคับ):"
+    : "ระบุปัญหาที่พบและรายละเอียดที่ต้องแก้ไข:";
+  const note = window.prompt(notePrompt, "");
+  if (note === null) return;
+  if (result !== "passed" && !note.trim()) {
+    alert("กรุณาระบุปัญหาที่พบก่อนบันทึกผล QC");
+    return;
+  }
   if (!confirm("ยืนยันผลตรวจชิ้นงานนี้: " + labels[result] + " ?")) return;
   try {
-    await callProductionPlanner({action:"record_workpiece_qc",workpiece_id:workpieceId,result});
+    await callProductionPlanner({
+      action:"record_workpiece_qc",workpiece_id:workpieceId,result,note:note.trim()
+    });
     await loadProductionPlanner();
   } catch (error) {
     alert("บันทึก QC ไม่สำเร็จ: " + (error.message || error));
@@ -1732,8 +1756,14 @@ function renderProductionPlanner() {
     const pieceTasks = tasks.filter(t => String(t.workpiece_id) === String(w.id));
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
     const meta = workpieceStatusMeta(w);
-    const latestQc = (d.production_workpiece_quality_checks || []).find(check => String(check.workpiece_id) === String(w.id));
-    const qcNoteHtml = latestQc?.note ? '<div class="note pp-qc-audit-note">' + ppEscape(latestQc.note) + '</div>' : '';
+    const qcHistory = window.RavveeProductionQuality?.buildQualityHistory(w.id, d.production_workpiece_quality_checks || []) || [];
+    const qcHistoryHtml = qcHistory.length
+      ? '<details class="pp-qc-history"><summary>ประวัติ QC ' + qcHistory.length + ' ครั้ง</summary><ol>' +
+        qcHistory.map(check => '<li><div class="pp-qc-history-heading"><strong>' + ppEscape(check.resultLabel) +
+          '</strong><time>' + ppEscape(check.checkedAtLabel) + '</time></div>' +
+          (check.note ? '<p>' + ppEscape(check.note) + '</p>' : '<p class="pp-qc-history-empty-note">ไม่มีหมายเหตุ</p>') +
+          '</li>').join('') + '</ol></details>'
+      : '';
     const bouquetComponentsReady = w.source_kind !== 'ready_made_bouquet' ||
       (Array.isArray(w.bouquet_components) && w.bouquet_components.length > 0 &&
        w.bouquet_components.every(component => component.workpiece_status === 'completed' && component.qc_status === 'passed'));
@@ -1776,7 +1806,7 @@ function renderProductionPlanner() {
       imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
       '<small>' + ppEscape(source) + '</small>' + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
       '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
-      bouquetComponentSummary + productSetComponentSummary + qcNoteHtml + actions + '</article>';
+      bouquetComponentSummary + productSetComponentSummary + qcHistoryHtml + actions + '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
 
   const finishedList = document.getElementById("pp-finished-stock-list");
