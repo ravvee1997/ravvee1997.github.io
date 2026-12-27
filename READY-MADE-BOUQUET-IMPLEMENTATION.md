@@ -43,7 +43,7 @@ The existing custom flower + wrapping checkout remains unchanged. Existing order
 ## Implementation completed in the feature branch
 
 - Customer storefront has a third Ready-made Bouquet category, catalog cards, quantity selection, and cart subtotal. Wrapping remains a separate add-on.
-- Owner admin has recipe, retail-price, per-component cost, assembly-time, active/display-order management, plus cover upload into the existing `flower-images` bucket (no new bucket).
+- Owner admin has recipe, retail-price, per-component cost, assembly-time, active/display-order management, plus cover upload into the existing `flower-images` bucket (no new bucket). Each fixed recipe is capped at 100 component flowers per bouquet and activation requires valid active production-time settings and stage allocation totaling 100% for every component.
 - Checkout revalidates catalog price, fixed recipe, component variants, cost, and production stage settings from Supabase. A concurrent recipe/price edit is detected before the order is accepted.
 - The four-argument order transaction is a backward-compatible overload. It writes the bouquet order line and private recipe/cost snapshot atomically; the original three-argument transaction remains available to existing callers.
 - Customer order bill and tracking bill display the bouquet line and subtotal, without exposing recipe or cost.
@@ -66,4 +66,14 @@ The existing custom flower + wrapping checkout remains unchanged. Existing order
 
 No production database schema, customer/order data, RLS policies, Storage objects, or deployed Edge Functions have been changed by this branch. The SQL migration remains a reviewable draft and the feature branch is not merged or deployed.
 
-A paid Supabase branch or other paid service is not part of this implementation. Because there is no isolated free Supabase database available, static and browser tests cannot prove database integration. Before enabling the storefront feature, the additive SQL migration must be reviewed and applied once, followed by deploying the changed Edge Functions in dependency order and verifying one owner-created bouquet, one test checkout, production generation, component QC, assembly QC, stock creation, cancellation behavior, archive preview, and archive deletion. The storefront catalog should remain unavailable until the migration and Edge Functions are compatible.
+A paid Supabase branch or other paid service is not part of this implementation. Because there is no isolated free Supabase database available, static and browser tests cannot prove database integration.
+
+### Controlled release order
+
+1. Review and apply the additive SQL migration as one transaction in the existing Supabase project.
+2. Deploy the matching Edge Functions: `create-order`, `get-order-status`, `admin-order-detail`, `admin-order-amendments`, `admin-order-archive`, and `production-planner`.
+3. Merge this PR so GitHub Pages publishes the storefront and admin UI last.
+4. Verify one owner-created bouquet, one test checkout, production generation, component QC, assembly QC, stock creation, cancellation behavior, archive preview, and archive deletion.
+5. Keep the bouquet catalog inactive until those checks pass.
+
+The existing three-argument order transaction remains in place. If the migration fails, its explicit transaction prevents a partial schema rollout. No production data cleanup or destructive table operation is part of this migration.
