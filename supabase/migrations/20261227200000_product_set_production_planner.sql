@@ -651,6 +651,13 @@ $old$;
     JOIN public.production_workpieces piece ON piece.id=tree.piece_id
     WHERE piece.production_order_id=v_po.id
       AND piece.workpiece_status IN ('in_progress','completed')
+    UNION
+    SELECT link.product_set_workpiece_id
+    FROM public.product_set_workpiece_components link
+    JOIN public.production_workpieces parent_piece
+      ON parent_piece.id=link.product_set_workpiece_id
+    WHERE parent_piece.production_order_id=v_po.id
+      AND parent_piece.workpiece_status IN ('in_progress','completed')
   )
   SELECT COALESCE(array_agg(DISTINCT preserved.id),ARRAY[]::bigint[])
   INTO v_preserved_bouquet_workpiece_ids
