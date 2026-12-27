@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const storefront = read("../index.html");
@@ -60,4 +61,14 @@ test("cart and customer bill render crafted products and Product Sets separately
   assert.match(appCore, /const productSetItems = cart\.filter\(item => item\.item_type === 'product_set'\)/);
   assert.match(appCore, /billCraftedProductItems/);
   assert.match(appCore, /billProductSetItems/);
+});
+
+test("storefront and shared app scripts parse without JavaScript syntax errors", () => {
+  assert.doesNotThrow(() => new Script(appCore));
+  const inlineScripts = [...storefront.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1]).filter(source => source.trim());
+  assert.ok(inlineScripts.length > 0);
+  for (const source of inlineScripts) {
+    assert.doesNotThrow(() => new Script(source));
+  }
 });
