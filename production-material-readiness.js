@@ -91,7 +91,7 @@
               mrNumber(item.required_quantity) + ' ' + mrEscape(item.unit_snapshot) + '</small></div>' +
             '<label>มีอยู่<input type="number" min="0" step="0.001" class="pp-material-available" value="' + Number(item.available_quantity) + '"></label>' +
             '<div class="pp-material-shortage">ขาด <strong>' + mrNumber(item.shortage_quantity) + '</strong> ' + mrEscape(item.unit_snapshot) + '</div>' +
-            '<label>สถานะซื้อ<select class="pp-material-purchase">' +
+            '<label>สถานะซื้อ<select class="pp-material-purchase" data-original-purchase="' + mrEscape(item.purchase_status) + '" onchange="updateMaterialReadinessShortage(this)">' +
               '<option value="to_buy"' + (item.purchase_status === "to_buy" ? " selected" : "") + '>ต้องซื้อ</option>' +
               '<option value="ordered"' + (item.purchase_status === "ordered" ? " selected" : "") + '>สั่งแล้ว</option>' +
               '<option value="received"' + (item.purchase_status === "received" ? " selected" : "") + '>ได้รับแล้ว</option>' +
@@ -109,7 +109,7 @@
               '<button type="button" class="secondary" onclick="refreshProductionMaterialReadiness(' + Number(order.id) + ')">ตรวจวัสดุใหม่</button>' +
               (status.cls !== "ready" ? '<button type="button" class="secondary" onclick="previewProductionSchedule(' + Number(order.id) + ')">ประเมินผลกระทบ Ship-by</button>' : '') +
               (itemRows ? '<button type="button" onclick="saveProductionMaterialReadiness(' + Number(check.id) + ')">บันทึกจำนวนที่มี</button>' : '') +
-              '<button type="button" class="pp-material-confirm" ' + (check.status !== "pending" || blockers.length || shortage ? "disabled" : "") +
+              '<button type="button" class="pp-material-confirm" data-server-disabled="' + (check.status !== "pending" || blockers.length || shortage ? "true" : "false") + '" ' + (check.status !== "pending" || blockers.length || shortage ? "disabled" : "") +
                 ' onclick="confirmProductionMaterialReadiness(' + Number(check.id) + ')">ยืนยันพร้อมผลิต</button>' +
             '</div></div>'
           : '<div class="pp-material-check-body"><p class="pp-material-empty">ยังไม่ได้ตรวจวัสดุ · กดตรวจเพื่อคำนวณจาก BOM ปัจจุบัน</p>' +
@@ -164,11 +164,27 @@
   function updateMaterialReadinessShortage(input) {
     const row = input?.closest(".pp-material-item-row");
     if (!row) return;
+    const card = row.closest(".pp-material-order-card");
     const required = Number(row.dataset.required || 0);
-    const available = Math.max(0, Number(input.value || 0));
+    const availableInput = row.querySelector(".pp-material-available");
+    const available = Math.max(0, Number(availableInput?.value || 0));
     const shortage = Math.max(required - available, 0);
     const value = row.querySelector(".pp-material-shortage strong");
     if (value) value.textContent = mrNumber(shortage);
+    const confirmButton = card?.querySelector(".pp-material-confirm");
+    if (confirmButton) {
+      const rows = [...card.querySelectorAll(".pp-material-item-row")];
+      const dirty = rows.some(r => {
+        const a = r.querySelector(".pp-material-available");
+        const p = r.querySelector(".pp-material-purchase");
+        return a?.value !== a?.dataset.originalAvailable || p?.value !== p?.dataset.originalPurchase;
+      });
+      const hasShortage = rows.some(r => {
+        const a = Math.max(0, Number(r.querySelector(".pp-material-available")?.value || 0));
+        return Math.max(Number(r.dataset.required || 0) - a, 0) > 0;
+      });
+      confirmButton.disabled = confirmButton.dataset.serverDisabled === "true" || dirty || hasShortage;
+    }
   }
   async function saveProductionMaterialReadiness(checkId) {
     const card = document.querySelector('.pp-material-order-card[data-check-id="' + Number(checkId) + '"]');
