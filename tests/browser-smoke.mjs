@@ -131,6 +131,17 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Mobile Ready-made Bouquet navigation did not open its page');
   await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').click();
   if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade category navigation did not open its page');
+  const handmadePageNav = page.locator('#handmade-page .shop-page-switch');
+  if (!(await handmadePageNav.isVisible())) throw new Error('Handmade page is missing the shared category navigation');
+  if (await handmadePageNav.locator('.shop-switch-button').count() !== 4) throw new Error('Handmade page must retain all four category navigation buttons');
+  if (await handmadePageNav.locator('.shop-switch-button svg').count() !== 4) throw new Error('Every category navigation button must have its own icon');
+  if (!(await page.locator('#handmadeMainImage').isVisible())) throw new Error('Handmade center panel is missing the brand-logo placeholder');
+  const themeToggle = page.locator('#themeToggle');
+  if (!(await themeToggle.isVisible())) throw new Error('Storefront theme toggle is missing');
+  await themeToggle.click();
+  if (await page.locator('body').getAttribute('data-store-theme') !== 'dark') throw new Error('Theme toggle did not switch to dark mode');
+  await themeToggle.click();
+  if (await page.locator('body').getAttribute('data-store-theme') !== 'light') throw new Error('Theme toggle did not switch back to light mode');
   const handmadeFilters = page.locator('#handmade-page [data-handmade-filter]');
   if (await handmadeFilters.count() !== 3) throw new Error('Combined handmade category must expose exactly three filters');
   await page.locator('#handmade-page [data-handmade-filter="sets"]').click();
