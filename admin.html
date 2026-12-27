@@ -3415,7 +3415,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <div class="ready-made-admin-grid">
       <label>ชื่อชุดสินค้า<input id="product-set-name" required maxlength="120"></label>
       <label>Slug<input id="product-set-slug" required pattern="[a-z0-9-]+" maxlength="80"></label>
-      <label>ค่าทักษะ / ค่าออกแบบ / ค่าประกอบ (บาท)<input id="product-set-skill-fee" type="number" min="0" step="0.01" value="0" required></label>
+      <label>ค่าทักษะ / ค่าออกแบบ / ค่าประกอบ (บาท)<input id="product-set-skill-fee" type="number" min="0" step="0.01" value="0" required oninput="productSetRefreshPricePreview()"></label>
       <label>ลำดับแสดงผล<input id="product-set-order" type="number" step="1" value="0"></label>
       <label class="ready-made-wide">คำอธิบาย<textarea id="product-set-description" rows="2" maxlength="1000"></textarea></label>
       <label class="ready-made-wide">URL ภาพชุดสินค้า (ใช้ภาพใน Storage เดิม)<input id="product-set-image" type="url" placeholder="https://..."></label>
