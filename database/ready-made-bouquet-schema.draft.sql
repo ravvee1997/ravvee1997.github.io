@@ -180,6 +180,10 @@ GRANT SELECT ON public.ready_made_bouquet_recipe_items,
 GRANT SELECT ON public.ready_made_bouquet_order_snapshots,
   public.ready_made_bouquet_workpiece_components
   TO authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.ready_made_bouquets,
+  public.ready_made_bouquet_recipe_items,
+  public.ready_made_bouquet_production_settings
+  FROM authenticated;
 GRANT ALL ON public.ready_made_bouquets,
   public.ready_made_bouquet_recipe_items,
   public.ready_made_bouquet_production_settings,
