@@ -25,9 +25,9 @@ test("storefront combines paired sets and separately sold products on one filter
   assert.ok(storefront.includes('<span class="nav-label">เซ็ตและสินค้าเพิ่มเติม</span>'));
   assert.doesNotMatch(storefront, /data-bottom-nav="product-sets"/);
   assert.ok(storefront.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
-  assert.match(storefront, /\\.shop-page-switch\\{display:none!important\\}/);
+  assert.ok(storefront.includes('.shop-page-switch{display:none!important}'));
   assert.match(appCore, /function loadCraftedSetStorefrontCatalog/);
-  assert.match(appCore, /rpc\\('get_public_product_catalog'\\)/);
+  assert.ok(appCore.includes("rpc('get_public_product_catalog')"));
 });
 
 test("public catalog exposes only active customer-safe product fields", () => {
