@@ -466,6 +466,10 @@ DECLARE
   v_bouquet_item_count integer := 0;
 BEGIN
 
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'service_role_only';
+  END IF;
+
   -- 1. บันทึกข้อมูลคำสั่งซื้อ
   INSERT INTO public.orders (
     order_number,
@@ -486,6 +490,7 @@ BEGIN
     shipping_fee,
     shipping_surcharge,
     flower_subtotal,
+    ready_made_bouquet_subtotal,
     wrapping_subtotal,
     discount_type,
     discount_value,
@@ -512,6 +517,7 @@ BEGIN
     (p_order->>'shipping_fee')::NUMERIC,
     (p_order->>'shipping_surcharge')::NUMERIC,
     (p_order->>'flower_subtotal')::NUMERIC,
+    COALESCE((p_order->>'ready_made_bouquet_subtotal')::NUMERIC, 0),
     (p_order->>'wrapping_subtotal')::NUMERIC,
     p_order->>'discount_type',
     (p_order->>'discount_value')::NUMERIC,
@@ -524,10 +530,6 @@ BEGIN
 
 
   -- 2. บันทึกรายการสินค้า และ private recipe snapshot ใน transaction เดียว
-  IF auth.role() IS DISTINCT FROM 'service_role' THEN
-    RAISE EXCEPTION 'service_role_only';
-  END IF;
-
   IF jsonb_typeof(p_items) IS DISTINCT FROM 'array'
      OR jsonb_typeof(COALESCE(p_bouquet_snapshots, '[]'::jsonb)) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'invalid_order_items_payload';
@@ -578,6 +580,9 @@ BEGIN
       IF v_snapshot IS NULL
          OR (v_snapshot->>'order_quantity')::integer <> (v_item_row.item->>'quantity')::integer
          OR (v_snapshot->>'retail_price')::numeric <> (v_item_row.item->>'unit_price')::numeric
+         OR (v_snapshot->>'retail_total')::numeric <> ((v_item_row.item->>'unit_price')::numeric * (v_item_row.item->>'quantity')::integer)
+         OR (v_snapshot->>'recipe_cost_per_bouquet')::numeric < 0
+         OR (v_snapshot->>'recipe_cost_total')::numeric < 0
          OR (v_snapshot->>'component_flower_count')::integer <= 0
          OR jsonb_typeof(v_snapshot->'recipe_snapshot') IS DISTINCT FROM 'object' THEN
         RAISE EXCEPTION 'invalid_bouquet_order_snapshot';
