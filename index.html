@@ -2899,6 +2899,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
         <span>เลือกช่อสำเร็จรูป</span>
       </button>
+      <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
     </nav>
     <h2>Flower Gallery</h2>
     <p class="note">Our handmade collection</p>
@@ -2969,6 +2973,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M9 21h6"/></svg>
         <span>เลือกช่อสำเร็จรูป</span>
       </button>
+      <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
     </nav>
 
     <h2>Wrapping Options</h2>
@@ -3035,6 +3043,10 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       <button type="button" class="shop-switch-button" onclick="showFlowerPage()"><span>เลือกดอกไม้</span></button>
       <button type="button" class="shop-switch-button" onclick="showWrappingPage()"><span>เลือกวัสดุห่อ</span></button>
       <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showReadyMadePage()"><span>เลือกช่อสำเร็จรูป</span></button>
+      <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
     </nav>
     <h2>Ready-made Bouquet</h2>
     <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้</p>
@@ -3099,7 +3111,170 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 .ready-made-quantity-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ready-made-quantity-row input{width:76px;margin:0}
 @media(max-width:620px){.ready-made-product-grid{grid-template-columns:1fr 1fr}.ready-made-selected-layout{grid-template-columns:1fr}.ready-made-selected-layout img{max-width:140px}}
+
+/* Crafted products and Product Set storefront */
+#handmade-page { display: contents; }
+#handmade-page[hidden] { display: none !important; }
+.shop-page-switch {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.shop-switch-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 7px;
+  border: 1px solid #e8e1d8;
+  border-radius: 10px;
+  background: #fffdfb;
+  color: #665b52;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.shop-switch-button svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shop-switch-button.is-active {
+  background: #f3eee8;
+  border-color: #b9a99a;
+  color: #57483e;
+}
+.handmade-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px;
+  margin: 8px 0 24px;
+}
+.handmade-product-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #eee7df;
+  border-radius: 12px;
+  background: #fff;
+}
+.handmade-product-card > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #faf8f5;
+}
+.handmade-product-card-body { padding: 13px; }
+.handmade-product-card h3 {
+  margin: 0 0 7px;
+  color: #51483f;
+  font-size: 15px;
+}
+.handmade-product-card p {
+  margin: 0 0 8px;
+  color: #85796f;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.handmade-product-card .handmade-components {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #faf8f5;
+  color: #6d6259;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.handmade-product-card .handmade-price {
+  margin: 10px 0;
+  color: #51483f;
+  font-size: 17px;
+  font-weight: 700;
+}
+.handmade-product-card button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cfc4b9;
+  border-radius: 8px;
+  background: #806d62;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+.handmade-product-card button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.handmade-section-divider {
+  margin: 22px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid #eee7df;
+}
+.handmade-section-divider h2 { margin: 0 0 4px; font-size: 19px; color: #51483f; }
+.handmade-section-divider p { margin: 0; }
+@media (max-width: 1000px) {
+  .shop-page-switch { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 620px) {
+  .handmade-product-grid { grid-template-columns: 1fr; }
+  .handmade-product-card { display: grid; grid-template-columns: 112px minmax(0,1fr); }
+  .handmade-product-card > img { height: 100%; min-height: 150px; aspect-ratio: auto; }
+  .handmade-product-card-body { padding: 10px; }
+  .handmade-product-card h3 { font-size: 14px; }
+  .handmade-product-card .handmade-price { font-size: 15px; }
+}
 </style>
+
+<div id="handmade-page" hidden>
+  <section class="gallery-panel">
+    <nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">
+      <button type="button" class="shop-switch-button" onclick="showFlowerPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2.4-4.6.1-8 2.7-8.5 1.4 2.2 1.2 5.1-2.7 8.5Z"/><path d="M12 12C7.2 9.2 4.2 11 4 13.8c2.2 1.6 5.1 1.5 8-1.8Z"/><path d="M12 12c1.2 5.1 4.6 6.4 6.8 4.7.1-2.7-1.8-5.1-6.8-4.7Z"/><circle cx="12" cy="12" r="2"/></svg>
+        <span>เลือกดอกไม้</span>
+      </button>
+      <button type="button" class="shop-switch-button" onclick="showWrappingPage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v3H2zM12 6v15"/></svg>
+        <span>เลือกวัสดุห่อ</span>
+      </button>
+      <button type="button" class="shop-switch-button" onclick="showReadyMadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1M7 13c-2-2-4 0-3 2 1 2 3 2 5 1m8-3c2-2 4 0 3 2-1 2-3 2-5 1"/></svg>
+        <span>ช่อสำเร็จรูป</span>
+      </button>
+      <button type="button" class="shop-switch-button is-active" aria-current="page" onclick="showHandmadePage()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
+        <span>สินค้าและชุดสินค้า</span>
+      </button>
+    </nav>
+    <h2>Crafted & Sets</h2>
+    <p class="note">สินค้าประดิษฐ์และชุดสินค้าที่จัดเตรียมไว้</p>
+    <p id="handmadeCatalogStatus" class="note">กำลังโหลดรายการสินค้า...</p>
+  </section>
+
+  <section class="product-panel">
+    <div class="product-panel-heading">
+      <h2>Crafted Products</h2>
+      <p class="note">สินค้าประดิษฐ์แฮนด์เมด</p>
+    </div>
+    <div id="craftedProductsGrid" class="handmade-product-grid">
+      <p class="note">กำลังโหลดสินค้า...</p>
+    </div>
+
+    <div class="handmade-section-divider">
+      <h2>Product Sets</h2>
+      <p class="note">ชุดสินค้าที่รวมชิ้นงานและการประกอบไว้ในชุดเดียว</p>
+    </div>
+    <div id="productSetsGrid" class="handmade-product-grid">
+      <p class="note">กำลังโหลดชุดสินค้า...</p>
+    </div>
+  </section>
+</div>
 
 <aside class="cart-summary">
   <section class="panel">
