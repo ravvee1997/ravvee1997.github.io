@@ -3063,6 +3063,37 @@ function addReadyMadeRecipeRow(values = {}) {
   updateReadyMadeCostPreview();
 }
 
+async function uploadReadyMadeBouquetImage() {
+  const fileInput = document.getElementById('ready-made-image-file');
+  const file = fileInput?.files?.[0];
+  try {
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    const user = sessionData.session?.user;
+    if (!user || user.id !== OWNER_UID) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าของร้าน');
+    if (!file) throw new Error('กรุณาเลือกรูปช่อก่อน');
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('รองรับเฉพาะ JPG, PNG และ WEBP');
+    if (file.size > 5 * 1024 * 1024) throw new Error('รูปต้องมีขนาดไม่เกิน 5 MB');
+
+    const slug = document.getElementById('ready-made-slug').value.trim().toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('กรุณากรอก Slug ภาษาอังกฤษก่อนอัปโหลด');
+
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+    const storagePath = 'ready-made-bouquets/' + slug + '-cover.' + extension;
+    readyMadeSetStatus('กำลังอัปโหลดภาพช่อ...');
+    const { data, error } = await supabaseClient.storage
+      .from('flower-images')
+      .upload(storagePath,file,{upsert:true,contentType:file.type});
+    if (error) throw error;
+    const { data: publicData } = supabaseClient.storage.from('flower-images').getPublicUrl(data.path);
+    document.getElementById('ready-made-image-url').value = publicData.publicUrl;
+    readyMadeSetStatus('อัปโหลดภาพช่อสำเร็จแล้ว');
+    fileInput.value = '';
+  } catch (error) {
+    readyMadeSetStatus('อัปโหลดภาพไม่สำเร็จ: ' + (error.message || error),true);
+  }
+}
+
 function updateReadyMadeCostPreview() {
   const rows = [...document.querySelectorAll('#ready-made-recipe-rows .ready-made-recipe-row')];
   let cost = 0;
