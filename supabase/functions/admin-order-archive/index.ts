@@ -103,6 +103,48 @@ async function getAllRows(
   return result;
 }
 
+async function getAllRowsByColumn(
+  db: any,
+  table: string,
+  filterColumn: string,
+  ids: number[],
+  orderColumn: string
+) {
+  const result: any[] = [];
+  const batchSize = 100;
+  const pageSize = 1000;
+
+  for (let i = 0; i < ids.length; i += batchSize) {
+    const batch = ids.slice(i, i + batchSize);
+    if (!batch.length) continue;
+
+    const { count, error: countError } = await db
+      .from(table)
+      .select(orderColumn, { count: 'exact', head: true })
+      .in(filterColumn, batch);
+    if (countError) throw countError;
+
+    const batchRows: any[] = [];
+    for (let from = 0; from < (count || 0); from += pageSize) {
+      const { data, error } = await db
+        .from(table)
+        .select('*')
+        .in(filterColumn, batch)
+        .order(orderColumn, { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) throw error;
+      batchRows.push(...(data || []));
+    }
+
+    if (batchRows.length !== (count || 0)) {
+      throw new Error(`จำนวนข้อมูล ${table} ไม่ตรงกัน: พบ ${batchRows.length} จาก ${count || 0} รายการ`);
+    }
+    result.push(...batchRows);
+  }
+  return result;
+}
+
+
 // ==================================
 // DOWNLOAD STORAGE FILE
 // ==================================
@@ -489,6 +531,15 @@ export default {
         getAllRows(db, 'production_orders', 'order_id', orderIds)
       ]);
 
+      const orderItemIds = items.map(row => row.id);
+      const bouquetSnapshots = await getAllRowsByColumn(
+        db,
+        'ready_made_bouquet_order_snapshots',
+        'order_item_id',
+        orderItemIds,
+        'order_item_id'
+      );
+
       // โหลดขั้นตอนการผลิต
       const productionOrderIds = productionOrders.map(row => row.id);
 
@@ -497,6 +548,22 @@ export default {
         'production_tasks',
         'production_order_id',
         productionOrderIds
+      );
+
+      const productionWorkpieces = await getAllRows(
+        db,
+        'production_workpieces',
+        'production_order_id',
+        productionOrderIds
+      );
+
+      const workpieceIds = productionWorkpieces.map(row => row.id);
+      const bouquetWorkpieceComponents = await getAllRowsByColumn(
+        db,
+        'ready_made_bouquet_workpiece_components',
+        'bouquet_workpiece_id',
+        workpieceIds,
+        'component_workpiece_id'
       );
 
       // โหลดประวัติขั้นตอนการผลิต
@@ -541,6 +608,38 @@ export default {
           'unit_price',
           'line_total',
           'item_details',
+          'created_at'
+        ]
+      ));
+
+      files['ready_made_bouquet_order_snapshots.csv'] = strToU8(makeCSV(
+        bouquetSnapshots,
+        [
+          'order_item_id',
+          'bouquet_id',
+          'recipe_version',
+          'order_quantity',
+          'retail_price',
+          'retail_total',
+          'recipe_cost_per_bouquet',
+          'recipe_cost_total',
+          'component_flower_count',
+          'recipe_snapshot',
+          'created_at'
+        ]
+      ));
+
+      files['production_workpieces.csv'] = strToU8(makeCSV(
+        productionWorkpieces,
+        productionWorkpieces.length ? Object.keys(productionWorkpieces[0]) : ['id']
+      ));
+
+      files['ready_made_bouquet_workpiece_components.csv'] = strToU8(makeCSV(
+        bouquetWorkpieceComponents,
+        [
+          'bouquet_workpiece_id',
+          'component_workpiece_id',
+          'recipe_component_snapshot',
           'created_at'
         ]
       ));
