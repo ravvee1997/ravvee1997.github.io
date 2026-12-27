@@ -9,6 +9,8 @@ const archive = read("../supabase/functions/admin-order-archive/index.ts");
 const customerStatus = read("../supabase/functions/get-order-status/index.ts");
 const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
 const migration = read("../database/ready-made-bouquet-schema.draft.sql");
+const appCore = read("../app-core.js");
+const storefront = read("../index.html");
 
 test("checkout uses database-owned bouquet price and recipe, not browser-supplied cost", () => {
   assert.match(checkout, /from\('ready_made_bouquets'\)/);
@@ -45,4 +47,10 @@ test("owner admin can view historical bouquet costs while customer tracking cann
   assert.match(adminOrderDetail, /ready_made_bouquet_order_snapshots/);
   assert.match(adminOrderDetail, /readyMadeBouquetSnapshots/);
   assert.doesNotMatch(customerStatus, /ready_made_bouquet_order_snapshots/);
+});
+
+test("admin archive workflow remains available and excludes production/QC-incomplete orders", () => {
+  assert.match(appCore, /async function initOrderArchive\(\)/);
+  assert.match(appCore, /data\.blocked_orders/);
+  assert.doesNotMatch(storefront, /async function initOrderArchive\(\)/);
 });
