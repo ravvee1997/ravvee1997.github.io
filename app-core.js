@@ -2839,6 +2839,7 @@ const adminSections = [
   'flower-image-manager',
   'wrapping-admin',
   'wrapping-image-admin',
+  'ready-made-admin',
   'shipping-admin',
   'discount-admin',
   'order-admin',
@@ -2920,6 +2921,278 @@ if (sectionId === 'tracking-recovery-admin') {
   });
 }
 // ===== END ADMIN SECTION NAVIGATION =====
+
+
+/* ===== READY-MADE BOUQUET ADMIN ===== */
+let readyMadeFlowerCatalog = [];
+let readyMadeDomainPromise = null;
+
+async function getReadyMadeDomain() {
+  if (!readyMadeDomainPromise) readyMadeDomainPromise = import('./ready-made-domain.mjs');
+  return readyMadeDomainPromise;
+}
+
+function readyMadeSetStatus(message, isError = false) {
+  const status = document.getElementById('ready-made-admin-status');
+  if (!status) return;
+  status.textContent = message || '';
+  status.style.color = isError ? '#e5a4a4' : '#a9d7bb';
+}
+
+function readyMadeCreateOption(select, value, label) {
+  const option = document.createElement('option');
+  option.value = String(value ?? '');
+  option.textContent = String(label ?? '');
+  select.appendChild(option);
+}
+
+function readyMadeRefreshVariants(row, selectedSize = '', selectedColor = '') {
+  const flowerSelect = row.querySelector('[data-field="flower_id"]');
+  const sizeSelect = row.querySelector('[data-field="size"]');
+  const colorSelect = row.querySelector('[data-field="color"]');
+  const flower = readyMadeFlowerCatalog.find(item => String(item.id) === String(flowerSelect?.value));
+  sizeSelect.innerHTML = '';
+  colorSelect.innerHTML = '';
+  readyMadeCreateOption(sizeSelect, '', 'เลือกขนาด');
+  readyMadeCreateOption(colorSelect, '', 'สีอัตโนมัติ / ไม่ระบุ');
+  if (!flower) return;
+  (Array.isArray(flower.sizes) ? flower.sizes : []).forEach(size => readyMadeCreateOption(sizeSelect, size.name, size.name));
+  (Array.isArray(flower.colors) ? flower.colors : []).forEach(color => readyMadeCreateOption(colorSelect, color, color));
+  if (selectedSize) sizeSelect.value = selectedSize;
+  if (selectedColor) colorSelect.value = selectedColor;
+  if ((flower.colors || []).length === 1 && !selectedColor) colorSelect.value = flower.colors[0];
+}
+
+function addReadyMadeRecipeRow(values = {}) {
+  const host = document.getElementById('ready-made-recipe-rows');
+  if (!host) return;
+  const row = document.createElement('div');
+  row.className = 'ready-made-recipe-row';
+
+  const flowerLabel = document.createElement('label');
+  flowerLabel.textContent = 'ดอกไม้';
+  const flowerSelect = document.createElement('select');
+  flowerSelect.dataset.field = 'flower_id';
+  readyMadeCreateOption(flowerSelect, '', 'เลือกดอกไม้');
+  readyMadeFlowerCatalog.filter(item => item.is_active !== false).forEach(flower => {
+    readyMadeCreateOption(flowerSelect, flower.id, flower.name_th || flower.name_en || flower.slug);
+  });
+  flowerLabel.appendChild(flowerSelect);
+
+  const sizeLabel = document.createElement('label');
+  sizeLabel.textContent = 'ขนาด';
+  const sizeSelect = document.createElement('select');
+  sizeSelect.dataset.field = 'size';
+  sizeLabel.appendChild(sizeSelect);
+
+  const colorLabel = document.createElement('label');
+  colorLabel.textContent = 'สี';
+  const colorSelect = document.createElement('select');
+  colorSelect.dataset.field = 'color';
+  colorLabel.appendChild(colorSelect);
+
+  const qtyLabel = document.createElement('label');
+  qtyLabel.textContent = 'จำนวนต่อช่อ';
+  const qtyInput = document.createElement('input');
+  qtyInput.type = 'number'; qtyInput.min = '1'; qtyInput.max = '100'; qtyInput.step = '1';
+  qtyInput.value = String(values.quantity || 1); qtyInput.dataset.field = 'quantity';
+  qtyLabel.appendChild(qtyInput);
+
+  const costLabel = document.createElement('label');
+  costLabel.textContent = 'ต้นทุน/ดอก';
+  const costInput = document.createElement('input');
+  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท';
+  if (values.unit_cost !== undefined && values.unit_cost !== null) costInput.value = String(values.unit_cost);
+  costInput.dataset.field = 'unit_cost';
+  costLabel.appendChild(costInput);
+
+  const removeButton = document.createElement('button');
+  removeButton.type = 'button'; removeButton.className = 'secondary'; removeButton.textContent = 'ลบ';
+  removeButton.addEventListener('click', () => { row.remove(); updateReadyMadeCostPreview(); });
+
+  row.append(flowerLabel, sizeLabel, colorLabel, qtyLabel, costLabel, removeButton);
+  host.appendChild(row);
+  flowerSelect.value = String(values.flower_id || '');
+  readyMadeRefreshVariants(row, values.size || '', values.color || '');
+  flowerSelect.addEventListener('change', () => { readyMadeRefreshVariants(row); updateReadyMadeCostPreview(); });
+  qtyInput.addEventListener('input', updateReadyMadeCostPreview);
+  costInput.addEventListener('input', updateReadyMadeCostPreview);
+  updateReadyMadeCostPreview();
+}
+
+function updateReadyMadeCostPreview() {
+  const rows = [...document.querySelectorAll('#ready-made-recipe-rows .ready-made-recipe-row')];
+  let cost = 0;
+  rows.forEach(row => {
+    const quantity = Number(row.querySelector('[data-field="quantity"]')?.value);
+    const unitCost = Number(row.querySelector('[data-field="unit_cost"]')?.value);
+    if (Number.isFinite(quantity) && quantity > 0 && Number.isFinite(unitCost) && unitCost >= 0) cost += quantity * unitCost;
+  });
+  const price = Number(document.getElementById('ready-made-price')?.value);
+  const costEl = document.getElementById('ready-made-cost-preview');
+  const marginEl = document.getElementById('ready-made-margin-preview');
+  if (costEl) costEl.textContent = cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
+  if (marginEl) {
+    const margin = Number.isFinite(price) ? price - cost : -cost;
+    marginEl.textContent = margin.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
+  }
+}
+
+function resetReadyMadeBouquetForm() {
+  const form = document.getElementById('ready-made-bouquet-form');
+  const rows = document.getElementById('ready-made-recipe-rows');
+  if (!form || !rows) return;
+  form.reset();
+  document.getElementById('ready-made-id').value = '';
+  document.getElementById('ready-made-display-order').value = '0';
+  document.getElementById('ready-made-assembly-stage').value = 'ประกอบช่อสำเร็จรูป';
+  rows.innerHTML = '';
+  addReadyMadeRecipeRow();
+  readyMadeSetStatus('');
+  updateReadyMadeCostPreview();
+}
+
+async function loadReadyMadeBouquetAdmin() {
+  const list = document.getElementById('ready-made-admin-list');
+  if (!list) return;
+  readyMadeSetStatus('กำลังโหลดข้อมูลช่อสำเร็จรูป...');
+  list.textContent = 'กำลังโหลด...';
+  try {
+    const [bouquetResult, flowerResult, recipeResult, productionResult] = await Promise.all([
+      supabaseClient.from('ready_made_bouquets').select('*').order('display_order',{ascending:true}).order('name',{ascending:true}),
+      supabaseClient.from('flowers').select('id,slug,name_th,name_en,colors,sizes,is_active').order('display_order',{ascending:true}),
+      supabaseClient.from('ready_made_bouquet_recipe_items').select('*').order('display_order',{ascending:true}),
+      supabaseClient.from('ready_made_bouquet_production_settings').select('*')
+    ]);
+    const failure = [bouquetResult,flowerResult,recipeResult,productionResult].find(result => result.error);
+    if (failure) throw failure.error;
+    readyMadeFlowerCatalog = flowerResult.data || [];
+    const bouquets = bouquetResult.data || [];
+    const recipes = recipeResult.data || [];
+    const production = productionResult.data || [];
+    list.innerHTML = '';
+    if (!bouquets.length) {
+      list.textContent = 'ยังไม่มีช่อสำเร็จรูป กรุณาเพิ่มสูตรช่อแรก';
+    } else {
+      bouquets.forEach(bouquet => {
+        const parts = recipes.filter(row => row.bouquet_id === bouquet.id);
+        const cost = parts.reduce((sum,row) => sum + Number(row.quantity) * Number(row.unit_cost), 0);
+        const setting = production.find(row => row.bouquet_id === bouquet.id);
+        const card = document.createElement('article');
+        card.className = 'ready-made-list-item';
+        const title = document.createElement('strong');
+        title.textContent = (bouquet.is_active ? '🟢 ' : '⚪ ') + bouquet.name + ' · ' + Number(bouquet.retail_price).toLocaleString('th-TH') + ' บาท';
+        const details = document.createElement('p');
+        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที';
+        const recipeText = document.createElement('p');
+        recipeText.textContent = parts.map(part => {
+          const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
+          return (flower?.name_th || flower?.name_en || flower?.slug || 'ดอกไม้') + ' ' + part.size + (part.color ? ' · ' + part.color : '') + ' × ' + part.quantity;
+        }).join(' / ') || 'ยังไม่มีสูตร';
+        const edit = document.createElement('button');
+        edit.type = 'button'; edit.textContent = 'แก้ไข';
+        edit.addEventListener('click', () => editReadyMadeBouquet(bouquet.id));
+        card.append(title,details,recipeText,edit);
+        list.appendChild(card);
+      });
+    }
+    const priceInput = document.getElementById('ready-made-price');
+    if (priceInput && !priceInput.dataset.bound) {
+      priceInput.addEventListener('input', updateReadyMadeCostPreview);
+      priceInput.dataset.bound = '1';
+    }
+    if (!document.querySelector('#ready-made-recipe-rows .ready-made-recipe-row')) resetReadyMadeBouquetForm();
+    readyMadeSetStatus('โหลดข้อมูลช่อสำเร็จรูปแล้ว');
+  } catch (error) {
+    list.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+    readyMadeSetStatus('โหลดข้อมูลช่อสำเร็จรูปไม่สำเร็จ: ' + (error.message || error), true);
+  }
+}
+
+async function editReadyMadeBouquet(bouquetId) {
+  const [bouquetResult,recipeResult,productionResult] = await Promise.all([
+    supabaseClient.from('ready_made_bouquets').select('*').eq('id',bouquetId).single(),
+    supabaseClient.from('ready_made_bouquet_recipe_items').select('*').eq('bouquet_id',bouquetId).order('display_order',{ascending:true}),
+    supabaseClient.from('ready_made_bouquet_production_settings').select('*').eq('bouquet_id',bouquetId).maybeSingle()
+  ]);
+  const error = bouquetResult.error || recipeResult.error || productionResult.error;
+  if (error) { readyMadeSetStatus('โหลดสูตรเพื่อแก้ไขไม่สำเร็จ: ' + error.message,true); return; }
+  const bouquet = bouquetResult.data;
+  const setting = productionResult.data || {};
+  document.getElementById('ready-made-id').value = bouquet.id;
+  document.getElementById('ready-made-name').value = bouquet.name || '';
+  document.getElementById('ready-made-slug').value = bouquet.slug || '';
+  document.getElementById('ready-made-price').value = bouquet.retail_price ?? '';
+  document.getElementById('ready-made-display-order').value = bouquet.display_order ?? 0;
+  document.getElementById('ready-made-description').value = bouquet.description || '';
+  document.getElementById('ready-made-image-url').value = bouquet.image_url || '';
+  document.getElementById('ready-made-assembly-minutes').value = setting.assembly_standard_minutes || '';
+  document.getElementById('ready-made-assembly-stage').value = setting.assembly_stage_name || 'ประกอบช่อสำเร็จรูป';
+  document.getElementById('ready-made-active').checked = !!bouquet.is_active;
+  document.getElementById('ready-made-recipe-rows').innerHTML = '';
+  (recipeResult.data || []).forEach(item => addReadyMadeRecipeRow(item));
+  if (!(recipeResult.data || []).length) addReadyMadeRecipeRow();
+  updateReadyMadeCostPreview();
+  readyMadeSetStatus('กำลังแก้ไข ' + bouquet.name);
+  document.getElementById('ready-made-bouquet-form').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function saveReadyMadeBouquet(event) {
+  event.preventDefault();
+  const rows = [...document.querySelectorAll('#ready-made-recipe-rows .ready-made-recipe-row')];
+  const recipeItems = rows.map((row,index) => ({
+    flower_id: Number(row.querySelector('[data-field="flower_id"]')?.value),
+    size: row.querySelector('[data-field="size"]')?.value || '',
+    color: row.querySelector('[data-field="color"]')?.value || '',
+    quantity: Number(row.querySelector('[data-field="quantity"]')?.value),
+    unit_cost: Number(row.querySelector('[data-field="unit_cost"]')?.value),
+    display_order: index
+  }));
+  const recipeForValidation = recipeItems.map(item => {
+    const flower = readyMadeFlowerCatalog.find(row => Number(row.id) === item.flower_id);
+    return {...item, flower_slug: flower?.slug || ''};
+  });
+  try {
+    const domain = await getReadyMadeDomain();
+    const validation = domain.validateReadyMadeRecipe({
+      name: document.getElementById('ready-made-name').value.trim(),
+      slug: document.getElementById('ready-made-slug').value.trim(),
+      retail_price: document.getElementById('ready-made-price').value,
+      recipe_version: 1
+    }, recipeForValidation, readyMadeFlowerCatalog);
+    if (!validation.valid) {
+      readyMadeSetStatus('กรุณาตรวจสอบชื่อ ราคา และสูตรดอกไม้ให้ครบ (รวมถึงสีของดอกไม้ที่มีหลายสี)',true);
+      return;
+    }
+    readyMadeSetStatus('กำลังบันทึกช่อและสูตร...');
+    const payload = {
+      id: document.getElementById('ready-made-id').value || null,
+      name: document.getElementById('ready-made-name').value.trim(),
+      slug: document.getElementById('ready-made-slug').value.trim(),
+      description: document.getElementById('ready-made-description').value.trim(),
+      image_url: document.getElementById('ready-made-image-url').value.trim() || null,
+      retail_price: Number(document.getElementById('ready-made-price').value),
+      display_order: Number(document.getElementById('ready-made-display-order').value) || 0,
+      is_active: document.getElementById('ready-made-active').checked
+    };
+    const production = {
+      assembly_standard_minutes: Number(document.getElementById('ready-made-assembly-minutes').value),
+      assembly_stage_name: document.getElementById('ready-made-assembly-stage').value.trim() || 'ประกอบช่อสำเร็จรูป'
+    };
+    const {data,error} = await supabaseClient.rpc('save_ready_made_bouquet',{
+      p_bouquet:payload,p_recipe_items:recipeItems,p_production:production
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error('บันทึกข้อมูลไม่สำเร็จ');
+    readyMadeSetStatus('บันทึกช่อสำเร็จแล้ว · สูตร v' + data.recipe_version);
+    resetReadyMadeBouquetForm();
+    await loadReadyMadeBouquetAdmin();
+  } catch (error) {
+    readyMadeSetStatus('บันทึกไม่สำเร็จ: ' + (error.message || error),true);
+  }
+}
+/* ===== END READY-MADE BOUQUET ADMIN ===== */
+
 
 // ==========================================
 // RESTORE OWNER ADMIN SESSION
