@@ -186,6 +186,9 @@ await checkPage('admin.html', async (page, appRequests) => {
 await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
+  if (await page.locator('#pp-daily-missions').count() !== 1) throw new Error('Production Planner daily mission checklist is missing');
+  if (!(await page.locator('script[src="production-missions.js"]').count())) throw new Error('Production mission logic is not loaded');
+  if (await page.evaluate(() => typeof window.RavveeProductionMissions?.buildDailyMissions) !== 'function') throw new Error('Production mission builder is unavailable');
   if (!(await page.locator('button[onclick*="admin.html"]').count())) throw new Error('Planner has no Admin Dashboard navigation button');
   if (!(await page.locator('button[onclick*="index.html"]').count())) throw new Error('Planner has no storefront navigation button');
 });
