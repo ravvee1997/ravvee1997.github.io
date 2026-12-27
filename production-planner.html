@@ -530,6 +530,50 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
  .pp-finished-stock-tools input{width:100%;max-width:none}
 }
 
+
+/* ===== DAILY PRODUCTION MISSIONS ===== */
+.pp-missions-panel{margin:18px 0 24px;padding:18px;border:1px solid var(--pp-line);border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fcfaf7 100%)}
+.pp-mission-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.pp-mission-heading h3{margin:0!important}
+.pp-mission-heading h3:before{display:none!important}
+.pp-mission-heading p{margin:5px 0 0}
+.pp-mission-streak{flex:0 0 auto;min-width:92px;padding:8px 12px;border:1px solid #d9c9bc;border-radius:12px;background:#f7f0eb;text-align:center}
+.pp-mission-streak strong{display:block;color:#806d62;font-size:18px;font-variant-numeric:tabular-nums}
+.pp-mission-streak small{display:block;color:var(--pp-muted);font-size:10px}
+.pp-mission-progress{display:grid;grid-template-columns:auto minmax(80px,1fr);align-items:center;gap:12px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--pp-line);border-radius:12px;background:#fff}
+.pp-mission-progress strong{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.pp-mission-progress small{display:block;color:var(--pp-muted);font-size:10px;margin-top:3px}
+.pp-mission-progress .pp-progress-track{height:8px;background:#eee7e0}
+.pp-mission-progress .pp-progress-fill{background:linear-gradient(90deg,#9bb59a,#718b73)}
+.pp-mission-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px}
+.pp-mission-column{min-width:0}
+.pp-mission-column h4{margin:0 0 9px;font-size:12px;font-weight:650;color:#75695f}
+.pp-mission-product{padding:10px 11px;margin:7px 0;border:1px solid var(--pp-line);border-radius:11px;background:#fff}
+.pp-mission-product-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pp-mission-product strong{font-size:12px;line-height:1.45}
+.pp-mission-product small{display:block;color:var(--pp-muted);font-size:10px;line-height:1.45;margin-top:3px}
+.pp-mission-product-count{flex:0 0 auto;font-size:11px;font-weight:650;color:var(--pp-green);white-space:nowrap}
+.pp-mission-product .pp-progress-track{height:5px;margin-top:8px;background:#eee7e0}
+.pp-mission-product .pp-progress-fill{background:#89a88b}
+.pp-mission-order{margin:7px 0;border:1px solid var(--pp-line);border-radius:11px;background:#fff;overflow:hidden}
+.pp-mission-order summary{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 11px;cursor:pointer;list-style:none}
+.pp-mission-order summary::-webkit-details-marker{display:none}
+.pp-mission-order summary strong{display:block;font-size:11px}
+.pp-mission-order summary small{display:block;color:var(--pp-muted);font-size:10px;margin-top:3px}
+.pp-mission-order-count{font-size:11px;font-weight:650;color:var(--pp-green);white-space:nowrap}
+.pp-mission-order-body{padding:0 11px 10px;border-top:1px solid #f0ebe6}
+.pp-mission-item{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #f2ede8;font-size:11px}
+.pp-mission-item:last-child{border-bottom:0}
+.pp-mission-check{flex:0 0 19px;width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:#f1eee9;color:#887d74;font-size:12px;font-weight:800}
+.pp-mission-check.is-done{background:#e7f0e5;color:#5d8a61}
+.pp-mission-item-main{flex:1;min-width:0}
+.pp-mission-item-main strong{display:block;font-size:11px;font-weight:600;line-height:1.45}
+.pp-mission-item-main small{display:block;color:var(--pp-muted);font-size:10px;margin-top:2px}
+.pp-mission-empty{padding:14px 10px;border:1px dashed var(--pp-line);border-radius:10px;color:var(--pp-muted);font-size:11px;text-align:center;background:#fcfaf8}
+.pp-mission-streak-note{margin:10px 0 0;color:var(--pp-muted);font-size:10px;line-height:1.5}
+@media(max-width:800px){.pp-mission-columns{grid-template-columns:1fr}}
+@media(max-width:520px){.pp-missions-panel{padding:13px}.pp-mission-heading{gap:8px}.pp-mission-streak{min-width:78px;padding:7px 8px}.pp-mission-progress{grid-template-columns:1fr;gap:8px}}
+
 </style></head><body>
 <header>
   <div class="pp-header-brand"><strong>ravvee1997</strong><div class="note">HANDMADE BEADED FLOWERS · PRODUCTION PLANNER</div></div>
@@ -538,6 +582,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
       <button type="button" id="pp-menu-toggle" class="pp-header-button" aria-expanded="false" aria-controls="pp-menu-panel" onclick="ppToggleHeaderMenu()">☰ <span>เมนู</span></button>
       <nav id="pp-menu-panel" class="pp-header-popup pp-menu-panel" hidden aria-label="เมนูทางลัด">
         <strong class="pp-popup-title">ทางลัด Production Planner</strong>
+        <button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button>
         <button type="button" onclick="ppNavigateToSection('pp-active-sessions')">⏱ Production Planner-Timer</button>
         <button type="button" onclick="ppNavigateToSection('pp-orders-section')">▤ คิวคำสั่งผลิต</button>
         <button type="button" onclick="ppNavigateToSection('pp-stock-section')">✿ งานผลิตสต๊อก</button>
@@ -581,7 +626,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <button type="button" onclick="loadProductionPlanner()">รีเฟรชข้อมูล</button>
     <span id="production-planner-status" class="note" aria-live="polite"></span>
   </div>
-  <nav class="pp-quick-nav"><button type="button" onclick="ppScrollToActiveTimer()">⏱ Timer</button><button type="button" onclick="ppScrollToCalendar()">▦ ปฏิทิน</button><button type="button" onclick="ppShowFinishedStockPage(true)">✿ สินค้าสำเร็จรูป <span id="pp-quick-stock-count">0</span></button></nav>
+  <nav class="pp-quick-nav"><button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button><button type="button" onclick="ppScrollToActiveTimer()">⏱ Timer</button><button type="button" onclick="ppScrollToCalendar()">▦ ปฏิทิน</button><button type="button" onclick="ppShowFinishedStockPage(true)">✿ สินค้าสำเร็จรูป <span id="pp-quick-stock-count">0</span></button></nav>
   <div id="production-planner-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">
     <div class="panel"><strong>คิวผลิต</strong><div id="pp-count-orders">—</div></div>
     <div class="panel"><strong>ขั้นตอนทั้งหมด</strong><div id="pp-count-tasks">—</div></div>
@@ -589,6 +634,11 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
     <div class="panel"><strong>สินค้าสำเร็จรูปในสต๊อก</strong><div id="pp-count-stock">—</div></div>
   </div>
+  <section id="pp-daily-missions" class="pp-dashboard-panel pp-missions-panel">
+    <div class="pp-mission-heading"><div><h3>ภารกิจประจำวัน</h3><p class="note">เช็กลิสต์จากตารางผลิตจริง · แยกตามออเดอร์และสรุปจำนวนชิ้นตามสินค้า</p></div><div class="pp-mission-streak"><strong id="pp-mission-streak">0 วัน</strong><small>Daily Streak</small></div></div>
+    <div class="pp-mission-progress"><div><strong id="pp-mission-progress-count">— / —</strong><small id="pp-mission-progress-label">ภารกิจที่เสร็จแล้ว</small></div><div class="pp-progress-track"><div id="pp-mission-progress-fill" class="pp-progress-fill" style="width:0%"></div></div></div>
+    <div class="pp-mission-columns"><div class="pp-mission-column"><h4>สรุปจำนวนชิ้นที่ต้องทำวันนี้</h4><div id="pp-mission-products"><div class="pp-mission-empty">กำลังสรุปภารกิจ…</div></div><p id="pp-mission-streak-note" class="pp-mission-streak-note"></p></div><div class="pp-mission-column"><h4>เช็กลิสต์แยกตามออเดอร์</h4><div id="pp-mission-orders"><div class="pp-mission-empty">กำลังโหลด…</div></div></div></div>
+  </section>
   <section id="pp-active-timer-section" class="pp-dashboard-panel pp-active-panel">
     <h3 style="margin-top:4px">Timer ที่กำลังทำงาน</h3>
   <div id="pp-active-sessions" class="panel">ยังไม่มีข้อมูล Timer</div>
@@ -680,7 +730,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
   </section>
   <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="production-missions.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY='sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
 const OWNER_UID='3ee2f38f-0070-476f-b8fc-a15d7c20816c';
@@ -1319,6 +1369,69 @@ async function loadProductionPlanner() {
     if (status) status.textContent = "โหลดไม่สำเร็จ: " + (error.message || error);
   }
 }
+
+function ppRenderDailyMissions(data) {
+  const today = ppIsoDate(ppBangkokTodayDate());
+  const result = window.RavveeProductionMissions?.buildDailyMissions(data, today);
+  const progress = document.getElementById("pp-mission-progress-count");
+  const progressLabel = document.getElementById("pp-mission-progress-label");
+  const progressFill = document.getElementById("pp-mission-progress-fill");
+  const streak = document.getElementById("pp-mission-streak");
+  const productsBox = document.getElementById("pp-mission-products");
+  const ordersBox = document.getElementById("pp-mission-orders");
+  const streakNote = document.getElementById("pp-mission-streak-note");
+  if (!result) {
+    if (productsBox) productsBox.innerHTML = '<div class="pp-mission-empty">ยังโหลดข้อมูลภารกิจไม่ได้</div>';
+    if (ordersBox) ordersBox.innerHTML = '<div class="pp-mission-empty">ยังโหลดข้อมูลภารกิจไม่ได้</div>';
+    return;
+  }
+  const percent = result.total ? Math.round(result.completed / result.total * 100) : 0;
+  if (progress) progress.textContent = result.completed + " / " + result.total;
+  if (progressLabel) progressLabel.textContent = result.todayState === "complete"
+    ? "ทำครบทุกภารกิจวันนี้แล้ว"
+    : result.todayState === "no_missions" ? "วันนี้ไม่มีภารกิจตามตารางผลิต" : "ภารกิจที่เสร็จแล้ว";
+  if (progressFill) progressFill.style.width = percent + "%";
+  if (streak) streak.textContent = result.streak + " วัน";
+  if (streakNote) streakNote.textContent = result.streak
+    ? "สถิติภารกิจครบต่อเนื่องล่าสุดถึง " + result.streakLastDate + " · นับเฉพาะวันที่มีภารกิจตามแผน"
+    : "เริ่มนับ Daily Streak เมื่อทำภารกิจตามแผนครบทั้งวัน";
+  const productHtml = result.products.map(item => {
+    const pct = item.total ? Math.round(item.completed / item.total * 100) : 0;
+    const details = [item.size, item.color, item.stageName].filter(Boolean).map(ppEscape).join(" · ");
+    return '<div class="pp-mission-product"><div class="pp-mission-product-top"><div><strong>' +
+      ppEscape(item.productName) + '</strong><small>' + details + '</small></div><span class="pp-mission-product-count">' +
+      item.completed + '/' + item.total + ' ชิ้น</span></div><div class="pp-progress-track"><div class="pp-progress-fill" style="width:' +
+      pct + '%"></div></div></div>';
+  }).join("");
+  const supportCount = result.missions.filter(item => item.type === "final_qc" || item.type === "packing").length;
+  const supportDone = result.missions.filter(item => (item.type === "final_qc" || item.type === "packing") && item.completed).length;
+  if (productsBox) {
+    productsBox.innerHTML = productHtml || '<div class="pp-mission-empty">ไม่มีขั้นตอนผลิตสินค้าในตารางวันนี้</div>';
+    if (supportCount) productsBox.innerHTML += '<p class="pp-mission-streak-note">งาน QC / แพ็ก: เสร็จแล้ว ' + supportDone + '/' + supportCount + ' รายการ</p>';
+  }
+  const orderHtml = result.orders.map(order => {
+    const items = order.missions.map(item => {
+      const label = item.type === "production"
+        ? ppEscape(item.stageName) + ' · ' + ppEscape(item.productName)
+        : ppEscape(item.productName);
+      const meta = item.type === "production"
+        ? [item.size, item.color, item.workpieceNo ? "ชิ้น #" + item.workpieceNo : ""].filter(Boolean).map(ppEscape).join(" · ")
+        : item.type === "final_qc" ? "ตรวจคุณภาพก่อนแพ็ก" : "เตรียมสินค้าเพื่อจัดส่ง";
+      const state = item.completed ? "เสร็จแล้ว" : item.taskStatus === "in_progress" ? "กำลังทำ" : "รอทำ";
+      return '<div class="pp-mission-item"><span class="pp-mission-check ' + (item.completed ? 'is-done' : '') + '">' +
+        (item.completed ? '✓' : '○') + '</span><div class="pp-mission-item-main"><strong>' + label +
+        '</strong><small>' + meta + (meta ? ' · ' : '') + state + '</small></div></div>';
+    }).join("");
+    const pct = order.total ? Math.round(order.completed / order.total * 100) : 0;
+    return '<details class="pp-mission-order" ' + (order.completed < order.total ? 'open' : '') + '><summary><span><strong>' +
+      ppEscape(order.orderLabel) + '</strong><small>' + ppEscape(order.productionLabel) +
+      (order.dueDate ? ' · กำหนดส่ง ' + ppEscape(order.dueDate) : '') + '</small></span><span class="pp-mission-order-count">' +
+      order.completed + '/' + order.total + '</span></summary><div class="pp-mission-order-body"><div class="pp-progress-track"><div class="pp-progress-fill" style="width:' +
+      pct + '%"></div></div>' + items + '</div></details>';
+  }).join("");
+  if (ordersBox) ordersBox.innerHTML = orderHtml || '<div class="pp-mission-empty">วันนี้ยังไม่มีออเดอร์หรือคิวสต๊อกที่ต้องทำ</div>';
+}
+
 function renderProductionPlanner() {
   const d = productionPlannerData || {};
   const orders = d.production_orders || [];
@@ -1339,6 +1452,8 @@ function renderProductionPlanner() {
   const qc=document.getElementById("pp-quick-stock-count"); if(qc)qc.textContent=finishedStock.filter(x=>x.stock_status==="in_stock").length;
   const sc=document.getElementById("pp-stock-queue-count"); if(sc)sc.textContent=stockBatches.length+" Batch";
   const fs=document.getElementById("pp-finished-stock-summary"); if(fs)fs.textContent=finishedStock.length+" ชิ้นทั้งหมด · พร้อมขาย "+finishedStock.filter(x=>x.stock_status==="in_stock").length+" ชิ้น";
+
+  ppRenderDailyMissions(d);
 
   const ordersList = document.getElementById("pp-orders-list");
   const customerOrders = orders.filter(order => order.production_kind !== 'stock');
