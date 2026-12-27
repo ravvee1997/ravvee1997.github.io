@@ -12,7 +12,18 @@ CREATE OR REPLACE FUNCTION public.save_product_set_image_gallery(p_set_id uuid,p
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
 BEGIN
  IF auth.uid() IS DISTINCT FROM '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid THEN RAISE EXCEPTION 'owner access required' USING ERRCODE='42501'; END IF;
- IF jsonb_typeof(p_image_gallery)<>'array' OR jsonb_array_length(p_image_gallery)>20 OR EXISTS(SELECT 1 FROM jsonb_array_elements_text(p_image_gallery) x(url) WHERE url !~ '^https://[^/]+/storage/v1/object/public/flower-images/product-sets/') THEN RAISE EXCEPTION 'invalid product set image gallery'; END IF;
+ IF p_set_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.product_sets WHERE id=p_set_id) THEN
+  RAISE EXCEPTION 'product_set_not_found';
+ END IF;
+ IF p_image_gallery IS NULL OR jsonb_typeof(p_image_gallery) IS DISTINCT FROM 'array' THEN
+  RAISE EXCEPTION 'invalid product set image gallery';
+ END IF;
+ IF jsonb_array_length(p_image_gallery)>20 THEN
+  RAISE EXCEPTION 'product set gallery limit exceeded';
+ END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements_text(p_image_gallery) x(url) WHERE url !~ '^https://[^/]+/storage/v1/object/public/flower-images/product-sets/') THEN
+  RAISE EXCEPTION 'invalid product set image gallery';
+ END IF;
  DELETE FROM public.product_set_images WHERE product_set_id=p_set_id;
  INSERT INTO public.product_set_images(product_set_id,image_url,display_order)
  SELECT p_set_id,value,ordinality::integer-1 FROM jsonb_array_elements_text(p_image_gallery) WITH ORDINALITY;
