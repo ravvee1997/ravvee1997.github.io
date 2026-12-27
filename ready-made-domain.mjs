@@ -52,6 +52,7 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
   }
 
   const seen = new Set();
+  let totalComponentQuantity = 0;
   for (const [index, item] of recipeItems.entries()) {
     const slug = String(item?.flower_slug || "").trim();
     const size = String(item?.size || "").trim();
@@ -64,6 +65,8 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
     if (!slug || !size) errors.push(`component_${index + 1}_product_required`);
     if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 100) {
       errors.push(`component_${index + 1}_invalid_quantity`);
+    } else {
+      totalComponentQuantity += quantity;
     }
     if (
       rawUnitCost === null ||
@@ -94,6 +97,8 @@ export function validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog) {
       errors.push(`component_${index + 1}_color_unavailable`);
     }
   }
+
+  if (totalComponentQuantity > 100) errors.push('recipe_component_total_exceeds_limit');
 
   return { valid: errors.length === 0, errors };
 }
@@ -141,6 +146,7 @@ export function createReadyMadeRecipeSnapshot(
     (sum, item) => sum + item.quantity,
     0
   );
+  if (componentFlowerCountPerBouquet > 100) throw new Error('bouquet_component_total_exceeds_limit');
 
   return {
     bouquet_slug: String(bouquet.slug),
