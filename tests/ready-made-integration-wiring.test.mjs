@@ -281,3 +281,31 @@ test("Product Set dependency trigger cannot be invoked as a public RPC", () => {
   const triggerAcl = read("../supabase/migrations/20261227133000_revoke_product_set_trigger_rpc.sql");
   assert.match(triggerAcl, /REVOKE ALL ON FUNCTION public\.deactivate_dependent_product_sets\(\) FROM PUBLIC, anon, authenticated/);
 });
+
+
+const productSetLivePricingMigration = read("../supabase/migrations/20261227140000_product_set_live_pricing_and_assembly.sql");
+
+test("Product Set price follows canonical source prices and keeps manual closures closed", () => {
+  assert.match(productSetLivePricingMigration, /refresh_dependent_product_sets/);
+  assert.match(productSetLivePricingMigration, /retail_price = s\.skill_fee \+ COALESCE/);
+  assert.match(productSetLivePricingMigration, /component_version=s\.component_version\+1/);
+  assert.match(productSetLivePricingMigration, /is_active = s\.is_active AND NOT EXISTS/);
+  assert.match(productSetLivePricingMigration, /AFTER UPDATE OF is_active, colors, sizes ON public\.flowers/);
+  assert.match(productSetLivePricingMigration, /AFTER UPDATE OF is_active, retail_price, recipe_version ON public\.ready_made_bouquets/);
+});
+
+test("Product Set has a separately configured assembly stage and production readiness gate", () => {
+  assert.match(productSetLivePricingMigration, /assembly_standard_minutes integer NOT NULL DEFAULT 1/);
+  assert.match(productSetLivePricingMigration, /assembly_stage_name text NOT NULL DEFAULT 'ประกอบชุดสินค้า'/);
+  assert.match(productSetLivePricingMigration, /v_requested_active AND NOT v_production_ready/);
+  assert.match(productSetLivePricingMigration, /ready_made_bouquet_production_settings/);
+  assert.match(adminPage, /id="product-set-assembly-minutes"/);
+  assert.match(appCore, /assembly_standard_minutes:Number\(document\.getElementById\('product-set-assembly-minutes'\)\.value\)/);
+});
+
+
+test("active crafted products cannot be published without valid production stages", () => {
+  assert.match(productSetLivePricingMigration, /validate_active_crafted_product_production/);
+  assert.match(productSetLivePricingMigration, /active crafted product requires valid production stages totaling 100 percent/);
+  assert.match(productSetLivePricingMigration, /BEFORE INSERT OR UPDATE OF is_active, production_stages ON public\.crafted_products/);
+});
