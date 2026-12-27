@@ -2491,6 +2491,13 @@ function renderSavedOrderBill(order, items) {
     sub.style.fontSize = '11px';
 
     detail.appendChild(sub);
+    if (item.item_details?.bouquet_name && item.item_details?.bouquet_wrapping_slot) {
+      const linkedBouquet = document.createElement('div');
+      linkedBouquet.textContent = 'สำหรับ ' + item.item_details.bouquet_name + ' · ' + item.item_details.bouquet_wrapping_slot;
+      linkedBouquet.style.color = '#756b63';
+      linkedBouquet.style.fontSize = '11px';
+      detail.appendChild(linkedBouquet);
+    }
 
     const savedComponents = Array.isArray(item.item_details?.components) ? item.item_details.components : [];
     if (item.item_type === 'ready_made_bouquet' && savedComponents.length) {
@@ -2507,6 +2514,18 @@ function renderSavedOrderBill(order, items) {
       componentsLine.style.color = '#756b63';
       componentsLine.style.fontSize = '11px';
       detail.appendChild(componentsLine);
+      const wrappingChoices = Array.isArray(item.item_details?.wrapping_choices) ? item.item_details.wrapping_choices : [];
+      if (wrappingChoices.length) {
+        const wrappingLine = document.createElement('div');
+        wrappingLine.textContent = 'วัสดุห่อ: ' + wrappingChoices.map(choice =>
+          (choice.label || 'วัสดุห่อ') + ' · ' + (choice.material_name || '') +
+          (choice.color ? ' · ' + choice.color : '') +
+          ' × ' + Number(choice.quantity_per_bouquet || 0)
+        ).join(' / ');
+        wrappingLine.style.color = '#756b63';
+        wrappingLine.style.fontSize = '11px';
+        detail.appendChild(wrappingLine);
+      }
       if (item.item_details.customization_label) {
         const customizationTag = document.createElement('strong');
         customizationTag.textContent = item.item_details.customization_label;
