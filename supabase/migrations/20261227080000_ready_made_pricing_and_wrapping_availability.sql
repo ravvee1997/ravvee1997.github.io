@@ -88,6 +88,8 @@ BEGIN
        OR NOT EXISTS (
          SELECT 1 FROM jsonb_array_elements(COALESCE(f.sizes, '[]'::jsonb)) s
          WHERE s->>'name' = r.size
+           AND NULLIF(s->>'price','') IS NOT NULL
+           AND (s->>'price')::numeric >= 0
        )
        OR (
          jsonb_array_length(COALESCE(f.colors, '[]'::jsonb)) > 1
@@ -305,5 +307,60 @@ BEGIN
 END;
 $function$;
 
+
+-- Keep ready-made bouquet prices synchronized with the same flower-size
+-- retail prices used by the custom bouquet flow. Historical order snapshots
+-- are immutable and are not modified by this trigger.
+CREATE OR REPLACE FUNCTION public.sync_ready_made_bouquet_prices_from_flower()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.sizes IS DISTINCT FROM OLD.sizes THEN
+    UPDATE public.ready_made_bouquets b
+    SET retail_price = (
+      SELECT COALESCE(SUM(ri.quantity * (sz.value->>'price')::numeric),0)::numeric(12,2)
+      FROM public.ready_made_bouquet_recipe_items ri
+      JOIN public.flowers f ON f.id = ri.flower_id
+      CROSS JOIN LATERAL jsonb_array_elements(COALESCE(f.sizes,'[]'::jsonb)) AS sz(value)
+      WHERE ri.bouquet_id = b.id
+        AND ri.flower_id = NEW.id
+        AND sz.value->>'name' = ri.size
+    ) + (
+      SELECT COALESCE(SUM(ri.quantity * (sz.value->>'price')::numeric),0)::numeric(12,2)
+      FROM public.ready_made_bouquet_recipe_items ri
+      JOIN public.flowers f ON f.id = ri.flower_id
+      CROSS JOIN LATERAL jsonb_array_elements(COALESCE(f.sizes,'[]'::jsonb)) AS sz(value)
+      WHERE ri.bouquet_id = b.id
+        AND ri.flower_id <> NEW.id
+        AND sz.value->>'name' = ri.size
+    ),
+    updated_at = now()
+    WHERE EXISTS (
+      SELECT 1 FROM public.ready_made_bouquet_recipe_items ri
+      WHERE ri.bouquet_id = b.id AND ri.flower_id = NEW.id
+    );
+  END IF;
+
+  IF NEW.is_active IS DISTINCT FROM OLD.is_active AND NEW.is_active = false THEN
+    UPDATE public.ready_made_bouquets b
+    SET is_active = false, updated_at = now()
+    WHERE b.is_active = true
+      AND EXISTS (
+        SELECT 1 FROM public.ready_made_bouquet_recipe_items ri
+        WHERE ri.bouquet_id = b.id AND ri.flower_id = NEW.id
+      );
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS sync_ready_made_bouquet_prices_from_flower ON public.flowers;
+CREATE TRIGGER sync_ready_made_bouquet_prices_from_flower
+AFTER UPDATE OF sizes, is_active ON public.flowers
+FOR EACH ROW
+EXECUTE FUNCTION public.sync_ready_made_bouquet_prices_from_flower();
 
 COMMIT;
