@@ -46,6 +46,7 @@ test("ship-by requires all work, final QC and packing to finish before ship-by",
   input.order.due_date = "2026-12-31";
   input.transitDays = 2;
   input.calendarDays = input.calendarDays.slice(0, 3);
+  input.calendarDays[0].capacity_minutes = 300;
   const plan = rework.buildReworkPlan(input);
   assert.equal(plan.ready, false);
   assert.ok(plan.blockers.length > 0);
