@@ -27,6 +27,8 @@ test("production generation keeps legacy flower and bouquet work while adding cr
   assert.match(migration, /'crafted_product','not_eligible'/);
   assert.match(migration, /'product_set','not_eligible'/);
   assert.match(migration, /'product_set_component','not_eligible'/);
+  assert.match(migration, /production_workpiece_source_check/);
+  assert.match(migration, /source_kind='product_set_component' AND order_item_id IS NULL/);
   assert.match(migration, /product_set_workpiece_components/);
   assert.match(migration, /ready_made_bouquet_workpiece_components/);
   assert.match(migration, /product_set_task_count_mismatch/);
