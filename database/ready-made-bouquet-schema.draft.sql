@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS public.ready_made_bouquet_workpiece_components (
   bouquet_workpiece_id bigint NOT NULL
     REFERENCES public.production_workpieces(id) ON DELETE CASCADE,
   component_workpiece_id bigint NOT NULL
-    REFERENCES public.production_workpieces(id) ON DELETE RESTRICT,
+    REFERENCES public.production_workpieces(id) ON DELETE CASCADE,
   recipe_component_snapshot jsonb NOT NULL
     CHECK (jsonb_typeof(recipe_component_snapshot) = 'object'),
   created_at timestamptz NOT NULL DEFAULT now(),
