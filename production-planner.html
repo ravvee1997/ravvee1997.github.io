@@ -1471,7 +1471,8 @@ async function startProductionRework(workpieceId) {
     day.work_date + " · ผลิต " + (day.rework_minutes || 0) + " นาที" +
     (day.safety_buffer_minutes ? " · Buffer " + day.safety_buffer_minutes + " นาที" : "") +
     (day.final_qc_minutes ? " · Final QC " + day.final_qc_minutes + " นาที" : "") +
-    (day.packing_minutes ? " · Packing " + day.packing_minutes + " นาที" : "")
+    (day.packing_minutes ? " · Packing " + day.packing_minutes + " นาที" : "") +
+    " · ใช้รวม " + (day.total_used_minutes || 0) + "/" + (day.capacity_minutes || 0) + " นาที"
   ).join("\\n");
   const summary = [
     "ตรวจแผน Rework ก่อนอนุมัติ",
@@ -1851,7 +1852,7 @@ function renderProductionPlanner() {
       ? '<details class="pp-qc-history pp-rework-history"><summary>ประวัติ Rework ' + reworkHistory.length + ' ครั้ง</summary><ol>' +
         reworkHistory.map(item => {
           const summary = window.RavveeProductionRework?.summarizeReworkCase(item) || {statusLabel:item.status,reason:item.reason || "",estimatedMinutes:item.estimated_minutes || 0,actualMinutes:item.actual_minutes || 0};
-          return '<li><div class="pp-qc-history-heading"><strong>' + ppEscape(summary.statusLabel) + '</strong><time>Case #' + ppEscape(summary.id) + '</time></div>' +
+          return '<li><div class="pp-qc-history-heading"><strong>' + ppEscape(summary.statusLabel) + '</strong><time>Case #' + ppEscape(summary.id) + ' · ' + ppEscape(ppDate(summary.createdAt)) + '</time></div>' +
             '<p>' + ppEscape(summary.reason) + '</p><p class="pp-qc-history-empty-note">เวลาแผน ' + ppEscape(summary.estimatedMinutes) + ' นาที · เวลาจริง ' + ppEscape(summary.actualMinutes) + ' นาที</p></li>';
         }).join('') + '</ol></details>'
       : '';
