@@ -4249,7 +4249,7 @@ function renderCart() {
 
   if (cart.length === 0) {
     area.innerHTML =
-      '<p class="note">ยังไม่มีดอกไม้ในรายการ</p>';
+      '<p class="note">ยังไม่มีสินค้าในรายการ</p>';
   } else {
     area.innerHTML = cart.map((item, index) =>
       '<div class="cart-item">' +
@@ -4296,6 +4296,19 @@ function renderCart() {
                 : '<small>แบบต้นฉบับ</small>') +
             '</div>'
           : '') +
+        (item.item_type === 'product_set' && Array.isArray(item.component_details)
+          ? '<div class="cart-item-custom-details">' +
+              item.component_details.map(component =>
+                '<small>' +
+                String(component.product_name || 'ส่วนประกอบ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+                (component.size ? ' · ' + String(component.size).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
+                (component.color ? ' · ' + String(component.color).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '') +
+                ' × ' + Number(component.quantity || 0) +
+                '</small>'
+              ).join('') + '</div>'
+          : item.item_type === 'crafted_product'
+            ? '<div class="cart-item-custom-details"><small>สินค้าแฮนด์เมด</small></div>'
+            : '') +
 
         '<div class="cart-item-bottom">' +
           '<div class="cart-item-controls">' +
@@ -4340,14 +4353,14 @@ function removeFlower(index) {
 // ===== AUTO SHIPPING BOX SIZE =====
 function calculateShippingBoxSize() {
   // นับจำนวนดอกไม้ทั้งหมดในตะกร้า
-  const totalFlowers = cart.reduce(
-    (sum, item) => sum + (Number(item.qty) || 0) * (
-      item.item_type === 'ready_made_bouquet'
-        ? Math.max(1, Number(item.shipping_flower_count) || 1)
-        : 1
-    ),
-    0
-  );
+  const totalFlowers = cart.reduce((sum, item) => {
+    const quantity = Math.max(0, Number(item.qty) || 0);
+    if (item.item_type === 'crafted_product') return sum;
+    if (item.item_type === 'ready_made_bouquet' || item.item_type === 'product_set') {
+      return sum + quantity * Math.max(0, Number(item.shipping_flower_count) || 0);
+    }
+    return sum + quantity;
+  }, 0);
 
   if (totalFlowers === 0) return null;
 
@@ -4362,6 +4375,8 @@ function calculateShippingBoxSize() {
 function updateTotal() {
   const flowerTotalEl = document.getElementById('flowerTotal');
   const readyMadeBouquetTotalEl = document.getElementById('readyMadeBouquetTotal');
+  const craftedProductTotalEl = document.getElementById('craftedProductTotal');
+  const productSetTotalEl = document.getElementById('productSetTotal');
   const wrapTotalEl = document.getElementById('wrapTotal');
   const shippingFeeEl = document.getElementById('shippingFee');
   const grandTotalEl = document.getElementById('grandTotal');
@@ -4369,12 +4384,22 @@ function updateTotal() {
   const discountEl = document.getElementById('discountTotal');
   
   // 1. คำนวณยอดสินค้า
-  const flowerSum = cart.filter(item => item.item_type !== 'ready_made_bouquet').reduce(
+  const flowerSum = cart.filter(item => !['ready_made_bouquet','crafted_product','product_set'].includes(item.item_type)).reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
     0
   );
 
   const readyMadeBouquetSum = cart.filter(item => item.item_type === 'ready_made_bouquet').reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
+
+  const craftedProductSum = cart.filter(item => item.item_type === 'crafted_product').reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
+
+  const productSetSum = cart.filter(item => item.item_type === 'product_set').reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
     0
   );
@@ -4453,6 +4478,14 @@ shippingIslandFee = 0;
     readyMadeBouquetTotalEl.textContent = readyMadeBouquetSum.toLocaleString('th-TH');
   }
 
+  if (craftedProductTotalEl) {
+    craftedProductTotalEl.textContent = craftedProductSum.toLocaleString('th-TH');
+  }
+
+  if (productSetTotalEl) {
+    productSetTotalEl.textContent = productSetSum.toLocaleString('th-TH');
+  }
+
   if (wrapTotalEl) {
     wrapTotalEl.textContent =
       wrapSum.toLocaleString('th-TH');
@@ -4510,6 +4543,7 @@ const discountedSubtotal = Math.max(
   0,
   subtotal - billDiscountAmount
 );
+const allProductSubtotal = subtotal + craftedProductSum + productSetSum;
 
 // รีเซ็ตรูปแบบสถานะก่อนแสดงผล
 grandTotalEl.classList.remove('shipping-waiting');
@@ -4526,7 +4560,7 @@ if (cart.length && provider && !shippingReady) {
 } else {
 
   const grandTotal =
-    discountedSubtotal + (shippingReady ? shippingAmount : 0);
+    discountedSubtotal + craftedProductSum + productSetSum + (shippingReady ? shippingAmount : 0);
 
   grandTotalEl.textContent =
     grandTotal.toLocaleString('th-TH');
