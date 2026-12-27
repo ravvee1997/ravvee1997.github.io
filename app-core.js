@@ -3063,9 +3063,9 @@ function addReadyMadeRecipeRow(values = {}) {
   qtyLabel.appendChild(qtyInput);
 
   const costLabel = document.createElement('label');
-  costLabel.textContent = 'ต้นทุน/ดอก';
+  costLabel.textContent = 'ต้นทุนจริง/ดอก';
   const costInput = document.createElement('input');
-  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท'; costInput.required = true;
+  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท/ดอก'; costInput.required = true;
   if (values.unit_cost !== undefined && values.unit_cost !== null) costInput.value = String(values.unit_cost);
   costInput.dataset.field = 'unit_cost';
   costLabel.appendChild(costInput);
