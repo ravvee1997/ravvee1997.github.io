@@ -1,5 +1,10 @@
 BEGIN;
 
+CREATE INDEX IF NOT EXISTS idx_ready_made_bouquet_recipe_items_flower_id
+  ON public.ready_made_bouquet_recipe_items (flower_id);
+CREATE INDEX IF NOT EXISTS idx_ready_made_bouquet_wrapping_slots_default_material_id
+  ON public.ready_made_bouquet_wrapping_slots (default_material_id);
+
 DROP POLICY IF EXISTS ready_made_bouquets_owner_manage ON public.ready_made_bouquets;
 DROP POLICY IF EXISTS ready_made_bouquets_public_active_read ON public.ready_made_bouquets;
 
