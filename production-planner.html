@@ -1422,11 +1422,15 @@ function renderProductionPlanner() {
   if (workpieceList) workpieceList.innerHTML = workpieces.length ? workpieces.map(w => {
     const title = (w.product_name || w.product_slug || 'ดอกไม้') + ' · ' + (w.size || '-') +
       ' · ' + (ppColorName(w.color) || w.color || '-') + ' · ชิ้นที่ ' + w.unit_no;
-    const source = w.source_kind === 'ready_made_bouquet'
-      ? 'ช่อสำเร็จรูป · Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว')
-      : w.source_kind === 'bouquet_component'
-        ? 'ส่วนประกอบของ ' + (w.bouquet_parent_name || 'ช่อสำเร็จรูป') + ' · ช่อที่ ' + (w.bouquet_unit_no || '-') + ' · ชิ้นส่วนที่ ' + (w.recipe_component_snapshot?.component_instance_no || w.unit_no || '-')
-        : w.stock_batch_id ? 'งานสต๊อก Batch #' + w.stock_batch_id : 'Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว');
+    const source = w.source_kind === 'product_set'
+      ? 'ชุดสินค้า · Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว')
+      : w.source_kind === 'product_set_component'
+        ? 'ส่วนประกอบของชุด ' + (w.product_set_parent_name || 'ชุดสินค้า') + ' · ชุดที่ ' + (w.product_set_unit_no || '-') + ' · ชิ้นส่วนที่ ' + (w.component_snapshot?.component_instance_no || w.unit_no || '-')
+        : w.source_kind === 'ready_made_bouquet'
+          ? 'ช่อสำเร็จรูป · Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว')
+          : w.source_kind === 'bouquet_component'
+            ? 'ส่วนประกอบของ ' + (w.bouquet_parent_name || 'ช่อสำเร็จรูป') + ' · ช่อที่ ' + (w.bouquet_unit_no || '-') + ' · ชิ้นส่วนที่ ' + (w.recipe_component_snapshot?.component_instance_no || w.unit_no || '-')
+            : w.stock_batch_id ? 'งานสต๊อก Batch #' + w.stock_batch_id : 'Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว');
     const pieceTasks = tasks.filter(t => String(t.workpiece_id) === String(w.id));
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
     const meta = workpieceStatusMeta(w);
@@ -1441,8 +1445,20 @@ function renderProductionPlanner() {
           (component.color ? ' · ' + ppEscape(ppColorName(component.color) || component.color) : '') +
           ' · ' + ppEscape(component.workpiece_status === 'completed' ? (component.qc_status === 'passed' ? 'ผ่าน QC' : component.qc_status === 'failed' ? 'ไม่ผ่าน QC' : component.qc_status === 'rework' ? 'ต้องแก้ไข' : 'รอ QC') : component.workpiece_status === 'in_progress' ? 'กำลังผลิต' : 'รอผลิต') +
           '</span>').join('') + '</div>' : '';
+    const productSetComponentsReady = w.source_kind !== 'product_set' ||
+      (Array.isArray(w.product_set_components) && w.product_set_components.length > 0 &&
+       w.product_set_components.every(component => component.workpiece_status === 'completed' && component.qc_status === 'passed'));
+    const productSetComponentSummary = w.source_kind === 'product_set' && Array.isArray(w.product_set_components)
+      ? '<div class="pp-bouquet-components"><strong>ส่วนประกอบของชุดนี้</strong>' +
+        w.product_set_components.map(component => '<span>ชิ้นที่ ' + ppEscape(component.component_snapshot?.component_instance_no || component.component_snapshot?.bouquet_unit_no || component.unit_no || '-') + ' · ' + ppEscape(component.product_name) +
+          (component.size ? ' · ' + ppEscape(component.size) : '') +
+          ' · ' + ppEscape(component.workpiece_status === 'completed' ? (component.qc_status === 'passed' ? 'ผ่าน QC' : component.qc_status === 'failed' ? 'ไม่ผ่าน QC' : component.qc_status === 'rework' ? 'ต้องแก้ไข' : 'รอ QC') : component.workpiece_status === 'in_progress' ? 'กำลังผลิต' : 'รอผลิต') +
+          '</span>').join('') + '</div>' : '';
     const bouquetParentNote = w.source_kind === 'bouquet_component'
       ? '<small>ชิ้นส่วนของช่อ ' + ppEscape(w.bouquet_parent_name || '-') + ' · ช่อที่ ' + ppEscape(w.bouquet_unit_no || '-') + '</small>' : '';
+    const productSetParentNote = w.source_kind === 'product_set_component'
+      ? '<small>ชิ้นส่วนของชุด ' + ppEscape(w.product_set_parent_name || '-') + ' · ชุดที่ ' + ppEscape(w.product_set_unit_no || '-') + '</small>' : '';
+    const allParentComponentsReady = bouquetComponentsReady && productSetComponentsReady;
     const qcLabel = w.qc_status === "passed" ? "ผ่าน QC" : w.qc_status === "failed" ? "ไม่ผ่าน QC" :
       w.qc_status === "rework" ? "ต้องแก้ไขงาน" : "ยังไม่ผ่าน QC";
     const hasTimerHistory = sessions.some(session => pieceTasks.some(task => String(task.id) === String(session.production_task_id)));
@@ -1451,16 +1467,18 @@ function renderProductionPlanner() {
       pieceTasks.every(task => task.task_status === "pending" && !task.started_at) && !hasTimerHistory;
     const actions = canSkipStock
       ? '<div class="pp-workpiece-actions"><button type="button" class="pp-stock-skip-button" onclick="skipProductionStockWorkpiece(' + Number(w.id) + ')">ข้ามเวลา · บันทึกเป็นงานดี</button></div>'
-      : w.workpiece_status === "completed" && w.qc_status !== "passed" && bouquetComponentsReady
-        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">' + (w.source_kind === 'bouquet_component' ? 'ผ่าน QC · พร้อมประกอบช่อ' : 'ผ่าน QC · เพิ่มสต๊อก') + '</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
+      : w.workpiece_status === "completed" && w.qc_status !== "passed" && allParentComponentsReady
+        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">' + (w.source_kind === 'bouquet_component' ? 'ผ่าน QC · พร้อมประกอบช่อ' : w.source_kind === 'product_set_component' ? 'ผ่าน QC · พร้อมประกอบชุด' : (w.source_kind === 'ready_made_bouquet' && w.product_set_parent_name) ? 'ผ่าน QC · พร้อมประกอบชุด' : 'ผ่าน QC · เพิ่มสต๊อก') + '</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
         : w.source_kind === 'ready_made_bouquet' && w.workpiece_status === 'completed' && !bouquetComponentsReady
           ? '<div class="note">รอให้ส่วนประกอบทุกชิ้นผ่าน QC ก่อนตรวจช่อสำเร็จรูป</div>'
-          : '';
+          : w.source_kind === 'product_set' && w.workpiece_status === 'completed' && !productSetComponentsReady
+            ? '<div class="note">รอให้ส่วนประกอบทุกชิ้นผลิตเสร็จและผ่าน QC ก่อนตรวจชุดสินค้า</div>'
+            : '';
     return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
       imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
-      '<small>' + ppEscape(source) + '</small>' + bouquetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
+      '<small>' + ppEscape(source) + '</small>' + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
       '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
-      bouquetComponentSummary + qcNoteHtml + actions + '</article>';
+      bouquetComponentSummary + productSetComponentSummary + qcNoteHtml + actions + '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
 
   const finishedList = document.getElementById("pp-finished-stock-list");
