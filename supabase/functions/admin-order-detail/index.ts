@@ -102,6 +102,9 @@ export default {
             throw new Error('ไม่สามารถโหลดต้นทุนสูตรช่อสำเร็จรูปได้');
           }
           readyMadeBouquetSnapshots = snapshots || [];
+          if (readyMadeBouquetSnapshots.length !== bouquetItemIds.length) {
+            throw new Error('ไม่พบ snapshot สูตรและต้นทุนของช่อสำเร็จรูปครบทุกชิ้น');
+          }
         }
 
         // โหลดประวัติสถานะทั้งหมด
