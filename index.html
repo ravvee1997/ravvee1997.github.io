@@ -3361,6 +3361,18 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     <span class="summary-price"><span id="readyMadeBouquetTotal">0</span> บาท</span>
   </div>
 
+  <!-- Crafted Product Total -->
+  <div class="total">
+    <span class="summary-label">สินค้าประดิษฐ์</span>
+    <span class="summary-price"><span id="craftedProductTotal">0</span> บาท</span>
+  </div>
+
+  <!-- Product Set Total -->
+  <div class="total">
+    <span class="summary-label">ชุดสินค้า</span>
+    <span class="summary-price"><span id="productSetTotal">0</span> บาท</span>
+  </div>
+
   <!-- Wrapping Total -->
   <div class="total">
     <span class="summary-label">ค่าห่อ</span>
@@ -3477,6 +3489,8 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
 
       <div id="billFlowerItems"></div>
       <div id="billReadyMadeBouquetItems"></div>
+      <div id="billCraftedProductItems"></div>
+      <div id="billProductSetItems"></div>
       <div id="billWrappingItems"></div>
 
    <div id="billProductSubtotal" class="bill-product-summary"></div>
