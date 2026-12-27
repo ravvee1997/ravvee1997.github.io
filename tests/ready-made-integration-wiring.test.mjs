@@ -244,3 +244,34 @@ test("Product Set public catalog keeps one read policy and no direct owner table
   assert.match(rlsCleanup, /DROP POLICY IF EXISTS product_sets_owner_manage/);
   assert.match(rlsCleanup, /Future owner writes must go through explicitly owner-checked RPCs/);
 });
+
+
+const productSetAdminMigration = read("../supabase/migrations/20261227130000_product_set_admin_rpcs.sql");
+
+test("Product Set admin writes are owner-only RPCs with server-calculated component prices", () => {
+  assert.match(productSetAdminMigration, /get_product_set_admin_catalog\(\)/);
+  assert.match(productSetAdminMigration, /save_crafted_product\(p_payload jsonb\)/);
+  assert.match(productSetAdminMigration, /save_product_set\(p_payload jsonb\)/);
+  assert.match(productSetAdminMigration, /auth\.uid\(\) IS DISTINCT FROM '3ee2f38f-0070-476f-b8fc-a15d7c20816c'/);
+  assert.match(productSetAdminMigration, /v_total := v_total \+ \(v_price \* c\.quantity\)/);
+  assert.match(productSetAdminMigration, /REVOKE ALL ON FUNCTION public\.save_product_set\(jsonb\) FROM PUBLIC, anon, authenticated/);
+  assert.match(productSetAdminMigration, /GRANT EXECUTE ON FUNCTION public\.save_product_set\(jsonb\) TO authenticated/);
+});
+
+test("source deactivation disables only dependent sets and never auto-reactivates them", () => {
+  assert.match(productSetAdminMigration, /deactivate_dependent_product_sets/);
+  assert.match(productSetAdminMigration, /UPDATE public\.product_sets s SET is_active=false/);
+  assert.match(productSetAdminMigration, /OLD\.is_active IS NOT TRUE OR NEW\.is_active IS NOT FALSE/);
+  assert.match(productSetAdminMigration, /Reactivating a source never reactivates a set/);
+});
+
+test("owner admin catalog forms use the canonical product catalogs and do not enable checkout", () => {
+  assert.match(adminPage, /id="product-set-admin"/);
+  assert.match(adminPage, /id="crafted-product-form"/);
+  assert.match(adminPage, /id="product-set-form"/);
+  assert.match(appCore, /get_product_set_admin_catalog/);
+  assert.match(appCore, /save_crafted_product/);
+  assert.match(appCore, /save_product_set/);
+  assert.match(appCore, /'product-set-admin'/);
+  assert.match(adminPage, /ยังไม่เปิดให้ลูกค้าสั่งซื้อ/);
+});
