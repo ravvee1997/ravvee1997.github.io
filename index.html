@@ -4077,6 +4077,8 @@ function bottomNavGo(destination) {
     document.querySelector('.cart-summary')?.scrollIntoView({behavior:'smooth', block:'start'});
   } else if (destination === 'ready-made') {
     showReadyMadePage();
+  } else if (destination === 'handmade') {
+    showHandmadePage();
   }
 }
 // ===== END MOBILE / TABLET BOTTOM NAVIGATION =====
@@ -4086,6 +4088,7 @@ function bottomNavGo(destination) {
 function showWrappingPage() {
   document.getElementById('flower-page').hidden = true;
   document.getElementById('ready-made-page').hidden = true;
+  document.getElementById('handmade-page').hidden = true;
   document.getElementById('wrapping-page').hidden = false;
   setBottomNavActive('wrapping');
   window.scrollTo(0, 0);
@@ -4094,6 +4097,7 @@ function showWrappingPage() {
 function showFlowerPage() {
   document.getElementById('wrapping-page').hidden = true;
   document.getElementById('ready-made-page').hidden = true;
+  document.getElementById('handmade-page').hidden = true;
   document.getElementById('flower-page').hidden = false;
   setBottomNavActive('flowers');
   window.scrollTo(0, 0);
@@ -4102,9 +4106,20 @@ function showFlowerPage() {
 function showReadyMadePage() {
   document.getElementById('flower-page').hidden = true;
   document.getElementById('wrapping-page').hidden = true;
+  document.getElementById('handmade-page').hidden = true;
   document.getElementById('ready-made-page').hidden = false;
   setBottomNavActive('ready-made');
   void loadReadyMadeCatalog();
+  window.scrollTo(0, 0);
+}
+
+function showHandmadePage() {
+  document.getElementById('flower-page').hidden = true;
+  document.getElementById('wrapping-page').hidden = true;
+  document.getElementById('ready-made-page').hidden = true;
+  document.getElementById('handmade-page').hidden = false;
+  setBottomNavActive('handmade');
+  void loadCraftedSetStorefrontCatalog();
   window.scrollTo(0, 0);
 }
 // ===== END PAGE NAVIGATION =====
