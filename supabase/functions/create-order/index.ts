@@ -325,6 +325,9 @@ async function validateWrapping(
       item_details: {
         material_id: material.id,
         description: material.description || '',
+        ...(item.server_item_details && typeof item.server_item_details === 'object'
+          ? item.server_item_details
+          : {})
       },
     });
   }
@@ -342,6 +345,7 @@ async function validateWrapping(
 async function validateReadyMadeBouquets(db: any, items: any[]) {
   const result: any[] = [];
   const snapshots: any[] = [];
+  const wrappingRequests: any[] = [];
 
   for (const item of items) {
     const slug = clean(item.product_slug);
@@ -425,6 +429,108 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
       new Date().toISOString(),
       qty
     );
+
+    // Validate per-bouquet wrapping selections against the exact slots and
+    // allowed material rows configured by the owner.
+    const { data: wrappingSlots, error: wrappingSlotsError } = await db
+      .from('ready_made_bouquet_wrapping_slots')
+      .select('*')
+      .eq('bouquet_id', bouquet.id)
+      .order('display_order', { ascending: true });
+    if (wrappingSlotsError) throw new Error('โหลดตัวเลือกวัสดุห่อของช่อไม่สำเร็จ');
+
+    const requestedWrappingRows = Array.isArray(item.wrapping_choices) ? item.wrapping_choices : [];
+    const requestedWrapping = new Map<string, any>();
+    for (const choice of requestedWrappingRows) {
+      const slotId = clean(choice?.slot_id);
+      if (!slotId || requestedWrapping.has(slotId)) {
+        throw new Error(`ตัวเลือกวัสดุห่อของช่อ ${clean(bouquet.name)} ไม่ถูกต้อง`);
+      }
+      requestedWrapping.set(slotId, choice);
+    }
+    const validSlotIds = new Set((wrappingSlots || []).map((slot: any) => String(slot.id)));
+    if ([...requestedWrapping.keys()].some(id => !validSlotIds.has(id)) ||
+        requestedWrapping.size !== (wrappingSlots || []).length) {
+      throw new Error(`กรุณาเลือกวัสดุห่อให้ครบตามตัวเลือกของช่อ ${clean(bouquet.name)}`);
+    }
+
+    const wrappingSnapshot: any[] = [];
+    for (const slot of wrappingSlots || []) {
+      const choice = requestedWrapping.get(String(slot.id));
+      const materialId = Number(choice?.material_id);
+      const selectedColor = clean(choice?.color);
+      if (!Number.isSafeInteger(materialId) || materialId <= 0) {
+        throw new Error(`วัสดุห่อส่วน ${clean(slot.label)} ไม่ถูกต้อง`);
+      }
+      if (!slot.is_changeable && materialId !== Number(slot.default_material_id)) {
+        throw new Error(`วัสดุห่อส่วน ${clean(slot.label)} ไม่อนุญาตให้เปลี่ยน`);
+      }
+
+      const { data: allowedChoice, error: allowedChoiceError } = await db
+        .from('ready_made_bouquet_wrapping_choices')
+        .select('material_id')
+        .eq('slot_id', slot.id)
+        .eq('material_id', materialId)
+        .maybeSingle();
+      if (allowedChoiceError || !allowedChoice) {
+        throw new Error(`วัสดุที่เลือกไม่อยู่ในตัวเลือกของช่อ ${clean(bouquet.name)}`);
+      }
+
+      const { data: material, error: materialError } = await db
+        .from('wrapping_materials')
+        .select('id,slug,name,price,colors,is_active')
+        .eq('id', materialId)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (materialError || !material) {
+        throw new Error(`วัสดุห่อ ${clean(slot.label)} ปิดขายแล้ว กรุณาเลือกใหม่`);
+      }
+
+      const availableColors = Array.isArray(material.colors) ? material.colors : [];
+      if (availableColors.length && !availableColors.includes(selectedColor)) {
+        throw new Error(`สีวัสดุห่อส่วน ${clean(slot.label)} ไม่ถูกต้อง`);
+      }
+      if (!slot.is_changeable && selectedColor !== clean(slot.default_color)) {
+        throw new Error(`สีวัสดุห่อส่วน ${clean(slot.label)} ไม่อนุญาตให้เปลี่ยน`);
+      }
+
+      const materialPrice = numberValue(material.price);
+      const lineQuantity = Number(slot.quantity) * qty;
+      const isMaterialCustomized = materialId !== Number(slot.default_material_id);
+      const isColorCustomized = materialId === Number(slot.default_material_id) &&
+        selectedColor !== clean(slot.default_color);
+      const wrappingDetail = {
+        bouquet_slug: slug,
+        bouquet_name: clean(bouquet.name),
+        bouquet_wrapping_slot_id: slot.id,
+        bouquet_wrapping_slot: clean(slot.label)
+      };
+      wrappingRequests.push({
+        product_slug: clean(material.slug),
+        color: selectedColor,
+        quantity: lineQuantity,
+        unit: 'ชิ้น',
+        server_item_details: wrappingDetail
+      });
+      wrappingSnapshot.push({
+        slot_id: slot.id,
+        slot_key: clean(slot.slot_key),
+        label: clean(slot.label),
+        default_material_id: Number(slot.default_material_id),
+        default_color: clean(slot.default_color),
+        material_id: materialId,
+        material_slug: clean(material.slug),
+        material_name: clean(material.name),
+        color: selectedColor,
+        quantity_per_bouquet: Number(slot.quantity),
+        order_quantity: qty,
+        unit_price: materialPrice,
+        line_total: materialPrice * lineQuantity,
+        is_material_customized: isMaterialCustomized,
+        is_color_customized: isColorCustomized
+      });
+    }
+    snapshot.wrapping_components = wrappingSnapshot;
 
     // Freeze component production times and stage templates at checkout so
     // later recipe/settings edits cannot alter this order's production plan.
@@ -512,9 +618,13 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
       line_total: unitPrice * qty,
       item_details: {
         description: clean(bouquet.description),
-        customization_label: snapshot.components.some((component: any) =>
-          String(component.original_color || '') !== String(component.color || '')
-        ) ? 'ปรับแต่งสีดอกไม้' : '',
+        customization_label: [
+          ...(snapshot.components.some((component: any) =>
+            String(component.original_color || '') !== String(component.color || '')
+          ) ? ['ปรับแต่งสีดอกไม้'] : []),
+          ...(wrappingSnapshot.some((component: any) => component.is_material_customized || component.is_color_customized)
+            ? ['ปรับแต่งวัสดุห่อ'] : [])
+        ].join(' · '),
         components: snapshot.components.map((component: any) => ({
           flower_name: component.flower_name,
           flower_slug: component.flower_slug,
@@ -523,7 +633,8 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
           selected_color: component.color || '',
           quantity: Number(component.quantity || 0),
           is_color_customized: String(component.original_color || '') !== String(component.color || '')
-        }))
+        })),
+        wrapping_choices: wrappingSnapshot
       }
     });
 
@@ -540,7 +651,7 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
     });
   }
 
-  return { items: result, snapshots };
+  return { items: result, snapshots, wrappingRequests };
 }
 
 // ==========================================
@@ -709,7 +820,11 @@ export default {
         const flowerItems = await validateFlowers(db, flowers);
         const readyMadeResult = await validateReadyMadeBouquets(db, readyMadeBouquets);
         const readyMadeItems = readyMadeResult.items;
-        const wrappingItems = await validateWrapping(db, wrapping);
+        const bouquetWrappingItems = await validateWrapping(db, readyMadeResult.wrappingRequests || []);
+        const wrappingItems = [
+          ...(await validateWrapping(db, wrapping)),
+          ...bouquetWrappingItems
+        ];
 
         const allItems = [
           ...flowerItems,
