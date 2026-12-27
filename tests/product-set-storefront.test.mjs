@@ -111,3 +111,5 @@ test("server shipping maps zero flowers to S and Product Set count includes flow
   assert.ok(flowerCountStart >= 0 && shippingCalculationStart > flowerCountStart);
   assert.doesNotMatch(checkout.slice(flowerCountStart, shippingCalculationStart), /craftedItems/);
 });
+
+test('paired set cover and gallery upload flow is wired',()=>{assert.match(admin,/product-set-cover-file/);assert.match(admin,/product-set-gallery-files/);assert.match(appCore,/save_product_set_image_gallery/);assert.match(appCore,/get_product_set_image_galleries/);assert.match(appCore,/productSetUploadImage/);});
