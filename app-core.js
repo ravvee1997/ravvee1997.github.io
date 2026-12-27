@@ -4012,7 +4012,7 @@ async function saveManagedImageCrop(prefix) {
 
     if (!hasOriginalBackup) {
       status.textContent = 'กำลังสำรองภาพต้นฉบับครั้งแรก...';
-      const backupPath = 'originals/' + filename;
+      const backupPath = s.kind === 'bouquet' ? 'originals/ready-made-bouquets__' + s.storagePath.replace(/\\//g, '__') : 'originals/' + filename;
       const { error: backupError } = await supabaseClient.storage
         .from('flower-images')
         .upload(backupPath, s.originalBlob, { upsert: false, contentType: s.mimeType });
