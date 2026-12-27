@@ -338,7 +338,39 @@ AFTER UPDATE OF is_active ON public.wrapping_materials
 FOR EACH ROW
 EXECUTE FUNCTION public.disable_bouquets_when_wrapping_unavailable();
 
+CREATE OR REPLACE FUNCTION public.disable_bouquets_when_fixed_wrapping_color_unavailable()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog, public'
+AS $function$
+BEGIN
+  IF NEW.colors IS DISTINCT FROM OLD.colors THEN
+    UPDATE public.ready_made_bouquets b
+    SET is_active = false, updated_at = now()
+    WHERE b.is_active = true
+      AND EXISTS (
+        SELECT 1
+        FROM public.ready_made_bouquet_wrapping_slots s
+        WHERE s.bouquet_id = b.id
+          AND s.is_changeable = false
+          AND s.default_material_id = NEW.id
+          AND s.default_color <> ''
+          AND NOT (s.default_color = ANY(COALESCE(NEW.colors, ARRAY[]::text[])))
+      );
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS disable_bouquets_when_fixed_wrapping_color_unavailable ON public.wrapping_materials;
+CREATE TRIGGER disable_bouquets_when_fixed_wrapping_color_unavailable
+AFTER UPDATE OF colors ON public.wrapping_materials
+FOR EACH ROW
+EXECUTE FUNCTION public.disable_bouquets_when_fixed_wrapping_color_unavailable();
+
 REVOKE ALL ON FUNCTION public.disable_bouquets_when_recipe_color_unavailable() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.disable_bouquets_when_wrapping_unavailable() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.disable_bouquets_when_fixed_wrapping_color_unavailable() FROM PUBLIC, anon, authenticated;
 
 COMMIT;
