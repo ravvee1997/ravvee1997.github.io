@@ -692,7 +692,7 @@ BEGIN
   );
 
 END;
-$function$
+$function$;
 
 
 REVOKE ALL ON FUNCTION public.create_order_transaction(jsonb, jsonb, jsonb, jsonb)
@@ -1454,7 +1454,7 @@ BEGIN
   );
 
 END;
-$function$
+$function$;
 
 
 
@@ -1584,7 +1584,7 @@ begin
     'stock_added',p_result='passed' AND v_workpiece.source_kind <> 'bouquet_component','stock_id',v_stock_id
   );
 end;
-$function$
+$function$;
 
 
 
@@ -1834,7 +1834,7 @@ BEGIN
   );
 
 END;
-$function$
+$function$;
 
 
 COMMIT;
