@@ -357,6 +357,47 @@ input::placeholder{color:#998a7e}
 #production-planner-admin .pp-dashboard-panel>.pp-orders-list{grid-template-columns:1fr}
 #production-planner-admin .pp-active-panel{border-color:#496477;background:#202d35}
 #production-planner-admin .pp-active-panel #pp-active-sessions{margin:0}
+.pp-material-readiness-panel{margin:0 0 22px;padding:18px;border:1px solid #e4d9cf;border-radius:16px;background:#fffdfb;color:#2e2926}
+.pp-material-readiness-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.pp-material-readiness-head h3{margin:0 0 5px;font-size:18px}
+.pp-material-readiness-head p,.pp-material-readiness-policy{margin:0;color:#766c64;font-size:12px}
+.pp-material-readiness-stats{display:flex;gap:8px;flex-wrap:wrap}
+.pp-material-readiness-stats span{padding:7px 10px;border:1px solid #e8ded5;border-radius:9px;background:#faf6f1;font-size:12px}
+.pp-material-readiness-stats strong{margin-left:4px;font-size:16px}
+.pp-material-readiness-policy{margin:12px 0 14px;padding:9px 11px;border-radius:9px;background:#f7f2ec}
+.pp-material-order-card{margin:10px 0;padding:14px;border:1px solid #e5ddd4;border-radius:13px;background:#fff}
+.pp-material-order-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pp-material-order-card>header small,.pp-material-item-name small,.pp-material-buy-row small{display:block;color:#83786f;font-size:11px;margin-top:3px}
+.pp-material-badge{padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.pp-material-badge.ready{background:#e9f4e8;color:#356a3c}
+.pp-material-badge.pending{background:#f3eee7;color:#765d45}
+.pp-material-badge.blocked{background:#f8e9e6;color:#9a4c42}
+.pp-material-risk{margin:8px 0;color:#766c64;font-size:12px}
+.pp-material-risk.risk{color:#a4473f;font-weight:700}
+.pp-material-check-body{margin-top:10px}
+.pp-material-blockers{margin:8px 0;padding:9px 12px 9px 28px;border-radius:9px;background:#fff3ef;color:#99483e;font-size:12px}
+.pp-material-items{display:grid;gap:8px}
+.pp-material-item-row{display:grid;grid-template-columns:minmax(130px,1.3fr) minmax(100px,.7fr) minmax(110px,.7fr) minmax(120px,.8fr);gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid #eee7e0}
+.pp-material-item-name strong{font-size:13px}
+.pp-material-item-row label{display:flex;flex-direction:column;gap:4px;color:#746a62;font-size:11px}
+.pp-material-item-row input,.pp-material-item-row select{width:100%;min-width:0;min-height:34px;padding:6px 8px;border:1px solid #d9d0c8;border-radius:8px;background:#fff;color:#2e2926}
+.pp-material-shortage{font-size:12px;color:#8a5147}
+.pp-material-note{grid-column:1/-1}
+.pp-material-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pp-material-actions button{min-height:34px;padding:7px 12px}
+.pp-material-actions .pp-material-confirm{background:#3f704b;color:#fff}
+.pp-material-actions button:disabled{opacity:.45;cursor:not-allowed}
+.pp-material-empty{padding:12px;border-radius:9px;background:#f7f3ee;color:#766c64;font-size:12px}
+.pp-material-buy-list-panel{margin-top:14px;border-top:1px solid #e8ded5;padding-top:12px}
+.pp-material-buy-list-panel summary{cursor:pointer;font-weight:700;font-size:13px}
+.pp-material-buy-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee7e0;font-size:13px}
+@media(max-width:680px){
+ .pp-material-readiness-panel{padding:13px}
+ .pp-material-item-row{grid-template-columns:1fr 1fr}
+ .pp-material-item-name{grid-column:1/-1}
+ .pp-material-note{grid-column:1/-1}
+ .pp-material-buy-row{align-items:flex-start;flex-direction:column}
+}
 #production-planner-admin .pp-stock-panel .pp-stock-create-panel{margin:0 0 14px!important}
 #production-planner-admin .pp-stock-panel>h3{font-size:13px;margin:18px 0 9px}
 #production-planner-admin .pp-stock-panel>h3:before{display:none}
@@ -767,6 +808,22 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
       <div id="pp-orders-list" class="pp-orders-list"><div class="pp-orders-empty">ยังไม่มีคิวคำสั่งผลิต</div></div>
     </section>
     <section id="pp-stock-section" class="pp-dashboard-panel pp-stock-panel">
+      <div id="material-readiness" class="pp-material-readiness-panel">
+        <div class="pp-material-readiness-head">
+          <div><h3>Material Readiness Check</h3><p>ตรวจสูตรวัสดุและปริมาณที่มี ก่อนปลดล็อกการเริ่ม Timer</p></div>
+          <div class="pp-material-readiness-stats">
+            <span>พร้อม <strong id="pp-material-ready-count">0</strong></span>
+            <span>รอตรวจ <strong id="pp-material-pending-count">0</strong></span>
+            <span>ติดวัสดุ <strong id="pp-material-blocked-count">0</strong></span>
+          </div>
+        </div>
+        <p class="pp-material-readiness-policy">คิวผลิตและวันส่งจะไม่ถูกเลื่อนอัตโนมัติ · ระบบบล็อกเฉพาะการเริ่ม Timer และแจ้งความเสี่ยงเมื่อวันเริ่มงานตามแผนมาถึงแล้ว</p>
+        <div id="pp-material-readiness-orders"></div>
+        <details class="pp-material-buy-list-panel" open>
+          <summary>รายการวัตถุดิบที่ต้องซื้อ</summary>
+          <div id="pp-material-buy-list"></div>
+        </details>
+      </div>
       <div class="pp-section-heading"><div><h3>งานผลิตสต๊อก</h3><p class="note">เพิ่มงานที่ทำในระบบ หรือบันทึกงานที่ทำเสร็จนอกระบบ</p></div></div>
       <details id="pp-stock-create-panel" class="panel pp-stock-create-panel">
     <summary><span><strong>＋ เพิ่มงานผลิตสต๊อก</strong><small>ไม่ผูกกับออเดอร์ลูกค้า · เปิดเมื่อจะเพิ่มงาน</small></span><span class="pp-stock-summary-arrow">＋</span></summary>
@@ -848,7 +905,8 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
   </section>
   <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
-<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="production-rework.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="production-rework.js"></script>
+<script src="production-material-readiness.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY='sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
 const OWNER_UID='3ee2f38f-0070-476f-b8fc-a15d7c20816c';
@@ -1230,6 +1288,8 @@ function ppRenderCalendar(){
 }
 
 let productionPlannerData = null;
+let productionMaterialReadinessChecks = [];
+let productionMaterialReadinessItems = [];
 
 let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
 function ppScheduleImageUrl(item){
@@ -1573,6 +1633,7 @@ async function loadProductionPlanner() {
     productionReworkCases = reworkResult.data || [];
     productionPlannerData.production_rework_cases = productionReworkCases;
     renderProductionPlanner();
+    await loadProductionMaterialReadinessData();
     await ppLoadDueDateChangeRequests();
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
   } catch (error) {
@@ -1743,6 +1804,7 @@ function renderProductionPlanner() {
 
   ppRenderDailyMissions(d);
   ppRenderProductionPerformance(d);
+  if (typeof renderProductionMaterialReadiness === "function") renderProductionMaterialReadiness();
 
   const ordersList = document.getElementById("pp-orders-list");
   const customerOrders = orders.filter(order => order.production_kind !== 'stock');
