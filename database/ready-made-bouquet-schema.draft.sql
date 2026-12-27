@@ -441,4 +441,203 @@ REVOKE ALL ON FUNCTION public.save_ready_made_bouquet(jsonb, jsonb, jsonb)
 GRANT EXECUTE ON FUNCTION public.save_ready_made_bouquet(jsonb, jsonb, jsonb)
   TO authenticated;
 
+
+-- Backward-compatible four-argument transaction. The original three-argument
+-- overload remains available to older callers and continues to use the default
+-- zero bouquet subtotal.
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS ready_made_bouquet_subtotal numeric(12,2)
+  NOT NULL DEFAULT 0 CHECK (ready_made_bouquet_subtotal >= 0);
+
+CREATE OR REPLACE FUNCTION public.create_order_transaction(p_order jsonb, p_items jsonb, p_history jsonb, p_bouquet_snapshots jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  new_order_id BIGINT;
+  new_order_number TEXT;
+  new_tracking_token UUID;
+  v_item_row record;
+  v_snapshot jsonb;
+  v_order_item_id bigint;
+  v_snapshot_count integer := 0;
+  v_bouquet_item_count integer := 0;
+BEGIN
+
+  -- 1. บันทึกข้อมูลคำสั่งซื้อ
+  INSERT INTO public.orders (
+    order_number,
+    status,
+    recipient_name,
+    recipient_phone,
+    house_number,
+    village,
+    soi,
+    road,
+    subdistrict,
+    district,
+    province,
+    postcode,
+    customer_note,
+    shipping_provider,
+    box_size,
+    shipping_fee,
+    shipping_surcharge,
+    flower_subtotal,
+    wrapping_subtotal,
+    discount_type,
+    discount_value,
+    discount_amount,
+    product_subtotal,
+    grand_total
+  )
+  VALUES (
+    p_order->>'order_number',
+    COALESCE(p_order->>'status', 'pending'),
+    p_order->>'recipient_name',
+    p_order->>'recipient_phone',
+    p_order->>'house_number',
+    p_order->>'village',
+    p_order->>'soi',
+    p_order->>'road',
+    p_order->>'subdistrict',
+    p_order->>'district',
+    p_order->>'province',
+    p_order->>'postcode',
+    p_order->>'customer_note',
+    p_order->>'shipping_provider',
+    p_order->>'box_size',
+    (p_order->>'shipping_fee')::NUMERIC,
+    (p_order->>'shipping_surcharge')::NUMERIC,
+    (p_order->>'flower_subtotal')::NUMERIC,
+    (p_order->>'wrapping_subtotal')::NUMERIC,
+    p_order->>'discount_type',
+    (p_order->>'discount_value')::NUMERIC,
+    (p_order->>'discount_amount')::NUMERIC,
+    (p_order->>'product_subtotal')::NUMERIC,
+    (p_order->>'grand_total')::NUMERIC
+  )
+  RETURNING id, order_number, tracking_token
+  INTO new_order_id, new_order_number, new_tracking_token;
+
+
+  -- 2. บันทึกรายการสินค้า และ private recipe snapshot ใน transaction เดียว
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'service_role_only';
+  END IF;
+
+  IF jsonb_typeof(p_items) IS DISTINCT FROM 'array'
+     OR jsonb_typeof(COALESCE(p_bouquet_snapshots, '[]'::jsonb)) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'invalid_order_items_payload';
+  END IF;
+
+  SELECT COUNT(*)::integer
+  INTO v_bouquet_item_count
+  FROM jsonb_array_elements(p_items) AS item
+  WHERE item->>'item_type' = 'ready_made_bouquet';
+
+  SELECT COUNT(*)::integer
+  INTO v_snapshot_count
+  FROM jsonb_array_elements(COALESCE(p_bouquet_snapshots, '[]'::jsonb));
+
+  IF v_bouquet_item_count <> v_snapshot_count THEN
+    RAISE EXCEPTION 'bouquet_snapshot_count_mismatch';
+  END IF;
+
+  FOR v_item_row IN
+    SELECT value AS item, (ordinality - 1)::integer AS item_index
+    FROM jsonb_array_elements(p_items) WITH ORDINALITY
+  LOOP
+    INSERT INTO public.order_items (
+      order_id, item_type, product_name, product_slug, image_url,
+      size, color, quantity, unit, unit_price, line_total, item_details
+    )
+    VALUES (
+      new_order_id,
+      v_item_row.item->>'item_type',
+      v_item_row.item->>'product_name',
+      v_item_row.item->>'product_slug',
+      v_item_row.item->>'image_url',
+      v_item_row.item->>'size',
+      v_item_row.item->>'color',
+      (v_item_row.item->>'quantity')::integer,
+      v_item_row.item->>'unit',
+      (v_item_row.item->>'unit_price')::numeric,
+      (v_item_row.item->>'line_total')::numeric,
+      COALESCE(v_item_row.item->'item_details', '{}'::jsonb)
+    )
+    RETURNING id INTO v_order_item_id;
+
+    IF v_item_row.item->>'item_type' = 'ready_made_bouquet' THEN
+      SELECT value INTO v_snapshot
+      FROM jsonb_array_elements(COALESCE(p_bouquet_snapshots, '[]'::jsonb))
+      WHERE (value->>'item_index')::integer = v_item_row.item_index;
+
+      IF v_snapshot IS NULL
+         OR (v_snapshot->>'order_quantity')::integer <> (v_item_row.item->>'quantity')::integer
+         OR (v_snapshot->>'retail_price')::numeric <> (v_item_row.item->>'unit_price')::numeric
+         OR (v_snapshot->>'component_flower_count')::integer <= 0
+         OR jsonb_typeof(v_snapshot->'recipe_snapshot') IS DISTINCT FROM 'object' THEN
+        RAISE EXCEPTION 'invalid_bouquet_order_snapshot';
+      END IF;
+
+      INSERT INTO public.ready_made_bouquet_order_snapshots (
+        order_item_id, bouquet_id, recipe_version, order_quantity,
+        retail_price, retail_total, recipe_cost_per_bouquet, recipe_cost_total,
+        component_flower_count, recipe_snapshot
+      )
+      VALUES (
+        v_order_item_id,
+        (v_snapshot->>'bouquet_id')::uuid,
+        (v_snapshot->>'recipe_version')::integer,
+        (v_snapshot->>'order_quantity')::integer,
+        (v_snapshot->>'retail_price')::numeric,
+        (v_snapshot->>'retail_total')::numeric,
+        (v_snapshot->>'recipe_cost_per_bouquet')::numeric,
+        (v_snapshot->>'recipe_cost_total')::numeric,
+        (v_snapshot->>'component_flower_count')::integer,
+        v_snapshot->'recipe_snapshot'
+      );
+    END IF;
+  END LOOP;
+
+  -- 3. บันทึกประวัติสถานะเริ่มต้น
+  INSERT INTO public.order_status_history (
+    order_id,
+    status,
+    note,
+    image_url,
+    is_customer_visible
+  )
+  VALUES (
+    new_order_id,
+    COALESCE(p_history->>'status', 'pending'),
+    p_history->>'note',
+    p_history->>'image_url',
+    COALESCE(
+      (p_history->>'is_customer_visible')::BOOLEAN,
+      TRUE
+    )
+  );
+
+
+  -- 4. ส่งข้อมูลกลับ
+  RETURN jsonb_build_object(
+    'success', TRUE,
+    'order_id', new_order_id,
+    'order_number', new_order_number,
+    'tracking_token', new_tracking_token
+  );
+
+END;
+$function$
+
+
+REVOKE ALL ON FUNCTION public.create_order_transaction(jsonb, jsonb, jsonb, jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_order_transaction(jsonb, jsonb, jsonb, jsonb)
+  TO service_role;
+
 COMMIT;
