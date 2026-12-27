@@ -1,6 +1,6 @@
--- DRAFT ONLY — do not run against production until the paired checkout,
--- production-generation, QC, cancellation, and RLS changes have been reviewed.
--- This is a reviewable schema draft, not an applied Supabase migration.
+-- REFERENCE COPY — the matching migration was applied to the production Supabase project.
+-- Canonical versioned migration: supabase/migrations/20261227065905_ready_made_bouquet_core.sql
+-- Keep this file synchronized only if the versioned migration is intentionally revised.
 
 BEGIN;
 
