@@ -2933,6 +2933,11 @@ if (sectionId === 'flower-admin') {
   await loadAdminFlowers();
 }
 
+// โหลดรายการดอกไม้และสูตรเดิมก่อนแสดงตัวเลือกส่วนประกอบช่อสำเร็จรูป
+if (sectionId === 'ready-made-admin') {
+  await loadReadyMadeBouquetAdmin();
+}
+
 if ((sectionId === 'flower-upload-admin' || sectionId === 'flower-image-manager') && IS_ADMIN_PAGE) {
   await loadFlowerProducts();
 }
@@ -2982,6 +2987,7 @@ if (sectionId === 'tracking-recovery-admin') {
 
 /* ===== READY-MADE BOUQUET ADMIN ===== */
 let readyMadeFlowerCatalog = [];
+let readyMadeProductionCatalog = [];
 let readyMadeDomainPromise = null;
 
 async function getReadyMadeDomain() {
@@ -3016,6 +3022,7 @@ function readyMadeRefreshVariants(row, selectedSize = '', selectedColor = '') {
   (Array.isArray(flower.sizes) ? flower.sizes : []).forEach(size => readyMadeCreateOption(sizeSelect, size.name, size.name));
   (Array.isArray(flower.colors) ? flower.colors : []).forEach(color => readyMadeCreateOption(colorSelect, color, color));
   if (selectedSize) sizeSelect.value = selectedSize;
+  else if ((flower.sizes || []).length === 1) sizeSelect.value = flower.sizes[0].name;
   if (selectedColor) colorSelect.value = selectedColor;
   if ((flower.colors || []).length === 1 && !selectedColor) colorSelect.value = flower.colors[0];
 }
@@ -3056,9 +3063,9 @@ function addReadyMadeRecipeRow(values = {}) {
   qtyLabel.appendChild(qtyInput);
 
   const costLabel = document.createElement('label');
-  costLabel.textContent = 'ต้นทุน/ดอก';
+  costLabel.textContent = 'ต้นทุนจริง/ดอก';
   const costInput = document.createElement('input');
-  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท';
+  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท/ดอก'; costInput.required = true;
   if (values.unit_cost !== undefined && values.unit_cost !== null) costInput.value = String(values.unit_cost);
   costInput.dataset.field = 'unit_cost';
   costLabel.appendChild(costInput);
@@ -3072,6 +3079,7 @@ function addReadyMadeRecipeRow(values = {}) {
   flowerSelect.value = String(values.flower_id || '');
   readyMadeRefreshVariants(row, values.size || '', values.color || '');
   flowerSelect.addEventListener('change', () => { readyMadeRefreshVariants(row); updateReadyMadeCostPreview(); });
+  sizeSelect.addEventListener('change', updateReadyMadeCostPreview);
   qtyInput.addEventListener('input', updateReadyMadeCostPreview);
   costInput.addEventListener('input', updateReadyMadeCostPreview);
   updateReadyMadeCostPreview();
@@ -3080,6 +3088,7 @@ function addReadyMadeRecipeRow(values = {}) {
 async function uploadReadyMadeBouquetImage() {
   const fileInput = document.getElementById('ready-made-image-file');
   const file = fileInput?.files?.[0];
+  const role = document.getElementById('ready-made-image-role')?.value || 'main';
   try {
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
     if (sessionError) throw sessionError;
@@ -3091,39 +3100,121 @@ async function uploadReadyMadeBouquetImage() {
 
     const slug = document.getElementById('ready-made-slug').value.trim().toLowerCase();
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('กรุณากรอก Slug ภาษาอังกฤษก่อนอัปโหลด');
-
     const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
-    const storagePath = 'ready-made-bouquets/' + slug + '-cover.' + extension;
+    let storagePath;
+    if (role === 'main') {
+      storagePath = 'ready-made-bouquets/' + slug + '-cover.' + extension;
+    } else {
+      const folder = 'ready-made-bouquets/' + slug;
+      const { data: existing, error: listError } = await supabaseClient.storage.from('flower-images').list(folder,{limit:200});
+      if (listError) throw listError;
+      const numbers = (existing || []).map(item => {
+        const match = item.name.match(/^detail-(\d+)\./i);
+        return match ? Number(match[1]) : 0;
+      });
+      const nextNumber = Math.max(0,...numbers) + 1;
+      storagePath = folder + '/detail-' + String(nextNumber).padStart(2,'0') + '.' + extension;
+    }
+
     readyMadeSetStatus('กำลังอัปโหลดภาพช่อ...');
-    const { data, error } = await supabaseClient.storage
-      .from('flower-images')
+    const { data, error } = await supabaseClient.storage.from('flower-images')
       .upload(storagePath,file,{upsert:true,contentType:file.type});
     if (error) throw error;
     const { data: publicData } = supabaseClient.storage.from('flower-images').getPublicUrl(data.path);
-    document.getElementById('ready-made-image-url').value = publicData.publicUrl;
-    readyMadeSetStatus('อัปโหลดภาพช่อสำเร็จแล้ว');
+    if (role === 'main') document.getElementById('ready-made-image-url').value = publicData.publicUrl;
+    readyMadeSetStatus(role === 'main' ? 'อัปโหลดภาพหลักแล้ว อย่าลืมบันทึกช่อ' : 'เพิ่มภาพประกอบแล้ว');
     fileInput.value = '';
+    await loadReadyMadeBouquetImages();
   } catch (error) {
     readyMadeSetStatus('อัปโหลดภาพไม่สำเร็จ: ' + (error.message || error),true);
   }
 }
 
+async function loadReadyMadeBouquetImages() {
+  const host = document.getElementById('ready-made-image-list');
+  const slug = document.getElementById('ready-made-slug')?.value.trim().toLowerCase();
+  if (!host) return;
+  host.innerHTML = '';
+  if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
+    host.textContent = 'กรอก Slug ก่อนจัดการภาพ';
+    return;
+  }
+  try {
+    const folder = 'ready-made-bouquets/' + slug;
+    const [detailResult,rootResult] = await Promise.all([
+      supabaseClient.storage.from('flower-images').list(folder,{limit:200}),
+      supabaseClient.storage.from('flower-images').list('ready-made-bouquets',{limit:500})
+    ]);
+    if (detailResult.error) throw detailResult.error;
+    if (rootResult.error) throw rootResult.error;
+    const files = [
+      ...(rootResult.data || []).filter(item => item.name.startsWith(slug + '-cover.') && /\.(jpg|jpeg|png|webp)$/i.test(item.name)).map(file=>({file,path:'ready-made-bouquets/'+file.name})),
+      ...(detailResult.data || []).filter(item => /\.(jpg|jpeg|png|webp)$/i.test(item.name)).map(file=>({file,path:folder+'/'+file.name}))
+    ].sort((a,b)=>a.file.name.localeCompare(b.file.name));
+    if (!files.length) {
+      host.textContent = 'ยังไม่มีภาพเพิ่มเติม';
+      return;
+    }
+    files.forEach(entry => {
+      const file = entry.file, path = entry.path;
+      const url = supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl;
+      const card = document.createElement('div');
+      card.style.cssText = 'display:inline-flex;flex-direction:column;gap:6px;width:120px;margin:6px;padding:8px;border:1px solid #465159;border-radius:10px;';
+      const image = document.createElement('img');
+      image.src = withImageVersion(url); image.alt = file.name;
+      image.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;';
+      const label = document.createElement('small'); label.textContent = file.name;
+      const main = document.createElement('button');
+      main.type = 'button'; main.textContent = 'ใช้เป็นภาพหลัก';
+      main.addEventListener('click',()=>{document.getElementById('ready-made-image-url').value=url;readyMadeSetStatus('เลือกภาพหลักแล้ว อย่าลืมกดบันทึกช่อ');});
+      const crop = document.createElement('button');
+      crop.type = 'button'; crop.textContent = 'ครอปภาพ';
+      crop.addEventListener('click',()=>openManagedImageCrop('bouquet',path,url,1,'ready-made-images-status'));
+      card.append(image,label,main,crop); host.appendChild(card);
+    });
+  } catch(error) {
+    host.textContent = 'โหลดรูปเพิ่มเติมไม่สำเร็จ: ' + (error.message || error);
+  }
+}
+
+function readyMadeGetFlowerSize(flowerId, sizeName) {
+  const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(flowerId));
+  return (flower?.sizes || []).find(size => size.name === sizeName) || null;
+}
+
 function updateReadyMadeCostPreview() {
   const rows = [...document.querySelectorAll('#ready-made-recipe-rows .ready-made-recipe-row')];
-  let cost = 0;
+  let cost = 0, retailPrice = 0, componentMinutes = 0;
+  let priceComplete = rows.length > 0, costComplete = rows.length > 0, timeComplete = rows.length > 0;
   rows.forEach(row => {
+    const flowerId = Number(row.querySelector('[data-field="flower_id"]')?.value);
+    const sizeName = row.querySelector('[data-field="size"]')?.value || '';
     const quantity = Number(row.querySelector('[data-field="quantity"]')?.value);
-    const unitCost = Number(row.querySelector('[data-field="unit_cost"]')?.value);
-    if (Number.isFinite(quantity) && quantity > 0 && Number.isFinite(unitCost) && unitCost >= 0) cost += quantity * unitCost;
+    const unitCostRaw = row.querySelector('[data-field="unit_cost"]')?.value.trim();
+    const unitCost = unitCostRaw === '' ? NaN : Number(unitCostRaw);
+    const size = readyMadeGetFlowerSize(flowerId, sizeName);
+    const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === flowerId);
+    const production = readyMadeProductionCatalog.find(item => item.product_slug === flower?.slug && item.size === sizeName && item.is_active === true);
+    if (size && Number.isFinite(Number(size.price)) && Number.isFinite(quantity) && quantity > 0) retailPrice += Number(size.price) * quantity;
+    else priceComplete = false;
+    if (Number.isFinite(unitCost) && unitCost >= 0 && Number.isFinite(quantity) && quantity > 0) cost += unitCost * quantity;
+    else costComplete = false;
+    if (production && Number(production.standard_minutes) > 0 && Number.isFinite(quantity) && quantity > 0) componentMinutes += Number(production.standard_minutes) * quantity;
+    else timeComplete = false;
   });
-  const price = Number(document.getElementById('ready-made-price')?.value);
+  const priceInput = document.getElementById('ready-made-price');
+  if (priceInput) priceInput.value = priceComplete ? String(retailPrice.toFixed(2).replace(/\.00$/,'')) : '';
   const costEl = document.getElementById('ready-made-cost-preview');
   const marginEl = document.getElementById('ready-made-margin-preview');
-  if (costEl) costEl.textContent = cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
-  if (marginEl) {
-    const margin = Number.isFinite(price) ? price - cost : -cost;
-    marginEl.textContent = margin.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท';
-  }
+  const priceEl = document.getElementById('ready-made-price-preview');
+  const timeEl = document.getElementById('ready-made-component-minutes-preview');
+  const totalTimeEl = document.getElementById('ready-made-total-minutes-preview');
+  const assemblyMinutes = Number(document.getElementById('ready-made-assembly-minutes')?.value);
+  if (costEl) costEl.textContent = costComplete ? cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'กรอกต้นทุนจริงให้ครบ';
+  if (priceEl) priceEl.textContent = priceComplete ? retailPrice.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'เลือกดอกไม้และขนาดให้ครบ';
+  if (marginEl) marginEl.textContent = priceComplete && costComplete ? (retailPrice - cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'รอข้อมูลราคา/ต้นทุนให้ครบ';
+  if (timeEl) timeEl.textContent = timeComplete ? componentMinutes.toLocaleString('th-TH') + ' นาที' : 'ยังตั้งค่าเวลาให้ส่วนประกอบไม่ครบ';
+  if (totalTimeEl) totalTimeEl.textContent = timeComplete && Number.isFinite(assemblyMinutes) && assemblyMinutes > 0 ? (componentMinutes + assemblyMinutes).toLocaleString('th-TH') + ' นาที' : 'รอระบุเวลาประกอบช่อ';
 }
 
 function resetReadyMadeBouquetForm() {
@@ -3146,15 +3237,17 @@ async function loadReadyMadeBouquetAdmin() {
   readyMadeSetStatus('กำลังโหลดข้อมูลช่อสำเร็จรูป...');
   list.textContent = 'กำลังโหลด...';
   try {
-    const [bouquetResult, flowerResult, recipeResult, productionResult] = await Promise.all([
+    const [bouquetResult, flowerResult, recipeResult, productionResult, componentTimeResult] = await Promise.all([
       supabaseClient.from('ready_made_bouquets').select('*').order('display_order',{ascending:true}).order('name',{ascending:true}),
       supabaseClient.from('flowers').select('id,slug,name_th,name_en,colors,sizes,is_active').order('display_order',{ascending:true}),
       supabaseClient.from('ready_made_bouquet_recipe_items').select('*').order('display_order',{ascending:true}),
-      supabaseClient.from('ready_made_bouquet_production_settings').select('*')
+      supabaseClient.from('ready_made_bouquet_production_settings').select('*'),
+      supabaseClient.from('production_settings').select('product_slug,size,standard_minutes,is_active')
     ]);
-    const failure = [bouquetResult,flowerResult,recipeResult,productionResult].find(result => result.error);
+    const failure = [bouquetResult,flowerResult,recipeResult,productionResult,componentTimeResult].find(result => result.error);
     if (failure) throw failure.error;
     readyMadeFlowerCatalog = flowerResult.data || [];
+    readyMadeProductionCatalog = componentTimeResult.data || [];
     const bouquets = bouquetResult.data || [];
     const recipes = recipeResult.data || [];
     const production = productionResult.data || [];
@@ -3170,8 +3263,14 @@ async function loadReadyMadeBouquetAdmin() {
         card.className = 'ready-made-list-item';
         const title = document.createElement('strong');
         title.textContent = (bouquet.is_active ? '🟢 ' : '⚪ ') + bouquet.name + ' · ' + Number(bouquet.retail_price).toLocaleString('th-TH') + ' บาท';
+        const componentMinutes = parts.reduce((sum,part) => {
+          const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
+          const componentSetting = readyMadeProductionCatalog.find(item => item.product_slug === flower?.slug && item.size === part.size && item.is_active === true);
+          return sum + Number(componentSetting?.standard_minutes || 0) * Number(part.quantity || 0);
+        },0);
+        const totalMinutes = componentMinutes + Number(setting?.assembly_standard_minutes || 0);
         const details = document.createElement('p');
-        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ส่วนต่างนี้ยังไม่หักส่วนลดและค่าใช้จ่ายอื่น · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที';
+        details.textContent = 'สูตร v' + bouquet.recipe_version + ' · ต้นทุน ' + cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท/ช่อ · ส่วนต่าง ' + (Number(bouquet.retail_price)-cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท · ส่วนต่างนี้ยังไม่หักส่วนลดและค่าใช้จ่ายอื่น · ทำดอก ' + componentMinutes + ' นาที · ประกอบ ' + Number(setting?.assembly_standard_minutes || 0) + ' นาที · รวม ' + totalMinutes + ' นาที';
         const recipeText = document.createElement('p');
         recipeText.textContent = parts.map(part => {
           const flower = readyMadeFlowerCatalog.find(item => Number(item.id) === Number(part.flower_id));
@@ -3185,9 +3284,11 @@ async function loadReadyMadeBouquetAdmin() {
       });
     }
     const priceInput = document.getElementById('ready-made-price');
-    if (priceInput && !priceInput.dataset.bound) {
-      priceInput.addEventListener('input', updateReadyMadeCostPreview);
-      priceInput.dataset.bound = '1';
+    if (priceInput) priceInput.readOnly = true;
+    const assemblyInput = document.getElementById('ready-made-assembly-minutes');
+    if (assemblyInput && !assemblyInput.dataset.bound) {
+      assemblyInput.addEventListener('input', updateReadyMadeCostPreview);
+      assemblyInput.dataset.bound = '1';
     }
     if (!document.querySelector('#ready-made-recipe-rows .ready-made-recipe-row')) resetReadyMadeBouquetForm();
     readyMadeSetStatus('โหลดข้อมูลช่อสำเร็จรูปแล้ว');
@@ -3211,9 +3312,11 @@ async function editReadyMadeBouquet(bouquetId) {
   document.getElementById('ready-made-name').value = bouquet.name || '';
   document.getElementById('ready-made-slug').value = bouquet.slug || '';
   document.getElementById('ready-made-price').value = bouquet.retail_price ?? '';
+  document.getElementById('ready-made-price').readOnly = true;
   document.getElementById('ready-made-display-order').value = bouquet.display_order ?? 0;
   document.getElementById('ready-made-description').value = bouquet.description || '';
   document.getElementById('ready-made-image-url').value = bouquet.image_url || '';
+  await loadReadyMadeBouquetImages();
   document.getElementById('ready-made-assembly-minutes').value = setting.assembly_standard_minutes || '';
   document.getElementById('ready-made-assembly-stage').value = setting.assembly_stage_name || 'ประกอบช่อสำเร็จรูป';
   document.getElementById('ready-made-active').checked = !!bouquet.is_active;
@@ -3910,7 +4013,7 @@ async function saveManagedImageCrop(prefix) {
 
     if (!hasOriginalBackup) {
       status.textContent = 'กำลังสำรองภาพต้นฉบับครั้งแรก...';
-      const backupPath = 'originals/' + filename;
+      const backupPath = s.kind === 'bouquet' ? 'originals/ready-made-bouquets__' + s.storagePath.replace(/\//g, '__') : 'originals/' + filename;
       const { error: backupError } = await supabaseClient.storage
         .from('flower-images')
         .upload(backupPath, s.originalBlob, { upsert: false, contentType: s.mimeType });
@@ -3929,6 +4032,7 @@ async function saveManagedImageCrop(prefix) {
     status.textContent = 'บันทึกรูปที่ปรับแล้วเรียบร้อยค่ะ (สำรองต้นฉบับไว้ใน originals แล้ว)';
     if (s.kind === 'flower') await loadManageImages();
     else if (s.kind === 'wrapping') await loadManageWrappingImages();
+    else if (s.kind === 'bouquet') await loadReadyMadeBouquetImages();
     else if (s.kind === 'overview') {
       const slug = filename.replace(/-\d+\.(jpg|jpeg|png|webp)$/i, '');
       await loadFlowerOverviewPreview(slug);
@@ -4397,6 +4501,7 @@ async function loadWrappingMaterials() {
     const { data, error } = await supabaseClient
       .from('wrapping_materials')
       .select('*')
+      .eq('is_active', true)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -5503,7 +5608,7 @@ async function loadAdminFlowers() {
     }
 
     const title = document.createElement('span');
-    title.textContent = (flower.name_th || '') + (flower.name_en ? ' (' + flower.name_en + ')' : '');
+    title.textContent = (flower.is_active ? '' : '⏸ ปิดขาย · ') + (flower.name_th || '') + (flower.name_en ? ' (' + flower.name_en + ')' : '');
     summary.appendChild(title);
 
     const info = document.createElement('p');
@@ -5520,12 +5625,29 @@ async function loadAdminFlowers() {
     deleteButton.style.marginLeft = '8px';
     deleteButton.onclick = () => deleteFlower(flower.id);
 
+    const availabilityButton = document.createElement('button');
+    availabilityButton.type = 'button';
+    availabilityButton.textContent = flower.is_active ? 'ปิดขายบนหน้าร้าน' : 'เปิดขายบนหน้าร้าน';
+    availabilityButton.style.marginLeft = '8px';
+    availabilityButton.onclick = () => toggleFlowerAvailability(flower.id, !flower.is_active);
+
     const expanded = document.createElement('div');
     expanded.style.cssText = 'padding:10px 0 2px;';
-    expanded.append(info, editButton, deleteButton);
+    expanded.append(info, editButton, availabilityButton, deleteButton);
     item.append(summary, expanded);
     flowerList.appendChild(item);
   });
+}
+
+async function toggleFlowerAvailability(flowerId, nextActive) {
+  const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+  if (authError) { alert('ตรวจสอบสิทธิ์ไม่สำเร็จ: ' + authError.message); return; }
+  if (authData.user?.id !== OWNER_UID) { alert('เฉพาะเจ้าของร้านเท่านั้นที่เปลี่ยนสถานะขายได้'); return; }
+  const { error } = await supabaseClient.from('flowers').update({is_active:nextActive}).eq('id',flowerId);
+  if (error) { alert('เปลี่ยนสถานะขายไม่สำเร็จ: ' + error.message); return; }
+  await loadAdminFlowers();
+  await loadFlowerProducts();
+  await loadFlowerImages();
 }
 
 function editFlower(flower) {
@@ -5980,7 +6102,7 @@ async function loadAdminWrappingMaterials() {
     }
 
     const title = document.createElement('strong');
-    title.textContent = material.name || '';
+    title.textContent = (material.is_active === false ? '⏸ ปิดขาย · ' : '') + (material.name || '');
     summary.appendChild(title);
 
     const info = document.createElement('p');
@@ -5993,6 +6115,12 @@ async function loadAdminWrappingMaterials() {
     editButton.type = 'button';
     editButton.textContent = 'แก้ไข';
     editButton.onclick = () => editWrappingMaterial(material);
+
+    const availabilityButton = document.createElement('button');
+    availabilityButton.type = 'button';
+    availabilityButton.textContent = material.is_active === false ? 'เปิดขายบนหน้าร้าน' : 'ปิดขายบนหน้าร้าน';
+    availabilityButton.style.marginLeft = '8px';
+    availabilityButton.onclick = () => toggleWrappingAvailability(material.id, material.is_active === false);
 
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
@@ -6012,10 +6140,21 @@ async function loadAdminWrappingMaterials() {
       expanded.appendChild(image);
     }
 
-    expanded.append(editButton, deleteButton);
+    expanded.append(editButton, availabilityButton, deleteButton);
     item.append(summary, expanded);
     wrappingList.appendChild(item);
   });
+}
+
+async function toggleWrappingAvailability(materialId, nextActive) {
+  const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+  if (authError) { wrappingStatus.textContent = 'ตรวจสอบสิทธิ์ไม่สำเร็จ: ' + authError.message; return; }
+  if (authData.user?.id !== OWNER_UID) { wrappingStatus.textContent = 'เฉพาะเจ้าของร้านเท่านั้นที่เปลี่ยนสถานะขายได้'; return; }
+  const { error } = await supabaseClient.from('wrapping_materials').update({is_active:nextActive}).eq('id',materialId);
+  if (error) { wrappingStatus.textContent = 'เปลี่ยนสถานะขายไม่สำเร็จ: ' + error.message; return; }
+  wrappingStatus.textContent = nextActive ? 'เปิดขายวัสดุนี้แล้ว' : 'ปิดขายวัสดุนี้แล้ว';
+  await loadAdminWrappingMaterials();
+  await loadWrappingMaterials();
 }
 
 // โหลดสีของวัสดุที่เลือกในระบบจัดการรูปภาพ

@@ -3273,22 +3273,44 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 <!-- READY-MADE BOUQUET ADMIN -->
 <section id="ready-made-admin" class="admin-window" hidden>
   <h2>จัดการช่อสำเร็จรูป</h2>
-  <p class="note">กำหนดสูตรดอกไม้ ต้นทุนต่อช่อ ราคาขาย และเวลาประกอบช่อ</p>
+  <p class="note">เลือกดอกไม้จากรายการเดิม ระบบคำนวณราคาขายและเวลาผลิตดอกไม้ให้ ส่วนต้นทุนจริงและเวลาเฉพาะการประกอบช่อให้ระบุแยก</p>
   <form id="ready-made-bouquet-form" onsubmit="saveReadyMadeBouquet(event)">
     <input type="hidden" id="ready-made-id">
     <div class="ready-made-admin-grid">
       <label>ชื่อช่อ<input id="ready-made-name" type="text" required maxlength="120" placeholder="เช่น Soft Love"></label>
       <label>Slug<input id="ready-made-slug" type="text" required pattern="[a-z0-9-]+" maxlength="80" placeholder="soft-love"></label>
-      <label>ราคาขายต่อช่อ (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" required></label>
+      <label>ราคาช่อตามราคาดอกไม้เดิม (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" readonly required><small>ระบบรวมราคาขายของดอกไม้แต่ละขนาดจากข้อมูลเดิมให้อัตโนมัติ ไม่ต้องตั้งราคาซ้ำ</small></label>
       <label>ลำดับแสดงผล<input id="ready-made-display-order" type="number" step="1" value="0"></label>
       <label class="ready-made-wide">คำอธิบาย<textarea id="ready-made-description" rows="2" maxlength="1000"></textarea></label>
-      <label class="ready-made-wide">ภาพช่อสำเร็จรูป
+      <div class="ready-made-wide">
+        <label>รูปภาพช่อ (เลือกภาพหลักหรือภาพเพิ่มเติม)
+          <select id="ready-made-image-role">
+            <option value="main">ภาพหลัก / ภาพหน้าปก</option>
+            <option value="detail">ภาพเพิ่มเติม</option>
+          </select>
+        </label>
         <input id="ready-made-image-file" type="file" accept="image/jpeg,image/png,image/webp">
-        <button type="button" class="secondary" onclick="uploadReadyMadeBouquetImage()">อัปโหลดภาพไปยังพื้นที่รูปเดิม</button>
-        <small>JPG / PNG / WEBP ไม่เกิน 5 MB · ใช้ Storage bucket flower-images เดิม</small>
-      </label>
-      <label class="ready-made-wide">URL ภาพช่อ<input id="ready-made-image-url" type="url" placeholder="https://..."></label>
-      <label>เวลาประกอบต่อช่อ (นาที)<input id="ready-made-assembly-minutes" type="number" min="1" step="1" required></label>
+        <button type="button" class="secondary" onclick="uploadReadyMadeBouquetImage()">อัปโหลดรูปที่เลือก</button>
+        <small>JPG / PNG / WEBP ไม่เกิน 5 MB · ใช้ Storage bucket flower-images เดิม · ภาพเพิ่มเติมเพิ่มได้หลายภาพ</small>
+        <label style="margin-top:8px">URL ภาพหลัก<input id="ready-made-image-url" type="url" placeholder="https://..."></label>
+        <button type="button" class="secondary" onclick="loadReadyMadeBouquetImages()">โหลด/จัดการภาพเพิ่มเติม</button>
+        <div id="ready-made-image-list" class="ready-made-image-list"></div>
+        <p id="ready-made-images-status" class="note"></p>
+        <div id="bouquet-managed-crop-editor" style="display:none;margin:14px 0;padding:14px;border:1px solid #465159;border-radius:14px;background:#1b2226;">
+          <strong>ปรับครอบภาพช่อ</strong>
+          <p id="bouquet-managed-crop-ratio" class="note"></p>
+          <label for="bouquet-managed-crop-aspect">อัตราส่วนภาพ</label>
+          <select id="bouquet-managed-crop-aspect"><option value="1">1:1 · จัตุรัส</option><option value="1.3333333333">4:3 · แนวนอน</option><option value="0.75">4:3 · แนวตั้ง</option></select>
+          <canvas id="bouquet-managed-crop-canvas" style="display:block;width:100%;max-width:420px;margin:10px auto;border-radius:10px;background:#eee;touch-action:none;cursor:move;"></canvas>
+          <label for="bouquet-managed-crop-zoom">ซูมภาพ</label>
+          <input id="bouquet-managed-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%">
+          <p class="note">ลากภาพเพื่อจัดตำแหน่ง แล้วบันทึกเพื่อแทนที่ภาพนี้ (ระบบสำรองต้นฉบับไว้ใน originals)</p>
+          <button type="button" class="secondary" id="bouquet-managed-crop-reset">จัดตำแหน่งใหม่</button>
+          <button type="button" id="bouquet-managed-crop-save">บันทึกรูปที่ครอป</button>
+          <button type="button" class="secondary" id="bouquet-managed-crop-cancel">ยกเลิก</button>
+        </div>
+      </div>
+      <label>เวลาประกอบต่อช่อ (นาที)<input id="ready-made-assembly-minutes" type="number" min="1" step="1" required><small>กรอกเฉพาะเวลาในการนำดอกไม้มาประกอบเป็นช่อ</small></label>
       <label>ชื่อขั้นตอนประกอบ<input id="ready-made-assembly-stage" type="text" value="ประกอบช่อสำเร็จรูป" maxlength="120" required></label>
     </div>
     <div class="ready-made-recipe-heading">
@@ -3297,9 +3319,13 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     </div>
     <div id="ready-made-recipe-rows"></div>
     <div class="ready-made-cost-preview">
-      <span>ต้นทุนดอกไม้ต่อช่อ</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
+      <span>ราคาขายรวมจากดอกไม้เดิม</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
+      <span>ต้นทุนจริงของดอกไม้ต่อช่อ</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
       <span>ส่วนต่างก่อนค่าใช้จ่ายอื่น</span><strong id="ready-made-margin-preview">0.00 บาท</strong>
+      <span>เวลางานรวมของดอกไม้ (คำนวณอัตโนมัติ)</span><strong id="ready-made-component-minutes-preview">เลือกส่วนประกอบก่อน</strong>
+      <span>เวลางานรวม + เวลาเฉพาะการประกอบ</span><strong id="ready-made-total-minutes-preview">รอระบุเวลาประกอบช่อ</strong>
     </div>
+    <p class="note">ราคาช่อใช้มาตรฐานเดียวกับการเลือกดอกไม้ทีละดอก จึงไม่ได้ลดราคาอัตโนมัติ ส่วนต้นทุนจริงยังต้องใส่ตามต้นทุนที่ร้านทราบ เพราะฐานข้อมูลดอกไม้เดิมเก็บราคาขาย ไม่ใช่ต้นทุนผลิต · เวลาที่แสดงเป็นผลรวมเวลางานมาตรฐาน ไม่ใช่เวลาส่งมอบที่รับประกัน</p>
     <label class="ready-made-active-toggle"><input id="ready-made-active" type="checkbox"> เปิดขายบนหน้าร้าน</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
       <button type="submit">บันทึกช่อและสูตร</button>
@@ -3327,7 +3353,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 #ready-made-admin .ready-made-active-toggle{display:flex;align-items:center;gap:8px;margin-top:14px}
 #ready-made-admin .ready-made-active-toggle input{width:auto}
 #ready-made-admin .ready-made-list-item{padding:12px;margin:10px 0;border:1px solid #3c474e;border-radius:10px;background:#1b2226}
-#ready-made-admin .ready-made-list-item p{margin:5px 0;color:#c0c8cd}
+#ready-made-admin .ready-made-list-item p{margin:5px 0;color:#c0c8cd}\n#ready-made-admin .ready-made-image-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}\n#ready-made-admin .ready-made-image-list button{font-size:11px;padding:7px}
 @media(max-width:760px){#ready-made-admin .ready-made-recipe-row{grid-template-columns:repeat(2,minmax(0,1fr))}#ready-made-admin .ready-made-admin-grid{grid-template-columns:1fr}}
 </style>
 <!-- END READY-MADE BOUQUET ADMIN -->

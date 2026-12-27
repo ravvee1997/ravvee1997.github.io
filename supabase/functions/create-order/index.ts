@@ -265,6 +265,7 @@ async function validateWrapping(
       .from('wrapping_materials')
       .select('*')
       .eq('slug', slug)
+      .eq('is_active', true)
       .maybeSingle();
 
     if (error || !material) {

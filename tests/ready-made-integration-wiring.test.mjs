@@ -9,6 +9,8 @@ const archive = read("../supabase/functions/admin-order-archive/index.ts");
 const customerStatus = read("../supabase/functions/get-order-status/index.ts");
 const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
 const migration = read("../database/ready-made-bouquet-schema.draft.sql");
+const pricingMigration = read("../supabase/migrations/20261227074546_ready_made_pricing_and_wrapping_availability.sql");
+const adminPage = read("../admin.html");
 const appCore = read("../app-core.js");
 const domainHelper = read("../ready-made-domain.mjs");
 const edgeDomainHelper = read("../supabase/functions/_shared/ready-made-domain.mjs");
@@ -66,6 +68,45 @@ test("admin archive workflow remains available and excludes production/QC-incomp
 
 test("browser and Edge Function recipe helpers stay in sync", () => {
   assert.equal(edgeDomainHelper, domainHelper);
+});
+
+
+test("ready-made admin loads the existing flower catalog before recipe selection", () => {
+  assert.ok(appCore.includes("if (sectionId === 'ready-made-admin')"));
+  assert.ok(appCore.includes("await loadReadyMadeBouquetAdmin();"));
+  assert.ok(appCore.includes("readyMadeFlowerCatalog = flowerResult.data || [];"));
+  assert.ok(appCore.includes("readyMadeFlowerCatalog.filter(item => item.is_active !== false)"));
+});
+
+test("bouquet retail price and component time reuse existing flower records", () => {
+  assert.ok(appCore.includes("readyMadeGetFlowerSize"));
+  assert.ok(appCore.includes("Number(size.price)"));
+  assert.ok(appCore.includes("readyMadeProductionCatalog"));
+  assert.ok(appCore.includes("standard_minutes"));
+  assert.ok(adminPage.includes('id="ready-made-price" type="number" min="0" step="0.01" readonly'));
+  assert.ok(pricingMigration.includes("SUM(r.quantity * (sz.value->>'price')::numeric)"));
+  assert.ok(pricingMigration.includes("sync_ready_made_bouquet_prices_from_flower"));
+});
+
+test("ready-made bouquet admin supports a cover, multiple detail images and shared crop flow", () => {
+  assert.ok(adminPage.includes('id="ready-made-image-role"'));
+  assert.ok(adminPage.includes('id="ready-made-image-list"'));
+  assert.ok(adminPage.includes('id="bouquet-managed-crop-canvas"'));
+  assert.ok(appCore.includes("async function loadReadyMadeBouquetImages()"));
+  assert.ok(appCore.includes("openManagedImageCrop('bouquet'"));
+  assert.ok(storefront.includes('id="ready-made-selected-gallery"'));
+  assert.ok(storefront.includes("รูปแบบ สี และการจัดวางตามภาพตัวอย่างทั้งหมด"));
+});
+
+test("flowers and wrapping materials can be hidden from storefront without deleting records", () => {
+  assert.ok(appCore.includes("async function toggleFlowerAvailability"));
+  assert.ok(appCore.includes("async function toggleWrappingAvailability"));
+  assert.ok(checkout.includes(".from('wrapping_materials')"));
+  assert.ok(checkout.includes(".eq('is_active', true)"));
+  assert.ok(appCore.includes(".from('wrapping_materials')"));
+  assert.ok(appCore.includes(".eq('is_active', true)"));
+  assert.ok(pricingMigration.includes("ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true"));
+  assert.ok(pricingMigration.includes("SET is_active = false"));
 });
 
 test("planner shows parent bouquet, per-component identity, and component QC state", () => {
