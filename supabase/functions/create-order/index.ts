@@ -387,7 +387,7 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
       throw new Error(`สูตรช่อ ${clean(bouquet.name)} ไม่ถูกต้อง กรุณาให้ร้านตรวจสอบ`);
     }
 
-    const snapshot = createReadyMadeRecipeSnapshot(
+    const snapshot: any = createReadyMadeRecipeSnapshot(
       bouquet,
       recipeItems,
       flowerCatalog,
