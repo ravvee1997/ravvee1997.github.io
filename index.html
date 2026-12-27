@@ -3159,6 +3159,12 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     </span>
   </div>
 
+  <!-- Ready-made Bouquet Total -->
+  <div class="total">
+    <span class="summary-label">ช่อสำเร็จรูป</span>
+    <span class="summary-price"><span id="readyMadeBouquetTotal">0</span> บาท</span>
+  </div>
+
   <!-- Wrapping Total -->
   <div class="total">
     <span class="summary-label">ค่าห่อ</span>
@@ -3529,6 +3535,7 @@ async function loadReadyMadeCatalog(force = false) {
     grid.innerHTML = '';
     if (!readyMadeCatalog.length) {
       if (status) status.textContent = 'ร้านกำลังเตรียมคอลเลกชันช่อสำเร็จรูป ♡';
+      readyMadeCatalogLoaded = true;
       return;
     }
     readyMadeCatalog.forEach(bouquet => {
