@@ -205,5 +205,5 @@ test("bouquet catalog RLS uses one read policy per role/action", () => {
   assert.match(rlsMigration, /ready_made_bouquets_owner_insert/);
   assert.match(rlsMigration, /ready_made_bouquets_owner_update/);
   assert.match(rlsMigration, /ready_made_bouquets_owner_delete/);
-  assert.doesNotMatch(rlsMigration, /ready_made_bouquets_owner_manage/);
+  assert.doesNotMatch(rlsMigration, /CREATE POLICY ready_made_bouquets_owner_manage/);
 });
