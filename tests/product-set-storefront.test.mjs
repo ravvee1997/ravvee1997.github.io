@@ -13,7 +13,9 @@ const galleryMigration = read("../supabase/migrations/20261228010000_product_set
 
 test("storefront combines paired sets and separately sold products on one filterable page", () => {
   assert.ok(storefront.includes('id="handmade-page"'));
-  const handmadePage = storefront.split('id="handmade-page"')[1].split('</div> <!-- ปิด handmade-page -->')[0];
+  const handmadeStart = storefront.indexOf('id="handmade-page"');
+  const handmadeEnd = storefront.indexOf('<aside class="cart-summary">', handmadeStart);
+  const handmadePage = storefront.slice(handmadeStart, handmadeEnd);
   assert.match(handmadePage, /<nav class="shop-page-switch" aria-label="เลือกหมวดสินค้า">/);
   assert.match(handmadePage, /onclick="showFlowerPage\(\)"/);
   assert.match(handmadePage, /onclick="showWrappingPage\(\)"/);
