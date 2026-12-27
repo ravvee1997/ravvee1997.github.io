@@ -3088,6 +3088,7 @@ function addReadyMadeRecipeRow(values = {}) {
 async function uploadReadyMadeBouquetImage() {
   const fileInput = document.getElementById('ready-made-image-file');
   const file = fileInput?.files?.[0];
+  const role = document.getElementById('ready-made-image-role')?.value || 'main';
   try {
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
     if (sessionError) throw sessionError;
@@ -3099,20 +3100,73 @@ async function uploadReadyMadeBouquetImage() {
 
     const slug = document.getElementById('ready-made-slug').value.trim().toLowerCase();
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('กรุณากรอก Slug ภาษาอังกฤษก่อนอัปโหลด');
-
     const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
-    const storagePath = 'ready-made-bouquets/' + slug + '-cover.' + extension;
+    let storagePath;
+    if (role === 'main') {
+      storagePath = 'ready-made-bouquets/' + slug + '-cover.' + extension;
+    } else {
+      const folder = 'ready-made-bouquets/' + slug;
+      const { data: existing, error: listError } = await supabaseClient.storage.from('flower-images').list(folder,{limit:200});
+      if (listError) throw listError;
+      const numbers = (existing || []).map(item => {
+        const match = item.name.match(/^detail-(\\d+)\\./i);
+        return match ? Number(match[1]) : 0;
+      });
+      const nextNumber = Math.max(0,...numbers) + 1;
+      storagePath = folder + '/detail-' + String(nextNumber).padStart(2,'0') + '.' + extension;
+    }
+
     readyMadeSetStatus('กำลังอัปโหลดภาพช่อ...');
-    const { data, error } = await supabaseClient.storage
-      .from('flower-images')
+    const { data, error } = await supabaseClient.storage.from('flower-images')
       .upload(storagePath,file,{upsert:true,contentType:file.type});
     if (error) throw error;
     const { data: publicData } = supabaseClient.storage.from('flower-images').getPublicUrl(data.path);
-    document.getElementById('ready-made-image-url').value = publicData.publicUrl;
-    readyMadeSetStatus('อัปโหลดภาพช่อสำเร็จแล้ว');
+    if (role === 'main') document.getElementById('ready-made-image-url').value = publicData.publicUrl;
+    readyMadeSetStatus(role === 'main' ? 'อัปโหลดภาพหลักแล้ว อย่าลืมบันทึกช่อ' : 'เพิ่มภาพประกอบแล้ว');
     fileInput.value = '';
+    await loadReadyMadeBouquetImages();
   } catch (error) {
     readyMadeSetStatus('อัปโหลดภาพไม่สำเร็จ: ' + (error.message || error),true);
+  }
+}
+
+async function loadReadyMadeBouquetImages() {
+  const host = document.getElementById('ready-made-image-list');
+  const slug = document.getElementById('ready-made-slug')?.value.trim().toLowerCase();
+  if (!host) return;
+  host.innerHTML = '';
+  if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
+    host.textContent = 'กรอก Slug ก่อนจัดการภาพ';
+    return;
+  }
+  try {
+    const folder = 'ready-made-bouquets/' + slug;
+    const { data, error } = await supabaseClient.storage.from('flower-images').list(folder,{limit:200});
+    if (error) throw error;
+    const files = (data || []).filter(item => /\\.(jpg|jpeg|png|webp)$/i.test(item.name)).sort((a,b)=>a.name.localeCompare(b.name));
+    if (!files.length) {
+      host.textContent = 'ยังไม่มีภาพเพิ่มเติม';
+      return;
+    }
+    files.forEach(file => {
+      const path = folder + '/' + file.name;
+      const url = supabaseClient.storage.from('flower-images').getPublicUrl(path).data.publicUrl;
+      const card = document.createElement('div');
+      card.style.cssText = 'display:inline-flex;flex-direction:column;gap:6px;width:120px;margin:6px;padding:8px;border:1px solid #465159;border-radius:10px;';
+      const image = document.createElement('img');
+      image.src = withImageVersion(url); image.alt = file.name;
+      image.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;';
+      const label = document.createElement('small'); label.textContent = file.name;
+      const main = document.createElement('button');
+      main.type = 'button'; main.textContent = 'ใช้เป็นภาพหลัก';
+      main.addEventListener('click',()=>{document.getElementById('ready-made-image-url').value=url;readyMadeSetStatus('เลือกภาพหลักแล้ว อย่าลืมกดบันทึกช่อ');});
+      const crop = document.createElement('button');
+      crop.type = 'button'; crop.textContent = 'ครอปภาพ';
+      crop.addEventListener('click',()=>openManagedImageCrop('bouquet',path,url,1,'ready-made-images-status'));
+      card.append(image,label,main,crop); host.appendChild(card);
+    });
+  } catch(error) {
+    host.textContent = 'โหลดรูปเพิ่มเติมไม่สำเร็จ: ' + (error.message || error);
   }
 }
 
@@ -3969,6 +4023,7 @@ async function saveManagedImageCrop(prefix) {
     status.textContent = 'บันทึกรูปที่ปรับแล้วเรียบร้อยค่ะ (สำรองต้นฉบับไว้ใน originals แล้ว)';
     if (s.kind === 'flower') await loadManageImages();
     else if (s.kind === 'wrapping') await loadManageWrappingImages();
+    else if (s.kind === 'bouquet') await loadReadyMadeBouquetImages();
     else if (s.kind === 'overview') {
       const slug = filename.replace(/-\d+\.(jpg|jpeg|png|webp)$/i, '');
       await loadFlowerOverviewPreview(slug);
