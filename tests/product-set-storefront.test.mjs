@@ -13,7 +13,10 @@ test("storefront has a separate page for crafted products and Product Sets", () 
   assert.match(storefront, /id="handmade-page"/);
   assert.match(storefront, /id="craftedProductsGrid"/);
   assert.match(storefront, /id="productSetsGrid"/);
-  assert.match(storefront, /function showHandmadePage\(\)/);
+  assert.match(storefront, /function showHandmadePage\(section = 'crafted'\)/);
+  assert.match(storefront, /data-bottom-nav="product-sets"/);
+  assert.match(storefront, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
+  assert.match(storefront, /\.shop-page-switch\{display:none!important\}/);
   assert.match(appCore, /function loadCraftedSetStorefrontCatalog/);
   assert.match(appCore, /rpc\('get_public_product_catalog'\)/);
 });
