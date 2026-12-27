@@ -439,6 +439,11 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
       .eq('bouquet_id', bouquet.id)
       .order('display_order', { ascending: true });
     if (wrappingSlotsError) throw new Error('โหลดตัวเลือกวัสดุห่อของช่อไม่สำเร็จ');
+    const defaultMaterialIds = [...new Set((wrappingSlots || []).map((slot: any) => Number(slot.default_material_id)))];
+    const defaultMaterialsResult = defaultMaterialIds.length
+      ? await db.from('wrapping_materials').select('id,name').in('id',defaultMaterialIds)
+      : {data:[],error:null};
+    if (defaultMaterialsResult.error) throw new Error('โหลดชื่อวัสดุห่อต้นฉบับไม่สำเร็จ');
 
     const requestedWrappingRows = Array.isArray(item.wrapping_choices) ? item.wrapping_choices : [];
     const requestedWrapping = new Map<string, any>();
@@ -522,6 +527,7 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
         slot_key: clean(slot.slot_key),
         label: clean(slot.label),
         default_material_id: Number(slot.default_material_id),
+        default_material_name: clean((defaultMaterialsResult.data || []).find((row: any) => Number(row.id) === Number(slot.default_material_id))?.name),
         default_color: clean(slot.default_color),
         material_id: materialId,
         material_slug: clean(material.slug),
