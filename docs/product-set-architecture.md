@@ -42,3 +42,28 @@ A set may reuse a ready-made bouquet as a component, in which case the existing 
 - Defer the real-cost ledger, material issuing, and deeper stock accounting to the later inventory phase.
 - Do not expand the order_items item_type check or deploy set checkout until checkout, order display, archive, cancellation, and production planner support are implemented and tested together.
 - No paid Supabase branches, new paid services, or duplicate flower/wrapping catalogs.
+
+
+## Implementation phases
+
+### Phase 1 — catalog foundation (in progress)
+
+The first database layer introduces:
+
+- `crafted_products`: a separate sellable catalog for handmade non-flower items, with its own retail price and production-time/stage template fields.
+- `product_sets`: the customer-facing set catalog, storing the separate skill fee and the current calculated retail price.
+- `product_set_components`: ordered references to existing flowers, ready-made bouquets, crafted products, or wrapping materials. Component rows reference the canonical source records; they do not duplicate source catalog entries.
+- `product_set_order_snapshots`: immutable order-line snapshot storage for the future checkout integration.
+- `product_set_workpiece_components`: per-unit parent/child production links, with a uniqueness guard against assigning one physical workpiece to multiple set units.
+
+Public catalog grants expose only sale-facing fields. Recipe rows, order snapshots, and production links remain owner-only. All new tables have RLS enabled. The foundation does not expand `order_items.item_type`, change checkout, create sample products, or enable customer sales.
+
+### Remaining implementation phases
+
+1. Owner CRUD and safe price/availability calculation for crafted products and sets.
+2. Customer catalog/cart UI and server-side checkout validation, including correct flower/wrapping subtotals and atomic immutable snapshots.
+3. Customer bill, tracking, admin order detail, discounts, shipping, and archive/export support.
+4. Production generation for standalone crafted products and set parent/child workpieces, including nested ready-made bouquet components without duplicate physical workpieces.
+5. QC gates, finished-stock eligibility, cancellation completion/release rules, and full end-to-end regression tests.
+
+A set must remain unavailable for sale until every phase needed to safely process its order is deployed. No existing order or historical snapshot is to be rewritten.
