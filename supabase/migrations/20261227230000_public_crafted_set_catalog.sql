@@ -91,7 +91,7 @@ active_sets AS (
         AND CASE c.component_type
           WHEN 'flower' THEN NOT (
             f.id IS NOT NULL AND f.is_active
-            AND f.colors ? c.color
+            AND (c.color IS NULL OR f.colors ? c.color)
             AND EXISTS (
               SELECT 1 FROM jsonb_array_elements(f.sizes) AS size_row(value)
               WHERE size_row.value->>'name'=c.size
