@@ -5,7 +5,7 @@ CHECK (material_readiness_status IN ('pending','blocked','ready'));
 ALTER TABLE public.production_orders
 ALTER COLUMN material_readiness_status SET DEFAULT 'pending';
 CREATE INDEX production_orders_material_readiness_idx
-ON public.production_orders(material_readiness_status,production_status);
+ON public.production_orders(production_status,material_readiness_status);
 
 CREATE TABLE public.production_materials (
   id bigserial PRIMARY KEY,
@@ -38,8 +38,6 @@ CREATE TABLE public.production_material_recipe_versions (
 CREATE UNIQUE INDEX production_material_recipe_current_unique
 ON public.production_material_recipe_versions(product_slug,size,color)
 WHERE is_current=true;
-CREATE INDEX production_material_recipe_lookup_idx
-ON public.production_material_recipe_versions(product_slug,size,color,is_current);
 
 CREATE TABLE public.production_material_recipe_items (
   id bigserial PRIMARY KEY,
