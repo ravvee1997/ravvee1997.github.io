@@ -145,8 +145,8 @@ BEGIN
   IF v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' OR v_name = '' OR v_skill < 0 THEN
     RAISE EXCEPTION 'invalid set name, slug, or skill fee';
   END IF;
-  IF jsonb_typeof(p_payload->'components') <> 'array'
-     OR jsonb_array_length(p_payload->'components') < 1 THEN
+  IF COALESCE(jsonb_typeof(p_payload->'components'),'') <> 'array'
+     OR COALESCE(jsonb_array_length(p_payload->'components'),0) < 1 THEN
     RAISE EXCEPTION 'a set requires at least one component';
   END IF;
 
@@ -256,7 +256,7 @@ AS $$
 DECLARE
   v_column text;
 BEGIN
-  IF OLD.is_active IS DISTINCT FROM false OR NEW.is_active IS DISTINCT FROM false THEN
+  IF OLD.is_active IS NOT TRUE OR NEW.is_active IS NOT FALSE THEN
     RETURN NEW;
   END IF;
   v_column := CASE TG_TABLE_NAME
