@@ -6859,7 +6859,11 @@ function renderOrderBill() {
 
   const bouquetWrappingItems = bouquetItems.flatMap(bouquet => (bouquet.wrapping_choices || []).map(choice => ({
     name: choice.material_name || 'วัสดุห่อ',
+    default_name: choice.default_material_name || '',
     color: choice.color || '',
+    default_color: choice.default_color || '',
+    is_material_customized: !!choice.is_material_customized,
+    is_color_customized: !!choice.is_color_customized,
     qty: Number(choice.quantity || 0) * Number(bouquet.qty || 0),
     price: Number(choice.unit_price || 0),
     unit: 'ชิ้น',
@@ -6879,8 +6883,14 @@ function renderOrderBill() {
     wrappingArea.innerHTML = '<p class="note">ไม่มีรายการวัสดุห่อ</p>';
   } else {
     wrappingArea.innerHTML = allWrappingItems.map(item => {
-      const name = escapeBillHTML(item.name);
-      const color = item.color ? ' · ' + escapeBillHTML(item.color) : '';
+      const nameText = item.is_material_customized && item.default_name
+        ? item.default_name + ' → ' + item.name
+        : item.name;
+      const colorText = item.is_color_customized
+        ? item.default_color + ' → ' + item.color
+        : item.color;
+      const name = escapeBillHTML(nameText);
+      const color = colorText ? ' · ' + escapeBillHTML(colorText) : '';
       const qty = Number(item.qty || 0);
       const total = Number(item.price || 0) * qty;
       const linkedBouquet = item.bouquet_name
