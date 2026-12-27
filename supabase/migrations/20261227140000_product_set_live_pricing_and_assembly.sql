@@ -188,6 +188,43 @@ BEGIN
 END;
 $$;
 
+
+-- An active crafted product must always have a complete production template.
+CREATE OR REPLACE FUNCTION public.validate_active_crafted_product_production()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $
+BEGIN
+  IF NEW.is_active THEN
+    IF jsonb_typeof(NEW.production_stages) IS DISTINCT FROM 'array'
+       OR jsonb_array_length(NEW.production_stages)=0
+       OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(NEW.production_stages) AS x(stage)
+         WHERE jsonb_typeof(x.stage) <> 'object'
+           OR NULLIF(BTRIM(x.stage->>'stage_name'),'') IS NULL
+           OR COALESCE((x.stage->>'stage_order')::integer,0) < 1
+           OR COALESCE((x.stage->>'allocation_percent')::numeric,0) <= 0
+       )
+       OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(NEW.production_stages) AS x(stage)
+         GROUP BY (x.stage->>'stage_order')::integer HAVING COUNT(*) > 1
+       )
+       OR (SELECT COALESCE(SUM((x.stage->>'allocation_percent')::numeric),0)
+           FROM jsonb_array_elements(NEW.production_stages) AS x(stage)) <> 100 THEN
+      RAISE EXCEPTION 'active crafted product requires valid production stages totaling 100 percent';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS crafted_products_require_production_stages ON public.crafted_products;
+CREATE TRIGGER crafted_products_require_production_stages
+BEFORE INSERT OR UPDATE OF is_active, production_stages ON public.crafted_products
+FOR EACH ROW EXECUTE FUNCTION public.validate_active_crafted_product_production();
+REVOKE ALL ON FUNCTION public.validate_active_crafted_product_production() FROM PUBLIC, anon, authenticated, service_role;
+
 -- Recalculate current set prices and preserve manual availability decisions.
 -- Any invalidated source option disables only the dependent sets. Reactivation
 -- never reopens them automatically.
