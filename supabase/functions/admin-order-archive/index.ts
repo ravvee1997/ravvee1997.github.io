@@ -634,6 +634,13 @@ export default {
         workpieceIds,
         'component_workpiece_id'
       );
+      const productSetWorkpieceComponents = await getAllRowsByColumn(
+        db,
+        'product_set_workpiece_components',
+        'product_set_workpiece_id',
+        workpieceIds,
+        'component_workpiece_id'
+      );
 
       // โหลดประวัติขั้นตอนการผลิต
       const productionTaskIds = productionTasks.map(row => row.id);
@@ -703,7 +710,7 @@ export default {
         [
           'order_item_id','product_set_id','component_version','order_quantity',
           'set_unit_price','set_total','skill_fee','component_flower_count',
-          'component_snapshot','created_at'
+          'assembly_standard_minutes','assembly_stage_name','component_snapshot','created_at'
         ]
       ));
 
@@ -726,6 +733,16 @@ export default {
           'bouquet_workpiece_id',
           'component_workpiece_id',
           'recipe_component_snapshot',
+          'created_at'
+        ]
+      ));
+
+      files['product_set_workpiece_components.csv'] = strToU8(makeCSV(
+        productSetWorkpieceComponents,
+        [
+          'product_set_workpiece_id',
+          'component_workpiece_id',
+          'component_snapshot',
           'created_at'
         ]
       ));
