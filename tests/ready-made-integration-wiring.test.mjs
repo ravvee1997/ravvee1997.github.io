@@ -114,3 +114,27 @@ test("planner shows parent bouquet, per-component identity, and component QC sta
   assert.match(plannerPage, /ชิ้นส่วนที่/);
   assert.match(plannerPage, /ผ่าน QC · พร้อมประกอบช่อ/);
 });
+
+
+test("customer color choices are loaded from the shared source catalog and exposed without private costs", () => {
+  const colorOptionsMigration = read("../supabase/migrations/20261227080000_ready_made_customer_color_options.sql");
+  assert.match(colorOptionsMigration, /get_ready_made_bouquet_options/);
+  assert.match(colorOptionsMigration, /available_colors/);
+  assert.doesNotMatch(colorOptionsMigration, /unit_cost/);
+  assert.match(storefront, /get_ready_made_bouquet_options/);
+  assert.match(storefront, /selectedReadyMadeComponentColors/);
+  assert.match(checkout, /component_colors/);
+  assert.match(checkout, /original_color/);
+  assert.match(domainHelper, /is_color_customized/);
+  assert.match(domainHelper, /selected_color/);
+});
+
+test("customer and owner bills retain original and selected bouquet colors", () => {
+  assert.match(checkout, /customization_label/);
+  assert.match(checkout, /selected_color/);
+  assert.match(appCore, /ปรับแต่งสีดอกไม้/);
+  assert.match(appCore, /originalColor.*selectedColor/s);
+  const statusPage = read("../status.html");
+  assert.match(statusPage, /item\.item_details\?\.components/);
+  assert.match(statusPage, /ปรับแต่งสีดอกไม้/);
+});
