@@ -470,6 +470,7 @@ DECLARE
   v_order_item_id bigint;
   v_snapshot_count integer := 0;
   v_bouquet_item_count integer := 0;
+  v_bouquet_subtotal numeric := 0;
 BEGIN
 
   IF auth.role() IS DISTINCT FROM 'service_role' THEN
@@ -543,8 +544,8 @@ BEGIN
 
   SELECT COUNT(*)::integer
   INTO v_bouquet_item_count
-  FROM jsonb_array_elements(p_items) AS item
-  WHERE item->>'item_type' = 'ready_made_bouquet';
+  FROM jsonb_array_elements(p_items) AS item(value)
+  WHERE item.value->>'item_type' = 'ready_made_bouquet';
 
   SELECT COUNT(*)::integer
   INTO v_snapshot_count
@@ -589,6 +590,7 @@ BEGIN
          OR (v_snapshot->>'retail_total')::numeric <> ((v_item_row.item->>'unit_price')::numeric * (v_item_row.item->>'quantity')::integer)
          OR (v_snapshot->>'recipe_cost_per_bouquet')::numeric < 0
          OR (v_snapshot->>'recipe_cost_total')::numeric < 0
+         OR (v_snapshot->>'recipe_cost_total')::numeric <> ((v_snapshot->>'recipe_cost_per_bouquet')::numeric * (v_snapshot->>'order_quantity')::integer)
          OR (v_snapshot->>'component_flower_count')::integer <= 0
          OR jsonb_typeof(v_snapshot->'recipe_snapshot') IS DISTINCT FROM 'object' THEN
         RAISE EXCEPTION 'invalid_bouquet_order_snapshot';
@@ -613,6 +615,15 @@ BEGIN
       );
     END IF;
   END LOOP;
+
+  SELECT COALESCE(SUM((item.value->>'line_total')::numeric),0)
+  INTO v_bouquet_subtotal
+  FROM jsonb_array_elements(p_items) AS item(value)
+  WHERE item.value->>'item_type' = 'ready_made_bouquet';
+
+  IF v_bouquet_subtotal <> COALESCE((p_order->>'ready_made_bouquet_subtotal')::numeric,0) THEN
+    RAISE EXCEPTION 'bouquet_subtotal_mismatch';
+  END IF;
 
   -- 3. บันทึกประวัติสถานะเริ่มต้น
   INSERT INTO public.order_status_history (
