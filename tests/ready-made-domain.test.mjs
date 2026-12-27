@@ -62,3 +62,10 @@ test("snapshot freezes recipe identity, selling price and cost separately", () =
   assert.equal(snapshot.components[0].flower_name, "ดอกบัว");
   assert.equal(snapshot.snapshot_at, "2026-12-27T00:00:00.000Z");
 });
+
+test("requires a fixed color when a component flower offers multiple colors", () => {
+  const result = validateReadyMadeRecipe(bouquet, [
+    { flower_slug: "lotus", size: "M", color: "", quantity: 1, unit_cost: 10 }
+  ], catalog);
+  assert.ok(result.errors.includes("component_1_color_required"));
+});
