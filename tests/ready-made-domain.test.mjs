@@ -57,7 +57,7 @@ test("snapshot freezes recipe identity, selling price and cost separately", () =
   const snapshot = createReadyMadeRecipeSnapshot(bouquet, recipe, catalog, "2026-12-27T00:00:00.000Z");
   assert.equal(snapshot.recipe_version, 3);
   assert.equal(snapshot.retail_price, 890);
-  assert.equal(snapshot.recipe_cost, 123);
+  assert.equal(snapshot.recipe_cost_per_bouquet, 123);
   assert.equal(snapshot.component_flower_count, 3);
   assert.equal(snapshot.components[0].flower_name, "ดอกบัว");
   assert.equal(snapshot.snapshot_at, "2026-12-27T00:00:00.000Z");
