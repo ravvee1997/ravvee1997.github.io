@@ -65,7 +65,7 @@ test("cart and customer bill render crafted products and Product Sets separately
 
 test("storefront and shared app scripts parse without JavaScript syntax errors", () => {
   assert.doesNotThrow(() => new Script(appCore));
-  const inlineScripts = [...storefront.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  const inlineScripts = [...storefront.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).filter(source => source.trim());
   assert.ok(inlineScripts.length > 0);
   for (const source of inlineScripts) {
