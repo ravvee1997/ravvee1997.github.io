@@ -1094,14 +1094,16 @@ export default {
         const readyMadeBouquets = Array.isArray(body.ready_made_bouquets)
           ? body.ready_made_bouquets
           : [];
+        const craftedProducts = Array.isArray(body.crafted_products) ? body.crafted_products : [];
+        const productSets = Array.isArray(body.product_sets) ? body.product_sets : [];
         const wrapping = Array.isArray(body.wrapping) ? body.wrapping : [];
 
-        // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อยหนึ่งรายการ
-        if (flowers.length === 0 && readyMadeBouquets.length === 0) {
-          return fail('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อ');
+        // ต้องมีสินค้าที่ผลิตได้อย่างน้อยหนึ่งรายการ ไม่อนุญาตให้สั่งวัสดุห่ออย่างเดียว
+        if (flowers.length + readyMadeBouquets.length + craftedProducts.length + productSets.length === 0) {
+          return fail('กรุณาเลือกสินค้าอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อ');
         }
 
-        if (flowers.length + readyMadeBouquets.length + wrapping.length > 100) {
+        if (flowers.length + readyMadeBouquets.length + craftedProducts.length + productSets.length + wrapping.length > 100) {
           return fail('จำนวนรายการสินค้าเกินกำหนด');
         }
 
@@ -1111,6 +1113,10 @@ export default {
         const flowerItems = await validateFlowers(db, flowers);
         const readyMadeResult = await validateReadyMadeBouquets(db, readyMadeBouquets);
         const readyMadeItems = readyMadeResult.items;
+        const craftedResult = await validateCraftedProducts(db, craftedProducts);
+        const craftedItems = craftedResult.items;
+        const productSetResult = await validateProductSets(db, productSets);
+        const productSetItems = productSetResult.items;
         const bouquetWrappingItems = await validateWrapping(db, readyMadeResult.wrappingRequests || [], true);
         const wrappingItems = [
           ...(await validateWrapping(db, wrapping)),
@@ -1120,6 +1126,8 @@ export default {
         const allItems = [
           ...flowerItems,
           ...readyMadeItems,
+          ...craftedItems,
+          ...productSetItems,
           ...wrappingItems,
         ];
 
@@ -1127,11 +1135,21 @@ export default {
           ...snapshot,
           item_index: flowerItems.length + index
         }));
+        const craftedProductSnapshots = craftedResult.snapshots.map((snapshot: any, index: number) => ({
+          ...snapshot,
+          item_index: flowerItems.length + readyMadeItems.length + index
+        }));
+        const productSetSnapshots = productSetResult.snapshots.map((snapshot: any, index: number) => ({
+          ...snapshot,
+          item_index: flowerItems.length + readyMadeItems.length + craftedItems.length + index
+        }));
 
         const flowerSubtotal = flowerItems.reduce((sum, item) => sum + item.line_total, 0);
         const readyMadeBouquetSubtotal = readyMadeItems.reduce((sum, item) => sum + item.line_total, 0);
+        const craftedProductSubtotal = craftedItems.reduce((sum, item) => sum + item.line_total, 0);
+        const productSetSubtotal = productSetItems.reduce((sum, item) => sum + item.line_total, 0);
         const wrappingSubtotal = wrappingItems.reduce((sum, item) => sum + item.line_total, 0);
-        const productSubtotal = flowerSubtotal + readyMadeBouquetSubtotal + wrappingSubtotal;
+        const productSubtotal = flowerSubtotal + readyMadeBouquetSubtotal + craftedProductSubtotal + productSetSubtotal + wrappingSubtotal;
 
         // โหลดส่วนลดล่าสุด
         const { data: discount, error: discountError } =
@@ -1160,7 +1178,8 @@ export default {
 
         // คำนวณจำนวนดอกไม้ทั้งหมด
         const flowerCount = flowerItems.reduce((sum, item) => sum + item.quantity, 0)
-          + bouquetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0);
+          + bouquetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0)
+          + productSetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0);
 
         // คำนวณค่าจัดส่งจากฐานข้อมูล
         const shipping = await calculateShipping(
@@ -1211,6 +1230,8 @@ export default {
 
           flower_subtotal: flowerSubtotal,
           ready_made_bouquet_subtotal: readyMadeBouquetSubtotal,
+          crafted_product_subtotal: craftedProductSubtotal,
+          product_set_subtotal: productSetSubtotal,
           wrapping_subtotal: wrappingSubtotal,
 
           discount_type: discountType,
@@ -1237,6 +1258,8 @@ export default {
             },
 
             p_bouquet_snapshots: bouquetSnapshots,
+            p_product_set_snapshots: productSetSnapshots,
+            p_crafted_product_snapshots: craftedProductSnapshots,
 
           });
 
