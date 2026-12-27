@@ -1429,6 +1429,10 @@ BEGIN
       'invalid_stage_allocation',
       'invalid_product_data',
       'invalid_stage_template',
+      'missing_bouquet_snapshot',
+      'missing_bouquet_assembly_settings',
+      'invalid_bouquet_snapshot',
+      'invalid_component_production_snapshot',
       'generation_failed'
     );
 
@@ -1438,6 +1442,8 @@ BEGIN
     'order_id', p_order_id,
     'production_order_id', v_production_order_id,
     'flower_item_count', v_flower_count,
+    'ready_made_bouquet_item_count', v_bouquet_count,
+    'bouquet_component_workpiece_count', v_component_unit_no,
     'planned_minutes', v_planned_minutes,
     'buffer_minutes', v_buffer_minutes,
     'expected_task_count', v_expected_task_count,
