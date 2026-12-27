@@ -50,6 +50,40 @@ GRANT SELECT ON public.ready_made_bouquet_wrapping_slots,
   public.ready_made_bouquet_wrapping_choices TO authenticated;
 GRANT ALL ON public.ready_made_bouquet_wrapping_slots,
   public.ready_made_bouquet_wrapping_choices TO service_role;
+GRANT SELECT ON public.ready_made_bouquet_wrapping_slots,
+  public.ready_made_bouquet_wrapping_choices TO anon;
+
+DROP POLICY IF EXISTS ready_made_wrapping_slots_public_active_read ON public.ready_made_bouquet_wrapping_slots;
+CREATE POLICY ready_made_wrapping_slots_public_active_read
+  ON public.ready_made_bouquet_wrapping_slots
+  FOR SELECT TO anon, authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.ready_made_bouquets b
+    WHERE b.id = bouquet_id AND b.is_active = true
+  ));
+
+DROP POLICY IF EXISTS ready_made_wrapping_choices_public_active_read ON public.ready_made_bouquet_wrapping_choices;
+CREATE POLICY ready_made_wrapping_choices_public_active_read
+  ON public.ready_made_bouquet_wrapping_choices
+  FOR SELECT TO anon, authenticated
+  USING (EXISTS (
+    SELECT 1
+    FROM public.ready_made_bouquet_wrapping_slots s
+    JOIN public.ready_made_bouquets b ON b.id = s.bouquet_id
+    WHERE s.id = slot_id AND b.is_active = true
+  ));
+
+-- The customer-facing function runs as the caller. Expose only non-cost recipe columns.
+GRANT SELECT (id,bouquet_id,flower_id,size,color,quantity,display_order)
+  ON public.ready_made_bouquet_recipe_items TO anon;
+DROP POLICY IF EXISTS ready_made_recipe_public_active_read ON public.ready_made_bouquet_recipe_items;
+CREATE POLICY ready_made_recipe_public_active_read
+  ON public.ready_made_bouquet_recipe_items
+  FOR SELECT TO anon, authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.ready_made_bouquets b
+    WHERE b.id = bouquet_id AND b.is_active = true
+  ));
 
 CREATE OR REPLACE FUNCTION public.save_ready_made_bouquet_wrapping_options(
   p_bouquet_id uuid,
@@ -184,8 +218,8 @@ CREATE OR REPLACE FUNCTION public.get_ready_made_bouquet_options(p_bouquet_id uu
 RETURNS jsonb
 LANGUAGE sql
 STABLE
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = pg_catalog, public
 AS $function$
   SELECT jsonb_build_object(
     'id', b.id,
