@@ -848,10 +848,11 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
   </section>
   <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
-<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="production-rework.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
 const SUPABASE_KEY='sb_publishable_lXFK8Ukx1k3ZWCrrWYzUZA_1Opx5HbC';
 const OWNER_UID='3ee2f38f-0070-476f-b8fc-a15d7c20816c';
+let productionReworkCases=[];
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 async function showPlannerIfOwner(){
  const {data:{session},error}=await supabaseClient.auth.getSession();if(error)throw error;
@@ -1421,6 +1422,82 @@ async function cancelProductionStockBatch(stockBatchId) {
    alert(messages[error.message] || ("ยกเลิกคิวไม่สำเร็จ: " + (error.message || error)));
  }
 }
+async function startProductionRework(workpieceId) {
+  const d = productionPlannerData || {};
+  const workpiece = (d.production_workpieces || []).find(item => String(item.id) === String(workpieceId));
+  if (!workpiece) return alert("ไม่พบชิ้นงานนี้");
+  if (!["failed", "rework"].includes(workpiece.qc_status)) return alert("ชิ้นงานนี้ยังไม่มีผล QC ที่ต้องแก้ไข");
+  const activeCase = productionReworkCases.find(item =>
+    String(item.workpiece_id) === String(workpieceId) &&
+    ["planned", "in_progress", "awaiting_recheck"].includes(item.status)
+  );
+  if (activeCase) return alert("ชิ้นงานนี้มีงานแก้ไขที่ยังไม่ปิดอยู่แล้ว");
+  const tasks = (d.production_tasks || []).filter(item =>
+    String(item.workpiece_id) === String(workpieceId) && item.task_status === "completed"
+  ).sort((a,b) => Number(a.stage_order) - Number(b.stage_order));
+  if (!tasks.length) return alert("ไม่พบขั้นตอนผลิตที่เสร็จแล้วสำหรับส่งแก้ไข");
+  const taskList = tasks.map((task,index) =>
+    (index + 1) + ". " + (task.stage_name || task.task_name || "ขั้นตอนผลิต") +
+    " · Task #" + task.id + " · แผนเดิม " + (Number(task.estimated_minutes) || 0) + " นาที"
+  ).join("\n");
+  const selectedText = window.prompt("เลือกขั้นตอนเดิมที่ต้องแก้ไข โดยพิมพ์หมายเลข:\n\n" + taskList, String(tasks.length));
+  if (selectedText === null) return;
+  const selectedIndex = Number(selectedText) - 1;
+  if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= tasks.length) {
+    return alert("หมายเลขขั้นตอนไม่ถูกต้อง");
+  }
+  const task = tasks[selectedIndex];
+  const reason = window.prompt("ระบุปัญหาที่พบและรายละเอียดงานที่ต้องแก้ไข:", "");
+  if (reason === null) return;
+  if (!reason.trim()) return alert("กรุณาระบุรายละเอียดงานแก้ไข");
+  const minutesText = window.prompt("ประเมินเวลาแก้ไข (นาที):", String(Math.max(30, Number(task.estimated_minutes) || 30)));
+  if (minutesText === null) return;
+  const reworkMinutes = Number(minutesText);
+  if (!Number.isSafeInteger(reworkMinutes) || reworkMinutes <= 0) return alert("กรุณาระบุเวลาเป็นจำนวนนาทีมากกว่า 0");
+  const order = (d.production_orders || []).find(item => Number(item.id) === Number(workpiece.production_order_id));
+  if (!order) return alert("ไม่พบ Production Order ของชิ้นงานนี้");
+  const previewResult = await supabaseClient.rpc("preview_production_rework", {
+    p_workpiece_id: workpieceId,
+    p_task_id: task.id,
+    p_rework_minutes: reworkMinutes
+  });
+  if (previewResult.error) return alert("ตรวจแผน Rework ไม่สำเร็จ: " + previewResult.error.message);
+  const plan = previewResult.data || {};
+  if (!plan.ready) {
+    return alert("ยังไม่สามารถจัดตารางแก้ไขได้\\n\\n" + (plan.blockers || []).map((item,index) => (index + 1) + ". " + item).join("\\n"));
+  }
+  const workRows = (plan.entries || []).filter(entry => entry.entry_type === "production");
+  const daySummary = (plan.daily_summary || []).map(day =>
+    day.work_date + " · ผลิต " + (day.rework_minutes || 0) + " นาที" +
+    (day.safety_buffer_minutes ? " · Buffer " + day.safety_buffer_minutes + " นาที" : "") +
+    (day.final_qc_minutes ? " · Final QC " + day.final_qc_minutes + " นาที" : "") +
+    (day.packing_minutes ? " · Packing " + day.packing_minutes + " นาที" : "") +
+    " · ใช้รวม " + (day.total_used_minutes || 0) + "/" + (day.capacity_minutes || 0) + " นาที"
+  ).join("\\n");
+  const summary = [
+    "ตรวจแผน Rework ก่อนอนุมัติ",
+    "ชิ้นงาน #" + workpieceId + " · Task #" + task.id + " · " + (task.stage_name || "ขั้นตอนผลิต"),
+    "เวลาแก้ไข " + plan.rework_minutes + " นาที · Safety Buffer 20% = " + plan.safety_buffer_minutes + " นาที",
+    "แบ่งงาน " + workRows.length + " วัน · จบงานแก้ไข " + (plan.rework_end_date || "—"),
+    order.production_kind === "stock" ? "ประเภทงาน: สต็อก" :
+      "Ship-by " + plan.ship_by + " · ต้องจบทุกขั้นตอนก่อน " + plan.ship_by,
+    order.production_kind === "stock" ? "งานสต็อกไม่มีขั้นตอน Final QC / Packing ของออเดอร์ลูกค้า" :
+      "เลื่อน Final QC / Packing โดยคงรายการเดิมไว้",
+    plan.transit_warning ? "คำเตือน: ไม่พบพื้นที่ปลายทางในตารางขนส่ง จึงใช้ระยะเวลามาตรฐาน 2 วัน" : "",
+    "", daySummary, "", "อนุมัติให้ระบบเปิด Rework และจองตารางตามแผนนี้หรือไม่?"
+  ].join("\\n");
+  if (!window.confirm(summary)) return;
+  const { data, error } = await supabaseClient.rpc("approve_production_rework", {
+    p_workpiece_id: workpieceId,
+    p_task_id: task.id,
+    p_rework_minutes: reworkMinutes,
+    p_reason: reason.trim()
+  });
+  if (error) return alert("อนุมัติ Rework ไม่สำเร็จ: " + error.message);
+  await loadProductionPlanner();
+  alert("เปิดงาน Rework และจองตารางเรียบร้อย · Case #" + (data?.rework_case_id || "—"));
+}
+
 async function recordProductionWorkpieceQC(workpieceId, result) {
   const labels = {passed:"ผ่าน QC",failed:"ไม่ผ่าน QC",rework:"ส่งแก้ไขงาน"};
   const notePrompt = result === "passed"
@@ -1445,6 +1522,7 @@ async function recordProductionWorkpieceQC(workpieceId, result) {
 function ppEntryType(value) {
   return ({
     production: "ผลิตดอกไม้",
+    rework: "แก้ไขงาน",
     safety_buffer: "เวลาสำรอง",
     final_qc: "ตรวจ QC ขั้นสุดท้าย",
     packing: "แพ็กสินค้า"
@@ -1490,6 +1568,10 @@ async function loadProductionPlanner() {
      productionPlannerData = await callProductionPlanner({
        action: "dashboard", from_date: ppIsoDate(rangeFrom), to_date: ppIsoDate(rangeTo)
      });
+    const reworkResult = await supabaseClient.from("production_rework_cases").select("*").order("created_at", { ascending: false }).limit(1000);
+    if (reworkResult.error) throw reworkResult.error;
+    productionReworkCases = reworkResult.data || [];
+    productionPlannerData.production_rework_cases = productionReworkCases;
     renderProductionPlanner();
     await ppLoadDueDateChangeRequests();
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
@@ -1540,10 +1622,10 @@ function ppRenderDailyMissions(data) {
   }
   const orderHtml = result.orders.map(order => {
     const items = order.missions.map(item => {
-      const label = item.type === "production"
+      const label = ["production","rework"].includes(item.type)
         ? ppEscape(item.stageName) + ' · ' + ppEscape(item.productName)
         : ppEscape(item.productName);
-      const meta = item.type === "production"
+      const meta = ["production","rework"].includes(item.type)
         ? [item.size, item.color, item.workpieceNo ? "ชิ้น #" + item.workpieceNo : ""].filter(Boolean).map(ppEscape).join(" · ")
         : item.type === "final_qc" ? "ตรวจคุณภาพก่อนแพ็ก" : "เตรียมสินค้าเพื่อจัดส่ง";
       const state = item.completed ? "เสร็จแล้ว" : item.taskStatus === "in_progress" ? "กำลังทำ" : "รอทำ";
@@ -1764,6 +1846,17 @@ function renderProductionPlanner() {
           (check.note ? '<p>' + ppEscape(check.note) + '</p>' : '<p class="pp-qc-history-empty-note">ไม่มีหมายเหตุ</p>') +
           '</li>').join('') + '</ol></details>'
       : '';
+    const reworkHistory = productionReworkCases.filter(item => String(item.workpiece_id) === String(w.id));
+    const activeRework = reworkHistory.some(item => ["planned","in_progress"].includes(item.status));
+    const awaitingRecheck = reworkHistory.some(item => item.status === "awaiting_recheck");
+    const reworkHistoryHtml = reworkHistory.length
+      ? '<details class="pp-qc-history pp-rework-history"><summary>ประวัติ Rework ' + reworkHistory.length + ' ครั้ง</summary><ol>' +
+        reworkHistory.map(item => {
+          const summary = window.RavveeProductionRework?.summarizeReworkCase(item) || {statusLabel:item.status,reason:item.reason || "",estimatedMinutes:item.estimated_minutes || 0,actualMinutes:item.actual_minutes || 0};
+          return '<li><div class="pp-qc-history-heading"><strong>' + ppEscape(summary.statusLabel) + '</strong><time>Case #' + ppEscape(summary.id) + ' · ' + ppEscape(ppDate(summary.createdAt)) + '</time></div>' +
+            '<p>' + ppEscape(summary.reason) + '</p><p class="pp-qc-history-empty-note">เวลาแผน ' + ppEscape(summary.estimatedMinutes) + ' นาที · เวลาจริง ' + ppEscape(summary.actualMinutes) + ' นาที</p></li>';
+        }).join('') + '</ol></details>'
+      : '';
     const bouquetComponentsReady = w.source_kind !== 'ready_made_bouquet' ||
       (Array.isArray(w.bouquet_components) && w.bouquet_components.length > 0 &&
        w.bouquet_components.every(component => component.workpiece_status === 'completed' && component.qc_status === 'passed'));
@@ -1793,9 +1886,12 @@ function renderProductionPlanner() {
     const canSkipStock = w.source_kind === "stock" && w.workpiece_status === "pending" &&
       w.qc_status === "not_checked" && pieceTasks.length > 0 &&
       pieceTasks.every(task => task.task_status === "pending" && !task.started_at) && !hasTimerHistory;
+    const reworkButton = ["failed","rework"].includes(w.qc_status) && w.workpiece_status === "completed" && !activeRework && !awaitingRecheck
+      ? '<div class="pp-workpiece-actions"><button type="button" class="pp-rework-button" onclick="startProductionRework(' + Number(w.id) + ')">ส่งแก้ไขงาน · เลือกขั้นตอนเดิม</button></div>'
+      : activeRework ? '<div class="note">มีงาน Rework ที่กำลังดำเนินการ · ตรวจดูประวัติด้านบน</div>' : awaitingRecheck ? '<div class="note">แก้ไขเสร็จแล้ว · รอตรวจ QC ซ้ำ</div>' : '';
     const actions = canSkipStock
       ? '<div class="pp-workpiece-actions"><button type="button" class="pp-stock-skip-button" onclick="skipProductionStockWorkpiece(' + Number(w.id) + ')">ข้ามเวลา · บันทึกเป็นงานดี</button></div>'
-      : w.workpiece_status === "completed" && w.qc_status !== "passed" && allParentComponentsReady
+      : w.workpiece_status === "completed" && w.qc_status !== "passed" && allParentComponentsReady && !activeRework
         ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">' + (w.source_kind === 'bouquet_component' ? 'ผ่าน QC · พร้อมประกอบช่อ' : w.source_kind === 'product_set_component' ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : (w.source_kind === 'ready_made_bouquet' && w.product_set_parent_name) ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : 'ผ่าน QC · เพิ่มสต๊อก') + '</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
         : w.source_kind === 'ready_made_bouquet' && w.workpiece_status === 'completed' && !bouquetComponentsReady
           ? '<div class="note">รอให้ส่วนประกอบทุกชิ้นผ่าน QC ก่อนตรวจช่อสำเร็จรูป</div>'
@@ -1806,7 +1902,7 @@ function renderProductionPlanner() {
       imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
       '<small>' + ppEscape(source) + '</small>' + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
       '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
-      bouquetComponentSummary + productSetComponentSummary + qcHistoryHtml + actions + '</article>';
+      bouquetComponentSummary + productSetComponentSummary + qcHistoryHtml + reworkHistoryHtml + actions + reworkButton + '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
 
   const finishedList = document.getElementById("pp-finished-stock-list");
@@ -1848,7 +1944,8 @@ function renderProductionPlanner() {
         const activeEntry = entries.find(e => String(e.id) === String(session.schedule_entry_id));
         const activeTask = activeEntry ? tasks.find(t => String(t.id) === String(activeEntry.production_task_id)) : null;
         const activeType = activeEntry?.entry_type || "production";
-        const activeLabel = activeType === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย" :
+        const activeLabel = session.work_type === "rework" ? "แก้ไขงาน · " + ppTaskName(activeEntry?.production_task_id, tasks) :
+          activeType === "final_qc" ? "ตรวจ QC ขั้นสุดท้าย" :
           activeType === "packing" ? "แพ็กสินค้า" : activeType === "safety_buffer" ? "เวลาสำรอง" : ppTaskName(activeEntry?.production_task_id, tasks);
         const remainingEntries = entries.filter(other =>
           String(other.production_task_id) === String(activeEntry?.production_task_id) &&
@@ -1856,12 +1953,12 @@ function renderProductionPlanner() {
           ["planned", "in_progress"].includes(other.entry_status) &&
           String(other.id) !== String(activeEntry?.id)
         );
-        const mayComplete = session.work_type === "production" && remainingEntries.length === 0;
+        const mayComplete = ["production","rework"].includes(session.work_type) && remainingEntries.length === 0;
         return '<div class="pp-active-session-card"><strong>' + ppEscape(activeLabel) + '</strong>' +
           '<div class="note">วันที่ ' + ppEscape(activeEntry?.work_date || "—") + ' · เริ่ม ' + ppEscape(ppDate(session.started_at)) + '</div>' +
           '<div class="pp-row-actions"><button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,false)">จบช่วงงานวันนี้</button>' +
-          (mayComplete ? '<button type="button" class="pp-complete-button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' :
-           session.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
+          (mayComplete ? '<button type="button" class="pp-complete-button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">' + (session.work_type === "rework" ? "แก้ไขเสร็จ · รอตรวจ QC" : "เสร็จขั้นตอนนี้") + '</button>' :
+           session.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : session.work_type === "rework" ? '<span class="note">ยังมีช่วงแก้ไขวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
           '</div></div>';
       }).join("")
     : "ไม่มี Timer ที่กำลังทำงาน";

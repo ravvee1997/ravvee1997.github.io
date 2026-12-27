@@ -1,0 +1,5 @@
+CREATE INDEX production_rework_cases_task_idx
+ON public.production_rework_cases(production_task_id);
+
+CREATE INDEX production_rework_cases_qc_check_idx
+ON public.production_rework_cases(source_qc_check_id);

@@ -16,6 +16,14 @@
     const tasks = source.production_tasks || [];
     const entries = source.production_schedule_entries || [];
     const workpieces = source.production_workpieces || [];
+    const reworkEntryKeys = new Set();
+    for (const reworkCase of source.production_rework_cases || []) {
+      for (const entry of reworkCase.plan_snapshot?.entries || []) {
+        if (entry.entry_type === "production" && entry.production_task_id != null && text(entry.work_date)) {
+          reworkEntryKeys.add(String(entry.production_task_id) + "|" + text(entry.work_date).slice(0, 10));
+        }
+      }
+    }
 
     const orderById = new Map(orders.map(order => [String(order.id), order]));
     const taskById = new Map(tasks.map(task => [String(task.id), task]));
@@ -73,10 +81,11 @@
       const order = orderById.get(orderId) || {};
       const piece = task.workpiece_id == null ? null : pieceById.get(String(task.workpiece_id));
       const pieceIdentity = piece ? "piece:" + piece.id : "task:" + taskId;
+      const isRework = reworkEntryKeys.has(taskId + "|" + text(taskDayEntries[0]?.work_date).slice(0, 10));
       const done = taskDayEntries.every(entry => entry.entry_status === "completed");
       const mission = {
         id: "task:" + taskId,
-        type: "production",
+        type: isRework ? "rework" : "production",
         productionOrderId: orderId,
         orderLabel: order.production_kind === "stock"
           ? "งานสต๊อก · Batch #" + text(order.stock_batch_id || order.id)
@@ -87,7 +96,7 @@
         productSlug: text(task.product_slug || piece?.product_slug),
         size: text(task.size || piece?.size),
         color: text(task.product_color || piece?.color),
-        stageName: text(task.stage_name || "ขั้นตอนผลิต"),
+        stageName: (isRework ? "แก้ไขงาน · " : "") + text(task.stage_name || "ขั้นตอนผลิต"),
         workpieceNo: piece?.unit_no == null ? "" : String(piece.unit_no),
         sourceKind: text(piece?.source_kind || task.workpiece_source_kind),
         pieceIdentity,

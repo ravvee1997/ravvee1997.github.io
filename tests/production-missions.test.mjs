@@ -85,3 +85,24 @@ test("no scheduled work produces an empty checklist without inventing missions",
   assert.equal(result.todayState, "no_missions");
   assert.equal(result.streak, 0);
 });
+
+test("rework schedule entries appear as a separate daily mission and stage group", () => {
+  const data = structuredClone(baseData);
+  data.production_rework_cases = [{
+    id: 91,
+    status: "planned",
+    plan_snapshot: {
+      entries: [{
+        entry_type: "production",
+        production_task_id: 12,
+        work_date: today,
+        planned_minutes: 45
+      }]
+    }
+  }];
+  const result = missions.buildDailyMissions(data, today);
+  const reworkMission = result.missions.find(item => item.type === "rework");
+  assert.ok(reworkMission);
+  assert.equal(reworkMission.stageName, "แก้ไขงาน · ทำกลีบ");
+  assert.equal(result.products.some(item => item.stageName === "แก้ไขงาน · ทำกลีบ"), true);
+});
