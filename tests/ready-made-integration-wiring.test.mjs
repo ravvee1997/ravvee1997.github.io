@@ -7,6 +7,7 @@ const checkout = read("../supabase/functions/create-order/index.ts");
 const planner = read("../supabase/functions/production-planner/index.ts");
 const archive = read("../supabase/functions/admin-order-archive/index.ts");
 const customerStatus = read("../supabase/functions/get-order-status/index.ts");
+const customerStatusPage = read("../status.html");
 const adminOrderDetail = read("../supabase/functions/admin-order-detail/index.ts");
 const migration = read("../database/ready-made-bouquet-schema.draft.sql");
 const pricingMigration = read("../supabase/migrations/20261227074546_ready_made_pricing_and_wrapping_availability.sql");
@@ -171,8 +172,8 @@ test("cart and customer bill calculate bouquet wrapping separately and label cus
   assert.match(storefront, /wrapping_choices/);
   assert.match(appCore, /bouquetWrappingItems/);
   assert.match(appCore, /ปรับแต่งวัสดุห่อ/);
-  assert.match(customerStatus, /wrapping_choices/);
-  assert.match(customerStatus, /bouquet_wrapping_slot/);
+  assert.match(customerStatusPage, /wrapping_choices/);
+  assert.match(customerStatusPage, /bouquet_wrapping_slot/);
 });
 
 test("checkout validates each bouquet wrapping slot, active material, color, and current price", () => {
