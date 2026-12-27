@@ -13,6 +13,7 @@ const appCore = read("../app-core.js");
 const domainHelper = read("../ready-made-domain.mjs");
 const edgeDomainHelper = read("../supabase/functions/_shared/ready-made-domain.mjs");
 const storefront = read("../index.html");
+const plannerPage = read("../production-planner.html");
 
 test("checkout uses database-owned bouquet price and recipe, not browser-supplied cost", () => {
   assert.match(checkout, /from\('ready_made_bouquets'\)/);
@@ -33,6 +34,7 @@ test("private recipe snapshots are inserted atomically with order items", () => 
 test("component QC cannot add individual flower stock and bouquet QC requires all components", () => {
   assert.match(migration, /v_workpiece\.source_kind = 'bouquet_component'/);
   assert.match(migration, /bouquet_components_not_qc_passed/);
+  assert.match(migration, /bouquet_component_production_settings_incomplete/);
   assert.match(migration, /v_workpiece\.source_kind <> 'bouquet_component'/);
   assert.match(migration, /ready_made_bouquet/);
 });
@@ -64,4 +66,10 @@ test("admin archive workflow remains available and excludes production/QC-incomp
 
 test("browser and Edge Function recipe helpers stay in sync", () => {
   assert.equal(edgeDomainHelper, domainHelper);
+});
+
+test("planner shows parent bouquet, per-component identity, and component QC state", () => {
+  assert.match(plannerPage, /ส่วนประกอบของช่อนี้/);
+  assert.match(plannerPage, /ชิ้นส่วนที่/);
+  assert.match(plannerPage, /ผ่าน QC · พร้อมประกอบช่อ/);
 });
