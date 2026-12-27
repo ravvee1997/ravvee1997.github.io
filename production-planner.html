@@ -1482,6 +1482,7 @@ async function startProductionRework(workpieceId) {
       "Ship-by " + plan.ship_by + " · ต้องจบทุกขั้นตอนก่อน " + plan.ship_by,
     order.production_kind === "stock" ? "งานสต็อกไม่มีขั้นตอน Final QC / Packing ของออเดอร์ลูกค้า" :
       "เลื่อน Final QC / Packing โดยคงรายการเดิมไว้",
+    plan.transit_warning ? "คำเตือน: ไม่พบพื้นที่ปลายทางในตารางขนส่ง จึงใช้ระยะเวลามาตรฐาน 2 วัน" : "",
     "", daySummary, "", "อนุมัติให้ระบบเปิด Rework และจองตารางตามแผนนี้หรือไม่?"
   ].join("\\n");
   if (!window.confirm(summary)) return;
