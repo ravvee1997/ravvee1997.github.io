@@ -1456,8 +1456,8 @@ function renderProductionPlanner() {
           '</span>').join('') + '</div>' : '';
     const bouquetParentNote = w.source_kind === 'bouquet_component'
       ? '<small>ชิ้นส่วนของช่อ ' + ppEscape(w.bouquet_parent_name || '-') + ' · ช่อที่ ' + ppEscape(w.bouquet_unit_no || '-') + '</small>' : '';
-    const productSetParentNote = w.source_kind === 'product_set_component'
-      ? '<small>ชิ้นส่วนของชุด ' + ppEscape(w.product_set_parent_name || '-') + ' · ชุดที่ ' + ppEscape(w.product_set_unit_no || '-') + '</small>' : '';
+    const productSetParentNote = ['product_set_component','ready_made_bouquet'].includes(w.source_kind) && w.product_set_parent_name
+      ? '<small>ส่วนประกอบของชุด ' + ppEscape(w.product_set_parent_name) + ' · ชุดที่ ' + ppEscape(w.product_set_unit_no || '-') + '</small>' : '';
     const allParentComponentsReady = bouquetComponentsReady && productSetComponentsReady;
     const qcLabel = w.qc_status === "passed" ? "ผ่าน QC" : w.qc_status === "failed" ? "ไม่ผ่าน QC" :
       w.qc_status === "rework" ? "ต้องแก้ไขงาน" : "ยังไม่ผ่าน QC";
