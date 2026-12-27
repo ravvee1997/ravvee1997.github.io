@@ -3750,6 +3750,7 @@ function addFlower() {
 
   // ค้นหาสินค้าแบบเดียวกันในตะกร้า
   const existingItem = cart.find(item =>
+    item.item_type !== 'ready_made_bouquet' &&
     item.name === itemName &&
     item.price === unitPrice
   );
@@ -3817,7 +3818,7 @@ function renderCart() {
         '<div class="cart-item-bottom">' +
           '<div class="cart-item-controls">' +
             '<button type="button" onclick="changeFlowerQty(' + index + ',-1)">−</button>' +
-            '<span>' + item.qty + ' ชิ้น</span>' +
+            '<span>' + item.qty + ' ' + (item.unit || 'ชิ้น') + '</span>' +
             '<button type="button" onclick="changeFlowerQty(' + index + ',1)">+</button>' +
           '</div>' +
           '<button type="button" class="cart-delete" onclick="removeFlower(' + index + ')">ลบ</button>' +
@@ -3858,7 +3859,11 @@ function removeFlower(index) {
 function calculateShippingBoxSize() {
   // นับจำนวนดอกไม้ทั้งหมดในตะกร้า
   const totalFlowers = cart.reduce(
-    (sum, item) => sum + item.qty,
+    (sum, item) => sum + (Number(item.qty) || 0) * (
+      item.item_type === 'ready_made_bouquet'
+        ? Math.max(1, Number(item.shipping_flower_count) || 1)
+        : 1
+    ),
     0
   );
 
@@ -3874,6 +3879,7 @@ function calculateShippingBoxSize() {
 // ===== UPDATE CART TOTAL =====
 function updateTotal() {
   const flowerTotalEl = document.getElementById('flowerTotal');
+  const readyMadeBouquetTotalEl = document.getElementById('readyMadeBouquetTotal');
   const wrapTotalEl = document.getElementById('wrapTotal');
   const shippingFeeEl = document.getElementById('shippingFee');
   const grandTotalEl = document.getElementById('grandTotal');
@@ -3881,7 +3887,12 @@ function updateTotal() {
   const discountEl = document.getElementById('discountTotal');
   
   // 1. คำนวณยอดสินค้า
-  const flowerSum = cart.reduce(
+  const flowerSum = cart.filter(item => item.item_type !== 'ready_made_bouquet').reduce(
+    (sum, item) => sum + Number(item.price) * Number(item.qty),
+    0
+  );
+
+  const readyMadeBouquetSum = cart.filter(item => item.item_type === 'ready_made_bouquet').reduce(
     (sum, item) => sum + Number(item.price) * Number(item.qty),
     0
   );
@@ -3948,6 +3959,10 @@ shippingIslandFee = 0;
       flowerSum.toLocaleString('th-TH');
   }
 
+  if (readyMadeBouquetTotalEl) {
+    readyMadeBouquetTotalEl.textContent = readyMadeBouquetSum.toLocaleString('th-TH');
+  }
+
   if (wrapTotalEl) {
     wrapTotalEl.textContent =
       wrapSum.toLocaleString('th-TH');
@@ -3991,7 +4006,7 @@ shippingIslandFee = 0;
   }
 
 // 7. แสดงยอดรวมหลังหักส่วนลด
-const subtotal = flowerSum + wrapSum;
+const subtotal = flowerSum + readyMadeBouquetSum + wrapSum;
   // คำนวณและแสดงส่วนลด
 billDiscountAmount = calculateBillDiscount(subtotal);
 
@@ -4709,9 +4724,9 @@ async function confirmOrder() {
   // ตรวจสอบข้อมูลผู้รับ
   if (!validateBillCustomerForm()) return;
 
-  // ต้องมีดอกไม้อย่างน้อย 1 รายการ
-  if (!Array.isArray(cart) || cart.length === 0) {
-    alert('กรุณาเลือกดอกไม้อย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
+  // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการ
+  if (!Array.isArray(cart) || !cart.some(item => item.item_type === 'ready_made_bouquet' || item.item_type !== 'wrapping')) {
+    alert('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อค่ะ');
     return;
   }
 
@@ -4724,13 +4739,18 @@ async function confirmOrder() {
     return;
   }
 
-  // แปลงข้อมูลดอกไม้จาก cart
-  const flowers = cart.map(item => ({
+  // แยกรายการดอกไม้และช่อสำเร็จรูป
+  const flowers = cart.filter(item => item.item_type !== 'ready_made_bouquet').map(item => ({
     product_slug: item.product_slug,
     size: item.size,
     color: item.color || '',
     quantity: Number(item.qty),
     unit: item.unit || 'ชิ้น'
+  }));
+
+  const ready_made_bouquets = cart.filter(item => item.item_type === 'ready_made_bouquet').map(item => ({
+    product_slug: item.product_slug,
+    quantity: Number(item.qty)
   }));
 
   // แปลงข้อมูลวัสดุห่อจาก wrappingCart
@@ -4779,6 +4799,7 @@ async function confirmOrder() {
     shipping_provider: shippingProvider,
 
     flowers,
+    ready_made_bouquets,
     wrapping
   };
 
