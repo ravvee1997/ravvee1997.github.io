@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.ready_made_bouquets (
   is_active boolean NOT NULL DEFAULT false,
   display_order integer NOT NULL DEFAULT 0,
   recipe_version integer NOT NULL DEFAULT 1 CHECK (recipe_version > 0),
+  shipping_flower_count integer NOT NULL DEFAULT 1 CHECK (shipping_flower_count > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -46,8 +47,11 @@ CREATE TABLE IF NOT EXISTS public.ready_made_bouquet_order_snapshots (
   order_item_id bigint PRIMARY KEY REFERENCES public.order_items(id) ON DELETE CASCADE,
   bouquet_id uuid REFERENCES public.ready_made_bouquets(id) ON DELETE SET NULL,
   recipe_version integer NOT NULL CHECK (recipe_version > 0),
+  order_quantity integer NOT NULL CHECK (order_quantity BETWEEN 1 AND 100),
   retail_price numeric(12,2) NOT NULL CHECK (retail_price >= 0),
-  recipe_cost numeric(12,2) NOT NULL CHECK (recipe_cost >= 0),
+  retail_total numeric(14,2) NOT NULL CHECK (retail_total >= 0),
+  recipe_cost_per_bouquet numeric(12,2) NOT NULL CHECK (recipe_cost_per_bouquet >= 0),
+  recipe_cost_total numeric(14,2) NOT NULL CHECK (recipe_cost_total >= 0),
   component_flower_count integer NOT NULL CHECK (component_flower_count > 0),
   recipe_snapshot jsonb NOT NULL CHECK (jsonb_typeof(recipe_snapshot) = 'object'),
   created_at timestamptz NOT NULL DEFAULT now()
@@ -199,6 +203,7 @@ DECLARE
   v_new_recipe jsonb := '[]'::jsonb;
   v_retail_price numeric;
   v_assembly_minutes integer;
+  v_component_count integer;
   v_is_active boolean;
 BEGIN
   IF (select auth.uid()) IS DISTINCT FROM v_owner THEN
@@ -308,10 +313,18 @@ BEGIN
   )
   JOIN public.flowers f ON f.id = r.flower_id;
 
+  SELECT COALESCE(SUM(r.quantity), 0)::integer
+  INTO v_component_count
+  FROM jsonb_to_recordset(p_recipe_items) AS r(quantity integer);
+
+  IF v_component_count <= 0 THEN
+    RAISE EXCEPTION 'invalid_bouquet_component_count';
+  END IF;
+
   IF v_id IS NULL THEN
     INSERT INTO public.ready_made_bouquets (
       slug, name, description, image_url, retail_price,
-      is_active, display_order, recipe_version
+      is_active, display_order, recipe_version, shipping_flower_count
     )
     VALUES (
       BTRIM(p_bouquet->>'slug'),
@@ -321,7 +334,8 @@ BEGIN
       v_retail_price,
       false,
       COALESCE(NULLIF(p_bouquet->>'display_order', '')::integer, 0),
-      1
+      1,
+      v_component_count
     )
     RETURNING * INTO v_existing;
     v_id := v_existing.id;
@@ -363,6 +377,7 @@ BEGIN
         is_active = false,
         display_order = COALESCE(NULLIF(p_bouquet->>'display_order', '')::integer, 0),
         recipe_version = v_recipe_version,
+        shipping_flower_count = v_component_count,
         updated_at = now()
     WHERE id = v_id;
   END IF;
