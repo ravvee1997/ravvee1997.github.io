@@ -1,3 +1,4 @@
+import { createReadyMadeRecipeSnapshot, validateReadyMadeRecipe } from '../_shared/ready-made-domain.mjs';
 import { withSupabase } from 'npm:@supabase/server@1';
 
 // ==========================================
@@ -330,6 +331,107 @@ async function validateWrapping(
   return result;
 }
 
+
+/* ==========================================
+   READY-MADE BOUQUET VALIDATION
+   All price and recipe data comes from the database.
+   Private cost data is returned only in the server-side snapshot.
+========================================== */
+
+async function validateReadyMadeBouquets(db: any, items: any[]) {
+  const result: any[] = [];
+  const snapshots: any[] = [];
+
+  for (const item of items) {
+    const slug = clean(item.product_slug);
+    const qty = validQuantity(item.quantity);
+    if (!slug || qty === null) throw new Error('ข้อมูลช่อสำเร็จรูปไม่ถูกต้อง');
+
+    const { data: bouquet, error: bouquetError } = await db
+      .from('ready_made_bouquets')
+      .select('id,slug,name,description,image_url,retail_price,recipe_version,is_active')
+      .eq('slug', slug)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (bouquetError || !bouquet) throw new Error(`ไม่พบช่อสำเร็จรูป ${slug}`);
+
+    const { data: recipeRows, error: recipeError } = await db
+      .from('ready_made_bouquet_recipe_items')
+      .select('flower_id,size,color,quantity,unit_cost,display_order,flowers(id,slug,name_th,name_en,is_active,colors,sizes)')
+      .eq('bouquet_id', bouquet.id)
+      .order('display_order', { ascending: true });
+
+    if (recipeError || !Array.isArray(recipeRows) || recipeRows.length === 0) {
+      throw new Error(`ช่อ ${clean(bouquet.name)} ยังไม่มีสูตรดอกไม้ที่สมบูรณ์`);
+    }
+
+    const flowerCatalog = recipeRows.map((row: any) =>
+      Array.isArray(row.flowers) ? row.flowers[0] : row.flowers
+    ).filter(Boolean);
+
+    const recipeItems = recipeRows.map((row: any) => {
+      const flower = Array.isArray(row.flowers) ? row.flowers[0] : row.flowers;
+      return {
+        flower_slug: flower?.slug || '',
+        size: row.size,
+        color: row.color || '',
+        quantity: row.quantity,
+        unit_cost: row.unit_cost
+      };
+    });
+
+    const validation = validateReadyMadeRecipe(bouquet, recipeItems, flowerCatalog);
+    if (!validation.valid) {
+      console.error('READY-MADE RECIPE VALIDATION:', validation.errors);
+      throw new Error(`สูตรช่อ ${clean(bouquet.name)} ไม่ถูกต้อง กรุณาให้ร้านตรวจสอบ`);
+    }
+
+    const snapshot = createReadyMadeRecipeSnapshot(
+      bouquet,
+      recipeItems,
+      flowerCatalog,
+      new Date().toISOString(),
+      qty
+    );
+
+    const unitPrice = numberValue(bouquet.retail_price);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new Error('ราคาช่อสำเร็จรูปไม่ถูกต้อง');
+    }
+
+    result.push({
+      item_type: 'ready_made_bouquet',
+      product_name: clean(bouquet.name),
+      product_slug: slug,
+      image_url: bouquet.image_url || null,
+      size: 'ช่อสำเร็จรูป',
+      color: '',
+      quantity: qty,
+      unit: 'ช่อ',
+      unit_price: unitPrice,
+      line_total: unitPrice * qty,
+      item_details: {
+        description: clean(bouquet.description)
+      }
+    });
+
+    snapshots.push({
+      bouquet_id: bouquet.id,
+      recipe_version: snapshot.recipe_version,
+      order_quantity: snapshot.order_quantity,
+      retail_price: snapshot.retail_price,
+      retail_total: snapshot.retail_total,
+      recipe_cost_per_bouquet: snapshot.recipe_cost_per_bouquet,
+      recipe_cost_total: snapshot.recipe_cost_total,
+      component_flower_count: snapshot.component_flower_count,
+      recipe_snapshot: snapshot
+    });
+  }
+
+  return { items: result, snapshots };
+}
+
 // ==========================================
 // SHIPPING CALCULATION
 // ==========================================
@@ -475,50 +577,44 @@ export default {
         // ตรวจสอบข้อมูลผู้รับ
         validateAddress(body);
 
-        const flowers = Array.isArray(body.flowers)
-          ? body.flowers
+        const flowers = Array.isArray(body.flowers) ? body.flowers : [];
+        const readyMadeBouquets = Array.isArray(body.ready_made_bouquets)
+          ? body.ready_made_bouquets
           : [];
+        const wrapping = Array.isArray(body.wrapping) ? body.wrapping : [];
 
-        const wrapping = Array.isArray(body.wrapping)
-          ? body.wrapping
-          : [];
-
-        // ต้องมีดอกไม้อย่างน้อย 1 รายการ
-        if (flowers.length === 0) {
-          return fail(
-            'กรุณาเลือกดอกไม้อย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อ'
-          );
+        // ต้องมีดอกไม้หรือช่อสำเร็จรูปอย่างน้อยหนึ่งรายการ
+        if (flowers.length === 0 && readyMadeBouquets.length === 0) {
+          return fail('กรุณาเลือกดอกไม้หรือช่อสำเร็จรูปอย่างน้อย 1 รายการก่อนยืนยันคำสั่งซื้อ');
         }
 
-        if (flowers.length + wrapping.length > 100) {
+        if (flowers.length + readyMadeBouquets.length + wrapping.length > 100) {
           return fail('จำนวนรายการสินค้าเกินกำหนด');
         }
 
         const db = ctx.supabaseAdmin;
 
-        // ตรวจสอบสินค้าและราคาใหม่จากฐานข้อมูล
+        // ตรวจสอบสินค้าและราคาทั้งหมดใหม่จากฐานข้อมูล
         const flowerItems = await validateFlowers(db, flowers);
-
-        const wrappingItems =
-          await validateWrapping(db, wrapping);
+        const readyMadeResult = await validateReadyMadeBouquets(db, readyMadeBouquets);
+        const readyMadeItems = readyMadeResult.items;
+        const wrappingItems = await validateWrapping(db, wrapping);
 
         const allItems = [
           ...flowerItems,
+          ...readyMadeItems,
           ...wrappingItems,
         ];
 
-        const flowerSubtotal = flowerItems.reduce(
-          (sum, item) => sum + item.line_total,
-          0
-        );
+        const bouquetSnapshots = readyMadeResult.snapshots.map((snapshot: any, index: number) => ({
+          ...snapshot,
+          item_index: flowerItems.length + index
+        }));
 
-        const wrappingSubtotal = wrappingItems.reduce(
-          (sum, item) => sum + item.line_total,
-          0
-        );
-
-        const productSubtotal =
-          flowerSubtotal + wrappingSubtotal;
+        const flowerSubtotal = flowerItems.reduce((sum, item) => sum + item.line_total, 0);
+        const readyMadeBouquetSubtotal = readyMadeItems.reduce((sum, item) => sum + item.line_total, 0);
+        const wrappingSubtotal = wrappingItems.reduce((sum, item) => sum + item.line_total, 0);
+        const productSubtotal = flowerSubtotal + readyMadeBouquetSubtotal + wrappingSubtotal;
 
         // โหลดส่วนลดล่าสุด
         const { data: discount, error: discountError } =
@@ -546,10 +642,8 @@ export default {
             : 0;
 
         // คำนวณจำนวนดอกไม้ทั้งหมด
-        const flowerCount = flowerItems.reduce(
-          (sum, item) => sum + item.quantity,
-          0
-        );
+        const flowerCount = flowerItems.reduce((sum, item) => sum + item.quantity, 0)
+          + bouquetSnapshots.reduce((sum: number, item: any) => sum + Number(item.component_flower_count || 0), 0);
 
         // คำนวณค่าจัดส่งจากฐานข้อมูล
         const shipping = await calculateShipping(
@@ -599,6 +693,7 @@ export default {
           shipping_surcharge: shipping.shipping_surcharge,
 
           flower_subtotal: flowerSubtotal,
+          ready_made_bouquet_subtotal: readyMadeBouquetSubtotal,
           wrapping_subtotal: wrappingSubtotal,
 
           discount_type: discountType,
@@ -623,6 +718,8 @@ export default {
               image_url: null,
               is_customer_visible: true,
             },
+
+            p_bouquet_snapshots: bouquetSnapshots,
 
           });
 
