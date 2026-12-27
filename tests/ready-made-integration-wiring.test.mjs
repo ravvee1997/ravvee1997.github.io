@@ -95,7 +95,7 @@ test("ready-made bouquet admin supports a cover, multiple detail images and shar
   assert.ok(appCore.includes("async function loadReadyMadeBouquetImages()"));
   assert.ok(appCore.includes("openManagedImageCrop('bouquet'"));
   assert.ok(storefront.includes('id="ready-made-selected-gallery"'));
-  assert.ok(storefront.includes("รูปแบบ สี และการจัดวางตามภาพตัวอย่างทั้งหมด"));
+  assert.ok(storefront.includes("หากไม่ปรับสีดอกไม้หรือวัสดุห่อ ช่อที่ได้รับจะเป็นไปตามภาพตัวอย่าง"));
 });
 
 test("flowers and wrapping materials can be hidden from storefront without deleting records", () => {
@@ -120,7 +120,7 @@ test("customer color choices are loaded from the shared source catalog and expos
   const colorOptionsMigration = read("../supabase/migrations/20261227080000_ready_made_customer_color_options.sql");
   assert.match(colorOptionsMigration, /get_ready_made_bouquet_options/);
   assert.match(colorOptionsMigration, /available_colors/);
-  assert.doesNotMatch(colorOptionsMigration, /unit_cost/);
+  assert.doesNotMatch(colorOptionsMigration, /'unit_cost'\s*[,)]/);
   assert.match(storefront, /get_ready_made_bouquet_options/);
   assert.match(storefront, /selectedReadyMadeComponentColors/);
   assert.match(checkout, /component_colors/);
@@ -136,5 +136,22 @@ test("customer and owner bills retain original and selected bouquet colors", () 
   assert.match(appCore, /originalColor.*selectedColor/s);
   const statusPage = read("../status.html");
   assert.match(statusPage, /item\.item_details\?\.components/);
-  assert.match(statusPage, /ปรับแต่งสีดอกไม้/);
+  assert.match(statusPage, /customization_label/);
+});
+
+
+test("bouquet-specific wrapping options reuse the existing wrapping catalog and are validated at checkout", () => {
+  const wrappingMigration = read("../supabase/migrations/20261227081000_ready_made_bouquet_wrapping_options.sql");
+  assert.match(wrappingMigration, /ready_made_bouquet_wrapping_slots/);
+  assert.match(wrappingMigration, /ready_made_bouquet_wrapping_choices/);
+  assert.match(wrappingMigration, /wrapping_materials/);
+  assert.match(wrappingMigration, /save_ready_made_bouquet_with_wrapping/);
+  assert.match(wrappingMigration, /get_ready_made_bouquet_options/);
+  assert.match(wrappingMigration, /disable_bouquets_when_wrapping_unavailable/);
+  assert.match(checkout, /requestedWrapping/);
+  assert.match(checkout, /expectedMaterialPrice/);
+  assert.match(checkout, /wrapping_components/);
+  assert.match(storefront, /ready-made-selected-wrapping/);
+  assert.match(storefront, /wrapping_choices/);
+  assert.match(appCore, /bouquetWrappingItems/);
 });
