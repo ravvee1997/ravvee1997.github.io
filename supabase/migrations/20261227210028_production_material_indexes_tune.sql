@@ -1,0 +1,4 @@
+DROP INDEX IF EXISTS public.production_material_recipe_lookup_idx;
+DROP INDEX IF EXISTS public.production_orders_material_readiness_idx;
+CREATE INDEX production_orders_material_readiness_idx
+ON public.production_orders(production_status,material_readiness_status);
