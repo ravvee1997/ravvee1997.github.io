@@ -7915,6 +7915,8 @@ function editProductSetAdmin(id) {
   document.getElementById('product-set-description').value=product.description||'';
   document.getElementById('product-set-image').value=product.image_url||'';
   document.getElementById('product-set-skill-fee').value=product.skill_fee??0;
+  document.getElementById('product-set-assembly-minutes').value=product.assembly_standard_minutes??1;
+  document.getElementById('product-set-assembly-stage').value=product.assembly_stage_name||'ประกอบชุดสินค้า';
   document.getElementById('product-set-active').checked=!!product.is_active;
   document.getElementById('product-set-order').value=product.display_order??0;
   const rows=document.getElementById('product-set-component-rows');
@@ -7958,6 +7960,8 @@ async function saveProductSetAdmin(event) {
     description:document.getElementById('product-set-description').value.trim(),
     image_url:document.getElementById('product-set-image').value.trim()||null,
     skill_fee:Number(document.getElementById('product-set-skill-fee').value),
+    assembly_standard_minutes:Number(document.getElementById('product-set-assembly-minutes').value),
+    assembly_stage_name:document.getElementById('product-set-assembly-stage').value.trim(),
     is_active:document.getElementById('product-set-active').checked,
     display_order:Number(document.getElementById('product-set-order').value||0),
     components
