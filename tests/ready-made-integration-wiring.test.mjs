@@ -237,3 +237,10 @@ test("Product Set architecture explicitly gates checkout on complete production 
   assert.match(architecture, /QC gates/);
   assert.match(architecture, /historical snapshot/);
 });
+
+test("Product Set public catalog keeps one read policy and no direct owner table DML policy", () => {
+  const rlsCleanup = read("../supabase/migrations/20261227120000_product_set_catalog_rls_cleanup.sql");
+  assert.match(rlsCleanup, /DROP POLICY IF EXISTS crafted_products_owner_manage/);
+  assert.match(rlsCleanup, /DROP POLICY IF EXISTS product_sets_owner_manage/);
+  assert.match(rlsCleanup, /Future owner writes must go through explicitly owner-checked RPCs/);
+});
