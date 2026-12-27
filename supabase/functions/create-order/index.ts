@@ -395,6 +395,62 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
       qty
     );
 
+    // Freeze component production times and stage templates at checkout so
+    // later recipe/settings edits cannot alter this order's production plan.
+    const componentSlugs = [...new Set(recipeItems.map((row: any) => row.flower_slug))];
+    const [productionSettingsResult, stageTemplatesResult, assemblySettingsResult] = await Promise.all([
+      db.from('production_settings')
+        .select('product_slug,size,product_name,standard_minutes,is_active')
+        .in('product_slug', componentSlugs)
+        .eq('is_active', true),
+      db.from('production_stage_templates')
+        .select('product_slug,size,stage_name,stage_order,allocation_percent,is_active')
+        .in('product_slug', componentSlugs)
+        .eq('is_active', true)
+        .order('stage_order', { ascending: true }),
+      db.from('ready_made_bouquet_production_settings')
+        .select('assembly_standard_minutes,assembly_stage_name')
+        .eq('bouquet_id', bouquet.id)
+        .maybeSingle()
+    ]);
+
+    if (productionSettingsResult.error || stageTemplatesResult.error || assemblySettingsResult.error) {
+      throw new Error('โหลดการตั้งค่าเวลาผลิตช่อสำเร็จรูปไม่สำเร็จ');
+    }
+
+    const assemblySettings = assemblySettingsResult.data;
+    if (!assemblySettings || Number(assemblySettings.assembly_standard_minutes) <= 0 || !clean(assemblySettings.assembly_stage_name)) {
+      throw new Error(`ช่อ ${clean(bouquet.name)} ยังไม่ได้ตั้งค่าเวลาประกอบ`);
+    }
+
+    snapshot.components = snapshot.components.map((component: any) => {
+      const setting = (productionSettingsResult.data || []).find((row: any) =>
+        row.product_slug === component.flower_slug && row.size === component.size
+      );
+      const stages = (stageTemplatesResult.data || []).filter((row: any) =>
+        row.product_slug === component.flower_slug && row.size === component.size
+      );
+      const stageTotal = stages.reduce((sum: number, row: any) => sum + Number(row.allocation_percent), 0);
+
+      if (!setting || Number(setting.standard_minutes) <= 0 || !stages.length ||
+          stages.some((row: any) => !clean(row.stage_name)) || stageTotal !== 100) {
+        throw new Error(`ดอกไม้ ${component.flower_name} ยังตั้งค่าเวลาหรือขั้นตอนผลิตไม่ครบ`);
+      }
+
+      return {
+        ...component,
+        standard_minutes: Number(setting.standard_minutes),
+        stages: stages.map((row: any) => ({
+          stage_name: clean(row.stage_name),
+          stage_order: Number(row.stage_order),
+          allocation_percent: Number(row.allocation_percent)
+        }))
+      };
+    });
+
+    snapshot.assembly_standard_minutes = Number(assemblySettings.assembly_standard_minutes);
+    snapshot.assembly_stage_name = clean(assemblySettings.assembly_stage_name);
+
     const unitPrice = numberValue(bouquet.retail_price);
     if (!Number.isFinite(unitPrice) || unitPrice < 0) {
       throw new Error('ราคาช่อสำเร็จรูปไม่ถูกต้อง');
