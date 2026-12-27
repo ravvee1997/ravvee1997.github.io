@@ -232,7 +232,7 @@ test("Product Set foundation reuses canonical catalogs and stays unavailable to 
 test("Product Set architecture explicitly gates checkout on complete production and archive integration", () => {
   const architecture = read("../docs/product-set-architecture.md");
   assert.match(architecture, /Phase 1 — catalog foundation/);
-  assert.match(architecture, /Checkout remains disabled/);
+  assert.match(architecture, /does not expand `order_items\.item_type`, change checkout.*enable customer sales/);
   assert.match(architecture, /Production generation/);
   assert.match(architecture, /QC gates/);
   assert.match(architecture, /historical snapshots/);
