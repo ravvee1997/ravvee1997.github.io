@@ -9,6 +9,7 @@ const admin = read("../admin.html");
 const appCore = read("../app-core.js");
 const checkout = read("../supabase/functions/create-order/index.ts");
 const migration = read("../supabase/migrations/20261227230000_public_crafted_set_catalog.sql");
+const galleryMigration = read("../supabase/migrations/20261228010000_product_set_image_gallery.sql");
 
 test("storefront has a separate page for crafted products and Product Sets", () => {
   assert.match(storefront, /id="handmade-page"/);
@@ -129,4 +130,11 @@ test('Product Set gallery edits protect existing images and enforce the 20-image
   assert.match(appCore,/productSetGalleryLoadFailed=true/);
   assert.match(appCore,/productSetGalleryLoading\|\|/);
   assert.match(appCore,/productSetPendingGalleryUrls\.length\+galleryFiles\.length>20/);
+});
+
+test('Product Set gallery RPC rejects missing sets and malformed or oversized galleries',()=>{
+  assert.match(galleryMigration,/p_set_id IS NULL OR NOT EXISTS/);
+  assert.match(galleryMigration,/p_image_gallery IS NULL OR jsonb_typeof/);
+  assert.match(galleryMigration,/jsonb_array_length\(p_image_gallery\)>20/);
+  assert.match(galleryMigration,/product_set_not_found/);
 });
