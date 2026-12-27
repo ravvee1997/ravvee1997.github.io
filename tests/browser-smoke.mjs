@@ -90,6 +90,8 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!(await ownerLoginIcon.count())) throw new Error('Storefront has no central owner login icon');
 
   await page.setViewportSize({ width: 1280, height: 900 });
+  const desktopShopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
+  if (desktopShopWidth < 1200) throw new Error('Storefront desktop layout is not using the available width: ' + desktopShopWidth);
   const desktopSwitch = page.locator('#flower-page .shop-page-switch');
   if (!(await desktopSwitch.isVisible())) throw new Error('Desktop category navigation is hidden');
   const desktopButtonTops = await desktopSwitch.locator('button').evaluateAll(nodes =>
@@ -148,8 +150,6 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (darkPanel.background !== 'rgb(255, 255, 255)') throw new Error('Dark theme should keep content panels white');
   const darkNote = await page.locator('#handmade-page .handmade-category-panel > .note').first().evaluate(el => getComputedStyle(el).color);
   if (darkNote !== 'rgb(85, 72, 63)') throw new Error('Dark theme supporting text contrast is too low: ' + darkNote);
-  const desktopShopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
-  if (desktopShopWidth < 1200) throw new Error('Storefront desktop layout is not using the available width: ' + desktopShopWidth);
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.header-tracking-link')).color === 'rgb(255, 255, 255)');
   const trackingLink = await page.locator('.header-tracking-link').evaluate(el => ({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
   if (trackingLink.color !== 'rgb(255, 255, 255)' || trackingLink.background === 'rgba(0, 0, 0, 0)') throw new Error('Tracking order button contrast failed: ' + JSON.stringify(trackingLink));
