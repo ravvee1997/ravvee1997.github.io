@@ -281,7 +281,11 @@ BEGIN
         WHERE ri.bouquet_id = b.id
           AND ri.flower_id = NEW.id
           AND ri.color <> ''
-          AND NOT (ri.color = ANY(COALESCE(NEW.colors, ARRAY[]::text[])))
+          AND NOT EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements_text(COALESCE(NEW.colors, '[]'::jsonb)) AS available_color(value)
+            WHERE available_color.value = ri.color
+          )
       );
   END IF;
   RETURN NEW;
