@@ -4281,6 +4281,25 @@ function filterHandmadeCategory(category = 'all') {
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
+  const status = document.getElementById('handmadeCatalogStatus');
+  if (status && !/กำลังโหลด|ไม่สำเร็จ|ไม่พร้อมใช้งาน/.test(status.textContent)) {
+    const visibleGrid = category === 'sets'
+      ? document.getElementById('productSetsGrid')
+      : category === 'crafted'
+        ? document.getElementById('craftedProductsGrid')
+        : null;
+    const allEmpty = !document.getElementById('productSetsGrid')?.children.length &&
+      !document.getElementById('craftedProductsGrid')?.children.length;
+    if (visibleGrid && !visibleGrid.children.length) {
+      status.textContent = category === 'sets'
+        ? 'ขณะนี้ยังไม่มีชุดสินค้าที่เปิดขาย'
+        : 'ขณะนี้ยังไม่มีสินค้าแยกชิ้นที่เปิดขาย';
+    } else if (category === 'all' && allEmpty) {
+      status.textContent = 'ขณะนี้ยังไม่มีสินค้าประดิษฐ์หรือชุดสินค้าที่เปิดขาย';
+    } else if (!allEmpty) {
+      status.textContent = 'แสดงรายการสินค้าที่เปิดขาย';
+    }
+  }
 }
 function applyStoreTheme(theme){
   const normalized = theme === 'dark' ? 'dark' : 'light';
