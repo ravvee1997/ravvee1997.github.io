@@ -8123,17 +8123,17 @@ function renderCraftedProductStorefrontCard(product) {
   const image = escapeStorefrontHtml(safeStorefrontImageUrl(product.image_url));
   const name = escapeStorefrontHtml(product.name || 'สินค้าแฮนด์เมด');
   const description = escapeStorefrontHtml(product.description || '');
-  return \`
+  return `
     <article class="handmade-product-card">
-      <img src="\${image}" alt="\${name}" loading="lazy">
+      <img src="${image}" alt="${name}" loading="lazy">
       <div class="handmade-product-card-body">
-        <h3>\${name}</h3>
-        \${description ? \`<p>\${description}</p>\` : ''}
-        <div class="handmade-price">฿\${storefrontMoney(product.retail_price)}</div>
+        <h3>${name}</h3>
+        ${description ? `<p>${description}</p>` : ''}
+        <div class="handmade-price">฿${storefrontMoney(product.retail_price)}</div>
         <button type="button" disabled aria-disabled="true"
-          onclick="addCraftedProductToCart('\${id}')">ยังไม่เปิดรับออเดอร์</button>
+          onclick="addCraftedProductToCart('${id}')">ยังไม่เปิดรับออเดอร์</button>
       </div>
-    </article>\`;
+    </article>`;
 }
 
 function renderProductSetStorefrontCard(product) {
@@ -8146,24 +8146,24 @@ function renderProductSetStorefrontCard(product) {
     const label = escapeStorefrontHtml(component.product_name || 'ส่วนประกอบ');
     const size = component.size ? ' · ' + escapeStorefrontHtml(component.size) : '';
     const color = component.color ? ' · ' + escapeStorefrontHtml(component.color) : '';
-    return \`<div>\${label}\${size}\${color} × \${Math.max(1,Number(component.quantity)||1)}</div>\`;
+    return `<div>${label}${size}${color} × ${Math.max(1,Number(component.quantity)||1)}</div>`;
   }).join('');
   const skillFee = Number(product.skill_fee) > 0
-    ? \`<p>ค่าฝีมือรวมในราคา ฿\${storefrontMoney(product.skill_fee)}</p>\`
+    ? `<p>ค่าฝีมือรวมในราคา ฿${storefrontMoney(product.skill_fee)}</p>`
     : '';
-  return \`
+  return `
     <article class="handmade-product-card">
-      <img src="\${image}" alt="\${name}" loading="lazy">
+      <img src="${image}" alt="${name}" loading="lazy">
       <div class="handmade-product-card-body">
-        <h3>\${name}</h3>
-        \${description ? \`<p>\${description}</p>\` : ''}
-        <div class="handmade-components">\${componentHtml || 'รายละเอียดส่วนประกอบจะแสดงที่นี่'}</div>
-        \${skillFee}
-        <div class="handmade-price">฿\${storefrontMoney(product.retail_price)}</div>
+        <h3>${name}</h3>
+        ${description ? `<p>${description}</p>` : ''}
+        <div class="handmade-components">${componentHtml || 'รายละเอียดส่วนประกอบจะแสดงที่นี่'}</div>
+        ${skillFee}
+        <div class="handmade-price">฿${storefrontMoney(product.retail_price)}</div>
         <button type="button" disabled aria-disabled="true"
-          onclick="addProductSetToCart('\${id}')">ยังไม่เปิดรับออเดอร์</button>
+          onclick="addProductSetToCart('${id}')">ยังไม่เปิดรับออเดอร์</button>
       </div>
-    </article>\`;
+    </article>`;
 }
 
 function renderCraftedSetStorefrontCatalog() {
