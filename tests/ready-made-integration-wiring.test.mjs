@@ -41,6 +41,9 @@ test("assembly start is blocked until every linked component is completed and QC
 test("order archive retains private recipe snapshots and workpiece links", () => {
   assert.match(archive, /ready_made_bouquet_order_snapshots\.csv/);
   assert.match(archive, /ready_made_bouquet_workpiece_components\.csv/);
+  assert.match(archive, /productionStillActive/);
+  assert.match(archive, /workpieceStillActive/);
+  assert.match(migration, /still has production or QC work to complete/);
 });
 
 test("owner admin can view historical bouquet costs while customer tracking cannot", () => {
