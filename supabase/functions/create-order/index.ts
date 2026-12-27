@@ -356,6 +356,14 @@ async function validateReadyMadeBouquets(db: any, items: any[]) {
 
     if (bouquetError || !bouquet) throw new Error(`ไม่พบช่อสำเร็จรูป ${slug}`);
 
+    const expectedPrice = Number(item.expected_unit_price);
+    const expectedRecipeVersion = Number(item.expected_recipe_version);
+    if (!Number.isFinite(expectedPrice) || expectedPrice !== Number(bouquet.retail_price) ||
+        !Number.isSafeInteger(expectedRecipeVersion) ||
+        expectedRecipeVersion !== Number(bouquet.recipe_version)) {
+      throw new Error(`ราคา/สูตรของช่อ ${clean(bouquet.name)} มีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่ก่อนยืนยันคำสั่งซื้อ`);
+    }
+
     const { data: recipeRows, error: recipeError } = await db
       .from('ready_made_bouquet_recipe_items')
       .select('flower_id,size,color,quantity,unit_cost,display_order,flowers(id,slug,name_th,name_en,is_active,colors,sizes)')
