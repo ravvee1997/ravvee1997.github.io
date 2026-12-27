@@ -106,7 +106,6 @@ ALTER TABLE public.production_workpieces
     )
     OR (
       source_kind = 'ready_made_bouquet'
-      AND order_item_id IS NOT NULL
       AND stock_batch_id IS NULL
     )
   );
