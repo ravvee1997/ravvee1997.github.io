@@ -8,7 +8,7 @@
   function dateOnly(value) {
     if (!value) return null;
     const text = String(value).slice(0, 10);
-    return /^\\d{4}-\\d{2}-\\d{2}$/.test(text) ? text : null;
+    return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(text) ? text : null;
   }
 
   function addDays(value, days) {
