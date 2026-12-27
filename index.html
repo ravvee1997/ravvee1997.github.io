@@ -3274,7 +3274,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       </div>
 
       <div id="billFlowerItems"></div>
-
+      <div id="billReadyMadeBouquetItems"></div>
       <div id="billWrappingItems"></div>
 
    <div id="billProductSubtotal" class="bill-product-summary"></div>
@@ -3558,12 +3558,13 @@ async function loadReadyMadeCatalog(force = false) {
       grid.appendChild(card);
     });
     if (status) status.textContent = 'เลือกแบบช่อที่ต้องการได้เลยค่ะ';
+    readyMadeCatalogLoaded = true;
   } catch (error) {
+    readyMadeCatalogLoaded = false;
     if (status) status.textContent = 'โหลดช่อสำเร็จรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
     console.error('READY-MADE CATALOG ERROR:', error);
   } finally {
     readyMadeCatalogLoading = false;
-    readyMadeCatalogLoaded = true;
   }
 }
 
