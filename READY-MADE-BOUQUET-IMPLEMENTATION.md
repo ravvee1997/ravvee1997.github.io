@@ -60,7 +60,7 @@ The existing custom flower + wrapping checkout remains unchanged. Existing order
 - Deno type-check for the changed checkout, tracking, archive, amendment, admin detail, and production planner Edge Functions.
 - Node regression tests for recipe validation, costs, snapshot scaling, checkout wiring, private-cost visibility, production/QC gates, archive protections, and helper parity.
 - Playwright browser smoke tests for storefront, admin, production planner, and customer tracking pages.
-- GitHub Actions run #99 passed. A subsequent verification run is checking the final SQL and production-planner refinements.
+- GitHub Actions run #117 passed on the final code revision: all six Edge Function type checks, ready-made domain/integration tests, and Playwright browser smoke tests succeeded.
 
 ## Release boundary and remaining live verification
 
