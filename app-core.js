@@ -6607,11 +6607,27 @@ function renderOrderBill() {
       const name = escapeBillHTML(item.name);
       const qty = Number(item.qty || 0);
       const total = Number(item.price || 0) * qty;
+      const componentDetails = Array.isArray(item.component_details) ? item.component_details : [];
+      const componentText = componentDetails.map(component => {
+        const originalColor = String(component.default_color || '');
+        const selectedColor = String(component.color || '');
+        const colorText = originalColor === selectedColor
+          ? (selectedColor ? ' · ' + selectedColor : '')
+          : ' · ' + originalColor + ' → ' + selectedColor;
+        return escapeBillHTML(component.flower_name || 'ดอกไม้') + ' ' +
+          escapeBillHTML(component.size || '') + colorText +
+          ' × ' + Number(component.quantity || 0);
+      }).join(' / ');
+      const changedColor = componentDetails.some(component =>
+        String(component.default_color || '') !== String(component.color || '')
+      );
       return `
         <div class="bill-item">
           <div class="bill-item-info">
             <strong>${name}</strong>
             <span>จำนวน ${qty} ช่อ</span>
+            ${componentText ? `<span>ส่วนประกอบ: ${componentText}</span>` : ''}
+            ${changedColor ? '<strong class="bill-customization-tag">ปรับแต่งสีดอกไม้</strong>' : '<span>แบบต้นฉบับ</span>'}
           </div>
           <strong class="bill-item-price">${formatBillPrice(total)}</strong>
         </div>
