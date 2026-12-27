@@ -264,6 +264,36 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_ready_made_bouquet_options(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_ready_made_bouquet_options(uuid) TO anon, authenticated;
 
+CREATE OR REPLACE FUNCTION public.disable_bouquets_when_recipe_color_unavailable()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.colors IS DISTINCT FROM OLD.colors THEN
+    UPDATE public.ready_made_bouquets b
+    SET is_active = false, updated_at = now()
+    WHERE b.is_active = true
+      AND EXISTS (
+        SELECT 1
+        FROM public.ready_made_bouquet_recipe_items ri
+        WHERE ri.bouquet_id = b.id
+          AND ri.flower_id = NEW.id
+          AND ri.color <> ''
+          AND NOT (ri.color = ANY(COALESCE(NEW.colors, ARRAY[]::text[])))
+      );
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS disable_bouquets_when_recipe_color_unavailable ON public.flowers;
+CREATE TRIGGER disable_bouquets_when_recipe_color_unavailable
+AFTER UPDATE OF colors ON public.flowers
+FOR EACH ROW
+EXECUTE FUNCTION public.disable_bouquets_when_recipe_color_unavailable();
+
 CREATE OR REPLACE FUNCTION public.disable_bouquets_when_wrapping_unavailable()
 RETURNS trigger
 LANGUAGE plpgsql
