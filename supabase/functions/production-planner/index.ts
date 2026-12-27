@@ -105,6 +105,30 @@ async function validateScheduleEntryStart(admin: any, scheduleEntryId: number) {
           return { ok: false, status: 409, error: "bouquet_components_not_ready" };
         }
       }
+
+      if (workpiece?.source_kind === "product_set") {
+        const { data: links, error: linksError } = await admin
+          .from("product_set_workpiece_components")
+          .select("component_workpiece_id")
+          .eq("product_set_workpiece_id", workpiece.id);
+        if (linksError) return { ok: false, status: 400, error: linksError.message };
+        const componentIds = (links || []).map((row: any) => Number(row.component_workpiece_id));
+        if (!componentIds.length) {
+          return { ok: false, status: 409, error: "product_set_components_not_ready" };
+        }
+        const { data: components, error: componentsError } = await admin
+          .from("production_workpieces")
+          .select("id,workpiece_status,qc_status")
+          .in("id", componentIds);
+        if (componentsError) return { ok: false, status: 400, error: componentsError.message };
+        const allComponentsPassed = (components || []).length === componentIds.length &&
+          (components || []).every((piece: any) =>
+            piece.workpiece_status === "completed" && piece.qc_status === "passed"
+          );
+        if (!allComponentsPassed) {
+          return { ok: false, status: 409, error: "product_set_components_not_ready" };
+        }
+      }
     }
   }
 
@@ -716,10 +740,34 @@ Deno.serve(async (req) => {
         bouquetComponentLinks.push(...(linkRows || []));
       }
 
+      const productSetParentIds = (workpieces.data || [])
+        .filter((piece: any) => piece.source_kind === "product_set")
+        .map((piece: any) => Number(piece.id));
+      let productSetLinksForOrders: any[] = [];
+      for (let i = 0; i < productSetParentIds.length; i += 100) {
+        const parentBatch = productSetParentIds.slice(i, i + 100);
+        const { data: linkRows, error: linkError } = await admin
+          .from("product_set_workpiece_components")
+          .select("product_set_workpiece_id,component_workpiece_id,component_snapshot")
+          .in("product_set_workpiece_id", parentBatch);
+        if (linkError) {
+          return json({ success: false, error: "dashboard_product_set_component_query_failed", details: linkError.message }, 500);
+        }
+        productSetLinksForOrders.push(...(linkRows || []));
+      }
       const rawWorkpieceById = new Map((workpieces.data || []).map((piece: any) => [String(piece.id), piece]));
       const parentByComponentId = new Map(
         bouquetComponentLinks.map((link: any) => [String(link.component_workpiece_id), link])
       );
+      const productSetParentByComponentId = new Map(
+        productSetLinksForOrders.map((link: any) => [String(link.component_workpiece_id), link])
+      );
+      const productSetLinksByParentId = new Map<string, any[]>();
+      productSetLinksForOrders.forEach((link: any) => {
+        const key = String(link.product_set_workpiece_id);
+        if (!productSetLinksByParentId.has(key)) productSetLinksByParentId.set(key, []);
+        productSetLinksByParentId.get(key)!.push(link);
+      });
       const linksByParentId = new Map<string, any[]>();
       bouquetComponentLinks.forEach((link: any) => {
         const key = String(link.bouquet_workpiece_id);
@@ -728,10 +776,38 @@ Deno.serve(async (req) => {
       });
 
       const enrichedWorkpieces = (workpieces.data || []).map((piece: any) => {
-        if (piece.source_kind === "ready_made_bouquet") {
-          const links = linksByParentId.get(String(piece.id)) || [];
+        if (piece.source_kind === "product_set") {
+          const links = productSetLinksByParentId.get(String(piece.id)) || [];
           return {
             ...piece,
+            product_set_components: links.map((link: any) => ({
+              ...rawWorkpieceById.get(String(link.component_workpiece_id)),
+              component_snapshot: link.component_snapshot
+            }))
+          };
+        }
+        if (piece.source_kind === "product_set_component") {
+          const link = productSetParentByComponentId.get(String(piece.id));
+          const parent = link ? rawWorkpieceById.get(String(link.product_set_workpiece_id)) : null;
+          return {
+            ...piece,
+            product_set_parent_id: parent?.id || null,
+            product_set_parent_name: parent?.product_name || null,
+            product_set_unit_no: parent?.unit_no || null,
+            component_snapshot: link?.component_snapshot || null
+          };
+        }
+        if (piece.source_kind === "ready_made_bouquet") {
+          const links = linksByParentId.get(String(piece.id)) || [];
+          const setParentLink = productSetParentByComponentId.get(String(piece.id));
+          const setParent = setParentLink
+            ? rawWorkpieceById.get(String(setParentLink.product_set_workpiece_id))
+            : null;
+          return {
+            ...piece,
+            product_set_parent_id: setParent?.id || null,
+            product_set_parent_name: setParent?.product_name || null,
+            product_set_unit_no: setParent?.unit_no || null,
             bouquet_components: links.map((link: any) => ({
               ...rawWorkpieceById.get(String(link.component_workpiece_id)),
               recipe_component_snapshot: link.recipe_component_snapshot
