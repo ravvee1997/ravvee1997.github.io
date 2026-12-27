@@ -447,7 +447,7 @@ export default {
       // FIND ORDERS
       // ==================================
 
-      const orders: any[] = [];
+      const candidateOrders: any[] = [];
 
       const { count, error: countError } = await db
         .from('orders')
@@ -470,15 +470,71 @@ export default {
 
         if (error) throw error;
 
-        orders.push(...(data || []));
+        candidateOrders.push(...(data || []));
       }
 
       // ตรวจสอบจำนวนคำสั่งซื้อ
-      if (orders.length !== (count || 0)) {
+      if (candidateOrders.length !== (count || 0)) {
         throw new Error(
-          `จำนวนคำสั่งซื้อไม่ครบ: พบ ${orders.length} จาก ${count || 0} รายการ`
+          `จำนวนคำสั่งซื้อไม่ครบ: พบ ${candidateOrders.length} จาก ${count || 0} รายการ`
         );
       }
+
+      const candidateOrderIds = candidateOrders.map(order => order.id);
+      const allProductionOrders = await getAllRows(
+        db,
+        'production_orders',
+        'order_id',
+        candidateOrderIds
+      );
+      const candidateProductionOrderIds = allProductionOrders.map(row => row.id);
+      const allProductionWorkpieces = await getAllRows(
+        db,
+        'production_workpieces',
+        'production_order_id',
+        candidateProductionOrderIds
+      );
+
+      const blockedOrderIds = new Set<number>();
+      const blockingReasons = new Map<number, string>();
+      candidateOrders.forEach(order => {
+        const orderProductionOrders = allProductionOrders.filter(row => Number(row.order_id) === Number(order.id));
+        const orderProductionOrderIds = new Set(orderProductionOrders.map(row => Number(row.id)));
+        const orderWorkpieces = allProductionWorkpieces.filter(row => orderProductionOrderIds.has(Number(row.production_order_id)));
+        const productionStillActive = orderProductionOrders.some(row =>
+          !['completed','canceled'].includes(String(row.production_status))
+        );
+        const workpieceStillActive = orderWorkpieces.some(piece =>
+          !['completed','canceled'].includes(String(piece.workpiece_status)) ||
+          (piece.workpiece_status === 'completed' && piece.qc_status !== 'passed')
+        );
+        if (productionStillActive || workpieceStillActive) {
+          blockedOrderIds.add(Number(order.id));
+          blockingReasons.set(Number(order.id), productionStillActive
+            ? 'ยังมีงานผลิตที่ต้องดำเนินการต่อ'
+            : 'ยังมีชิ้นงานที่ต้องผ่าน QC ก่อนจัดเก็บ');
+        }
+      });
+
+      const orders = candidateOrders.filter(order => !blockedOrderIds.has(Number(order.id)));
+      const orderIds = orders.map(order => order.id);
+      const eligibleProductionOrderIds = new Set(
+        allProductionOrders
+          .filter(row => orderIds.includes(row.order_id))
+          .map(row => Number(row.id))
+      );
+      const productionOrders = allProductionOrders.filter(row => eligibleProductionOrderIds.has(Number(row.id)));
+      const productionWorkpieces = allProductionWorkpieces.filter(row =>
+        eligibleProductionOrderIds.has(Number(row.production_order_id))
+      );
+      const blockedOrders = candidateOrders
+        .filter(order => blockedOrderIds.has(Number(order.id)))
+        .map(order => ({
+          order_id: order.id,
+          order_number: order.order_number,
+          status: order.status,
+          reason: blockingReasons.get(Number(order.id))
+        }));
 
       // ==================================
       // PREVIEW
@@ -493,9 +549,13 @@ export default {
             const { tracking_token, ...safeOrder } = order;
             return safeOrder;
           }),
+          blocked_total: blockedOrders.length,
+          blocked_orders: blockedOrders,
           message: orders.length
-            ? `พบคำสั่งซื้อที่จัดเก็บได้ ${orders.length} รายการ`
-            : 'ไม่พบคำสั่งซื้อในเดือนนี้'
+            ? `พบคำสั่งซื้อที่จัดเก็บได้ ${orders.length} รายการ${blockedOrders.length ? ` · มีอีก ${blockedOrders.length} รายการที่ต้องผลิต/QC ให้เสร็จก่อน` : ''}`
+            : blockedOrders.length
+              ? `ยังจัดเก็บไม่ได้ ${blockedOrders.length} รายการ เพราะมีงานผลิตหรือ QC ที่ต้องทำต่อ`
+              : 'ไม่พบคำสั่งซื้อในเดือนนี้'
         });
       }
 
@@ -509,8 +569,12 @@ export default {
       if (!orders.length) {
         return response({
           success: false,
-          message: 'ไม่พบคำสั่งซื้อสำหรับจัดเก็บ'
-        }, 404);
+          blocked_total: blockedOrders.length,
+          blocked_orders: blockedOrders,
+          message: blockedOrders.length
+            ? 'มีคำสั่งซื้อที่ยังต้องทำงานผลิตและ QC ให้เสร็จก่อน จึงจะจัดเก็บได้'
+            : 'ไม่พบคำสั่งซื้อสำหรับจัดเก็บ'
+        }, blockedOrders.length ? 409 : 404);
       }
 
       // ==================================
@@ -522,13 +586,11 @@ export default {
       const [
         items,
         histories,
-        payments,
-        productionOrders
+        payments
       ] = await Promise.all([
         getAllRows(db, 'order_items', 'order_id', orderIds),
         getAllRows(db, 'order_status_history', 'order_id', orderIds),
-        getAllRows(db, 'payment_submissions', 'order_id', orderIds),
-        getAllRows(db, 'production_orders', 'order_id', orderIds)
+        getAllRows(db, 'payment_submissions', 'order_id', orderIds)
       ]);
 
       const orderItemIds = items.map(row => row.id);
@@ -546,13 +608,6 @@ export default {
       const productionTasks = await getAllRows(
         db,
         'production_tasks',
-        'production_order_id',
-        productionOrderIds
-      );
-
-      const productionWorkpieces = await getAllRows(
-        db,
-        'production_workpieces',
         'production_order_id',
         productionOrderIds
       );
