@@ -127,7 +127,7 @@ await checkPage('admin.html', async (page, appRequests) => {
   }
   if (!(await page.locator('button[onclick*="production-planner.html"]').count())) throw new Error('Admin page has no Production Planner navigation action');
   if (!(await page.locator('#admin-navigation [data-admin-section="ready-made-admin"]').count())) throw new Error('Admin quick menu has no Ready-made Bouquet section');
-  for (const field of ['ready-made-name','ready-made-slug','ready-made-price','ready-made-recipe-rows','ready-made-assembly-minutes']) {
+  for (const field of ['ready-made-name','ready-made-slug','ready-made-price','ready-made-recipe-rows','ready-made-assembly-minutes','ready-made-image-file']) {
     if (!(await page.locator('#' + field).count())) throw new Error('Ready-made Bouquet admin form is missing: ' + field);
   }
 });
