@@ -39,7 +39,7 @@ DECLARE
                        '      v_snapshot->''component_snapshot''';
 BEGIN
   SELECT pg_get_functiondef(
-    'public.create_order_transaction(jsonb,jsonb,jsonb,jsonb,jsonb,jsonb)'::regprocedure
+    'public.create_order_transaction(jsonb,jsonb,jsonb,jsonb,jsonb)'::regprocedure
   ) INTO v_definition;
   IF position(v_old_columns IN v_definition)=0 OR position(v_old_values IN v_definition)=0 THEN
     RAISE EXCEPTION 'product_set_snapshot_assembly_patch_target_not_found';
