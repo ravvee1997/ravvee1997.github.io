@@ -5,6 +5,7 @@ import { Script, runInNewContext } from "node:vm";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const storefront = read("../index.html");
+const admin = read("../admin.html");
 const appCore = read("../app-core.js");
 const checkout = read("../supabase/functions/create-order/index.ts");
 const migration = read("../supabase/migrations/20261227230000_public_crafted_set_catalog.sql");
