@@ -1562,7 +1562,7 @@ async function loadProductionPlanner() {
   try {
     const rangeCenter = new Date(ppCalendarCursor);
      const rangeFrom = new Date(rangeCenter); rangeFrom.setDate(rangeFrom.getDate() - 90);
-     const rangeTo = new Date(rangeCenter); rangeTo.setDate(rangeTo.getDate() + 365);
+     const rangeTo = new Date(rangeCenter); rangeTo.setDate(rangeTo.getDate() + 90);
      productionPlannerData = await callProductionPlanner({
        action: "dashboard", from_date: ppIsoDate(rangeFrom), to_date: ppIsoDate(rangeTo)
      });
@@ -1954,8 +1954,8 @@ function renderProductionPlanner() {
         return '<div class="pp-active-session-card"><strong>' + ppEscape(activeLabel) + '</strong>' +
           '<div class="note">วันที่ ' + ppEscape(activeEntry?.work_date || "—") + ' · เริ่ม ' + ppEscape(ppDate(session.started_at)) + '</div>' +
           '<div class="pp-row-actions"><button type="button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,false)">จบช่วงงานวันนี้</button>' +
-          (mayComplete ? '<button type="button" class="pp-complete-button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">เสร็จขั้นตอนนี้</button>' :
-           session.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
+          (mayComplete ? '<button type="button" class="pp-complete-button" onclick="stopProductionPlannerTimer(' + Number(session.id) + ',true,true)">' + (session.work_type === "rework" ? "แก้ไขเสร็จ · รอตรวจ QC" : "เสร็จขั้นตอนนี้") + '</button>' :
+           session.work_type === "production" ? '<span class="note">ยังมีช่วงผลิตวันอื่นที่ต้องทำให้เสร็จ</span>' : session.work_type === "rework" ? '<span class="note">ยังมีช่วงแก้ไขวันอื่นที่ต้องทำให้เสร็จ</span>' : '') +
           '</div></div>';
       }).join("")
     : "ไม่มี Timer ที่กำลังทำงาน";
