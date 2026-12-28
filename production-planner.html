@@ -1189,9 +1189,11 @@ function ppRenderCalendar(){
    const dayType=day?(day.day_type||(working?"regular":"holiday")):"";
    const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
    const selected=key===ppCalendarSelected;
-   const dots=Math.min(list.length,4);
+   const activeCount=list.filter(e=>e.entry_status!=="canceled").length;
+   const canceledCount=list.length-activeCount;
+   const dots=Math.min(activeCount,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
-    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(list.length?list.length+" งาน":"")+'</span></span>'+
+    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(activeCount?activeCount+" งาน":"")+(canceledCount?" · ยกเลิก "+canceledCount:"")+'</span></span>'+
     '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
     '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(dayType==="overtime"?"OT":working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
     '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
@@ -1204,21 +1206,26 @@ function ppRenderCalendar(){
  const chosenLabel=chosen?(chosenType==="overtime"?"OT":chosenType==="holiday"?"วันหยุด":"วันทำงาน"):"";
  const capacityValue=chosen?(Number(chosen.capacity_minutes)||0):0;
  const bufferItems=items.filter(e=>(e.entry_type||"production")==="safety_buffer");
+ const activeBufferItems=bufferItems.filter(e=>e.entry_status!=="canceled");
  const visibleItems=items.filter(e=>(e.entry_type||"production")!=="safety_buffer");
- const bufferTotal=bufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
+ const activeVisibleItems=visibleItems.filter(e=>e.entry_status!=="canceled");
+ const bufferTotal=activeBufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const taskById=new Map(tasks.map(t=>[String(t.id),t]));
  const detailRows=visibleItems.map(e=>{
    const task=taskById.get(String(e.production_task_id));
    const trulyDone=(e.entry_type||"production")==="production"?(task?.task_status==="completed"):e.entry_status==="completed";
    const segmentDone=(e.entry_type||"production")==="production"&&e.entry_status==="completed"&&!trulyDone;
-   const status=trulyDone?"เสร็จจริงแล้ว":segmentDone?"จบช่วงงาน · ยังไม่เสร็จทั้งขั้นตอน":ppEntryStatus(e,tasks);
-   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(status)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
+   const isCanceled=e.entry_status==="canceled";
+   const isCancellationOrigin=e.cancellation_origin===true;
+   const status=isCanceled?"ยกเลิกแล้ว":trulyDone?"เสร็จจริงแล้ว":segmentDone?"จบช่วงงาน · ยังไม่เสร็จทั้งขั้นตอน":ppEntryStatus(e,tasks);
+   const suffix=isCancellationOrigin?" · งานคงค้างจากออเดอร์ที่ยกเลิก":isCanceled?" · ยกเลิกจากออเดอร์":"";
+   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+(isCanceled?' is-canceled':'')+(isCancellationOrigin?' is-cancellation-origin':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(status+suffix)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
  }).join(""); const todayKey=ppIsoDate(ppBangkokTodayDate());
- const dailyTaskIds=[...new Set(visibleItems.filter(e=>(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
+ const dailyTaskIds=[...new Set(activeVisibleItems.filter(e=>(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
  const dailyTasks=dailyTaskIds.map(id=>taskById.get(id)).filter(Boolean);
  const dailyDone=dailyTasks.filter(t=>t.task_status==="completed").length;
  const dailyPending=dailyTasks.length-dailyDone;
- const dailyPlannedMinutes=visibleItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
+ const dailyPlannedMinutes=activeVisibleItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const dailyReservedMinutes=items.filter(e=>e.entry_status!=="canceled").reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const dayStart=new Date(ppCalendarSelected+"T00:00:00+07:00").getTime(),dayEnd=dayStart+86400000,nowMs=Date.now();
  const actualSeconds=(d.production_work_sessions||[]).reduce((sum,s)=>{
@@ -1227,7 +1234,7 @@ function ppRenderCalendar(){
    return sum+Math.max(0,Math.min(end,dayEnd)-Math.max(start,dayStart))/1000;
  },0);
  const actualMinutes=Math.round(actualSeconds/60);
- const dailyOrderIds=[...new Set(visibleItems.filter(e=>e.production_order_id!=null&&e.production_task_id!=null).map(e=>Number(e.production_order_id)).filter(Number.isSafeInteger))];
+ const dailyOrderIds=[...new Set(activeVisibleItems.filter(e=>e.production_order_id!=null&&e.production_task_id!=null).map(e=>Number(e.production_order_id)).filter(Number.isSafeInteger))];
  const isPastDay=ppCalendarSelected<todayKey;
  const dailyAlert=(dailyPending>0&&isPastDay)
   ? '<div class="pp-day-progress-alert"><strong>แผนรายวันนี้ยังไม่เสร็จ · เลยวันที่กำหนดแล้ว</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จองรวม '+dailyReservedMinutes+'/'+capacityValue+' นาที</span><span>จับเวลาจริง '+actualMinutes+' นาที</span></div><div class="pp-day-progress-track"><i style="width:'+(dailyTasks.length?Math.round(dailyDone/dailyTasks.length*100):0)+'%"></i></div><p>ควรตรวจแผนงานที่เหลือใหม่ โดยพิจารณากระจายงานไปวันว่าง เพิ่ม OT ภายในเพดาน หรือทบทวนกำหนดส่ง ระบบจะไม่เลื่อนงานหรือเพิ่ม OT ให้อัตโนมัติ</p>'+'<button type="button" onclick="ppScrollToScheduleTable(\'รายการงานค้าง · Production #'+dailyOrderIds.join(", #")+'\')">ดูรายการงานค้างในตาราง</button>'+'</div>'
@@ -1305,9 +1312,12 @@ function ppRenderScheduleView(){
   const genuinelyDone=type==="production"?(t?.task_status==="completed"):e.entry_status==="completed";
   const segmentDone=type==="production"&&e.entry_status==="completed"&&!genuinelyDone;
   const state=running?"is-active":genuinelyDone?"is-done":segmentDone?"is-segment":"is-waiting";
+  const isCanceled=e.entry_status==="canceled";
+  const isCancellationOrigin=e.cancellation_origin===true;
+  const cancellationLabel=isCancellationOrigin?"งานคงค้างจากออเดอร์ที่ยกเลิก":isCanceled?"ยกเลิกจากออเดอร์":"";
   const imageUrl=p?ppScheduleImageUrl(p):"";
   const imageHtml=p?'<span class="pp-schedule-thumb">'+(imageUrl?'<img src="'+ppEscape(imageUrl)+'" alt="'+ppEscape(product)+'" loading="lazy" onerror="this.remove()">':'')+'</span>':'';
-  return '<article class="pp-schedule-card '+state+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryType(type))+'</span></div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
+  return '<article class="pp-schedule-card '+state+(isCanceled?' is-canceled':'')+(isCancellationOrigin?' is-cancellation-origin':'')+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryType(type))+'</span>'+(cancellationLabel?'<span class="pp-cancellation-origin-tag">'+ppEscape(cancellationLabel)+'</span>':'')+'</div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
  };
  const groups=new Map();for(const x of rows){const key=ppScheduleView==="piece"?(x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id):"s:"+(x.task?.stage_order||999)+":"+(x.task?.stage_name||x.entry.entry_type);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
  host.innerHTML=[...groups.values()].map(items=>{const x=items[0],p=x.piece,t=x.task;const heading=ppScheduleView==="piece"?(p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id):((t?.stage_order?"ขั้นที่ "+t.stage_order+" · ":"")+(t?.stage_name||ppEntryType(x.entry.entry_type||"production")));return '<section class="pp-schedule-group"><h4>'+ppEscape(heading)+'<small>'+items.length+' รายการตามตาราง</small></h4>'+items.map(renderCard).join("")+'</section>';}).join("");
@@ -2432,6 +2442,13 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-stock-cancel-button{background:#4b282b!important;color:#ffc3c3!important;border-color:var(--pp-red)!important}
 .pp-stock-offsystem-submit{background:#234333!important;color:#c5f0d1!important}
 @media(max-width:760px){#production-planner-admin table{min-width:760px}#production-planner-admin table{display:block;overflow-x:auto}}
+
+/* Canceled-order production history and retained work */
+.pp-calendar-entry-button.is-canceled{opacity:.62;color:#999;text-decoration:line-through;background:#f1f0ee}
+.pp-calendar-entry-button.is-cancellation-origin{border-left:3px solid #b88b79}
+.pp-schedule-card.is-canceled{opacity:.58;filter:grayscale(1)}
+.pp-schedule-card.is-cancellation-origin{border-left:4px solid #b88b79}
+.pp-cancellation-origin-tag{display:inline-flex;padding:3px 7px;border-radius:6px;background:#f2e8e2;color:#815b4d;font-size:10px;font-weight:700}
 </style>
 
 </body></html>
