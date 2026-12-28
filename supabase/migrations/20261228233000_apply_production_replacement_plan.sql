@@ -1460,6 +1460,7 @@ DECLARE
   v_is_product_set_child boolean := false;
   v_customer_order_status text;
   v_requires_owner_decision boolean := false;
+  v_canceled_final_qc_ids bigint[] := ARRAY[]::bigint[];
 BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'unauthorized'; END IF;
   IF p_result NOT IN ('passed','failed','rework') THEN RAISE EXCEPTION 'invalid_qc_result'; END IF;
@@ -1598,6 +1599,37 @@ BEGIN
   WHERE workpiece_id=p_workpiece_id AND status='awaiting_recheck';
 
   IF v_customer_order_status='canceled' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.production_workpieces w
+      WHERE w.production_order_id=v_workpiece.production_order_id
+        AND w.workpiece_status<>'canceled'
+        AND w.qc_status<>'passed'
+    ) THEN
+      WITH canceled_final_qc AS (
+        UPDATE public.production_schedule_entries e
+        SET entry_status='canceled', updated_at=now()
+        WHERE e.production_order_id=v_workpiece.production_order_id
+          AND e.entry_type='final_qc'
+          AND e.entry_status='planned'
+          AND NOT EXISTS (
+            SELECT 1 FROM public.production_work_sessions s
+            WHERE s.schedule_entry_id=e.id AND s.ended_at IS NULL
+          )
+        RETURNING e.id
+      )
+      SELECT COALESCE(array_agg(id), ARRAY[]::bigint[])
+      INTO v_canceled_final_qc_ids
+      FROM canceled_final_qc;
+
+      IF cardinality(v_canceled_final_qc_ids)>0 THEN
+        UPDATE public.production_schedule_entries
+        SET entry_status='canceled', updated_at=now()
+        WHERE entry_type='safety_buffer'
+          AND entry_status='planned'
+          AND related_schedule_entry_id=ANY(v_canceled_final_qc_ids);
+      END IF;
+    END IF;
+
     UPDATE public.production_orders po
     SET production_status=CASE
       WHEN NOT EXISTS (
@@ -1609,6 +1641,12 @@ BEGIN
       AND NOT EXISTS (
         SELECT 1 FROM public.production_tasks t
         WHERE t.production_order_id=po.id AND t.task_status NOT IN ('completed','skipped')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.production_schedule_entries e
+        WHERE e.production_order_id=po.id
+          AND e.entry_type IN ('final_qc','packing')
+          AND e.entry_status IN ('planned','in_progress')
       )
       THEN 'completed' ELSE 'in_progress' END,
       updated_at=now()
@@ -1678,7 +1716,8 @@ begin
     select case
       when not exists(select 1 from public.production_workpieces w where w.production_order_id=v_production_order_id and w.workpiece_status<>'canceled') then 'canceled'
       when not exists(select 1 from public.production_tasks t where t.production_order_id=v_production_order_id and t.task_status not in ('completed','skipped'))
-       and not exists(select 1 from public.production_workpieces w where w.production_order_id=v_production_order_id and w.workpiece_status<>'canceled' and (w.workpiece_status<>'completed' or w.qc_status<>'passed')) then 'completed'
+       and not exists(select 1 from public.production_workpieces w where w.production_order_id=v_production_order_id and w.workpiece_status<>'canceled' and (w.workpiece_status<>'completed' or w.qc_status<>'passed'))
+       and not exists(select 1 from public.production_schedule_entries e where e.production_order_id=v_production_order_id and e.entry_type in ('final_qc','packing') and e.entry_status in ('planned','in_progress')) then 'completed'
       else 'in_progress' end into v_status;
   else
   select case
@@ -1697,4 +1736,94 @@ begin
   end if;
   return null;
 end $function$
+
+
+
+-- Refresh canceled-order completion when internal QC/packing schedule entries change.
+
+CREATE OR REPLACE FUNCTION public.refresh_canceled_production_order_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_production_order_id bigint;
+  v_order_status text;
+  v_has_retained_workpieces boolean;
+  v_has_unfinished_tasks boolean;
+  v_has_unfinished_workpieces boolean;
+  v_has_active_support boolean;
+  v_status text;
+BEGIN
+  v_production_order_id := COALESCE(NEW.production_order_id, OLD.production_order_id);
+  IF v_production_order_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT o.status INTO v_order_status
+  FROM public.production_orders po
+  JOIN public.orders o ON o.id=po.order_id
+  WHERE po.id=v_production_order_id;
+  IF v_order_status IS DISTINCT FROM 'canceled' THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT EXISTS(
+    SELECT 1 FROM public.production_workpieces w
+    WHERE w.production_order_id=v_production_order_id
+      AND w.workpiece_status<>'canceled'
+  ) INTO v_has_retained_workpieces;
+
+  IF NOT v_has_retained_workpieces THEN
+    v_status := 'canceled';
+  ELSE
+    SELECT EXISTS(
+      SELECT 1 FROM public.production_tasks t
+      WHERE t.production_order_id=v_production_order_id
+        AND t.task_status NOT IN ('completed','skipped')
+    ) INTO v_has_unfinished_tasks;
+
+    SELECT EXISTS(
+      SELECT 1 FROM public.production_workpieces w
+      WHERE w.production_order_id=v_production_order_id
+        AND w.workpiece_status<>'canceled'
+        AND (w.workpiece_status<>'completed' OR w.qc_status<>'passed')
+    ) INTO v_has_unfinished_workpieces;
+
+    SELECT EXISTS(
+      SELECT 1 FROM public.production_schedule_entries e
+      WHERE e.production_order_id=v_production_order_id
+        AND e.entry_type IN ('final_qc','packing')
+        AND e.entry_status IN ('planned','in_progress')
+    ) INTO v_has_active_support;
+
+    v_status := CASE
+      WHEN NOT v_has_unfinished_tasks AND NOT v_has_unfinished_workpieces AND NOT v_has_active_support
+        THEN 'completed'
+      ELSE 'in_progress'
+    END;
+  END IF;
+
+  UPDATE public.production_orders
+  SET production_status=v_status, updated_at=now()
+  WHERE id=v_production_order_id
+    AND production_status IS DISTINCT FROM v_status;
+
+  RETURN NULL;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.refresh_canceled_production_order_status()
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.refresh_canceled_production_order_status()
+  TO service_role;
+
+DROP TRIGGER IF EXISTS trg_refresh_canceled_production_order_status
+  ON public.production_schedule_entries;
+CREATE TRIGGER trg_refresh_canceled_production_order_status
+AFTER INSERT OR UPDATE OF entry_status, cancellation_origin
+ON public.production_schedule_entries
+FOR EACH ROW
+EXECUTE FUNCTION public.refresh_canceled_production_order_status();
 
