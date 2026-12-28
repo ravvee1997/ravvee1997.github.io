@@ -1267,7 +1267,7 @@ BEGIN
     'entries',v_entries,'support_moves',v_support_moves,'daily_summary',v_daily
   );
 END;
-$function$
+$function$;
 
 
 -- Rework entries from canceled orders remain visibly tied to cancellation follow-up.
@@ -1441,7 +1441,7 @@ BEGIN
   RETURN jsonb_build_object('success',true,'rework_case_id',v_case_id,
     'workpiece_id',p_workpiece_id,'production_task_id',p_task_id,'status','planned','plan',v_plan);
 END;
-$function$
+$function$;
 
 
 -- QC of canceled customer work requires explicit owner stock approval.
@@ -1680,7 +1680,7 @@ BEGIN
     'stock_id',v_stock_id
   );
 END;
-$function$
+$function$;
 
 
 
@@ -1735,7 +1735,7 @@ begin
     end if;
   end if;
   return null;
-end $function$
+end $function$;;
 
 
 
