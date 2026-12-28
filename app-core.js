@@ -31,7 +31,7 @@ let billDiscountAmount = 0;
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
 // ===== ADMIN ORDER LIST =====
-async function loadAdminOrders(section = 'active') {
+async function loadAdminOrders(section = 'active', statusFilter = '') {
 
   const isHistory = section === 'history';
 
@@ -50,8 +50,11 @@ async function loadAdminOrders(section = 'active') {
   if (!searchInput || !statusBox || !orderList) return;
 
   const search = searchInput.value.trim();
+  statusFilter = statusFilter || window.adminOrderStatusFilter || '';
 
-  statusBox.textContent = isHistory
+  statusBox.textContent = statusFilter
+    ? 'กำลังโหลดคิว: ' + (statusFilter === 'payment_review' ? 'รอตรวจหลักฐานการชำระเงิน' : statusFilter)
+    : isHistory
     ? 'กำลังโหลดประวัติคำสั่งซื้อ...'
     : 'กำลังโหลดรายการคำสั่งซื้อ...';
 
@@ -64,7 +67,8 @@ async function loadAdminOrders(section = 'active') {
       {
         body: {
           search,
-          section
+          section,
+          status_filter: statusFilter
         }
       }
     );
@@ -136,15 +140,19 @@ async function loadAdminOrders(section = 'active') {
         loadAdminOrderDetail(order.id);
       });
 
-      card.append(
-        number,
-        customer,
-        phone,
-        total,
-        status,
-        date,
-        detailButton
-      );
+      card.append(number, customer, phone, total, status, date);
+
+      if (order.status === 'canceled') {
+        const actor = document.createElement('p');
+        actor.textContent = 'ยกเลิกโดย: ' + (order.cancellation_actor === 'customer' ? 'ลูกค้า' : 'ทางร้าน');
+        const reason = document.createElement('p');
+        reason.textContent = 'เหตุผล: ' + (order.cancellation_reason || 'ไม่ระบุ');
+        const canceledAt = document.createElement('small');
+        canceledAt.textContent = 'เวลายกเลิก: ' + (order.canceled_at ? new Date(order.canceled_at).toLocaleString('th-TH') : '-');
+        card.append(actor, reason, canceledAt);
+      }
+
+      card.appendChild(detailButton);
 
       orderList.appendChild(card);
 
@@ -2801,6 +2809,13 @@ saveStatusButton.addEventListener('click', async () => {
         element('small', dateFormat(entry.created_at))
       );
 
+      if (entry.status === 'canceled' && entry.cancellation_actor) {
+        content.appendChild(element('strong',
+          entry.cancellation_actor === 'customer' ? 'ผู้ยกเลิก: ลูกค้า' : 'ผู้ยกเลิก: ทางร้าน',
+          'admin-cancellation-actor'
+        ));
+      }
+
       if (entry.note) {
         content.appendChild(
           element('p', entry.note)
@@ -2981,35 +2996,88 @@ function closeAdminQuickMenu() {
 async function loadAdminDashboardSummary() {
   if (!IS_ADMIN_PAGE) return;
   if (typeof loadInventoryQuestSummary === 'function') void loadInventoryQuestSummary();
+
   const orderCount = document.getElementById('admin-total-orders');
   const recoveryCount = document.getElementById('admin-total-recovery');
   if (!orderCount || !recoveryCount) return;
-  orderCount.textContent = '…';
-  recoveryCount.textContent = '…';
+
+  const ids = [
+    'admin-queue-pending','admin-queue-awaiting-payment','admin-queue-payment-review',
+    'admin-queue-payment-confirmed','admin-queue-preparing','admin-queue-quality',
+    'admin-queue-packed','admin-queue-shipped','admin-queue-recovery',
+    'admin-production-tasks','admin-production-timers','admin-production-qc',
+    'admin-production-materials','admin-production-stock','admin-production-alerts',
+    'admin-production-rework'
+  ];
+  ids.forEach(id => { const el=document.getElementById(id); if(el) el.textContent='…'; });
+  orderCount.textContent='…';
+  recoveryCount.textContent='…';
+
   try {
-    const [activeResult, historyResult, recoveryResult] = await Promise.all([
+    const [activeResult, historyResult, recoveryResult, queueResult, productionResult] = await Promise.all([
       supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'active' } }),
       supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'history' } }),
-      supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} })
+      supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} }),
+      supabaseClient.functions.invoke('admin-orders', { body: { action: 'dashboard_counts' } }),
+      supabaseClient.functions.invoke('production-planner', { body: { action: 'dashboard_counts' } })
     ]);
-    const results = [activeResult, historyResult, recoveryResult];
-    results.forEach(({data,error}) => {
+    [activeResult,historyResult,recoveryResult,queueResult,productionResult].forEach(({data,error}) => {
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || 'โหลดข้อมูลสรุปไม่สำเร็จ');
+      if (!data?.success) throw new Error(data?.message || data?.error || 'โหลดข้อมูล Dashboard ไม่สำเร็จ');
     });
-    const activeOrders = activeResult.data.orders || [];
-    const historyOrders = historyResult.data.orders || [];
-    const requests = recoveryResult.data.requests || [];
-    const activeCount = Number(activeResult.data.total_count ?? activeOrders.length);
-    const historyCount = Number(historyResult.data.total_count ?? historyOrders.length);
-    const recoveryTotal = Number(recoveryResult.data.total_count ?? requests.length);
-    orderCount.textContent = (activeCount + historyCount).toLocaleString('th-TH');
-    recoveryCount.textContent = recoveryTotal.toLocaleString('th-TH');
+
+    const activeOrders=activeResult.data.orders||[];
+    const historyOrders=historyResult.data.orders||[];
+    const requests=recoveryResult.data.requests||[];
+    const statusCounts=queueResult.data.status_counts||{};
+    const production=productionResult.data||{};
+    const actionableRecovery=requests.filter(item=>['pending','approved'].includes(item.status)).length;
+
+    orderCount.textContent=Number(activeResult.data.total_count||activeOrders.length)+Number(historyResult.data.total_count||historyOrders.length);
+    recoveryCount.textContent=actionableRecovery.toLocaleString('th-TH');
+
+    const values={
+      'admin-queue-pending':statusCounts.pending||0,
+      'admin-queue-awaiting-payment':statusCounts.awaiting_payment||0,
+      'admin-queue-payment-review':queueResult.data.payment_review_count||0,
+      'admin-queue-payment-confirmed':statusCounts.payment_confirmed||0,
+      'admin-queue-preparing':statusCounts.preparing||0,
+      'admin-queue-quality':statusCounts.quality_check||0,
+      'admin-queue-packed':statusCounts.packed||0,
+      'admin-queue-shipped':statusCounts.shipped||0,
+      'admin-queue-recovery':actionableRecovery,
+      'admin-production-tasks':production.active_tasks||0,
+      'admin-production-timers':production.active_timers||0,
+      'admin-production-qc':production.pending_quality_checks||0,
+      'admin-production-materials':Number(production.material_checks_pending||0)+Number(production.material_checks_blocked||0),
+      'admin-production-stock':production.stock_batches_active||0,
+      'admin-production-alerts':production.open_production_alerts||0,
+      'admin-production-rework':production.open_rework_cases||0
+    };
+    Object.entries(values).forEach(([id,value])=>{
+      const el=document.getElementById(id);
+      if(el) el.textContent=Number(value).toLocaleString('th-TH');
+    });
   } catch (error) {
     console.warn('โหลดภาพรวม Dashboard ไม่สำเร็จ:', error);
-    orderCount.textContent = '—';
-    recoveryCount.textContent = '—';
+    orderCount.textContent='—';
+    recoveryCount.textContent='—';
+    ids.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='—';});
   }
+}
+
+async function openAdminOrderQueue(statusFilter) {
+  window.adminOrderStatusFilter = statusFilter || '';
+  await showAdminSection('order-admin');
+  await loadAdminOrders('active', window.adminOrderStatusFilter);
+}
+
+async function openAdminRecoveryQueue() {
+  await showAdminSection('tracking-recovery-admin');
+}
+
+function openProductionQueue(anchor) {
+  window.location.href = 'production-planner.html' + (anchor ? '#' + encodeURIComponent(anchor) : '');
 }
 // ===== END ADMIN QUICK MENU =====
 
