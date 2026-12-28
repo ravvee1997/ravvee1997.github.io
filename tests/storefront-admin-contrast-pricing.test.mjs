@@ -16,7 +16,7 @@ test("Admin uses one dark backend theme source with readable foreground text", (
   assert.match(html, /color-scheme:dark/);
   assert.match(html, /--admin-surface:#20272e/);
   assert.match(html, /#upload-area \.ready-made-recipe-row/);
-  assert.doesNotMatch(html, /DARK ADMIN DASHBOARD/);
+  assert.doesNotMatch(html, /DARK ADMIN DASHBOARD|ADMIN: READABLE DARK FRAME/);
 });
 
 test("Admin order status badges use distinct waiting, in-progress, QC, completed and canceled colors", () => {
@@ -49,7 +49,7 @@ test("Production Planner uses a unified dark theme and distinct status colors wi
   assert.match(html, /\.pp-state-active[\s\S]*?border-color:var\(--pp-pink\)/);
   assert.match(html, /\.pp-state-passed[\s\S]*?border-color:var\(--pp-green\)/);
   assert.match(html, /\.pp-state-pending[\s\S]*?background:#493a2d/);
-  assert.doesNotMatch(html, /DARK THEME: DEEP BROWN/);
+  assert.doesNotMatch(html, /DARK THEME: DEEP BROWN|PRODUCTION PLANNER: READABLE SURFACES/);
 });
 
 test("Storefront removes the redundant bouquet explanation and duplicate mobile category navigation", () => {
