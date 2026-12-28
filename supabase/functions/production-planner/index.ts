@@ -991,7 +991,7 @@ Deno.serve(async (req) => {
         }
         customerOrderById = new Map((customerRows || []).map((row: any) => [Number(row.id), row]));
       }
-      const canceledCustomerOrderIds = (customerRowsForHistory => customerRowsForHistory)(customerOrderIds);
+      const canceledCustomerOrderIds = customerOrderIds.filter(id => customerOrderById.get(id)?.status === "canceled");
       const cancellationHistoryByOrder = new Map<number, any>();
       if (canceledCustomerOrderIds.length) {
         const { data: cancellationRows, error: cancellationHistoryError } = await admin
