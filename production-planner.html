@@ -722,7 +722,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <button type="button" onclick="loadProductionPlanner()">รีเฟรชข้อมูล</button>
     <span id="production-planner-status" class="note" aria-live="polite"></span>
   </div>
-  <nav class="pp-quick-nav"><button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button><button type="button" onclick="ppNavigateToSection('pp-performance-section')">▤ ประสิทธิภาพ</button><button type="button" onclick="ppScrollToActiveTimer()">⏱ Timer</button><button type="button" onclick="ppScrollToCalendar()">▦ ปฏิทิน</button><button type="button" onclick="ppShowFinishedStockPage(true)">✿ สินค้าสำเร็จรูป <span id="pp-quick-stock-count">0</span></button></nav>
+  <nav class="pp-quick-nav"><button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button><button type="button" onclick="ppNavigateToSection('pp-performance-section')">▤ ประสิทธิภาพ</button><button type="button" onclick="ppScrollToActiveTimer()">⏱ Timer</button><button type="button" onclick="ppScrollToCalendar()">▦ ปฏิทิน</button><button type="button" onclick="ppNavigateToSection('pp-replacement-plans')">↻ แผนผลิตทดแทน</button><button type="button" onclick="ppShowFinishedStockPage(true)">✿ สินค้าสำเร็จรูป <span id="pp-quick-stock-count">0</span></button></nav>
   <div id="production-planner-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">
     <div class="panel"><strong>คิวผลิต</strong><div id="pp-count-orders">—</div></div>
     <div class="panel"><strong>ขั้นตอนทั้งหมด</strong><div id="pp-count-tasks">—</div></div>
@@ -730,6 +730,12 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
     <div class="panel"><strong>สินค้าสำเร็จรูปในสต๊อก</strong><div id="pp-count-stock">—</div></div>
   </div>
+  <section id="pp-replacement-plans" class="pp-dashboard-panel pp-replacement-plans-panel">
+    <div class="pp-dashboard-panel-heading">
+      <div><h3>แผนผลิตทดแทนจากออเดอร์ที่ยกเลิก</h3><p>คำนวณเวลาที่คืนมา งานคงค้าง และข้อเสนอผลิตสต็อก โดยไม่สร้างงานใหม่จนกว่าเจ้าของร้านจะอนุมัติ</p></div>
+    </div>
+    <div id="pp-replacement-plans-list" aria-live="polite"><p class="note">กำลังโหลดแผน...</p></div>
+  </section>
   <section id="pp-daily-missions" class="pp-dashboard-panel pp-missions-panel">
     <div class="pp-mission-heading"><div><h3>ภารกิจประจำวัน</h3><p class="note">เช็กลิสต์จากตารางผลิตจริง · แยกตามออเดอร์และสรุปจำนวนชิ้นตามสินค้า</p></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" onclick="ppExportDailyMissionsCsv()">ส่งออก CSV</button><div class="pp-mission-streak"><strong id="pp-mission-streak">0 วัน</strong><small>Daily Streak</small></div></div></div>
     <div class="pp-mission-progress"><div><strong id="pp-mission-progress-count">— / —</strong><small id="pp-mission-progress-label">ภารกิจที่เสร็จแล้ว</small></div><div class="pp-progress-track"><div id="pp-mission-progress-fill" class="pp-progress-fill" style="width:0%"></div></div></div>
@@ -1775,6 +1781,85 @@ function ppExportProductionPerformanceCsv() {
   ppCsvDownload("ravvee-production-performance-" + days + "d-" + today + ".csv", rows);
 }
 
+function ppRenderReplacementPlans(plans) {
+  const host = document.getElementById("pp-replacement-plans-list");
+  if (!host) return;
+  if (!Array.isArray(plans) || !plans.length) {
+    host.innerHTML = '<p class="note">ยังไม่มีแผนผลิตทดแทนจากออเดอร์ที่ยกเลิก</p>';
+    return;
+  }
+  host.innerHTML = plans.map(plan => {
+    const summary = plan.customer_replan_summary || {};
+    const orderIds = Array.isArray(plan.customer_replan_order_ids) ? plan.customer_replan_order_ids : [];
+    const stockItems = Array.isArray(plan.stock_recommendations) ? plan.stock_recommendations : [];
+    const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
+    const stockDone = ["created","dismissed","no_work"].includes(plan.stock_recommendations_status);
+    const stockRows = stockItems.map(item => {
+      const color = ppColorName(item.color) || item.color || "ไม่ระบุสี";
+      const status = item.status === "created" ? "สร้าง Batch แล้ว" : item.status === "dismissed" ? "ไม่ผลิต" : item.status === "blocked" ? "ติดเงื่อนไข" : "รออนุมัติ";
+      return '<div class="pp-replacement-stock-row"><span><strong>'+ppEscape(item.product_slug||"-")+'</strong> · '+ppEscape(item.size||"-")+' · '+ppEscape(color)+'</span><span>'+ppEscape(item.quantity_to_produce||0)+' ชิ้น · '+ppEscape(item.estimated_minutes||0)+' นาที</span><small>'+ppEscape(status)+(item.production_stock_batch_id?' · Batch #'+ppEscape(item.production_stock_batch_id):'')+'</small></div>';
+    }).join("");
+    const customerAction = customerDone
+      ? '<p class="pp-replacement-complete">✓ '+(plan.customer_replan_status==="no_work"?"ไม่มีออเดอร์อื่นที่ต้องจัดคิวใหม่":"จัดคิวออเดอร์ที่ยังเปิดแล้ว")+'</p>'
+      : orderIds.length
+        ? '<button type="button" onclick="ppApproveCustomerReplan('+Number(plan.id)+')">อนุมัติจัดคิวออเดอร์ที่ยังเปิด ('+orderIds.length+')</button>'
+        : '<p class="note">ไม่มี Production Order ที่ยังไม่ได้จองตาราง · ระบบจะไม่สร้างงานซ้ำ</p>';
+    const stockAction = plan.stock_recommendations_status === "created"
+      ? '<p class="pp-replacement-complete">✓ สร้างงานผลิตสต็อกแล้ว · ตรวจคิวใน Stock Batch</p>'
+      : plan.stock_recommendations_status === "dismissed"
+        ? '<p class="note">เจ้าของร้านเลือกไม่ผลิตสต็อก</p>'
+        : stockItems.length
+          ? '<div class="pp-replacement-actions"><button type="button" onclick="ppApproveStockReplacement('+Number(plan.id)+')">อนุมัติผลิตสต็อกตามรายการ</button><button type="button" class="secondary" onclick="ppDismissStockReplacement('+Number(plan.id)+')">ไม่ผลิตสต็อก</button></div>'
+          : '<p class="note">ไม่มีรายการที่ต้องผลิตสต็อกหลังหักสินค้าพร้อมขายและแผนสต็อกที่มีอยู่</p>';
+    return '<article class="pp-replacement-plan-card">'+
+      '<header><div><strong>ออเดอร์ '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>แผน #'+ppEscape(plan.id)+' · '+ppEscape(plan.status==="pending_review"?"รอเจ้าของร้านพิจารณา":plan.status==="partially_applied"?"ดำเนินการบางส่วน":"ดำเนินการแล้ว")+'</small></div><span class="pp-replacement-plan-state">'+ppEscape(plan.status==="pending_review"?"รออนุมัติ":"กำลังดำเนินการ")+'</span></header>'+
+      '<div class="pp-replacement-metrics"><div><span>เวลาผลิตที่คืนมา</span><strong>'+ppEscape(plan.released_production_minutes||0)+' นาที</strong></div><div><span>Safety Buffer ที่คืนมา</span><strong>'+ppEscape(plan.released_buffer_minutes||0)+' นาที</strong></div><div><span>ชิ้นงานที่ต้องทำต่อ</span><strong>'+ppEscape(plan.retained_workpieces||0)+' ชิ้น</strong></div></div>'+
+      '<section><h4>1. จัดคิวงานสำหรับออเดอร์อื่น</h4><p>ออเดอร์ที่ยังดำเนินการ: '+ppEscape(summary.active_customer_orders||0)+' · งานคงเหลือ: '+ppEscape(summary.pending_tasks||0)+' ขั้นตอน · '+ppEscape(summary.pending_task_minutes||0)+' นาที</p>'+customerAction+'</section>'+
+      '<section><h4>2. ผลิตทดแทนเป็นสต็อกร้าน</h4>'+(stockRows||'<p class="note">ไม่มีรายการเสนอผลิตสต็อก</p>')+stockAction+'</section>'+
+      '</article>';
+  }).join("");
+}
+
+async function ppApproveCustomerReplan(planId) {
+  const host = document.getElementById("pp-replacement-plans-list");
+  if (host) host.setAttribute("aria-busy","true");
+  try {
+    await callProductionPlanner({ action: "approve_customer_replan", plan_id: Number(planId) });
+    await loadProductionPlanner();
+  } catch (error) {
+    alert("จัดคิวออเดอร์ไม่สำเร็จ: " + (error.message || error));
+  } finally {
+    if (host) host.removeAttribute("aria-busy");
+  }
+}
+
+async function ppApproveStockReplacement(planId) {
+  const host = document.getElementById("pp-replacement-plans-list");
+  if (!confirm("ยืนยันสร้างงานผลิตสต็อกตามรายการที่เสนอหรือไม่? ระบบจะสร้าง Production Batch และจัดตารางเท่าที่กำลังการผลิตรองรับ")) return;
+  if (host) host.setAttribute("aria-busy","true");
+  try {
+    const result = await callProductionPlanner({ action: "approve_stock_replacement", plan_id: Number(planId) });
+    await loadProductionPlanner();
+    if (result?.results?.some(item => item.status === "failed")) {
+      alert("สร้างงานได้บางรายการ โปรดตรวจรายการที่ติดเงื่อนไขในแผนผลิตทดแทน");
+    }
+  } catch (error) {
+    alert("สร้างงานผลิตสต็อกไม่สำเร็จ: " + (error.message || error));
+  } finally {
+    if (host) host.removeAttribute("aria-busy");
+  }
+}
+
+async function ppDismissStockReplacement(planId) {
+  if (!confirm("ยืนยันว่าไม่ต้องผลิตสต็อกทดแทนจากออเดอร์นี้ใช่ไหม?")) return;
+  try {
+    await callProductionPlanner({ action: "dismiss_stock_replacement", plan_id: Number(planId) });
+    await loadProductionPlanner();
+  } catch (error) {
+    alert("บันทึกการตัดสินใจไม่สำเร็จ: " + (error.message || error));
+  }
+}
+
 function renderProductionPlanner() {
   const d = productionPlannerData || {};
   const orders = d.production_orders || [];
@@ -1786,6 +1871,7 @@ function renderProductionPlanner() {
   const stockBatches = d.production_stock_batches || [];
   const finishedStock = d.finished_goods_stock || [];
   ppRenderStockControls();
+  ppRenderReplacementPlans(d.production_replacement_plans || []);
   document.getElementById("pp-count-orders").textContent = orders.length;
   document.getElementById("pp-count-tasks").textContent = tasks.length;
   document.getElementById("pp-count-entries").textContent = entries.filter(entry => (entry.entry_type || "production") !== "safety_buffer").length;
@@ -2449,6 +2535,27 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-schedule-card.is-canceled{opacity:.58;filter:grayscale(1)}
 .pp-schedule-card.is-cancellation-origin{border-left:4px solid #b88b79}
 .pp-cancellation-origin-tag{display:inline-flex;padding:3px 7px;border-radius:6px;background:#f2e8e2;color:#815b4d;font-size:10px;font-weight:700}
+
+.pp-replacement-plans-panel{border:1px solid #495765;background:#202832;color:#eef2f6}
+.pp-replacement-plans-panel h3,.pp-replacement-plans-panel h4{color:#f2f5f8}
+.pp-replacement-plans-panel p{color:#b9c3cc;font-size:12px}
+.pp-replacement-plan-card{margin:12px 0;padding:14px;border:1px solid #4b5865;border-radius:12px;background:#26323e}
+.pp-replacement-plan-card>header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pp-replacement-plan-card>header strong{display:block;color:#fff}
+.pp-replacement-plan-card>header small{display:block;color:#b7c1ca;margin-top:4px}
+.pp-replacement-plan-state{padding:4px 8px;border-radius:8px;background:#514336;color:#f0d5b0;font-size:11px}
+.pp-replacement-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.pp-replacement-metrics>div{padding:9px;border-radius:8px;background:#303e4b}
+.pp-replacement-metrics span{display:block;color:#bac5cf;font-size:11px}
+.pp-replacement-metrics strong{display:block;color:#fff;font-size:16px;margin-top:4px}
+.pp-replacement-plan-card section{margin-top:14px;padding-top:12px;border-top:1px solid #43505c}
+.pp-replacement-plan-card section h4{margin:0 0 6px;font-size:13px}
+.pp-replacement-stock-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid #3e4b57;font-size:12px}
+.pp-replacement-stock-row span{color:#e1e8ed}
+.pp-replacement-stock-row small{grid-column:1/-1;color:#aeb9c3}
+.pp-replacement-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pp-replacement-complete{color:#9ac79c!important;font-weight:700}
+@media(max-width:560px){.pp-replacement-metrics{grid-template-columns:1fr}.pp-replacement-stock-row{grid-template-columns:1fr}.pp-replacement-plan-card>header{flex-direction:column}}
 </style>
 
 </body></html>
