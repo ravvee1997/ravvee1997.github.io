@@ -1918,7 +1918,9 @@ function renderProductionPlanner() {
       '<div><span>ความคืบหน้า</span><strong>'+done+'/'+ot.length+' ขั้นตอน</strong></div></div>'+
       '<div class="pp-progress-track"><div class="pp-progress-fill" style="width:'+pct+'%"></div></div>'+
       '<p class="pp-progress-note">เสร็จแล้ว '+done+' · กำลังทำ '+running+' · ทั้งหมด '+ot.length+'</p>'+
-      '<button type="button" onclick="previewProductionSchedule('+Number(order.id)+')">ดูแผน / ตรวจความพร้อม</button></div></details>';
+      (canceledCustomerOrder
+        ? '<button type="button" onclick="ppScrollToScheduleTable(\'ออเดอร์ยกเลิกแล้ว · ดูงานคงค้างที่ต้องทำต่อ\')">ดูงานคงค้างในปฏิทิน</button>'
+        : '<button type="button" onclick="previewProductionSchedule('+Number(order.id)+')">ดูแผน / ตรวจความพร้อม</button>')+'</div></details>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีคำสั่งผลิต</div>';
 
   const stockList = document.getElementById("pp-stock-batches-list");
