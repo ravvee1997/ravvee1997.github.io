@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+// Regression coverage for the revised customer/admin wording and pricing workflow.
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
 test("Storefront removes internal wrapping rules and uses a clear wrapping heading", () => {
