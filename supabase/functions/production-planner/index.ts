@@ -907,6 +907,29 @@ Deno.serve(async (req) => {
         }, 500);
       }
 
+      const customerOrderIds = [...new Set((orders.data || [])
+        .map((order: any) => Number(order.order_id))
+        .filter((id: number) => Number.isSafeInteger(id) && id > 0))];
+      let customerOrderById = new Map<number, any>();
+      if (customerOrderIds.length) {
+        const { data: customerRows, error: customerRowsError } = await admin
+          .from("orders")
+          .select("id,status,order_number")
+          .in("id", customerOrderIds);
+        if (customerRowsError) {
+          return json({ success: false, error: "dashboard_customer_order_status_query_failed", details: customerRowsError.message }, 500);
+        }
+        customerOrderById = new Map((customerRows || []).map((row: any) => [Number(row.id), row]));
+      }
+      const enrichedProductionOrders = (orders.data || []).map((order: any) => {
+        const customerOrder = customerOrderById.get(Number(order.order_id));
+        return {
+          ...order,
+          customer_order_status: customerOrder?.status || null,
+          customer_order_number: customerOrder?.order_number || null,
+        };
+      });
+
       const stockProductionOrderIds = (orders.data || [])
         .filter((order: any) => order.production_kind === "stock" && order.stock_batch_id != null)
         .map((order: any) => Number(order.id));
@@ -1067,7 +1090,7 @@ Deno.serve(async (req) => {
       return json({
         success: true,
         data: {
-          production_orders: orders.data || [],
+          production_orders: enrichedProductionOrders,
           production_tasks: tasksWithColor,
           production_workpieces: enrichedWorkpieces,
           ready_made_bouquet_workpiece_components: bouquetComponentLinks,
