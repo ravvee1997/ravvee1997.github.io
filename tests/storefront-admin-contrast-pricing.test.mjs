@@ -19,6 +19,17 @@ test("Admin uses one dark backend theme source with readable foreground text", (
   assert.doesNotMatch(html, /DARK ADMIN DASHBOARD/);
 });
 
+test("Admin order status badges use distinct waiting, in-progress, QC, completed and canceled colors", () => {
+  const html = read("admin.html");
+  const js = read("app-core.js");
+  assert.match(js, /admin-status-/);
+  assert.match(html, /\.admin-status-pending[\s\S]*?var\(--admin-brown\)/);
+  assert.match(html, /\.admin-status-preparing[\s\S]*?var\(--admin-pink\)/);
+  assert.match(html, /\.admin-status-quality_check[\s\S]*?var\(--admin-orange\)/);
+  assert.match(html, /\.admin-status-delivered[\s\S]*?var\(--admin-green\)/);
+  assert.match(html, /\.admin-status-canceled[\s\S]*?var\(--admin-red\)/);
+});
+
 test("Ready-made bouquet pricing distinguishes source retail price from manually entered cost", () => {
   const html = read("admin.html");
   const js = read("app-core.js");
