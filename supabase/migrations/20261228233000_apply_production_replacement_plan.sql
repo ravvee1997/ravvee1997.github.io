@@ -574,7 +574,6 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_base_result jsonb;
-  v_followup_result jsonb;
 BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'unauthorized';
