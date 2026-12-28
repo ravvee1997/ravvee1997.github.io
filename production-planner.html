@@ -848,6 +848,10 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <div class="pp-section-heading"><div><h3>แผนทดแทนจากออเดอร์ที่ยกเลิก</h3><p class="note">แยกการจัดตารางออเดอร์ลูกค้าออกจากการผลิตเพื่อเติมสต็อก · ต้องอนุมัติก่อนสร้างงานใหม่</p></div></div>
     <div id="pp-replacement-plans-list"><div class="pp-orders-empty">กำลังโหลดแผนทดแทน…</div></div>
   </section>
+  <section id="pp-production-alerts-panel" class="pp-dashboard-panel pp-production-alerts-panel">
+    <div class="pp-section-heading"><div><h3>ปัญหาการผลิตที่ยังเปิด</h3><p class="note">แสดงเฉพาะปัญหาที่ยังต้องจัดการ ไม่ใช่จำนวนการแจ้งเตือนที่ยังไม่ได้อ่าน</p></div></div>
+    <div id="pp-production-alerts-list"><div class="pp-orders-empty">กำลังโหลดปัญหาการผลิต…</div></div>
+  </section>
   <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div><div class="pp-calendar-heading">
     <div><h3>ปฏิทินกำลังการผลิต</h3><p class="note">ดูวันทำงาน ภาระงาน และวันที่ปิดรับงาน</p></div>
     <div class="pp-calendar-controls">
@@ -1283,6 +1287,22 @@ let productionMaterialUsageCurrent = [];
 let productionMaterialUsageEditorContext = null;
 
 let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
+function ppRenderProductionAlerts(data){
+ const host=document.getElementById("pp-production-alerts-list");if(!host)return;
+ const alerts=data.production_alerts||[];
+ if(!alerts.length){host.innerHTML='<div class="pp-orders-empty">ไม่มีปัญหาการผลิตที่ยังเปิดอยู่</div>';return;}
+ const severityLabel=value=>({critical:"วิกฤต",urgent:"เร่งด่วน",warning:"คำเตือน",good:"ข้อมูล"})[value]||value||"แจ้งเตือน";
+ host.innerHTML=alerts.map(alert=>{
+  const orderLabel=alert.order_number||alert.order_id||"—";
+  const details=alert.details&&typeof alert.details==="object"
+    ? Object.entries(alert.details).filter(([key,value])=>value!==null&&value!==undefined&&typeof value!=="object").slice(0,6).map(([key,value])=>'<span>'+ppEscape(key)+': '+ppEscape(value)+'</span>').join("")
+    : "";
+  const action=alert.production_order_id
+    ? '<button type="button" onclick="previewProductionSchedule('+Number(alert.production_order_id)+')">ดูแผน Production #'+Number(alert.production_order_id)+'</button>'
+    : "";
+  return '<article class="pp-production-alert-card pp-alert-'+ppEscape(alert.severity||"warning")+'"><header><div><strong>'+ppEscape(alert.title||"ปัญหาการผลิต")+'</strong><small>'+ppEscape(severityLabel(alert.severity))+' · '+ppEscape(ppDate(alert.last_seen||alert.created_at))+'</small></div><span>'+ppEscape(alert.alert_type||"")+'</span></header><p>'+ppEscape(alert.message||"")+'</p>'+(orderLabel!=="—"?'<small>ออเดอร์ '+ppEscape(orderLabel)+'</small>':'')+(details?'<div class="pp-production-alert-details">'+details+'</div>':'')+(action?'<div class="pp-production-alert-actions">'+action+'</div>':'')+'</article>';
+ }).join("");
+}
 function ppRenderReplacementPlans(data){
  const host=document.getElementById("pp-replacement-plans-list");if(!host)return;
  const plans=data.production_replacement_plans||[],orders=data.production_orders||[],pieces=data.production_workpieces||[];
@@ -1865,6 +1885,7 @@ function renderProductionPlanner() {
   const stockBatches = d.production_stock_batches || [];
   const finishedStock = d.finished_goods_stock || [];
   ppRenderReplacementPlans(d);
+  ppRenderProductionAlerts(d);
   ppRenderStockControls();
   document.getElementById("pp-count-orders").textContent = orders.length;
   document.getElementById("pp-count-tasks").textContent = tasks.length;
@@ -2559,6 +2580,22 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-replacement-decision .pp-row-actions{display:flex;flex-wrap:wrap;gap:6px}
 .pp-replacement-decision button{padding:6px 9px;font-size:10px}
 @media(max-width:680px){.pp-replacement-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-replacement-row{align-items:flex-start;flex-direction:column}.pp-replacement-decision .pp-row-actions{width:100%}.pp-replacement-decision button{flex:1}}
+
+.pp-production-alerts-panel{margin:18px 0}
+.pp-production-alert-card{padding:14px;margin:10px 0;border:1px solid var(--pp-line);border-radius:12px;background:var(--pp-raised)}
+.pp-production-alert-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pp-production-alert-card>header strong,.pp-production-alert-card>header small{display:block}
+.pp-production-alert-card>header small{margin-top:4px;color:var(--pp-muted);font-size:10px}
+.pp-production-alert-card p{margin:10px 0;color:var(--pp-ink);font-size:12px;line-height:1.6}
+.pp-production-alert-card>small{color:var(--pp-muted);font-size:10px}
+.pp-production-alert-details{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pp-production-alert-details span{padding:4px 7px;border-radius:6px;background:var(--pp-paper);color:var(--pp-muted);font-size:10px}
+.pp-production-alert-actions{margin-top:10px}
+.pp-production-alert-actions button{font-size:11px}
+.pp-alert-critical{border-left:4px solid #c36c63}
+.pp-alert-urgent{border-left:4px solid #c68a55}
+.pp-alert-warning{border-left:4px solid #b49a68}
+.pp-alert-good{border-left:4px solid #7d9b80}
 </style>
 
 </body></html>
