@@ -160,6 +160,35 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
 
+    if (action === "dashboard_counts") {
+      const queries = await Promise.all([
+        admin.from("production_tasks").select("id", { count: "exact", head: true }).in("task_status", ["pending", "in_progress"]),
+        admin.from("production_work_sessions").select("id", { count: "exact", head: true }).is("ended_at", null),
+        admin.from("production_workpieces").select("id", { count: "exact", head: true }).eq("workpiece_status", "completed").eq("qc_status", "not_checked"),
+        admin.from("production_material_readiness_checks").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        admin.from("production_material_readiness_checks").select("id", { count: "exact", head: true }).eq("status", "blocked"),
+        admin.from("production_stock_batches").select("id", { count: "exact", head: true }).in("status", ["pending", "planned", "in_progress"]),
+        admin.from("production_alerts").select("id", { count: "exact", head: true }).eq("status", "open"),
+        admin.from("production_rework_cases").select("id", { count: "exact", head: true }).in("status", ["planned", "in_progress", "awaiting_recheck", "failed_recheck"]),
+      ]);
+      const failed = queries.find((result: any) => result.error);
+      if (failed?.error) return json({ success: false, error: failed.error.message }, 400);
+      const value = (index: number) => Number(queries[index].count || 0);
+      return json({
+        success: true,
+        data: {
+          active_tasks: value(0),
+          active_timers: value(1),
+          pending_quality_checks: value(2),
+          material_checks_pending: value(3),
+          material_checks_blocked: value(4),
+          stock_batches_active: value(5),
+          open_production_alerts: value(6),
+          open_rework_cases: value(7),
+        },
+      });
+    }
+
     if (action === "resume_entry") {
       const scheduleEntryId = Number(body.schedule_entry_id);
       if (!Number.isSafeInteger(scheduleEntryId) || scheduleEntryId <= 0) {
