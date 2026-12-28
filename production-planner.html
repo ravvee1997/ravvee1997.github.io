@@ -1291,14 +1291,18 @@ function ppRenderProductionAlerts(data){
  const host=document.getElementById("pp-production-alerts-list");if(!host)return;
  const alerts=data.production_alerts||[];
  if(!alerts.length){host.innerHTML='<div class="pp-orders-empty">ไม่มีปัญหาการผลิตที่ยังเปิดอยู่</div>';return;}
+ const productionOrders=data.production_orders||[];
  const severityLabel=value=>({critical:"วิกฤต",urgent:"เร่งด่วน",warning:"คำเตือน",good:"ข้อมูล"})[value]||value||"แจ้งเตือน";
  host.innerHTML=alerts.map(alert=>{
   const orderLabel=alert.order_number||alert.order_id||"—";
   const details=alert.details&&typeof alert.details==="object"
     ? Object.entries(alert.details).filter(([key,value])=>value!==null&&value!==undefined&&typeof value!=="object").slice(0,6).map(([key,value])=>'<span>'+ppEscape(key)+': '+ppEscape(value)+'</span>').join("")
     : "";
+  const relatedOrder=productionOrders.find(order=>Number(order.id)===Number(alert.production_order_id));
   const action=alert.production_order_id
-    ? '<button type="button" onclick="previewProductionSchedule('+Number(alert.production_order_id)+')">ดูแผน Production #'+Number(alert.production_order_id)+'</button>'
+    ? relatedOrder?.customer_order_status==="canceled"
+      ? '<button type="button" onclick="ppScrollToScheduleTable(\\'ออเดอร์ยกเลิกแล้ว · ดูงานคงค้างที่ต้องทำต่อ\\')">ดูงานคงค้างในปฏิทิน</button>'
+      : '<button type="button" onclick="previewProductionSchedule('+Number(alert.production_order_id)+')">ดูแผน Production #'+Number(alert.production_order_id)+'</button>'
     : "";
   return '<article class="pp-production-alert-card pp-alert-'+ppEscape(alert.severity||"warning")+'"><header><div><strong>'+ppEscape(alert.title||"ปัญหาการผลิต")+'</strong><small>'+ppEscape(severityLabel(alert.severity))+' · '+ppEscape(ppDate(alert.last_seen||alert.created_at))+'</small></div><span>'+ppEscape(alert.alert_type||"")+'</span></header><p>'+ppEscape(alert.message||"")+'</p>'+(orderLabel!=="—"?'<small>ออเดอร์ '+ppEscape(orderLabel)+'</small>':'')+(details?'<div class="pp-production-alert-details">'+details+'</div>':'')+(action?'<div class="pp-production-alert-actions">'+action+'</div>':'')+'</article>';
  }).join("");
