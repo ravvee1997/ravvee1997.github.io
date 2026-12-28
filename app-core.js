@@ -1029,6 +1029,7 @@ detailBox.replaceChildren();
       statusLabel(order.status),
       'admin-order-status-badge'
     );
+    badge.classList.add('admin-status-' + String(order.status || '').replace(/[^a-z0-9_-]/gi, ''));
 
    header.append(headerLeft, badge);
 wrapper.appendChild(header);

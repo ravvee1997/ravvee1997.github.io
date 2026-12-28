@@ -621,6 +621,7 @@ main{
   stroke-linecap:round;
   stroke-linejoin:round;
 }
+.shop-switch-button span{display:block;line-height:1.2}
 .shop-switch-button.is-active{
   background:#806d62;
   color:#fff;
@@ -662,7 +663,7 @@ main{
 #handmade-page .handmade-product-placeholder{min-height:210px;display:flex;align-items:center;justify-content:center;padding:14px 0 22px}
 #handmade-page .handmade-product-placeholder img{max-width:260px;max-height:230px}
 @media(max-width:1000px){
-  #handmade-page .shop-page-switch{display:grid!important}
+  #handmade-page .shop-page-switch{margin-bottom:4px}
   #handmade-page .shop-switch-button{min-height:58px;font-size:9px}
   #handmade-page .handmade-category-panel{padding:12px 10px}
 }
@@ -689,7 +690,7 @@ main{
 #handmade-page .handmade-product-grid:empty{display:none}
 #handmade-page #handmadeCatalogStatus{margin:10px 0 0;text-align:center;color:#65594f;font-size:13px;line-height:1.55}
 @media(max-width:1000px){
-  #handmade-page .shop-page-switch{display:grid!important}
+  #handmade-page .shop-page-switch{margin-bottom:4px}
   #handmade-page .shop-switch-button{min-height:58px;font-size:9px}
   #handmade-page .handmade-category-panel{padding:11px 9px}
 }
@@ -3009,7 +3010,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       </button>
       <button type="button" class="shop-switch-button" onclick="showHandmadePage()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M8 12h8"/></svg>
-        <span>เซ็ตและสินค้าเพิ่มเติม</span>
+        <span>เลือกเซ็ตและ<br>สินค้าเพิ่มเติม</span>
       </button>
     </nav>
     <h2>Flower Gallery</h2>
@@ -3163,7 +3164,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
       </button>
     </nav>
     <h2>Ready-made Bouquet</h2>
-    <p class="note">ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้</p>
+    
     <p class="note ready-made-promise"><strong>รูปแบบช่อสำเร็จรูป:</strong> หากไม่ปรับสีดอกไม้หรือวัสดุห่อ ช่อที่ได้รับจะเป็นไปตามภาพตัวอย่าง ทั้งรูปแบบ สี และการจัดวาง</p>
     <p id="ready-made-catalog-status" class="note">กำลังโหลดคอลเลกชัน...</p>
     <div id="ready-made-product-grid" class="ready-made-product-grid"></div>

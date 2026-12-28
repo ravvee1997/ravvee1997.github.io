@@ -3,20 +3,20 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Production Planner | ravvee1997</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf8f5;color:#403a36;font-family:Arial,"Noto Sans Thai",sans-serif}
-header{padding:18px 20px;background:#fffdfb;border-bottom:1px solid #e8e1d8;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-main{width:min(1100px,calc(100% - 28px));margin:24px auto 48px}.admin-window{padding:22px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:16px;min-width:0}
-h1{font-size:22px;margin:0 0 8px}h2{font-size:19px}h3{font-size:16px}.note{color:#81766e;font-size:13px;line-height:1.6}
-.panel{background:#fff;border:1px solid #e8e1d8;border-radius:12px;padding:14px}
-button{border:1px solid #d8ccc2;background:#fff;border-radius:9px;padding:9px 13px;color:#51463f;cursor:pointer}
-button:hover{background:#f5f0eb}button:disabled{opacity:.5;cursor:not-allowed}
-input{display:block;width:100%;max-width:420px;padding:11px;border:1px solid #d8ccc2;border-radius:9px;margin:7px 0 14px;background:white}
-label{font-size:14px}table{font-size:13px}th{font-weight:600;background:#f8f5f1}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Thai",sans-serif}
+header{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+main{width:min(1100px,calc(100% - 28px));margin:24px auto 48px}.admin-window{padding:22px;border:1px solid var(--pp-line);border-radius:16px;min-width:0}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:19px}h3{font-size:16px}.note{color:var(--pp-muted);font-size:13px;line-height:1.6}
+ .panel{border:1px solid var(--pp-line);border-radius:12px;padding:14px}
+button{border:1px solid var(--pp-line);background:var(--pp-raised);border-radius:9px;padding:9px 13px;color:var(--pp-ink);cursor:pointer}
+button:hover{background:#303b45}button:disabled{opacity:.5;cursor:not-allowed}
+input{display:block;width:100%;max-width:420px;padding:11px;border:1px solid var(--pp-line);border-radius:9px;margin:7px 0 14px;background:var(--pp-input);color:var(--pp-ink)}
+label{font-size:14px}table{font-size:13px}th{font-weight:600;background:var(--pp-raised)}
 #owner-panel{max-width:460px;margin:60px auto}[hidden]{display:none!important}
 @media(max-width:600px){main{width:calc(100% - 18px);margin:12px auto 32px}.admin-window{padding:14px}header{padding:14px}}
 
-/* ===== PRODUCTION PLANNER DESIGN V1 ===== */
-:root{--pp-ink:#403a36;--pp-muted:#887d74;--pp-line:#ebe4dc;--pp-paper:#faf8f5;--pp-white:#fffdfb;--pp-accent:#806d62;--pp-soft:#f4eee8;--pp-green:#718b73;--pp-pink:#c58f98}
+/* ===== PRODUCTION PLANNER LAYOUT BASE ===== */
+/* Legacy V1 color tokens removed; unified dark tokens are defined in ravvee-production-readable-theme. */
 body{background:var(--pp-paper);color:var(--pp-ink);font-family:Inter,"Noto Sans Thai",Arial,sans-serif}
 header{position:sticky;top:0;z-index:10;padding:15px max(22px,calc((100% - 1380px)/2));background:rgba(255,253,251,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--pp-line)}
 header>div:first-child strong{font-size:18px;letter-spacing:.04em}
@@ -149,65 +149,6 @@ input{max-width:none;border-color:#e3d9d0;border-radius:10px;padding:12px}
  .pp-calendar-legend{gap:8px;font-size:10px}
 }
 @media(max-width:420px){.pp-day{min-height:66px;padding:4px 2px}.pp-day-capacity{display:none}.pp-calendar-controls button{padding:7px 8px}}
-
-
-/* ===== DARK THEME: DEEP BROWN · BLUE · GREEN ===== */
-:root{
- --pp-ink:#f0e9e2;--pp-muted:#b6a79b;--pp-line:#493a31;
- --pp-paper:#171310;--pp-white:#211a16;--pp-accent:#79bce8;
- --pp-soft:#30251f;--pp-green:#83c99b;--pp-pink:#d79aa5;
- --pp-blue:#79bce8;--pp-deep-green:#83c99b;
- color-scheme:dark;
-}
-body{background:#171310;color:#f0e9e2}
-header{background:rgba(33,26,22,.96);border-bottom-color:#493a31}
-.admin-window{background:#211a16;border-color:#493a31;box-shadow:0 10px 32px rgba(0,0,0,.22)}
-.panel{background:#29211c;border-color:#493a31;color:#f0e9e2}
-.note,.pp-order-ref,.pp-day-capacity,.pp-day-count{color:#b6a79b}
-button{background:#30251f;border-color:#5a473b;color:#f0e9e2}
-button:hover{background:#3a2d25;border-color:#79bce8}
-button:focus-visible,input:focus-visible{outline-color:#79bce8}
-input{background:#29211c;border-color:#5a473b;color:#f0e9e2}
-input::placeholder{color:#998a7e}
-#owner-panel button{background:#79bce8;border-color:#79bce8;color:#17202a}
-#owner-panel button:hover{background:#9bcff0}
-#production-planner-summary .panel{background:linear-gradient(145deg,#2b221d 0%,#241c18 100%);border-color:#493a31}
-#production-planner-summary .panel strong{color:#b6a79b}
-#production-planner-summary .panel div{color:#f0e9e2}
-#production-planner-admin>h3:before{background:#79bce8}
-#production-planner-admin table{color:#e7ded5}
-#production-planner-admin th{background:#30251f;color:#c8b9ad}
-#production-planner-admin td{background:#241c18}
-#production-planner-admin tbody tr:hover td{background:#30251f}
-#pp-preview-result{background:#29211c;border-color:#5a473b}
-#pp-active-sessions{background:#29211c;border-color:#493a31}
-.pp-order-card{background:#29211c;border-color:#493a31}
-.pp-order-card:hover{border-color:#79bce8;box-shadow:0 5px 18px rgba(0,0,0,.2)}
-.pp-order-status{background:#3b3027;color:#e8d7c8}
-.pp-order-meta{border-top-color:#493a31}
-.pp-order-meta span{color:#b6a79b}
-.pp-order-meta strong{color:#f0e9e2}
-.pp-orders-empty{background:#29211c;border-color:#5a473b;color:#b6a79b}
-.pp-calendar-controls .pp-view-switch{background:#30251f;border-color:#493a31}
-.pp-view-switch button.is-active{background:#514033;color:#fff;box-shadow:0 1px 5px rgba(0,0,0,.3)}
-.pp-calendar-grid{border-color:#493a31}
-.pp-weekday{background:#30251f;color:#c8b9ad;border-color:#493a31}
-.pp-day{background:#241c18;border-color:#493a31;color:#f0e9e2}
-.pp-day:hover{background:#30251f}
-.pp-day.is-muted{background:#1d1714;color:#786b61}
-.pp-day.is-selected{background:#26313a;box-shadow:inset 0 0 0 2px #79bce8}
-.pp-day.is-today .pp-day-number{background:#79bce8;color:#17202a}
-.pp-day-count{color:#b6a79b}
-.pp-day-status{color:#83c99b}
-.pp-day-status.is-locked{color:#d79aa5}
-.dot-work{background:#83c99b}.dot-off{background:#8a7d73}.dot-lock{background:#d79aa5}
-.pp-day-bars i{background:#83c99b}
-.pp-day-bars i:nth-child(2){background:#79bce8}
-.pp-day-bars i:nth-child(3){background:#b89b82}
-.pp-calendar-detail{background:#29211c;border-color:#493a31}
-.pp-calendar-detail-item{border-bottom-color:#493a31}
-#production-planner-admin td button{background:#30251f}
-#production-planner-admin td button:hover{border-color:#79bce8}
 
 
 /* ===== TIMER WORKFLOW CLARITY ===== */
@@ -695,54 +636,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 
 
 
-/* ===== PRODUCTION PLANNER: READABLE SURFACES + WIDE DESKTOP ===== */
-:root {
- --pp-ink:#332a25!important;--pp-muted:#55483f!important;--pp-line:#d7cbc1!important;
- --pp-paper:#f7f2ec!important;--pp-white:#fff!important;--pp-accent:#735d50!important;
- --pp-soft:#f0e8e1!important;--pp-green:#397348!important;--pp-pink:#a65f70!important;
- --pp-blue:#735d50!important;--pp-deep-green:#397348!important;color-scheme:light;
-}
-body { background-color:#f7f2ec!important;background-image:url("images/a_clean_minimalist_seamless_pattern_wallpaper_an.png")!important;background-repeat:repeat!important;background-size:420px auto!important;color:#332a25!important;font-size:16px; }
-header { background:#29221e!important;color:#fff!important;border-bottom:1px solid #55463d!important; }
-header :is(strong,span,p,.note,a) { color:#fff!important; }
-.admin-window,#planner-app .panel,#production-planner-admin .panel,
-#production-planner-admin [class*="card"],#production-planner-admin [class*="panel"],
-#production-planner-admin [class*="calendar"],#production-planner-admin [class*="queue"],
-#production-planner-admin [class*="detail"],#production-planner-admin [class*="list"] {
- background:#fff!important;color:#332a25!important;border-color:#d7cbc1!important;
- box-shadow:0 4px 18px rgba(45,32,24,.08);
-}
-#production-planner-admin :is(h1,h2,h3,h4,p,label,small,td,th,summary,.note) { color:#332a25!important; }
-#production-planner-admin .note { color:#55483f!important; }
-#production-planner-admin button {
- background:#eee7e0!important;color:#382e28!important;border-color:#9c887a!important;
-}
-#production-planner-admin button:hover { background:#e2d7ce!important;border-color:#735d50!important; }
-#production-planner-admin button:focus-visible,
-#production-planner-admin input:focus-visible { outline-color:#735d50!important; }
-#production-planner-admin input,#production-planner-admin select,#production-planner-admin textarea {
- background:#fff!important;color:#29221e!important;border-color:#9c887a!important;
-}
-#production-planner-admin input::placeholder,#production-planner-admin textarea::placeholder { color:#75685f!important;opacity:1; }
-#production-planner-admin table { color:#332a25!important; }
-#production-planner-admin th { background:#eee7e0!important;color:#382e28!important; }
-#production-planner-admin td { background:#fff!important;color:#332a25!important; }
-#production-planner-admin tbody tr:hover td { background:#f8f3ee!important; }
-#production-planner-admin .pp-order-status { background:#f0e8e1!important;color:#4b3b31!important; }
-#production-planner-admin .pp-active-status,
-#production-planner-admin .pp-row-actions .pp-complete-button { background:#e5f2e8!important;color:#28623a!important;border-color:#8eb99a!important; }
-#production-planner-admin .pp-live-label,
-#production-planner-admin .pp-active-summary { color:#285f86!important; }
-#production-planner-admin .pp-day.is-selected { background:#e8f0f6!important; }
-#production-planner-admin .pp-day.is-today .pp-day-number { background:#735d50!important;color:#fff!important; }
-#production-planner-admin .pp-day-status { color:#397348!important; }
-#production-planner-admin .pp-day-status.is-locked { color:#a34f60!important; }
-#production-planner-admin .pp-due-date-requests { background:#fff!important;color:#332a25!important;border-color:#d7cbc1!important; }
-#production-planner-admin .pp-due-date-requests>summary { color:#332a25!important; }
-#owner-panel { background:#fff!important;color:#332a25!important;border-color:#d7cbc1!important; }
-#owner-panel :is(h1,h2,h3,p,label,.note) { color:#332a25!important; }
-#owner-panel input { background:#fff!important;color:#29221e!important;border-color:#9c887a!important; }
-#owner-panel button { background:#735d50!important;color:#fff!important;border-color:#594538!important; }
+/* ===== PRODUCTION PLANNER RESPONSIVE LAYOUT ONLY ===== */
 @media (min-width:1001px) {
  body { font-size:16px; }
  main { width:calc(100% - 64px)!important;max-width:1800px!important;margin:32px auto 64px!important; }
@@ -759,12 +653,8 @@ header :is(strong,span,p,.note,a) { color:#fff!important; }
  #production-planner-admin>h3 { font-size:19px; }
  #production-planner-summary .panel div { font-size:31px; }
 }
-@media(max-width:760px) {
- body { background-image:url("images/a_clean_minimalist_seamless_pattern_wallpaper_an.png")!important; }
- .admin-window { background:#fff!important;color:#332a25!important; }
-}
 @media print { body { background:#fff!important;color:#000!important; } }
-/* ===== END PRODUCTION PLANNER CONTRAST + LAYOUT ===== */
+/* ===== END PRODUCTION PLANNER RESPONSIVE LAYOUT ===== */
 
 
 
@@ -2456,44 +2346,92 @@ async function stopProductionPlannerTimer(sessionId, finishEntry, completeTask) 
 document.addEventListener("DOMContentLoaded",async()=>{document.addEventListener("click",event=>{const tools=document.getElementById("planner-header-actions");if(tools&&!tools.contains(event.target))ppCloseHeaderPanels();});document.addEventListener("keydown",event=>{if(event.key==="Escape")ppCloseHeaderPanels();});try{await showPlannerIfOwner();}catch(error){console.error("Production Planner session:",error);showLogin("ตรวจสอบ Session ไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่");}});
 </script>
 <style id="ravvee-production-readable-theme">
-:root{
- color-scheme:light;
- --pp-ink:#332a25;--pp-muted:#62564e;--pp-line:#e2d8cf;
- --pp-paper:#faf8f5;--pp-white:#fffdfb;--pp-accent:#806d62;
- --pp-soft:#f0e9e2;--pp-green:#397b58;--pp-pink:#b86d7a;
- --pp-blue:#397ca8;--pp-deep-green:#397b58;
-}
-body{background:#faf8f5!important;color:#332a25!important}
-header{background:rgba(41,34,30,.97)!important;border-bottom:1px solid #55463d!important;color:#fff!important}
-header *{color:#fff}
-.admin-window,.panel,#pp-preview-result,#pp-active-sessions,
-.pp-order-card,.pp-orders-empty,.pp-day,.pp-calendar-day-editor,
-.pp-calendar-controls,.pp-calendar-grid{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important;box-shadow:0 5px 18px rgba(73,57,44,.05)}
-.pp-order-id,.pp-order-meta strong,.pp-progress-head,.pp-day-number,
-#production-planner-summary .panel div{color:#332a25!important}
-.note,.pp-order-ref,.pp-day-capacity,.pp-day-count,.pp-order-meta span,
-.pp-progress-note,.pp-calendar-empty{color:#62564e!important}
-.pp-order-status{background:#e8f1f7!important;color:#285e7e!important}
-.pp-progress-track{background:#e8e1d8!important}
-.pp-progress-fill{background:linear-gradient(90deg,#79bce8,#83c99b)!important}
-button{background:#f0e9e2!important;color:#332a25!important;border-color:#c9b9ac!important}
-button:hover{background:#e8dfd6!important;border-color:#79bce8!important}
-button.is-active,.pp-view-switch button.is-active{background:#806d62!important;color:#fff!important;border-color:#806d62!important}
-input,select,textarea{background:#fff!important;color:#332a25!important;border-color:#b9a99b!important}
-input::placeholder,textarea::placeholder{color:#756b63!important;opacity:1}
-#owner-panel{background:#fff!important;color:#332a25!important;border-color:#e2d8cf!important}
-#owner-panel h2,#owner-panel label,#owner-panel p{color:#332a25!important}
-#owner-panel button{background:#397ca8!important;color:#fff!important;border-color:#397ca8!important}
-#production-planner-summary .panel{background:#fffdfb!important;border-color:#e2d8cf!important}
-#production-planner-summary .panel strong{color:#806d62!important}
-#production-planner-admin table{color:#332a25!important}
-#production-planner-admin th{background:#f0e9e2!important;color:#51463e!important}
-#production-planner-admin td{background:#fffdfb!important;color:#332a25!important}
-#production-planner-admin tbody tr:hover td{background:#f7f2ec!important}
-.pp-weekday{background:#f0e9e2!important;color:#51463e!important;border-color:#e2d8cf!important}
-.pp-day.is-muted{background:#f7f2ec!important;color:#998b7e!important}
-.pp-day.is-selected{background:#e8f2f8!important;box-shadow:inset 0 0 0 2px #79bce8!important}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+:root{color-scheme:dark!important;--pp-bg:#11161b;--pp-surface:#1b2229;--pp-raised:#252e37;--pp-input:#141b21;--pp-line:#394650!important;--pp-ink:#f1f4f6!important;--pp-muted:#b7c2ca!important;--pp-blue:#78bde8!important;--pp-green:#82c99a!important;--pp-pink:#e4a0b0!important;--pp-brown:#b18f72;--pp-orange:#f0a35c;--pp-red:#e47d7d;--pp-exp:#f2c94c;--pp-paper:var(--pp-bg)!important;--pp-white:var(--pp-surface)!important;--pp-accent:var(--pp-blue)!important;--pp-soft:var(--pp-raised)!important;--pp-deep-green:#82c99a!important}
+html,body{background:var(--pp-bg)!important;color:var(--pp-ink)!important}
+header{background:rgba(27,34,41,.97)!important;color:var(--pp-ink)!important;border-bottom:1px solid var(--pp-line)!important}
+header *{color:var(--pp-ink)}
+.admin-window,.panel,#pp-preview-result,#pp-active-sessions,.pp-order-card,.pp-orders-empty,.pp-day,.pp-calendar-day-editor,.pp-calendar-controls,.pp-calendar-grid,.pp-calendar-detail,.pp-stock-grid>*,.pp-workpiece-card,.pp-due-date-requests,.pp-missions-panel,.pp-mission-product,.pp-mission-order,.pp-performance-card,.pp-workpiece-overview,.pp-schedule-details{background:var(--pp-surface)!important;color:var(--pp-ink)!important;border-color:var(--pp-line)!important;box-shadow:0 6px 22px rgba(0,0,0,.2)}
+#owner-panel{background:var(--pp-surface)!important;color:var(--pp-ink)!important;border:1px solid var(--pp-line)!important}
+html body #owner-panel.admin-window{color:#f1f4f6!important}
+html body #owner-panel.admin-window :is(h1,h2,h3,p,label,.note){color:#f1f4f6!important}
+#owner-panel h1,#owner-panel h2,#owner-panel label,#owner-panel p{color:var(--pp-ink)!important}
+.note,.pp-order-ref,.pp-day-capacity,.pp-day-count,.pp-order-meta span,.pp-progress-note,.pp-calendar-empty,.pp-calendar-legend,.pp-workpiece-copy small,.pp-mission-column h4,.pp-mission-product small{color:var(--pp-muted)!important}
+#production-planner-admin h1,#production-planner-admin h2,#production-planner-admin h3,#production-planner-admin h4,#production-planner-admin label,#production-planner-admin p,#production-planner-admin strong,#production-planner-admin td,#production-planner-admin th{color:var(--pp-ink)}
+button{background:var(--pp-raised)!important;color:var(--pp-ink)!important;border:1px solid #53616c!important}
+button:hover{background:#303b45!important;border-color:var(--pp-blue)!important}
+button:disabled{opacity:.48}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pp-blue)!important;outline-offset:2px}
+input,select,textarea{background:var(--pp-input)!important;color:var(--pp-ink)!important;border:1px solid #53616c!important}
+input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
+#owner-panel button{background:var(--pp-blue)!important;color:#14212b!important;border-color:var(--pp-blue)!important}
+#production-planner-summary .panel{background:var(--pp-raised)!important;border-color:var(--pp-line)!important}
+#production-planner-summary .panel strong{color:var(--pp-muted)!important}
+#production-planner-summary .panel div,.pp-order-id,.pp-order-meta strong,.pp-progress-head,.pp-day-number{color:var(--pp-ink)!important}
+#production-planner-admin>h3:before{background:var(--pp-blue)!important}
+#production-planner-admin table{color:var(--pp-ink)!important}
+#production-planner-admin th,.pp-weekday{background:var(--pp-raised)!important;color:#dce5eb!important;border-color:var(--pp-line)!important}
+#production-planner-admin td{background:var(--pp-surface)!important;color:var(--pp-ink)!important;border-color:var(--pp-line)!important}
+#production-planner-admin tbody tr:hover td{background:var(--pp-raised)!important}
+#pp-preview-result,#pp-active-sessions{background:var(--pp-raised)!important;border-color:var(--pp-line)!important}
+.pp-order-card:hover{border-color:var(--pp-blue)!important;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+.pp-order-meta,.pp-calendar-detail-item,.pp-mission-order-body{border-color:var(--pp-line)!important}
+.pp-orders-empty{background:var(--pp-raised)!important;color:var(--pp-muted)!important}
+.pp-calendar-grid{border-color:var(--pp-line)!important}
+.pp-day{background:var(--pp-surface)!important;border-color:var(--pp-line)!important;color:var(--pp-ink)!important}
+.pp-day:hover{background:var(--pp-raised)!important}
+.pp-day.is-muted{background:#171d23!important;color:#7f8b94!important}
+.pp-day.is-selected{background:#243746!important;box-shadow:inset 0 0 0 2px var(--pp-blue)!important}
+.pp-day.is-today .pp-day-number{background:var(--pp-blue)!important;color:#14212b!important}
+.pp-day-status{color:var(--pp-green)!important}
+.pp-day-status.is-locked{color:var(--pp-red)!important}
+.dot-work{background:var(--pp-green)!important}.dot-off{background:#77838c!important}.dot-lock{background:var(--pp-pink)!important}
+.pp-day-bars i{background:var(--pp-green)!important}.pp-day-bars i:nth-child(2){background:var(--pp-blue)!important}.pp-day-bars i:nth-child(3){background:var(--pp-pink)!important}
+.pp-workpiece-status{border:1px solid transparent}
+.pp-state-pending,.pp-stock-queue-status.pp-state-pending{background:#493a2d!important;color:#e8c9a8!important;border-color:#8b6c4e!important}
+.pp-state-active,.pp-stock-queue-status.pp-state-active{background:#4b2e39!important;color:#ffc6d2!important;border-color:var(--pp-pink)!important}
+.pp-state-qc{background:#4a3423!important;color:#ffd0a0!important;border-color:var(--pp-orange)!important}
+.pp-state-passed,.pp-state-stock,.pp-stock-queue-status.pp-state-stock{background:#234333!important;color:#c5f0d1!important;border-color:var(--pp-green)!important}
+.pp-state-failed{background:#4b282b!important;color:#ffc3c3!important;border-color:var(--pp-red)!important}
+.pp-state-canceled{background:#343d45!important;color:#c3cbd1!important;border-color:#65727c!important}
+.pp-state-due-soon,.is-due-soon{background:#4a3423!important;color:#ffd0a0!important;border-color:var(--pp-orange)!important}
+.pp-state-overdue,.pp-state-over-capacity,.is-overdue,.is-over-capacity{background:#4b282b!important;color:#ffc3c3!important;border-color:var(--pp-red)!important}
+.pp-progress-track{background:#394650!important}
+.pp-progress-fill{background:linear-gradient(90deg,var(--pp-blue),#8bc9e9)!important}
+.pp-mission-progress .pp-progress-track,.pp-mission-product .pp-progress-track{background:#394650!important}
+.pp-mission-progress .pp-progress-fill,.pp-mission-product .pp-progress-fill{background:var(--pp-green)!important}
+.pp-exp-progress-fill,.pp-exp-bar-fill,[data-progress-kind="exp"] .pp-progress-fill{background:var(--pp-exp)!important}
+.pp-exp-progress-track{background:#51482b!important}
+.pp-mission-progress strong,.pp-mission-product-count,.pp-mission-order-count{color:var(--pp-green)!important}
+.pp-mission-check{background:#343d45!important;color:#c3cbd1!important}
+.pp-mission-check.is-done{background:#234333!important;color:#c5f0d1!important}
+.pp-active-status,.pp-row-actions .pp-complete-button,.pp-stock-offsystem-submit{background:#234333!important;color:#c5f0d1!important;border-color:var(--pp-green)!important}
+.pp-active-session-card,#pp-active-sessions{background:#342630!important;border:1px solid var(--pp-pink)!important;color:var(--pp-ink)!important;box-shadow:0 0 0 2px rgba(228,160,176,.12)!important}
+.pp-active-session-card *{color:var(--pp-ink)}
+.pp-active-session-card .note,.pp-active-session-card .pp-live-label,.pp-active-session-card .pp-active-summary{color:#f0c5d0!important}
+.pp-active-session-card .pp-row-actions button{background:#4b3540!important;border-color:var(--pp-pink)!important;color:#fff!important}
+#pp-schedule-body tr.pp-row-active td{background:#4b2e39!important;border-color:var(--pp-pink)!important}
+#pp-schedule-body tr.pp-row-focused td{background:#3b3540!important;outline:1px solid var(--pp-blue)!important}
+#pp-schedule-body tr.pp-row-workpiece-focused td{background:#493a2d!important;outline:1px solid var(--pp-orange)!important}
+#pp-schedule-jump-note{color:#ffd0a0!important}
+.pp-calendar-buffer-summary{background:#243746!important;color:#dcecf5!important;border-color:#49697d!important}
+.pp-calendar-detail{background:var(--pp-raised)!important;border-color:var(--pp-line)!important}
+.pp-calendar-detail-item{border-color:var(--pp-line)!important}
+.pp-due-date-requests>summary,.pp-due-date-requests>summary:after{color:var(--pp-ink)!important}
+.pp-view-switch{background:var(--pp-raised)!important;border-color:var(--pp-line)!important}
+.pp-view-switch button.is-active{background:var(--pp-blue)!important;color:#14212b!important}
+.pp-workpiece-overview,.pp-schedule-details{background:var(--pp-surface)!important}
+.pp-performance-stat,.pp-qc-history{background:var(--pp-raised)!important;color:var(--pp-ink)!important;border-color:var(--pp-line)!important}
+.pp-performance-note{background:var(--pp-raised)!important;color:var(--pp-muted)!important}
+.pp-qc-history>summary,.pp-qc-history>ol>li,.pp-qc-history-heading strong,.pp-qc-history-heading time,.pp-qc-history>ol>li p{color:var(--pp-ink)!important}
+.pp-qc-history>ol>li,.pp-performance-table-wrap{border-color:var(--pp-line)!important}
+.pp-performance-table th{background:var(--pp-raised)!important;color:var(--pp-ink)!important;border-color:var(--pp-line)!important}
+.pp-performance-table td{background:var(--pp-surface)!important;color:var(--pp-ink)!important;border-color:var(--pp-line)!important}
+.pp-workpiece-image{background:var(--pp-raised)!important}
+.pp-workpiece-image-placeholder{color:var(--pp-muted)!important}
+.pp-bouquet-components{background:rgba(255,255,255,.035)!important;border-color:var(--pp-line)!important}
+.pp-stock-cancel-button{background:#4b282b!important;color:#ffc3c3!important;border-color:var(--pp-red)!important}
+.pp-stock-offsystem-submit{background:#234333!important;color:#c5f0d1!important}
+@media(max-width:760px){#production-planner-admin table{min-width:760px}#production-planner-admin table{display:block;overflow-x:auto}}
 </style>
 
 </body></html>

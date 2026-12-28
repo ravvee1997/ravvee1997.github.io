@@ -15,7 +15,9 @@ test("Storefront removes internal wrapping rules and uses a clear wrapping headi
 test("Ready-made bouquet price defaults to component retail value but owner can override it", () => {
   const admin = read("admin.html");
   const core = read("app-core.js");
-  assert.match(admin, /ราคาขายอ้างอิงจากดอกไม้ต้นทาง \(บาท\)/);
+  assert.match(admin, /ราคาขายช่อ \(บาท\) · ราคาอ้างอิงจากดอกไม้ต้นทาง/);
+  assert.ok(admin.indexOf('id="ready-made-wrapping-slots"') < admin.indexOf('class="ready-made-price-setting"'));
+  assert.ok(admin.indexOf('class="ready-made-price-setting"') < admin.indexOf('class="ready-made-cost-preview"'));
   assert.doesNotMatch(admin, /id="ready-made-price"[^>]*readonly/i);
   assert.match(admin, /resetReadyMadePriceToReference/);
   assert.match(admin, /ready-made-price-difference-preview/);
@@ -34,18 +36,24 @@ test("Admin explains that component selling price and actual flower cost are dif
   assert.match(core, /costInput\.placeholder = 'ต้นทุนซื้อ\/ดอก'/);
 });
 
-test("All shop and operations pages have readable light content surfaces and accessible focus", () => {
+test("All shop and operations pages retain accessible focus while admin operations use dark surfaces", () => {
   const shop = read("index.html");
   const admin = read("admin.html");
   const planner = read("production-planner.html");
   const tracking = read("status.html");
   assert.match(shop, /ravvee-accessible-store-theme/);
   assert.match(admin, /ravvee-admin-readable-theme/);
+  assert.match(admin, /color-scheme:dark/);
+  assert.match(admin, /--admin-surface:#20272e/);
   assert.match(planner, /ravvee-production-readable-theme/);
+  assert.match(planner, /color-scheme:dark/);
+  assert.match(planner, /--pp-bg:#11161b/);
+  assert.match(planner, /--pp-exp:#f2c94c/);
   assert.match(tracking, /ravvee-tracking-readable-theme/);
-  for (const page of [shop, admin, planner, tracking]) {
-    assert.match(page, /outline:3px solid #79bce8/);
-  }
+  assert.match(shop, /outline:3px solid #79bce8/);
+  assert.match(admin, /outline:3px solid var\(--admin-blue\)/);
+  assert.match(planner, /outline:3px solid var\(--pp-blue\)/);
+  assert.match(tracking, /outline:3px solid #79bce8/);
 });
 
 test("Admin order cards set explicit high-contrast text and backgrounds", () => {

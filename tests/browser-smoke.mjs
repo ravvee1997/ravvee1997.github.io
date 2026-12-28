@@ -106,6 +106,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await readyMadeSwitch.click();
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Ready-made Bouquet page did not open');
   if (!(await page.locator('#ready-made-product-grid').count())) throw new Error('Ready-made Bouquet catalog grid is missing');
+  if (await page.locator('#ready-made-page').getByText('ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้', {exact:true}).count()) throw new Error('Redundant bouquet explanatory copy should be removed');
   if (!(await page.locator('#ready-made-selected-panel').count())) throw new Error('Ready-made Bouquet selection panel is missing');
   if (!(await page.locator('#billReadyMadeBouquetItems').count())) throw new Error('Customer order bill has no Ready-made Bouquet area');
   if (!(await page.locator('#readyMadeBouquetTotal').count())) throw new Error('Cart summary has no Ready-made Bouquet subtotal');
@@ -136,7 +137,9 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').click();
   if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade category navigation did not open its page');
   const handmadePageNav = page.locator('#handmade-page .shop-page-switch');
-  if (!(await handmadePageNav.isVisible())) throw new Error('Handmade page is missing the shared category navigation');
+  if (await handmadePageNav.count() !== 1) throw new Error('Handmade page must retain its shared category navigation in the document');
+  if (await handmadePageNav.isVisible()) throw new Error('Mobile handmade page should use only the bottom navigation bar');
+  if (await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').count() !== 1) throw new Error('Mobile bottom navigation must contain exactly one handmade entry');
   if (await handmadePageNav.locator('.shop-switch-button').count() !== 4) throw new Error('Handmade page must retain all four category navigation buttons');
   if (await handmadePageNav.locator('.shop-switch-button svg').count() !== 4) throw new Error('Every category navigation button must have its own icon');
   if (!(await page.locator('#handmadeMainImage').isVisible())) throw new Error('Handmade center panel is missing the brand-logo placeholder');
@@ -173,9 +176,9 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
 await checkPage('admin.html', async (page, appRequests) => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   const adminPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-  if (adminPanelTheme.background !== 'rgb(255, 255, 255)' || adminPanelTheme.color !== 'rgb(51, 42, 37)') throw new Error('Admin login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
+  if (adminPanelTheme.background !== 'rgb(32, 39, 46)' || adminPanelTheme.color !== 'rgb(241, 244, 246)') throw new Error('Admin dark login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
   const adminHeaderTheme = await page.locator('.admin-page-header').evaluate(el => getComputedStyle(el).backgroundColor);
-  if (adminHeaderTheme !== 'rgb(41, 34, 30)') throw new Error('Admin dark frame color is missing: ' + adminHeaderTheme);
+  if (adminHeaderTheme !== 'rgb(32, 39, 46)') throw new Error('Admin dark frame color is missing: ' + adminHeaderTheme);
   const adminDesktopWidth = await page.locator('.admin-page-header').evaluate(el => el.getBoundingClientRect().width);
   if (adminDesktopWidth < 1300) throw new Error('Admin header is not full width on desktop: ' + adminDesktopWidth);
   if (!(await page.locator('#admin-menu-toggle').isHidden())) throw new Error('Quick menu is visible without an owner session');
@@ -196,7 +199,7 @@ await checkPage('admin.html', async (page, appRequests) => {
 await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   const plannerPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-  if (plannerPanelTheme.background !== 'rgb(255, 255, 255)' || plannerPanelTheme.color !== 'rgb(51, 42, 37)') throw new Error('Production Planner login panel contrast failed: ' + JSON.stringify(plannerPanelTheme));
+  if (plannerPanelTheme.background !== 'rgb(27, 34, 41)' || plannerPanelTheme.color !== 'rgb(241, 244, 246)') throw new Error('Production Planner dark login panel contrast failed: ' + JSON.stringify(plannerPanelTheme));
   const plannerDesktopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
   if (plannerDesktopWidth < 1200) throw new Error('Production Planner is not using the available desktop width: ' + plannerDesktopWidth);
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');

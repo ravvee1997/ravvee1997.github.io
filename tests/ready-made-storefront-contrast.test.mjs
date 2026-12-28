@@ -10,11 +10,15 @@ test("Storefront keeps internal wrapping rules off the customer page", () => {
   assert.match(html, /ravvee-accessible-store-theme/);
 });
 
-test("Admin no longer forces light cards into dark surfaces", () => {
+test("Admin uses readable dark surfaces and preserves a paper-like printable bill", () => {
   const html = read("admin.html");
-  assert.match(html, /\[style\*="background: #fff"\][\s\S]*?background:#fffdfb!important;color:#332a25!important/);
-  assert.match(html, /ready-made-recipe-row[\s\S]*?background:#fffdfb!important;color:#332a25!important/);
   assert.match(html, /ravvee-admin-readable-theme/);
+  assert.match(html, /color-scheme:dark/);
+  assert.match(html, /#upload-area \.ready-made-recipe-row/);
+  assert.match(html, /--admin-surface:#20272e/);
+  assert.match(html, /#upload-area input:not\(\[type="checkbox"\]\)/);
+  assert.match(html, /--admin-input:#171e24/);
+  assert.match(html, /\.order-bill,[\s\S]*?background:#fffdf8!important;color:#303744!important/);
 });
 
 test("Ready-made bouquet pricing distinguishes source retail price from manually entered cost", () => {
@@ -27,10 +31,13 @@ test("Ready-made bouquet pricing distinguishes source retail price from manually
   assert.match(js, /costInput\.placeholder = 'ต้นทุนซื้อ\/ดอก'/);
 });
 
-test("Production Planner uses light content surfaces with distinct blue and green status accents", () => {
+test("Production Planner uses readable dark surfaces with distinct blue and green status accents", () => {
   const html = read("production-planner.html");
   assert.match(html, /ravvee-production-readable-theme/);
-  assert.match(html, /--pp-blue:#397ca8/);
-  assert.match(html, /--pp-green:#397b58/);
-  assert.match(html, /pp-order-card,[\s\S]*?background:#fffdfb!important;color:#332a25!important/);
+  assert.match(html, /color-scheme:dark/);
+  assert.match(html, /--pp-blue:#78bde8/);
+  assert.match(html, /--pp-green:#82c99a/);
+  assert.match(html, /\.pp-order-card/);
+  assert.match(html, /background:var\(--pp-surface\)!important/);
+  assert.match(html, /\.pp-day\{background:var\(--pp-surface\)!important;border-color:var\(--pp-line\)!important;color:var\(--pp-ink\)!important/);
 });
