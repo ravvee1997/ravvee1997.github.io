@@ -103,6 +103,9 @@ test("admin dashboard uses real production and storefront queues with server-sid
   assert.match(adminOrders, /payment_review_count/);
   assert.match(productionFunction, /pending_replacement_plans: value\(10\)/);
   assert.match(productionFunction, /pending_stock_decisions/);
+  assert.match(productionFunction, /production_alerts: productionAlerts\.data/);
+  assert.match(plannerPage, /pp-production-alerts-panel/);
+  assert.match(plannerPage, /function ppRenderProductionAlerts/);
 });
 
 test("cancellation actor, reason, and timestamp are available in tracking, admin detail, order list, and production alerts", () => {
