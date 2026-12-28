@@ -451,7 +451,7 @@ BEGIN
   SELECT count(*)::integer INTO v_pending_qc
   FROM public.production_workpieces
   WHERE production_order_id = v_production_order_id
-    AND workpiece_status IN ('in_progress', 'completed')
+    AND workpiece_status IN ('pending', 'in_progress', 'completed')
     AND qc_status IS DISTINCT FROM 'passed';
 
   IF v_pending_qc = 0 THEN
