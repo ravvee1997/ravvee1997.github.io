@@ -3397,13 +3397,13 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <p class="note">กำหนดวัสดุต้นฉบับและตัวเลือกที่อนุญาตแยกเป็นรายช่อ ลูกค้าจะเห็นเฉพาะตัวเลือกที่ร้านกำหนด วัสดุคิดราคาแยกตามราคาปัจจุบันในแคตตาล็อก</p>
     <div id="ready-made-wrapping-slots"></div>
     <div class="ready-made-cost-preview">
-      <span>ราคาขายรวมจากดอกไม้เดิม</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
+      <span>ราคาขายอ้างอิงจากดอกไม้ต้นทาง</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
       <span>ต้นทุนจริงของดอกไม้ต่อช่อ</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
-      <span>ส่วนต่างก่อนค่าใช้จ่ายอื่น</span><strong id="ready-made-margin-preview">0.00 บาท</strong>
+      <span>ส่วนต่างหลังหักต้นทุนดอกไม้ที่กรอก</span><strong id="ready-made-margin-preview">0.00 บาท</strong>
       <span>เวลางานรวมของดอกไม้ (คำนวณอัตโนมัติ)</span><strong id="ready-made-component-minutes-preview">เลือกส่วนประกอบก่อน</strong>
       <span>เวลางานรวม + เวลาเฉพาะการประกอบ</span><strong id="ready-made-total-minutes-preview">รอระบุเวลาประกอบช่อ</strong>
     </div>
-    <p class="note">ราคาช่อใช้มาตรฐานเดียวกับการเลือกดอกไม้ทีละดอก จึงไม่ได้ลดราคาอัตโนมัติ ส่วนต้นทุนจริงยังต้องใส่ตามต้นทุนที่ร้านทราบ เพราะฐานข้อมูลดอกไม้เดิมเก็บราคาขาย ไม่ใช่ต้นทุนผลิต · เวลาที่แสดงเป็นผลรวมเวลางานมาตรฐาน ไม่ใช่เวลาส่งมอบที่รับประกัน</p>
+    <p class="note">ราคาขายอ้างอิงคำนวณจากราคาขายดอกไม้ต้นทางอัตโนมัติ · ช่อง “ต้นทุนจริงต่อดอก” เป็นข้อมูลต้นทุนที่กรอกเอง ไม่ใช่ราคาขาย · ส่วนต่างนี้ยังไม่ใช่กำไรสุทธิ เพราะยังไม่รวมต้นทุนวัสดุห่อ ค่าแรงประกอบ และค่าใช้จ่ายอื่น · เวลาที่แสดงเป็นเวลามาตรฐาน ไม่ใช่เวลาส่งมอบที่รับประกัน</p>
     <label class="ready-made-active-toggle"><input id="ready-made-active" type="checkbox"> เปิดขายบนหน้าร้าน</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
       <button type="submit">บันทึกช่อและสูตร</button>
