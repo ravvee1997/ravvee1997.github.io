@@ -136,8 +136,8 @@ test("payment is approved only through an explicit owner review action, and amen
   assert.match(adminDetail, /amendment_id/);
   assert.match(adminOrders, /is\('amendment_id', null\)/);
   assert.match(migration, /admin_review_payment_submission_transaction/);
-  assert.match(migration, /review_status = 'approved'/);
-  assert.match(migration, /review_status = 'rejected'/);
+  assert.match(migration, /THEN 'approved' ELSE 'rejected' END/);
+  assert.match(migration, /p_decision = 'reject'/);
   assert.match(migration, /v_latest_payment_review_status IS DISTINCT FROM 'approved'/);
   assert.match(migration, /หลักฐานนี้เป็นของคำขอแก้ไข/);
 });
