@@ -5,7 +5,7 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 
 test("Storefront keeps internal wrapping rules off the customer page", () => {
   const html = read("index.html");
-  assert.match(html, /<h2>ตัวเลือกวัสดุห่อ<\/h2>/);
+  assert.match(html, /<h2>วัสดุห่อของช่อนี้<\/h2>/);
   assert.doesNotMatch(html, /เลือกเปลี่ยนวัสดุได้เฉพาะส่วนที่ร้านกำหนดไว้ในแต่ละแบบ/);
   assert.match(html, /ravvee-accessible-store-theme/);
 });
