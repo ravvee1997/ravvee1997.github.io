@@ -1898,3 +1898,22 @@ BEGIN
   END LOOP;
 END;
 $backfill$;
+
+
+-- Normalize legacy stock-decision workpiece IDs. Older plan snapshots could
+-- contain NULL array elements; keep the valid IDs in deterministic order.
+UPDATE public.production_replacement_plans rp
+SET pending_stock_decision_workpiece_ids = COALESCE(
+  (
+    SELECT array_agg(id ORDER BY id) FILTER (WHERE id IS NOT NULL)
+    FROM unnest(COALESCE(rp.pending_stock_decision_workpiece_ids, ARRAY[]::bigint[])) AS pending_ids(id)
+  ),
+  ARRAY[]::bigint[]
+)
+WHERE rp.pending_stock_decision_workpiece_ids IS DISTINCT FROM COALESCE(
+  (
+    SELECT array_agg(id ORDER BY id) FILTER (WHERE id IS NOT NULL)
+    FROM unnest(COALESCE(rp.pending_stock_decision_workpiece_ids, ARRAY[]::bigint[])) AS pending_ids(id)
+  ),
+  ARRAY[]::bigint[]
+);
