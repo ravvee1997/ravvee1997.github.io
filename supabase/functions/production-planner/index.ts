@@ -270,9 +270,12 @@ Deno.serve(async (req) => {
       }
 
       const failed = results.some(item => item.status === "failed");
-      const customerStatus = orderIds.length === 0 ? "no_work" : failed ? "failed" : "completed";
+      const scheduledCount = results.filter(item => item.status === "scheduled").length;
+      const customerStatus = orderIds.length === 0 || (!failed && scheduledCount === 0)
+        ? "no_work" : failed ? "failed" : "completed";
       const stockDone = ["created","dismissed","no_work"].includes(plan.stock_recommendations_status);
-      const overallStatus = stockDone && ["completed","no_work"].includes(customerStatus)
+      const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
+      const overallStatus = stockDone && decisionsDone && ["completed","no_work"].includes(customerStatus)
         ? "applied" : "partially_applied";
       const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
         .update({
@@ -297,8 +300,17 @@ Deno.serve(async (req) => {
 
       const recommendations: any[] = Array.isArray(plan.stock_recommendations) ? [...plan.stock_recommendations] : [];
       if (!recommendations.length) {
+        const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
+        const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
         const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
-          .update({ stock_recommendations_status: "no_work", approved_by: OWNER_UID, approved_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+          .update({
+            stock_recommendations_status: "no_work",
+            status: customerDone && decisionsDone ? "applied" : "partially_applied",
+            applied_at: customerDone && decisionsDone ? new Date().toISOString() : null,
+            approved_by: OWNER_UID,
+            approved_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
           .eq("id", planId).select("*").single();
         if (updateError) return json({ success: false, error: updateError.message }, 400);
         return json({ success: true, data: updated, results: [] });
@@ -367,7 +379,8 @@ Deno.serve(async (req) => {
       const anyCreated = recommendations.some(item => item.status === "created");
       const stockStatus = allCreated ? "created" : anyCreated ? "pending" : "pending";
       const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
-      const overallStatus = customerDone && ["created","dismissed","no_work"].includes(stockStatus)
+      const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
+      const overallStatus = customerDone && decisionsDone && ["created","dismissed","no_work"].includes(stockStatus)
         ? "applied" : anyCreated || customerDone ? "partially_applied" : "pending_review";
       const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
         .update({
@@ -390,7 +403,8 @@ Deno.serve(async (req) => {
       if (planError) return json({ success: false, error: planError.message }, 400);
       if (!plan) return json({ success: false, error: "replacement_plan_not_found" }, 404);
       const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
-      const overallStatus = customerDone ? "applied" : "partially_applied";
+      const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
+      const overallStatus = customerDone && decisionsDone ? "applied" : "partially_applied";
       const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
         .update({
           stock_recommendations_status: "dismissed",
