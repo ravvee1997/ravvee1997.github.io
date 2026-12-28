@@ -1167,7 +1167,7 @@ body {
   <span class="contact-title">Contact Us</span>
 
   <!-- LINE -->
-  <a href="https://lin.ee/xyKrGUT"
+  <a data-contact-channel="line" href="https://lin.ee/xyKrGUT"
      target="_blank"
      rel="noopener noreferrer"
      aria-label="LINE"
@@ -1205,7 +1205,7 @@ body {
   </a>
 
   <!-- EMAIL -->
-  <a href="mailto:ravee1997.shop@gmail.com"
+  <a data-contact-channel="email" href="mailto:ravee1997.shop@gmail.com"
      aria-label="Email"
      title="Email">
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1373,6 +1373,13 @@ body {
         src=""
         alt="Payment QR Code"
       >
+
+      <div id="paymentSlipPreview" class="payment-slip-preview" hidden>
+        <a id="paymentSlipLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="เปิดดูหลักฐานการชำระเงินฉบับเต็ม">
+          <img id="paymentSlipImage" src="" alt="หลักฐานการชำระเงินที่ลูกค้าส่ง" loading="lazy">
+        </a>
+        <p id="paymentSlipStatus"></p>
+      </div>
 
     <p id="paymentAmount"></p>
 
@@ -3239,6 +3246,28 @@ body{color:#332a25}
 .status-container button.secondary{background:#f0e9e2;color:#332a25;border-color:#c9b9ac}
 .order-bill{background:#fffdf8!important;color:#40372f!important;border-color:#e2d8cf!important}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+
+/* ===== PAYMENT PROOF PREVIEW ===== */
+.payment-slip-preview{margin:14px auto 8px;max-width:420px;text-align:center}
+.payment-slip-preview a{display:block;border:1px solid #e7d8c8;border-radius:12px;overflow:hidden;background:#fff}
+.payment-slip-preview img{display:block;width:100%;max-height:520px;object-fit:contain;background:#fff}
+.payment-slip-preview p{margin:9px 0 0;color:#806d62;font-size:12px;line-height:1.6}
+.payment-slip-preview[hidden]{display:none!important}
+
+/* ===== CANCELED ORDER TRACKING ===== */
+.status-item.canceled-future .status-en,.status-item.canceled-future .status-th{text-decoration:line-through;color:#a5a5a5!important;opacity:.72}
+.status-item.canceled-future .status-icon{background:#e5e5e5!important;border-color:#bcbcbc!important;color:#858585!important}
+.status-item.canceled-completed{opacity:.68}
+.status-item.canceled-completed .status-icon{background:#e6eee5!important;color:#78947b!important;border-color:#c7d5c5!important}
+.status-item.canceled .status-en,.status-item.canceled .status-th{text-decoration:line-through;color:#8f9296!important}
+.status-item.canceled .status-icon{background:#e0e0e0!important;color:#858585!important;border-color:#bcbcbc!important}
+.status-cancel-actor{margin-top:7px;color:#9a6256;font-size:12px;font-weight:650}
+.canceled-contact-card{margin:18px 0 8px;padding:16px;border:1px solid #e4b9b3;border-radius:13px;background:#fff8f7}
+.canceled-contact-card p{margin:0 0 10px;color:#806d62;font-size:12px;line-height:1.6}
+.canceled-contact-button{width:100%;padding:12px 16px;border:1px solid #b45c57;border-radius:10px;background:#fff;color:#a44843;font-size:14px;font-weight:700;cursor:pointer}
+.canceled-contact-links{display:flex;gap:9px;margin-top:10px}
+.canceled-contact-links a{flex:1;padding:10px 8px;border:1px solid #e4b9b3;border-radius:9px;text-align:center;color:#a44843;text-decoration:none;font-size:12px;font-weight:650;background:#fff}
+.canceled-contact-links[hidden]{display:none!important}
 </style>
 </body>
 </html>
