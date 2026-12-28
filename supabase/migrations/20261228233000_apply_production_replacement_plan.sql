@@ -1603,11 +1603,12 @@ BEGIN
       WHEN NOT EXISTS (
         SELECT 1 FROM public.production_workpieces w
         WHERE w.production_order_id=po.id
+          AND w.workpiece_status<>'canceled'
           AND (w.workpiece_status<>'completed' OR w.qc_status<>'passed')
       )
       AND NOT EXISTS (
         SELECT 1 FROM public.production_tasks t
-        WHERE t.production_order_id=po.id AND t.task_status<>'completed'
+        WHERE t.production_order_id=po.id AND t.task_status NOT IN ('completed','skipped')
       )
       THEN 'completed' ELSE 'in_progress' END,
       updated_at=now()
