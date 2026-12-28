@@ -2009,11 +2009,11 @@ function renderProductionPlanner() {
             : w.stock_batch_id ? 'งานสต๊อก Batch #' + w.stock_batch_id : 'Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว');
     const pieceTasks = tasks.filter(t => String(t.workpiece_id) === String(w.id));
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
-    const meta = workpieceStatusMeta(w);
+    let meta = workpieceStatusMeta(w);
     const sourceProductionOrder = orders.find(order => Number(order.id) === Number(w.production_order_id));
     const cancellationActorLabel = sourceProductionOrder?.cancellation_actor === "customer" ? "ลูกค้า" :
       sourceProductionOrder?.cancellation_actor === "store" ? "ทางร้าน" : "ผู้ดูแลร้าน";
-    const cancellationOriginNote = sourceProductionOrder?.customer_order_status === "canceled" && ["in_progress","completed"].includes(w.workpiece_status)
+    const cancellationOriginNote = sourceProductionOrder?.customer_order_status === "canceled" && ["pending","in_progress","completed"].includes(w.workpiece_status)
       ? '<small class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิกโดย'+ppEscape(cancellationActorLabel)+' · ต้องทำให้เสร็จ</small>' : '';
     const qcHistory = window.RavveeProductionQuality?.buildQualityHistory(w.id, d.production_workpiece_quality_checks || []) || [];
     const qcHistoryHtml = qcHistory.length
@@ -2026,6 +2026,14 @@ function renderProductionPlanner() {
     const reworkHistory = productionReworkCases.filter(item => String(item.workpiece_id) === String(w.id));
     const activeRework = reworkHistory.some(item => ["planned","in_progress"].includes(item.status));
     const awaitingRecheck = reworkHistory.some(item => item.status === "awaiting_recheck");
+    if (sourceProductionOrder?.customer_order_status === "canceled") {
+      if (activeRework) meta = {...meta,label:"กำลังแก้ไขงานคงค้าง"};
+      else if (awaitingRecheck) meta = {...meta,label:"รอตรวจ QC ซ้ำ"};
+      else if (w.workpiece_status === "pending") meta = {...meta,label:"รอเริ่มงานคงค้าง"};
+    }
+    const canceledStockDecisionLabel = sourceProductionOrder?.customer_order_status === "canceled" &&
+      !["bouquet_component","product_set_component"].includes(w.source_kind)
+      ? "ผ่าน QC · รอเจ้าของร้านตัดสินใจสต็อก" : "";
     const reworkHistoryHtml = reworkHistory.length
       ? '<details class="pp-qc-history pp-rework-history"><summary>ประวัติ Rework ' + reworkHistory.length + ' ครั้ง</summary><ol>' +
         reworkHistory.map(item => {
@@ -2069,7 +2077,7 @@ function renderProductionPlanner() {
     const actions = canSkipStock
       ? '<div class="pp-workpiece-actions"><button type="button" class="pp-stock-skip-button" onclick="skipProductionStockWorkpiece(' + Number(w.id) + ')">ข้ามเวลา · บันทึกเป็นงานดี</button></div>'
       : w.workpiece_status === "completed" && w.qc_status !== "passed" && allParentComponentsReady && !activeRework
-        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">' + (w.source_kind === 'bouquet_component' ? 'ผ่าน QC · พร้อมประกอบช่อ' : w.source_kind === 'product_set_component' ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : (w.source_kind === 'ready_made_bouquet' && w.product_set_parent_name) ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : 'ผ่าน QC · เพิ่มสต๊อก') + '</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
+        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">' + (w.source_kind === 'bouquet_component' ? 'ผ่าน QC · พร้อมประกอบช่อ' : w.source_kind === 'product_set_component' ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : (w.source_kind === 'ready_made_bouquet' && w.product_set_parent_name) ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : (canceledStockDecisionLabel || 'ผ่าน QC · เพิ่มสต๊อก')) + '</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
         : w.source_kind === 'ready_made_bouquet' && w.workpiece_status === 'completed' && !bouquetComponentsReady
           ? '<div class="note">รอให้ส่วนประกอบทุกชิ้นผ่าน QC ก่อนตรวจช่อสำเร็จรูป</div>'
           : w.source_kind === 'product_set' && w.workpiece_status === 'completed' && !productSetComponentsReady
