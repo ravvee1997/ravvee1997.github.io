@@ -2604,4 +2604,10 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 @media(max-width:560px){.pp-replacement-decision-row{align-items:flex-start;flex-direction:column}}
 </style>
 
+<script id="pp-open-notifications-from-dashboard">
+if (window.location.hash === '#pp-notifications-panel') {
+  ppToggleNotifications(true);
+  document.getElementById('pp-notifications-toggle')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+</script>
 </body></html>
