@@ -30,7 +30,7 @@ test("replacement plans are displayed as two separately approved workflows", () 
 test("customer re-planning preflights schedules and books eligible customer orders before stock batches", () => {
   assert.match(migration, /preview_production_schedule\(v_po\.id\)/);
   assert.match(migration, /book_production_schedule\(v_customer_id\)/);
-  assert.match(migration, /o\.status IN \('confirmed', 'payment_confirmed', 'preparing'\)/);
+  assert.match(migration, /o\.status IN \('payment_confirmed', 'preparing'\)/);
   assert.match(migration, /public\.create_production_stock_batch\(/);
   assert.ok(
     migration.indexOf("book_production_schedule(v_customer_id)") <
