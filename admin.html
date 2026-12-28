@@ -2843,13 +2843,13 @@ html[data-page="admin"] #upload-area .admin-menu-buttons button:hover{background
 html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active{background:#a98b9d;color:#17151a;border-color:#c2a7b6}
 html[data-page="admin"] #upload-area [style*="background:#fff"],
 html[data-page="admin"] #upload-area [style*="background: #fff"],
-html[data-page="admin"] #upload-area [style*="background: rgb(255"]{background:#222a2f!important;color:#e4e8ea!important;border-color:#3c474e!important}
+html[data-page="admin"] #upload-area [style*="background: rgb(255"]{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important}
 html[data-page="admin"] #upload-area [style*="border:1px solid #eadfd8"],
-html[data-page="admin"] #upload-area [style*="border: 1px solid #eadfd8"]{border-color:#3c474e!important}
+html[data-page="admin"] #upload-area [style*="border: 1px solid #eadfd8"]{border-color:#e2d8cf!important}
 html[data-page="admin"] .admin-menu-toggle[hidden]{display:none!important}
 html[data-page="admin"] .admin-menu-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:92px;min-height:42px;padding:8px 13px;border:1px solid #465159;border-radius:11px;background:#252d32;color:#f0e7ec;font-size:13px}
 html[data-page="admin"] .admin-menu-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-html[data-page="admin"] .admin-quick-menu{display:none;position:fixed;top:70px;right:14px;z-index:1250;width:min(430px,calc(100vw - 28px));max-height:calc(100vh - 86px);overflow:auto;margin:0;padding:14px;background:#171d21!important;border:1px solid #3b464d!important;border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.55)}
+html[data-page="admin"] .admin-quick-menu{display:none;position:fixed;top:70px;right:14px;z-index:1250;width:min(430px,calc(100vw - 28px));max-height:calc(100vh - 86px);overflow:auto;margin:0;padding:14px;background:#fffdfb!important;border:1px solid #e2d8cf!important;border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.55)}
 html[data-page="admin"] .admin-quick-menu.is-open{display:block}
 html[data-page="admin"] #upload-area section.admin-window{scroll-margin-top:88px}
 html[data-page="admin"] .admin-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(1100px,calc(100% - 28px));margin:18px auto 14px}
@@ -3012,7 +3012,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 <button type="button" data-admin-section="wrapping-image-admin" onclick="showAdminSection('wrapping-image-admin')">▧ จัดการรูปภาพวัสดุห่อ</button>
 <button type="button" data-admin-section="ready-made-admin" onclick="showAdminSection('ready-made-admin')">💐 จัดการช่อสำเร็จรูป</button>
 <button type="button" data-admin-section="product-set-admin" onclick="showAdminSection('product-set-admin')">🎀 เซ็ตและสินค้าเพิ่มเติม</button>
-<button type="button" data-admin-section="production-bom-admin" onclick="showAdminSection('production-bom-admin')">🧶 สูตรวัสดุ · Recipe Versions</button>
+
 <button type="button" onclick="location.href='index.html'">🏠 กลับหน้าร้าน</button>
 <button type="button" onclick="ownerLogout()">ออกจากระบบ</button>
 </div></div>
@@ -3345,13 +3345,14 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 <!-- READY-MADE BOUQUET ADMIN -->
 <section id="ready-made-admin" class="admin-window" hidden>
   <h2>จัดการช่อสำเร็จรูป</h2>
-  <p class="note">เลือกดอกไม้จากรายการเดิม ระบบคำนวณราคาขายและเวลาผลิตดอกไม้ให้ ส่วนต้นทุนจริงและเวลาเฉพาะการประกอบช่อให้ระบุแยก</p>
+  <p class="note">ช่อสำเร็จรูปใช้ดอกไม้จากแค็ตตาล็อกกลาง แล้วกำหนดสูตร จำนวน และวัสดุห่อที่เลือกได้ ไม่ต้องสร้างข้อมูลดอกไม้ซ้ำ ส่วน “เซ็ตและสินค้าเพิ่มเติม” ใช้สำหรับจัดชุดสินค้าหรือขายสินค้าแยกชิ้น</p>
+  <p class="note">ขั้นตอน: กรอกข้อมูลช่อ → จัดสูตรดอกไม้ → กำหนดวัสดุห่อ → ตรวจต้นทุนและตั้งราคาขาย → บันทึกและเลือกเปิดขาย</p>
   <form id="ready-made-bouquet-form" onsubmit="saveReadyMadeBouquet(event)">
     <input type="hidden" id="ready-made-id">
     <div class="ready-made-admin-grid">
       <label>ชื่อช่อ<input id="ready-made-name" type="text" required maxlength="120" placeholder="เช่น Soft Love"></label>
       <label>Slug<input id="ready-made-slug" type="text" required pattern="[a-z0-9-]+" maxlength="80" placeholder="soft-love"></label>
-      <label>ราคาช่อตามราคาดอกไม้เดิม (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" readonly required><small>ระบบรวมราคาขายของดอกไม้แต่ละขนาดจากข้อมูลเดิมให้อัตโนมัติ ไม่ต้องตั้งราคาซ้ำ</small></label>
+      <label>ราคาขายอ้างอิงจากดอกไม้ต้นทาง (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" oninput="markReadyMadePriceManual()" required><button type="button" class="secondary" onclick="resetReadyMadePriceToReference()">ใช้ราคาอ้างอิงจากดอกไม้</button><small>ระบบเติมราคาอ้างอิงจากราคาขายเดี่ยวของดอกไม้ให้อัตโนมัติ คุณปรับราคาช่อได้ และระบบจะแสดงส่วนต่างให้</small></label>
       <label>ลำดับแสดงผล<input id="ready-made-display-order" type="number" step="1" value="0"></label>
       <label class="ready-made-wide">คำอธิบาย<textarea id="ready-made-description" rows="2" maxlength="1000"></textarea></label>
       <div class="ready-made-wide">
@@ -3397,13 +3398,14 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <p class="note">กำหนดวัสดุต้นฉบับและตัวเลือกที่อนุญาตแยกเป็นรายช่อ ลูกค้าจะเห็นเฉพาะตัวเลือกที่ร้านกำหนด วัสดุคิดราคาแยกตามราคาปัจจุบันในแคตตาล็อก</p>
     <div id="ready-made-wrapping-slots"></div>
     <div class="ready-made-cost-preview">
-      <span>ราคาขายรวมจากดอกไม้เดิม</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
-      <span>ต้นทุนจริงของดอกไม้ต่อช่อ</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
-      <span>ส่วนต่างก่อนค่าใช้จ่ายอื่น</span><strong id="ready-made-margin-preview">0.00 บาท</strong>
+      <span>ราคาขายอ้างอิงจากดอกไม้ต้นทาง</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
+      <span>ส่วนต่างราคาขายช่อเทียบราคาอ้างอิง</span><strong id="ready-made-price-difference-preview">รอข้อมูลราคา</strong>
+      <span>ต้นทุนดอกไม้ต่อช่อ (กรอกจากต้นทุนจริง)</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
+      <span>ส่วนต่างหลังหักต้นทุนดอกไม้ที่กรอก</span><strong id="ready-made-margin-preview">0.00 บาท</strong>
       <span>เวลางานรวมของดอกไม้ (คำนวณอัตโนมัติ)</span><strong id="ready-made-component-minutes-preview">เลือกส่วนประกอบก่อน</strong>
       <span>เวลางานรวม + เวลาเฉพาะการประกอบ</span><strong id="ready-made-total-minutes-preview">รอระบุเวลาประกอบช่อ</strong>
     </div>
-    <p class="note">ราคาช่อใช้มาตรฐานเดียวกับการเลือกดอกไม้ทีละดอก จึงไม่ได้ลดราคาอัตโนมัติ ส่วนต้นทุนจริงยังต้องใส่ตามต้นทุนที่ร้านทราบ เพราะฐานข้อมูลดอกไม้เดิมเก็บราคาขาย ไม่ใช่ต้นทุนผลิต · เวลาที่แสดงเป็นผลรวมเวลางานมาตรฐาน ไม่ใช่เวลาส่งมอบที่รับประกัน</p>
+    <p class="note">แค็ตตาล็อกดอกไม้เก็บราคาขายเดี่ยว และระบบนำราคานั้นมาคำนวณเป็นราคาอ้างอิงของช่อโดยอัตโนมัติ · ช่อง “ต้นทุนจริงต่อดอก” เป็นข้อมูลต้นทุนที่กรอกเอง ไม่ใช่ราคาขาย · ส่วนต่างนี้ยังไม่ใช่กำไรสุทธิ เพราะยังไม่รวมต้นทุนวัสดุห่อ ค่าแรงประกอบ และค่าใช้จ่ายอื่น · เวลาที่แสดงเป็นเวลามาตรฐาน ไม่ใช่เวลาส่งมอบที่รับประกัน</p>
     <label class="ready-made-active-toggle"><input id="ready-made-active" type="checkbox"> เปิดขายบนหน้าร้าน</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
       <button type="submit">บันทึกช่อและสูตร</button>
@@ -3997,7 +3999,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] { color:#332
     <div class="admin-material-form-grid">
       <label>สินค้า<select id="pm-recipe-product" onchange="onProductionRecipeProductChange()"><option value="">กำลังโหลดสินค้า…</option></select></label>
       <label>ขนาด<select id="pm-recipe-size" onchange="loadProductionMaterialRecipeHistory()"><option value="">เลือกขนาด</option></select></label>
-      <label>สี<input id="pm-recipe-color" type="text" value="*" placeholder="ระบุสี หรือ * สำหรับทุกสี" onchange="loadProductionMaterialRecipeHistory()"></label>
+      <label>สี<select id="pm-recipe-color" onchange="loadProductionMaterialRecipeHistory()"><option value="*">ทุกสี (สูตรกลาง)</option></select></label>
       <label>เหตุผลการเปลี่ยนสูตร<input id="pm-recipe-reason" type="text" placeholder="เช่น ปรับปริมาณมาตรฐาน"></label>
     </div>
     <div class="admin-material-recipe-heading"><h3>Standard BOM · ปริมาณมาตรฐานต่อ 1 ชิ้น</h3><button type="button" class="secondary" onclick="addProductionRecipeItemRow()">+ เพิ่มวัตถุดิบ</button></div>
@@ -4039,5 +4041,49 @@ document.addEventListener('DOMContentLoaded', async () => {
   await restoreOwnerAdminSession();
 });
 </script>
+
+<style id="ravvee-admin-readable-theme">
+:root{color-scheme:light}
+html[data-page="admin"] body{background:#faf8f5!important;color:#332a25!important}
+html[data-page="admin"] #upload-area .admin-window,
+html[data-page="admin"] #upload-area .panel,
+html[data-page="admin"] #upload-area .admin-menu-group,
+html[data-page="admin"] #upload-area .shipping-rate-card,
+html[data-page="admin"] .admin-summary-card,
+html[data-page="admin"] .admin-inventory-quest-card{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important;box-shadow:0 5px 18px rgba(73,57,44,.06)}
+html[data-page="admin"] #upload-area h2,
+html[data-page="admin"] #upload-area h3,
+html[data-page="admin"] #upload-area label,
+html[data-page="admin"] #upload-area p,
+html[data-page="admin"] #upload-area strong,
+html[data-page="admin"] #upload-area small{color:#332a25}
+html[data-page="admin"] #upload-area .note,
+html[data-page="admin"] #upload-area .admin-menu-group p,
+html[data-page="admin"] #upload-area .admin-summary-label{color:#62564e!important}
+html[data-page="admin"] #upload-area input,
+html[data-page="admin"] #upload-area select,
+html[data-page="admin"] #upload-area textarea{background:#fff!important;color:#332a25!important;border-color:#b9a99b!important}
+html[data-page="admin"] #upload-area input::placeholder,
+html[data-page="admin"] #upload-area textarea::placeholder{color:#756b63!important;opacity:1}
+html[data-page="admin"] #upload-area .admin-menu-buttons button{background:#f0e9e2!important;color:#332a25!important;border-color:#c9b9ac!important}
+html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active{background:#806d62!important;color:#fff!important;border-color:#806d62!important}
+html[data-page="admin"] #ready-made-admin .ready-made-recipe-row,
+html[data-page="admin"] #ready-made-admin .ready-made-cost-preview,
+html[data-page="admin"] #ready-made-admin .ready-made-list-item,
+html[data-page="admin"] #ready-made-admin .ready-made-wrapping-slot{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important}
+html[data-page="admin"] #ready-made-admin .ready-made-recipe-row label,
+html[data-page="admin"] #ready-made-admin .ready-made-cost-preview span,
+html[data-page="admin"] #ready-made-admin .ready-made-cost-preview strong,
+html[data-page="admin"] #ready-made-admin .ready-made-list-item p{color:#332a25!important}
+html[data-page="admin"] .admin-page-header{background:#29221e!important;color:#fff!important}
+html[data-page="admin"] .admin-page-header *{color:#fff}
+html[data-page="admin"] button:focus-visible,
+html[data-page="admin"] a:focus-visible,
+html[data-page="admin"] input:focus-visible,
+html[data-page="admin"] select:focus-visible,
+html[data-page="admin"] textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+@media(max-width:700px){html[data-page="admin"] #upload-area{padding-top:14px}}
+</style>
+
 </body>
 </html>

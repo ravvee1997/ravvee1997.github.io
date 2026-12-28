@@ -96,7 +96,8 @@ async function loadAdminOrders(section = 'active') {
       const card = document.createElement('div');
 
       card.style.cssText = `
-        background: #fff;
+        background: #fffdfb;
+        color: #332a25;
         border: 1px solid #eadfd8;
         border-radius: 12px;
         padding: 16px;
@@ -104,6 +105,7 @@ async function loadAdminOrders(section = 'active') {
       `;
 
       const number = document.createElement('strong');
+      number.style.cssText = 'display:block;color:#332a25;font-weight:700;overflow-wrap:anywhere;';
       number.textContent = order.order_number || '-';
 
       const customer = document.createElement('p');
@@ -3148,6 +3150,7 @@ let readyMadeWrappingCatalog = [];
 let readyMadeWrappingSlotsCatalog = [];
 let readyMadeRecipeCostCatalog = [];
 let readyMadeDomainPromise = null;
+let readyMadePriceManuallyEdited = false;
 
 async function getReadyMadeDomain() {
   if (!readyMadeDomainPromise) readyMadeDomainPromise = import('./ready-made-domain.mjs');
@@ -3333,9 +3336,9 @@ function addReadyMadeRecipeRow(values = {}) {
   qtyLabel.appendChild(qtyInput);
 
   const costLabel = document.createElement('label');
-  costLabel.textContent = 'ต้นทุนจริง/ดอก';
+  costLabel.textContent = 'ต้นทุนจริงต่อดอก (บาท)';
   const costInput = document.createElement('input');
-  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'บาท/ดอก'; costInput.required = true;
+  costInput.type = 'number'; costInput.min = '0'; costInput.step = '0.01'; costInput.placeholder = 'ต้นทุนซื้อ/ดอก'; costInput.required = true;
   if (values.unit_cost !== undefined && values.unit_cost !== null) costInput.value = String(values.unit_cost);
   costInput.dataset.field = 'unit_cost';
   costLabel.appendChild(costInput);
@@ -3473,21 +3476,43 @@ function updateReadyMadeCostPreview() {
     else timeComplete = false;
   });
   const priceInput = document.getElementById('ready-made-price');
-  if (priceInput) priceInput.value = priceComplete ? String(retailPrice.toFixed(2).replace(/\.00$/,'')) : '';
+  if (priceInput && !readyMadePriceManuallyEdited) {
+    priceInput.value = priceComplete ? String(retailPrice.toFixed(2).replace(/\.00$/,'')) : '';
+  }
+  const bouquetPrice = priceInput && priceInput.value.trim() !== '' ? Number(priceInput.value) : NaN;
+  const priceDifferenceEl = document.getElementById('ready-made-price-difference-preview');
   const costEl = document.getElementById('ready-made-cost-preview');
   const marginEl = document.getElementById('ready-made-margin-preview');
   const priceEl = document.getElementById('ready-made-price-preview');
   const timeEl = document.getElementById('ready-made-component-minutes-preview');
   const totalTimeEl = document.getElementById('ready-made-total-minutes-preview');
   const assemblyMinutes = Number(document.getElementById('ready-made-assembly-minutes')?.value);
-  if (costEl) costEl.textContent = costComplete ? cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'กรอกต้นทุนจริงให้ครบ';
+  if (costEl) costEl.textContent = costComplete ? cost.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'กรอกต้นทุนดอกไม้จริงให้ครบ';
   if (priceEl) priceEl.textContent = priceComplete ? retailPrice.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'เลือกดอกไม้และขนาดให้ครบ';
-  if (marginEl) marginEl.textContent = priceComplete && costComplete ? (retailPrice - cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'รอข้อมูลราคา/ต้นทุนให้ครบ';
+  if (priceDifferenceEl) {
+    if (!priceComplete || !Number.isFinite(bouquetPrice)) priceDifferenceEl.textContent = 'รอข้อมูลราคา';
+    else {
+      const diff = bouquetPrice - retailPrice;
+      priceDifferenceEl.textContent = (diff > 0 ? '+' : '') + diff.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท ' + (diff > 0 ? '(สูงกว่า)' : diff < 0 ? '(ต่ำกว่า)' : '(เท่ากัน)');
+    }
+  }
+  if (marginEl) marginEl.textContent = Number.isFinite(bouquetPrice) && costComplete ? (bouquetPrice - cost).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' บาท' : 'รอข้อมูลราคาขาย/ต้นทุนให้ครบ';
   if (timeEl) timeEl.textContent = timeComplete ? componentMinutes.toLocaleString('th-TH') + ' นาที' : 'ยังตั้งค่าเวลาให้ส่วนประกอบไม่ครบ';
   if (totalTimeEl) totalTimeEl.textContent = timeComplete && Number.isFinite(assemblyMinutes) && assemblyMinutes > 0 ? (componentMinutes + assemblyMinutes).toLocaleString('th-TH') + ' นาที' : 'รอระบุเวลาประกอบช่อ';
 }
 
+function markReadyMadePriceManual() {
+  readyMadePriceManuallyEdited = true;
+  updateReadyMadeCostPreview();
+}
+
+function resetReadyMadePriceToReference() {
+  readyMadePriceManuallyEdited = false;
+  updateReadyMadeCostPreview();
+}
+
 function resetReadyMadeBouquetForm() {
+  readyMadePriceManuallyEdited = false;
   const form = document.getElementById('ready-made-bouquet-form');
   const rows = document.getElementById('ready-made-recipe-rows');
   if (!form || !rows) return;
@@ -3605,7 +3630,9 @@ async function editReadyMadeBouquet(bouquetId) {
   document.getElementById('ready-made-name').value = bouquet.name || '';
   document.getElementById('ready-made-slug').value = bouquet.slug || '';
   document.getElementById('ready-made-price').value = bouquet.retail_price ?? '';
-  document.getElementById('ready-made-price').readOnly = true;
+  document.getElementById('ready-made-price').readOnly = false;
+  readyMadePriceManuallyEdited = true;
+  document.getElementById('ready-made-price').oninput = () => updateReadyMadeCostPreview();
   document.getElementById('ready-made-display-order').value = bouquet.display_order ?? 0;
   document.getElementById('ready-made-description').value = bouquet.description || '';
   document.getElementById('ready-made-image-url').value = bouquet.image_url || '';
