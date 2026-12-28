@@ -244,6 +244,44 @@ export default {
         }
 
         // ======================================
+        // ======================================
+        // 2B. GET LATEST PAYMENT EVIDENCE
+        // ======================================
+
+        let paymentSubmission: any = null;
+        const { data: paymentRow, error: paymentError } = await db
+          .from('payment_submissions')
+          .select('id, slip_path, review_status, customer_note, submitted_at')
+          .eq('order_id', order.id)
+          .order('submitted_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (paymentError) {
+          console.error('GET PAYMENT SUBMISSION ERROR:', paymentError);
+          throw new Error('ไม่สามารถโหลดหลักฐานการชำระเงินได้');
+        }
+
+        if (paymentRow) {
+          const { data: slipUrlData, error: slipUrlError } = await db.storage
+            .from('payment-slips')
+            .createSignedUrl(paymentRow.slip_path, SIGNED_URL_EXPIRY);
+
+          if (slipUrlError) {
+            console.error('PAYMENT SLIP SIGNED URL ERROR:', slipUrlError);
+            throw new Error('ไม่สามารถเปิดหลักฐานการชำระเงินได้');
+          }
+
+          paymentSubmission = {
+            id: paymentRow.id,
+            review_status: paymentRow.review_status,
+            customer_note: paymentRow.customer_note,
+            submitted_at: paymentRow.submitted_at,
+            slip_url: slipUrlData.signedUrl,
+          };
+          paymentQrUrl = null;
+        }
+
         // 3. GET ORDER ITEMS
         // ======================================
 
@@ -285,6 +323,7 @@ export default {
               status,
               note,
               image_url,
+              cancellation_actor,
               created_at
             `)
             .eq('order_id', order.id)
@@ -409,6 +448,7 @@ export default {
           order: {
             ...order,
             payment_qr_url: paymentQrUrl,
+            payment_submission: paymentSubmission,
           },
 
           items: items || [],
