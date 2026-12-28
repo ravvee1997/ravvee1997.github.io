@@ -34,14 +34,14 @@ test("Admin explains that component selling price and actual flower cost are dif
   assert.match(core, /costInput\.placeholder = 'ต้นทุนซื้อ\/ดอก'/);
 });
 
-test("All shop and operations pages have readable light content surfaces and accessible focus", () => {
+test("All shop and operations pages retain accessible focus while admin operations use dark surfaces", () => {
   const shop = read("index.html");
   const admin = read("admin.html");
   const planner = read("production-planner.html");
   const tracking = read("status.html");
   assert.match(shop, /ravvee-accessible-store-theme/);
-  assert.match(admin, /ravvee-admin-readable-theme/);
-  assert.match(planner, /ravvee-production-readable-theme/);
+  assert.match(admin, /ravvee-admin-readable-theme/);\n  assert.match(admin, /color-scheme:dark/);\n  assert.match(admin, /background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(planner, /ravvee-production-readable-theme/);\n  assert.match(planner, /color-scheme:dark/);\n  assert.match(planner, /background:#211a16!important;color:#f0e9e2!important/);
   assert.match(tracking, /ravvee-tracking-readable-theme/);
   for (const page of [shop, admin, planner, tracking]) {
     assert.match(page, /outline:3px solid #79bce8/);
