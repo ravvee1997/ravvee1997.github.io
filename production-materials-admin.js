@@ -1,6 +1,7 @@
 (() => {
   let pmMaterials = [];
   let pmProducts = [];
+  let pmProductColors = new Map();
   let pmRecipeVersions = [];
   let pmRecipeItems = [];
 
@@ -184,11 +185,17 @@
     try {
       const results = await Promise.all([
         pmInvokeDashboard(),
-        supabaseClient.from("production_materials").select("*").eq("is_active", true).order("material_name")
+        supabaseClient.from("production_materials").select("*").eq("is_active", true).order("material_name"),
+        supabaseClient.from("flowers").select("slug, name_th, colors, is_active").eq("is_active", true).order("display_order")
       ]);
       const dashboard = results[0];
       if (results[1].error) throw results[1].error;
+      if (results[2].error) throw results[2].error;
       pmMaterials = results[1].data || [];
+      pmProductColors = new Map((results[2].data || []).map(flower => [
+        flower.slug,
+        Array.isArray(flower.colors) ? flower.colors.map(color => String(color).trim()).filter(Boolean) : []
+      ]));
       pmProducts = buildRecipeProductOptions(dashboard);
       const productMap = new Map();
       for (const p of pmProducts) if (!productMap.has(p.product_slug)) productMap.set(p.product_slug, p.product_name);
@@ -208,6 +215,12 @@
     const sizes = [...new Set(pmProducts.filter(p => p.product_slug === product).map(p => p.size))];
     sizeSelect.innerHTML = sizes.map(size => '<option value="' + pmEscape(size) + '">' + pmEscape(size) + '</option>').join("")
       || '<option value="">ไม่พบขนาด</option>';
+    const colorSelect = document.getElementById("pm-recipe-color");
+    if (colorSelect) {
+      const colors = pmProductColors.get(product) || [];
+      colorSelect.innerHTML = '<option value="*">ทุกสี (สูตรกลาง)</option>' +
+        colors.map(color => '<option value="' + pmEscape(color) + '">' + pmEscape(color) + '</option>').join("");
+    }
     loadProductionMaterialRecipeHistory();
   }
   function addProductionRecipeItemRow(materialId = "", quantity = "") {
