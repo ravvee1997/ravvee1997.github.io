@@ -3476,8 +3476,8 @@ function updateReadyMadeCostPreview() {
     else timeComplete = false;
   });
   const priceInput = document.getElementById('ready-made-price');
-  if (priceInput && !readyMadePriceManuallyEdited && priceComplete) {
-    priceInput.value = String(retailPrice.toFixed(2).replace(/\.00$/,''));
+  if (priceInput && !readyMadePriceManuallyEdited) {
+    priceInput.value = priceComplete ? String(retailPrice.toFixed(2).replace(/\.00$/,'')) : '';
   }
   const bouquetPrice = priceInput && priceInput.value.trim() !== '' ? Number(priceInput.value) : NaN;
   const priceDifferenceEl = document.getElementById('ready-made-price-difference-preview');
