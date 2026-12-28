@@ -1924,7 +1924,7 @@ function renderProductionPlanner() {
     return '<details class="pp-order-compact"><summary><span><strong>Production #'+ppEscape(order.id)+'</strong><small>'+
       (order.production_kind==="stock"?'สต๊อก · Batch #'+ppEscape(order.stock_batch_id):'Order #'+ppEscape(order.order_id))+
       '</small></span><span class="pp-order-summary-status">'+ppEscape(ppStatus(order.production_status))+'</span></summary>'+
-      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>'+(canceledCustomerOrder?'สถานะกำหนดส่ง':'กำหนดส่ง')+'</span><strong>'+ppEscape(dueDisplay)+'</strong></div>'+
+      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>'+(canceledCustomerOrder?'สถานะออเดอร์':'กำหนดส่ง')+'</span><strong>'+ppEscape(dueDisplay)+'</strong></div>'+
       '<div><span>ความคืบหน้า</span><strong>'+done+'/'+ot.length+' ขั้นตอน</strong></div></div>'+
       '<div class="pp-progress-track"><div class="pp-progress-fill" style="width:'+pct+'%"></div></div>'+
       '<p class="pp-progress-note">เสร็จแล้ว '+done+' · กำลังทำ '+running+' · ทั้งหมด '+ot.length+'</p>'+
