@@ -553,6 +553,8 @@ https://ravvee1997.github.io/status.html
           alert('บันทึกว่าส่งรหัส Tracking Token แล้วเรียบร้อย');
 
           await loadTrackingRecoveryRequests();
+      await loadAdminDashboardSummary();
+          await loadAdminDashboardSummary();
 
         } catch (error) {
 
@@ -2175,6 +2177,7 @@ window.addEventListener('afterprint', () => {
         amendmentStatus.textContent = data.message || 'ส่งคำขอแก้ไขเรียบร้อยแล้ว';
         amendmentPreviewReady = false;
         await loadAdminOrderDetail(orderId);
+        await loadAdminDashboardSummary();
       } catch (requestError) {
         amendmentStatus.textContent = requestError.message || 'ส่งคำขอไม่สำเร็จ';
         requestButton.disabled = false;
@@ -2210,6 +2213,7 @@ window.addEventListener('afterprint', () => {
                 const approved = await amendmentCall({ action: 'approve', order_id: order.id, amendment_id: record.id });
                 amendmentStatus.textContent = approved.message || 'อนุมัติคำขอแก้ไขเรียบร้อยแล้ว';
                 await loadAdminOrderDetail(orderId);
+                await loadAdminDashboardSummary();
               } catch (approvalError) {
                 amendmentStatus.textContent = approvalError.message || 'อนุมัติคำขอไม่สำเร็จ';
                 approveButton.disabled = false;
@@ -2839,8 +2843,9 @@ saveStatusButton.addEventListener('click', async () => {
 
     window.alert('อัปเดตสถานะคำสั่งซื้อสำเร็จค่ะ');
 
-    await loadAdminOrders();
+    await loadAdminOrders('active', window.currentAdminOrderStatusFilter || '');
     await loadAdminOrderDetail(orderId);
+    await loadAdminDashboardSummary();
 
   } catch (error) {
     console.error('SAVE ORDER STATUS ERROR:', error);
