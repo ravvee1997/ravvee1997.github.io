@@ -519,6 +519,7 @@ DECLARE
   v_order_id bigint;
   v_history_id bigint;
   v_note text;
+  v_current_status text;
   v_latest_payment_review_status text;
 BEGIN
   IF p_status NOT IN (
@@ -537,6 +538,14 @@ BEGIN
   END IF;
 
   v_note := NULLIF(TRIM(p_note), '');
+
+  SELECT status INTO v_current_status
+  FROM public.orders
+  WHERE id = p_order_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ไม่พบคำสั่งซื้อ';
+  END IF;
 
   IF p_status = 'payment_confirmed' THEN
     SELECT ps.review_status
@@ -607,7 +616,7 @@ BEGIN
     RAISE EXCEPTION 'กรุณาระบุเหตุผลในการปฏิเสธหลักฐาน';
   END IF;
 
-  SELECT ps.*, o.status
+  SELECT ps, o.status
     INTO v_submission, v_order_status
   FROM public.payment_submissions ps
   JOIN public.orders o ON o.id = ps.order_id
@@ -621,6 +630,10 @@ BEGIN
   IF v_order_status <> 'awaiting_payment'
      OR v_submission.review_status <> 'pending' THEN
     RAISE EXCEPTION 'หลักฐานนี้ไม่อยู่ในสถานะรอตรวจสอบ';
+  END IF;
+
+  IF v_submission.amendment_id IS NOT NULL THEN
+    RAISE EXCEPTION 'หลักฐานนี้เป็นของคำขอแก้ไข กรุณาตรวจสอบในส่วนคำขอแก้ไข';
   END IF;
 
   IF EXISTS (
