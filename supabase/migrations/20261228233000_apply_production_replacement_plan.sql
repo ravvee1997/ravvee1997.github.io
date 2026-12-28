@@ -682,7 +682,7 @@ BEGIN
   END IF;
 
   IF p_status = 'canceled' THEN
-    PERFORM public.apply_production_order_cancellation(p_order_id);
+    PERFORM public.apply_production_order_cancellation_with_followup(p_order_id);
   END IF;
 
   UPDATE public.orders
