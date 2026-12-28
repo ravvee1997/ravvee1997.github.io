@@ -966,9 +966,10 @@ Deno.serve(async (req) => {
         admin.from("flower_image_settings").select("flower_slug,color_slug,image_filename,image_role,item_type").eq("item_type", "flower").eq("image_role", "main"),
         admin.from("finished_goods_stock_intake_logs").select("id,note,source_kind,quantity,created_at").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_replacement_plans").select("*").in("status", ["pending_review","partially_applied"]).order("created_at", { ascending: false }).limit(100),
+        admin.from("production_alerts").select("*").eq("status", "open").order("last_seen", { ascending: false }).limit(100),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, replacementPlans].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, replacementPlans, productionAlerts].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
@@ -1203,6 +1204,7 @@ Deno.serve(async (req) => {
           flower_image_settings: flowerImages.data || [],
           finished_goods_stock_intake_logs: stockIntakeLogs.data || [],
           production_replacement_plans: enrichedReplacementPlans,
+          production_alerts: productionAlerts.data || [],
           finished_goods_stock: finishedStock.data || [],
           stock_scheduled_order_ids: stockScheduledOrderIds,
           stock_timer_order_ids: stockTimerOrderIds,
