@@ -980,15 +980,14 @@ BEGIN
 
   IF v_po_id IS NOT NULL THEN
     SELECT
-      count(*) FILTER (WHERE id IS NOT NULL)::integer,
+      count(*) FILTER (WHERE workpiece_status = 'completed')::integer,
       COALESCE(
-        array_agg(id ORDER BY id) FILTER (WHERE id IS NOT NULL),
+        array_agg(id ORDER BY id) FILTER (WHERE stock_decision_status = 'pending_owner_decision' AND id IS NOT NULL),
         ARRAY[]::bigint[]
       )
     INTO NEW.completed_workpieces, NEW.pending_stock_decision_workpiece_ids
     FROM public.production_workpieces
-    WHERE production_order_id = v_po_id
-      AND stock_decision_status = 'pending_owner_decision';
+    WHERE production_order_id = v_po_id;
   END IF;
 
   RETURN NEW;
@@ -1002,7 +1001,7 @@ SET completed_workpieces = COALESCE((
       FROM public.production_workpieces w
       JOIN public.production_orders po ON po.id = w.production_order_id
       WHERE po.order_id = rp.source_order_id
-        AND w.stock_decision_status = 'pending_owner_decision'
+        AND w.workpiece_status = 'completed'
     ), 0),
     pending_stock_decision_workpiece_ids = COALESCE((
       SELECT array_agg(w.id ORDER BY w.id) FILTER (WHERE w.id IS NOT NULL)
@@ -1632,7 +1631,7 @@ BEGIN
     SET completed_workpieces = COALESCE((
           SELECT count(*)::integer FROM public.production_workpieces w
           WHERE w.production_order_id=v_workpiece.production_order_id
-            AND w.stock_decision_status='pending_owner_decision'
+            AND w.workpiece_status='completed'
         ),0),
         pending_stock_decision_workpiece_ids = COALESCE((
           SELECT array_agg(w.id ORDER BY w.id) FILTER (WHERE w.id IS NOT NULL)
