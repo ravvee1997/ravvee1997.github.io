@@ -31,7 +31,7 @@ let billDiscountAmount = 0;
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
 // ===== ADMIN ORDER LIST =====
-async function loadAdminOrders(section = 'active') {
+async function loadAdminOrders(section = 'active', statusFilter = '') {
 
   const isHistory = section === 'history';
 
@@ -64,7 +64,8 @@ async function loadAdminOrders(section = 'active') {
       {
         body: {
           search,
-          section
+          section,
+          status_filter: statusFilter || ''
         }
       }
     );
@@ -87,9 +88,10 @@ async function loadAdminOrders(section = 'active') {
       return;
     }
 
+    const filterLabel = statusFilter ? ` · กรองตาม ${statusFilter}` : '';
     statusBox.textContent = isHistory
-      ? `พบประวัติคำสั่งซื้อ ${orders.length} รายการ`
-      : `พบคำสั่งซื้อที่กำลังดำเนินการ ${orders.length} รายการ`;
+      ? `พบประวัติคำสั่งซื้อ ${orders.length} รายการ${filterLabel}`
+      : `พบคำสั่งซื้อที่กำลังดำเนินการ ${orders.length} รายการ${filterLabel}`;
 
     orders.forEach(order => {
 
@@ -122,6 +124,18 @@ async function loadAdminOrders(section = 'active') {
       const status = document.createElement('p');
       status.textContent = `สถานะ: ${order.status || '-'}`;
 
+      let cancellationInfo = null;
+      if (order.status === 'canceled') {
+        const actorLabel = order.cancellation_actor === 'customer' ? 'ลูกค้า' :
+          order.cancellation_actor === 'store' ? 'ทางร้าน' : 'ไม่ระบุผู้ยกเลิก';
+        const canceledAt = order.canceled_at
+          ? new Date(order.canceled_at).toLocaleString('th-TH')
+          : 'ไม่พบเวลา';
+        cancellationInfo = document.createElement('p');
+        cancellationInfo.className = 'admin-cancellation-meta';
+        cancellationInfo.textContent = `ยกเลิกโดย ${actorLabel} · ${canceledAt}${order.cancellation_reason ? ' · เหตุผล: ' + order.cancellation_reason : ''}`;
+      }
+
       const date = document.createElement('small');
       date.textContent = order.created_at
         ? new Date(order.created_at).toLocaleString('th-TH')
@@ -142,6 +156,7 @@ async function loadAdminOrders(section = 'active') {
         phone,
         total,
         status,
+        ...(cancellationInfo ? [cancellationInfo] : []),
         date,
         detailButton
       );
@@ -2801,6 +2816,12 @@ saveStatusButton.addEventListener('click', async () => {
         element('small', dateFormat(entry.created_at))
       );
 
+      if (entry.status === 'canceled' && entry.cancellation_actor) {
+        const actorLabel = entry.cancellation_actor === 'customer' ? 'ลูกค้า' :
+          entry.cancellation_actor === 'store' ? 'ทางร้าน' : entry.cancellation_actor;
+        content.appendChild(element('strong', `ยกเลิกโดย ${actorLabel}`, 'admin-cancellation-actor'));
+      }
+
       if (entry.note) {
         content.appendChild(
           element('p', entry.note)
@@ -2907,6 +2928,20 @@ document.getElementById('show-order-history')
   ?.addEventListener('click', () => {
     showOrderPage('history');
   });
+
+// Dashboard queue links open the active order list with a server-side status filter.
+async function openAdminOrderQueue(statusFilter) {
+  await showAdminSection('order-admin');
+  const activePage = document.getElementById('active-orders-page');
+  const historyPage = document.getElementById('order-history-page');
+  const activeButton = document.getElementById('show-active-orders');
+  const historyButton = document.getElementById('show-order-history');
+  if (activePage) activePage.hidden = false;
+  if (historyPage) historyPage.hidden = true;
+  activeButton?.classList.remove('secondary');
+  historyButton?.classList.add('secondary');
+  await loadAdminOrders('active', statusFilter);
+}
 
 // ===== END ORDER PAGE NAVIGATION =====
 
