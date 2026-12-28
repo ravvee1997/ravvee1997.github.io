@@ -2386,6 +2386,15 @@ if (!paymentSubmissions.length) {
       paymentCard.appendChild(infoCard('หลักฐานสำหรับคำขอแก้ไข', '#' + payment.amendment_id));
     }
 
+    if (!payment.amendment_id && order.status === 'canceled' &&
+        ['pending', 'approved'].includes(payment.review_status)) {
+      paymentCard.appendChild(element(
+        'p',
+        'คำสั่งซื้อนี้ถูกยกเลิกแต่ยังมีหลักฐานการชำระเงินที่ต้องจัดการ กรุณาตรวจสอบยอดและดำเนินการคืนเงินตามนโยบายร้านแยกต่างหาก ระบบไม่คืนเงินให้อัตโนมัติ',
+        'admin-payment-review-warning'
+      ));
+    }
+
     if (payment.review_status === 'pending' &&
         !payment.amendment_id &&
         order.status === 'awaiting_payment') {
