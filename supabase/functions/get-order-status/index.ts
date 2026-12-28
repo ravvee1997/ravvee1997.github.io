@@ -12,7 +12,7 @@ const corsHeaders = {
 };
 
 const STATUS_IMAGE_BUCKET = 'order-status-photos';
-const SIGNED_URL_EXPIRY = 300;
+const SIGNED_URL_EXPIRY = 3600;
 
 function response(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
