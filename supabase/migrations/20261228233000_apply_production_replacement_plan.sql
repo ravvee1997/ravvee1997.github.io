@@ -499,3 +499,185 @@ REVOKE ALL ON FUNCTION public.customer_cancel_order_transaction(bigint, text)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.customer_cancel_order_transaction(bigint, text)
   TO service_role;
+
+
+-- A payment-confirmed order must have an explicitly approved latest payment proof.
+CREATE OR REPLACE FUNCTION public.admin_update_order_status_transaction(
+  p_order_id bigint,
+  p_status text,
+  p_note text DEFAULT NULL,
+  p_image_url text DEFAULT NULL,
+  p_is_customer_visible boolean DEFAULT true,
+  p_image_urls text[] DEFAULT ARRAY[]::text[]
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_order_id bigint;
+  v_history_id bigint;
+  v_note text;
+  v_latest_payment_review_status text;
+BEGIN
+  IF p_status NOT IN (
+    'confirmed','awaiting_payment','payment_confirmed','preparing',
+    'quality_check','packed','shipped','delivered','canceled'
+  ) THEN
+    RAISE EXCEPTION 'สถานะคำสั่งซื้อไม่ถูกต้อง';
+  END IF;
+
+  IF p_status = 'canceled' AND NULLIF(TRIM(p_note), '') IS NULL THEN
+    RAISE EXCEPTION 'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อ';
+  END IF;
+
+  IF COALESCE(array_length(p_image_urls, 1), 0) > 5 THEN
+    RAISE EXCEPTION 'แนบรูปภาพได้สูงสุด 5 รูป';
+  END IF;
+
+  v_note := NULLIF(TRIM(p_note), '');
+
+  IF p_status = 'payment_confirmed' THEN
+    SELECT ps.review_status
+      INTO v_latest_payment_review_status
+    FROM public.payment_submissions ps
+    WHERE ps.order_id = p_order_id
+    ORDER BY ps.submitted_at DESC, ps.id DESC
+    LIMIT 1;
+
+    IF v_latest_payment_review_status IS DISTINCT FROM 'approved' THEN
+      RAISE EXCEPTION 'กรุณาตรวจสอบและยืนยันหลักฐานการชำระเงินก่อน';
+    END IF;
+  END IF;
+
+  IF p_status = 'canceled' THEN
+    PERFORM public.apply_production_order_cancellation(p_order_id);
+  END IF;
+
+  UPDATE public.orders
+  SET status = p_status, updated_at = now()
+  WHERE id = p_order_id
+  RETURNING id INTO v_order_id;
+
+  IF v_order_id IS NULL THEN
+    RAISE EXCEPTION 'ไม่พบคำสั่งซื้อ';
+  END IF;
+
+  INSERT INTO public.order_status_history (
+    order_id, status, note, image_url, is_customer_visible
+  ) VALUES (
+    p_order_id, p_status, v_note, NULLIF(TRIM(p_image_url), ''), p_is_customer_visible
+  )
+  RETURNING id INTO v_history_id;
+
+  INSERT INTO public.order_status_images (history_id, image_url, display_order)
+  SELECT v_history_id, image_path, image_order::integer
+  FROM unnest(COALESCE(p_image_urls, ARRAY[]::text[]))
+       WITH ORDINALITY AS images(image_path, image_order);
+
+  RETURN jsonb_build_object(
+    'success', true, 'order_id', v_order_id, 'history_id', v_history_id, 'status', p_status
+  );
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_review_payment_submission_transaction(
+  p_submission_id bigint,
+  p_decision text,
+  p_admin_note text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_submission public.payment_submissions%ROWTYPE;
+  v_order_status text;
+  v_note text;
+  v_result jsonb;
+BEGIN
+  IF p_decision NOT IN ('approve', 'reject') THEN
+    RAISE EXCEPTION 'invalid_payment_review_decision';
+  END IF;
+
+  v_note := NULLIF(TRIM(p_admin_note), '');
+  IF p_decision = 'reject' AND v_note IS NULL THEN
+    RAISE EXCEPTION 'กรุณาระบุเหตุผลในการปฏิเสธหลักฐาน';
+  END IF;
+
+  SELECT ps.*, o.status
+    INTO v_submission, v_order_status
+  FROM public.payment_submissions ps
+  JOIN public.orders o ON o.id = ps.order_id
+  WHERE ps.id = p_submission_id
+  FOR UPDATE OF ps, o;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ไม่พบหลักฐานการชำระเงิน';
+  END IF;
+
+  IF v_order_status <> 'awaiting_payment'
+     OR v_submission.review_status <> 'pending' THEN
+    RAISE EXCEPTION 'หลักฐานนี้ไม่อยู่ในสถานะรอตรวจสอบ';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.payment_submissions newer
+    WHERE newer.order_id = v_submission.order_id
+      AND (newer.submitted_at, newer.id) > (v_submission.submitted_at, v_submission.id)
+  ) THEN
+    RAISE EXCEPTION 'มีหลักฐานฉบับใหม่กว่า กรุณาตรวจสอบรายการล่าสุด';
+  END IF;
+
+  UPDATE public.payment_submissions
+  SET review_status = CASE WHEN p_decision = 'approve' THEN 'approved' ELSE 'rejected' END,
+      admin_note = v_note,
+      reviewed_at = now()
+  WHERE id = p_submission_id;
+
+  IF p_decision = 'approve' THEN
+    v_result := public.admin_update_order_status_transaction(
+      v_submission.order_id,
+      'payment_confirmed',
+      'ร้านตรวจสอบและยืนยันหลักฐานการชำระเงินแล้ว' ||
+        CASE WHEN v_note IS NOT NULL THEN ' · ' || v_note ELSE '' END,
+      NULL,
+      true,
+      ARRAY[]::text[]
+    );
+  ELSE
+    INSERT INTO public.order_status_history (
+      order_id, status, note, is_customer_visible
+    ) VALUES (
+      v_submission.order_id,
+      'awaiting_payment',
+      'ร้านไม่สามารถยืนยันหลักฐานการชำระเงินได้: ' || v_note,
+      true
+    );
+    v_result := jsonb_build_object(
+      'success', true,
+      'order_id', v_submission.order_id,
+      'submission_id', p_submission_id,
+      'status', 'awaiting_payment'
+    );
+  END IF;
+
+  RETURN v_result || jsonb_build_object(
+    'submission_id', p_submission_id,
+    'review_status', CASE WHEN p_decision = 'approve' THEN 'approved' ELSE 'rejected' END
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_update_order_status_transaction(bigint, text, text, text, boolean, text[])
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_update_order_status_transaction(bigint, text, text, text, boolean, text[])
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.admin_review_payment_submission_transaction(bigint, text, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_review_payment_submission_transaction(bigint, text, text)
+  TO service_role;
