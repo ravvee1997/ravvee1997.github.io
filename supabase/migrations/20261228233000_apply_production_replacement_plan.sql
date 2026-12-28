@@ -1069,7 +1069,7 @@ BEGIN
     v_latest:=v_today+365;
     IF EXISTS (
       SELECT 1 FROM public.production_tasks t
-      WHERE t.production_order_id=v_order.id AND t.id<>p_task_id AND t.task_status<>'completed'
+      WHERE t.production_order_id=v_order.id AND t.id<>p_task_id AND t.task_status NOT IN ('completed','skipped')
         AND NOT EXISTS (
           SELECT 1 FROM public.production_schedule_entries e
           WHERE e.production_task_id=t.id AND e.entry_type='production'
