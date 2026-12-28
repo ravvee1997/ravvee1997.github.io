@@ -2454,4 +2454,46 @@ async function stopProductionPlannerTimer(sessionId, finishEntry, completeTask) 
 }
 // ===== END PRODUCTION PLANNER UI =====
 document.addEventListener("DOMContentLoaded",async()=>{document.addEventListener("click",event=>{const tools=document.getElementById("planner-header-actions");if(tools&&!tools.contains(event.target))ppCloseHeaderPanels();});document.addEventListener("keydown",event=>{if(event.key==="Escape")ppCloseHeaderPanels();});try{await showPlannerIfOwner();}catch(error){console.error("Production Planner session:",error);showLogin("ตรวจสอบ Session ไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่");}});
-</script></body></html>
+</script>
+<style id="ravvee-production-readable-theme">
+:root{
+ color-scheme:light;
+ --pp-ink:#332a25;--pp-muted:#62564e;--pp-line:#e2d8cf;
+ --pp-paper:#faf8f5;--pp-white:#fffdfb;--pp-accent:#806d62;
+ --pp-soft:#f0e9e2;--pp-green:#397b58;--pp-pink:#b86d7a;
+ --pp-blue:#397ca8;--pp-deep-green:#397b58;
+}
+body{background:#faf8f5!important;color:#332a25!important}
+header{background:rgba(41,34,30,.97)!important;border-bottom:1px solid #55463d!important;color:#fff!important}
+header *{color:#fff}
+.admin-window,.panel,#pp-preview-result,#pp-active-sessions,
+.pp-order-card,.pp-orders-empty,.pp-day,.pp-calendar-day-editor,
+.pp-calendar-controls,.pp-calendar-grid{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important;box-shadow:0 5px 18px rgba(73,57,44,.05)}
+.pp-order-id,.pp-order-meta strong,.pp-progress-head,.pp-day-number,
+#production-planner-summary .panel div{color:#332a25!important}
+.note,.pp-order-ref,.pp-day-capacity,.pp-day-count,.pp-order-meta span,
+.pp-progress-note,.pp-calendar-empty{color:#62564e!important}
+.pp-order-status{background:#e8f1f7!important;color:#285e7e!important}
+.pp-progress-track{background:#e8e1d8!important}
+.pp-progress-fill{background:linear-gradient(90deg,#79bce8,#83c99b)!important}
+button{background:#f0e9e2!important;color:#332a25!important;border-color:#c9b9ac!important}
+button:hover{background:#e8dfd6!important;border-color:#79bce8!important}
+button.is-active,.pp-view-switch button.is-active{background:#806d62!important;color:#fff!important;border-color:#806d62!important}
+input,select,textarea{background:#fff!important;color:#332a25!important;border-color:#b9a99b!important}
+input::placeholder,textarea::placeholder{color:#756b63!important;opacity:1}
+#owner-panel{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important}
+#owner-panel h2,#owner-panel label,#owner-panel p{color:#332a25!important}
+#owner-panel button{background:#397ca8!important;color:#fff!important;border-color:#397ca8!important}
+#production-planner-summary .panel{background:#fffdfb!important;border-color:#e2d8cf!important}
+#production-planner-summary .panel strong{color:#806d62!important}
+#production-planner-admin table{color:#332a25!important}
+#production-planner-admin th{background:#f0e9e2!important;color:#51463e!important}
+#production-planner-admin td{background:#fffdfb!important;color:#332a25!important}
+#production-planner-admin tbody tr:hover td{background:#f7f2ec!important}
+.pp-weekday{background:#f0e9e2!important;color:#51463e!important;border-color:#e2d8cf!important}
+.pp-day.is-muted{background:#f7f2ec!important;color:#998b7e!important}
+.pp-day.is-selected{background:#e8f2f8!important;box-shadow:inset 0 0 0 2px #79bce8!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+</style>
+
+</body></html>
