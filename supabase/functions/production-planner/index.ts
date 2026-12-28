@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
         admin.from("production_alerts").select("id", { count: "exact", head: true }).eq("status", "open"),
         admin.from("production_rework_cases").select("id", { count: "exact", head: true }).in("status", ["planned", "in_progress", "awaiting_recheck", "failed_recheck"]),
         admin.from("production_workpieces").select("id", { count: "exact", head: true }).eq("stock_decision_status", "pending_owner_decision"),
-        admin.from("production_schedule_changes").select("id", { count: "exact", head: true }).eq("request_status", "pending"),
+        admin.from("production_schedule_changes").select("id", { count: "exact", head: true }).eq("request_status", "pending").eq("change_type", "due_date_change"),
       ]);
       const failed = queries.find((result: any) => result.error);
       if (failed?.error) return json({ success: false, error: failed.error.message }, 400);
