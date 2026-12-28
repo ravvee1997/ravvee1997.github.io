@@ -189,7 +189,7 @@ BEGIN
             AND f.colors ? (v_recommendation->>'color')
             AND EXISTS (
               SELECT 1
-              FROM jsonb_array_elements(COALESCE(f.sizes, '[]'::jsonb)) AS size_option
+              FROM jsonb_array_elements(COALESCE(f.sizes, '[]'::jsonb)) AS size_options(size_option)
               WHERE size_option->>'name' = v_recommendation->>'size'
             )
         ) OR NOT EXISTS (
@@ -228,7 +228,8 @@ BEGIN
 
         v_created_stock_count := v_created_stock_count + 1;
         v_stock_batches := v_stock_batches || jsonb_build_array(v_stock_result);
-      ELSIF v_recommendation->>'status' = 'manual_review' THEN
+      ELSIF v_recommendation->>'status' IN ('manual_review', 'proposed') THEN
+        v_recommendation := v_recommendation || jsonb_build_object('status', 'manual_review');
         v_has_manual_review := true;
       END IF;
 
