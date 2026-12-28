@@ -3499,6 +3499,11 @@ function updateReadyMadeCostPreview() {
   if (totalTimeEl) totalTimeEl.textContent = timeComplete && Number.isFinite(assemblyMinutes) && assemblyMinutes > 0 ? (componentMinutes + assemblyMinutes).toLocaleString('th-TH') + ' นาที' : 'รอระบุเวลาประกอบช่อ';
 }
 
+function markReadyMadePriceManual() {
+  readyMadePriceManuallyEdited = true;
+  updateReadyMadeCostPreview();
+}
+
 function resetReadyMadePriceToReference() {
   readyMadePriceManuallyEdited = false;
   updateReadyMadeCostPreview();
