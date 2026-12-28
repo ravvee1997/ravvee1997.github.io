@@ -923,6 +923,44 @@ async function searchRecoveryOrder(item, card) {
 // ===== END SEARCH ORDER FOR RECOVERY =====
   
 // ===== ADMIN ORDER DETAIL =====
+async function reviewAdminPaymentSubmission(submissionId, decision, orderId, actionButtons) {
+  let adminNote = '';
+  if (decision === 'approve') {
+    if (!window.confirm('ยืนยันว่าตรวจสอบสลิปแล้วและยอดเงินถูกต้อง เพื่อยืนยันการชำระเงินและส่งออเดอร์เข้าสู่คิวดำเนินการหรือไม่?')) return;
+  } else {
+    const reason = window.prompt('ระบุเหตุผลที่ปฏิเสธหลักฐานการชำระเงิน');
+    if (reason === null) return;
+    adminNote = reason.trim();
+    if (!adminNote) {
+      window.alert('กรุณาระบุเหตุผลในการปฏิเสธหลักฐานค่ะ');
+      return;
+    }
+  }
+
+  const buttons = actionButtons ? [...actionButtons.querySelectorAll('button')] : [];
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('admin-update-order-status', {
+      body: {
+        action: 'review_payment_submission',
+        submission_id: submissionId,
+        decision,
+        admin_note: adminNote
+      }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || 'ไม่สามารถบันทึกผลการตรวจสอบได้');
+    window.alert(data.message || 'บันทึกผลการตรวจสอบหลักฐานแล้วค่ะ');
+    await loadAdminOrderDetail(orderId);
+    await loadAdminOrders('active', window.currentAdminOrderStatusFilter || '');
+    await loadAdminDashboardSummary();
+  } catch (error) {
+    console.error('ADMIN PAYMENT REVIEW ERROR:', error);
+    window.alert(error.message || 'เกิดข้อผิดพลาดในการตรวจสอบหลักฐาน');
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
 async function loadAdminOrderDetail(orderId) {
   const detailBox = document.getElementById('admin-order-detail');
 
@@ -2344,6 +2382,28 @@ if (!paymentSubmissions.length) {
       );
     }
 
+    if (payment.amendment_id) {
+      paymentCard.appendChild(infoCard('หลักฐานสำหรับคำขอแก้ไข', '#' + payment.amendment_id));
+    }
+
+    if (payment.review_status === 'pending' &&
+        !payment.amendment_id &&
+        order.status === 'awaiting_payment') {
+      const reviewActions = element('div', '', 'admin-payment-review-actions');
+      const approveButton = element('button', 'ยืนยันการชำระเงิน', 'admin-payment-approve');
+      approveButton.type = 'button';
+      approveButton.addEventListener('click', () =>
+        reviewAdminPaymentSubmission(payment.id, 'approve', orderId, reviewActions)
+      );
+      const rejectButton = element('button', 'ปฏิเสธหลักฐาน', 'admin-payment-reject');
+      rejectButton.type = 'button';
+      rejectButton.addEventListener('click', () =>
+        reviewAdminPaymentSubmission(payment.id, 'reject', orderId, reviewActions)
+      );
+      reviewActions.append(approveButton, rejectButton);
+      paymentCard.appendChild(reviewActions);
+    }
+
     paymentList.appendChild(paymentCard);
   });
 
@@ -2697,8 +2757,14 @@ saveStatusButton.addEventListener('click', async () => {
     return;
   }
 
+  const hasSubmittedPaymentProof = paymentSubmissions.some(payment =>
+    !payment.amendment_id && ['pending', 'approved'].includes(payment.review_status)
+  );
+  const cancelWarning = newStatus === 'canceled' && hasSubmittedPaymentProof
+    ? '\\n\\nออเดอร์นี้มีหลักฐานการชำระเงินแล้ว ระบบจะไม่คืนเงินให้อัตโนมัติ กรุณาตรวจสอบและจัดการเรื่องคืนเงินแยกต่างหาก'
+    : '';
   const confirmed = window.confirm(
-    `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?`
+    `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?${cancelWarning}`
   );
 
   if (!confirmed) return;
