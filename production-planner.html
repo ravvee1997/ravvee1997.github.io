@@ -3,19 +3,19 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Production Planner | ravvee1997</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf8f5;color:#403a36;font-family:Arial,"Noto Sans Thai",sans-serif}
-header{padding:18px 20px;background:#fffdfb;border-bottom:1px solid #e8e1d8;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-main{width:min(1100px,calc(100% - 28px));margin:24px auto 48px}.admin-window{padding:22px;background:#fffdfb;border:1px solid #e8e1d8;border-radius:16px;min-width:0}
-h1{font-size:22px;margin:0 0 8px}h2{font-size:19px}h3{font-size:16px}.note{color:#81766e;font-size:13px;line-height:1.6}
-.panel{background:#fff;border:1px solid #e8e1d8;border-radius:12px;padding:14px}
-button{border:1px solid #d8ccc2;background:#fff;border-radius:9px;padding:9px 13px;color:#51463f;cursor:pointer}
-button:hover{background:#f5f0eb}button:disabled{opacity:.5;cursor:not-allowed}
-input{display:block;width:100%;max-width:420px;padding:11px;border:1px solid #d8ccc2;border-radius:9px;margin:7px 0 14px;background:white}
-label{font-size:14px}table{font-size:13px}th{font-weight:600;background:#f8f5f1}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Thai",sans-serif}
+header{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+main{width:min(1100px,calc(100% - 28px));margin:24px auto 48px}.admin-window{padding:22px;border:1px solid var(--pp-line);border-radius:16px;min-width:0}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:19px}h3{font-size:16px}.note{color:var(--pp-muted);font-size:13px;line-height:1.6}
+ .panel{border:1px solid var(--pp-line);border-radius:12px;padding:14px}
+button{border:1px solid var(--pp-line);background:var(--pp-raised);border-radius:9px;padding:9px 13px;color:var(--pp-ink);cursor:pointer}
+button:hover{background:#303b45}button:disabled{opacity:.5;cursor:not-allowed}
+input{display:block;width:100%;max-width:420px;padding:11px;border:1px solid var(--pp-line);border-radius:9px;margin:7px 0 14px;background:var(--pp-input);color:var(--pp-ink)}
+label{font-size:14px}table{font-size:13px}th{font-weight:600;background:var(--pp-raised)}
 #owner-panel{max-width:460px;margin:60px auto}[hidden]{display:none!important}
 @media(max-width:600px){main{width:calc(100% - 18px);margin:12px auto 32px}.admin-window{padding:14px}header{padding:14px}}
 
-/* ===== PRODUCTION PLANNER DESIGN V1 ===== */
+/* ===== PRODUCTION PLANNER LAYOUT BASE ===== */
 /* Legacy V1 color tokens removed; unified dark tokens are defined in ravvee-production-readable-theme. */
 body{background:var(--pp-paper);color:var(--pp-ink);font-family:Inter,"Noto Sans Thai",Arial,sans-serif}
 header{position:sticky;top:0;z-index:10;padding:15px max(22px,calc((100% - 1380px)/2));background:rgba(255,253,251,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--pp-line)}
