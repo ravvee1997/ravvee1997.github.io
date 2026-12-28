@@ -14,7 +14,7 @@ test("Storefront removes internal wrapping rules and uses a clear wrapping headi
 test("Ready-made bouquet price defaults to component retail value but owner can override it", () => {
   const admin = read("admin.html");
   const core = read("app-core.js");
-  assert.match(admin, /ราคาขายช่อ \(บาท\)/);
+  assert.match(admin, /ราคาขายอ้างอิงจากดอกไม้ต้นทาง \(บาท\)/);
   assert.doesNotMatch(admin, /id="ready-made-price"[^>]*readonly/i);
   assert.match(admin, /resetReadyMadePriceToReference/);
   assert.match(admin, /ready-made-price-difference-preview/);
