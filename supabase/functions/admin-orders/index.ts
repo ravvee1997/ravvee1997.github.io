@@ -45,21 +45,36 @@ export default {
          }
          const pendingPaymentOrderIds = [...new Set((pendingPaymentsResult.data || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
          const amendmentReviewOrderIds = [...new Set((pendingAmendmentsResult.data || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
+         let eligiblePaymentOrderIds: number[] = [];
+         if (pendingPaymentOrderIds.length) {
+           const { data: eligibleOrders, error: eligibleOrdersError } = await db
+             .from('orders')
+             .select('id')
+             .in('id', pendingPaymentOrderIds)
+             .eq('status', 'awaiting_payment');
+           if (eligibleOrdersError) throw eligibleOrdersError;
+           eligiblePaymentOrderIds = (eligibleOrders || []).map((row: any) => Number(row.id)).filter(Number.isSafeInteger);
+         }
          const countResults = await Promise.all(statuses.map(async status => {
            let query = db.from('orders').select('id', { count: 'exact', head: true }).eq('status', status);
-           if (status === 'awaiting_payment' && pendingPaymentOrderIds.length) {
-             query = query.not('id', 'in', '(' + pendingPaymentOrderIds.join(',') + ')');
+           if (status === 'awaiting_payment' && eligiblePaymentOrderIds.length) {
+             query = query.not('id', 'in', '(' + eligiblePaymentOrderIds.join(',') + ')');
            }
            const { count, error } = await query;
            if (error) throw error;
            return [status, Number(count || 0)];
          }));
-         const { count: paymentReviewCount, error: paymentError } = await db
-           .from('payment_submissions')
-           .select('id', { count: 'exact', head: true })
-           .eq('review_status', 'pending')
-          .is('amendment_id', null);
-         if (paymentError) throw paymentError;
+         let paymentReviewCount = 0;
+         if (eligiblePaymentOrderIds.length) {
+           const { count, error: paymentError } = await db
+             .from('payment_submissions')
+             .select('id', { count: 'exact', head: true })
+             .eq('review_status', 'pending')
+             .is('amendment_id', null)
+             .in('order_id', eligiblePaymentOrderIds);
+           if (paymentError) throw paymentError;
+           paymentReviewCount = Number(count || 0);
+         }
          return response({
            success: true,
            status_counts: Object.fromEntries(countResults),
@@ -125,14 +140,25 @@ export default {
           if (!orderIds.length) {
             return response({ success: true, orders: [], total_count: 0 });
           }
-          query = query.in('id', orderIds);
+          const { data: eligibleOrders, error: eligibleError } = await db
+            .from('orders').select('id').in('id', orderIds).eq('status', 'awaiting_payment');
+          if (eligibleError) throw eligibleError;
+          const eligibleIds = (eligibleOrders || []).map((row: any) => Number(row.id)).filter(Number.isSafeInteger);
+          query = eligibleIds.length ? query.in('id', eligibleIds) : query.eq('id', -1);
         } else if (statusFilter === 'awaiting_payment') {
           const { data: pendingRows, error: pendingRowsError } = await db
             .from('payment_submissions').select('order_id').eq('review_status', 'pending').is('amendment_id', null).limit(1000);
           if (pendingRowsError) throw pendingRowsError;
           const pendingIds = [...new Set((pendingRows || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
+          let eligibleIds: number[] = [];
+          if (pendingIds.length) {
+            const { data: eligibleOrders, error: eligibleError } = await db
+              .from('orders').select('id').in('id', pendingIds).eq('status', 'awaiting_payment');
+            if (eligibleError) throw eligibleError;
+            eligibleIds = (eligibleOrders || []).map((row: any) => Number(row.id)).filter(Number.isSafeInteger);
+          }
           query = query.eq('status', 'awaiting_payment');
-          if (pendingIds.length) query = query.not('id', 'in', '(' + pendingIds.join(',') + ')');
+          if (eligibleIds.length) query = query.not('id', 'in', '(' + eligibleIds.join(',') + ')');
         } else if (statusFilter === 'amendment_review') {
           const { data: pendingRows, error: pendingRowsError } = await db
             .from('order_amendments').select('order_id').eq('status', 'pending').limit(1000);
