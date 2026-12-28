@@ -2902,6 +2902,42 @@ html[data-page="admin"] .admin-quick-menu .admin-menu-close{flex:0 0 auto;min-wi
     <a class="admin-inventory-quest-link" href="production-planner.html#material-readiness">เปิด Inventory Quest ↗</a>
   </article>
 </div>
+
+<section id="admin-alert-widgets" class="admin-alert-widgets" aria-label="คิวงานที่ต้องดำเนินการ">
+  <article class="admin-alert-widget">
+    <header><div><span class="admin-alert-kicker">PRODUCTION SYSTEM</span><h2>แจ้งเตือนระบบการผลิต</h2></div><span class="admin-alert-icon" aria-hidden="true">⚙️</span></header>
+    <div class="admin-alert-count-grid">
+      <a href="production-planner.html#pp-schedule-body"><span>งานผลิตถึงกำหนด</span><strong id="admin-prod-due">—</strong></a>
+      <a href="production-planner.html#pp-active-sessions"><span>Timer กำลังทำงาน</span><strong id="admin-prod-timers">—</strong></a>
+      <a href="production-planner.html#pp-workpieces-list"><span>งานรอตรวจ QC</span><strong id="admin-prod-qc">—</strong></a>
+      <a href="production-planner.html#material-readiness"><span>วัสดุรอตรวจ / ติดขัด</span><strong id="admin-prod-materials">—</strong></a>
+      <a href="production-planner.html#pp-replacement-plans-panel"><span>ชิ้นงานรอตัดสินใจสต็อก</span><strong id="admin-prod-stock-decisions">—</strong></a>
+      <a href="production-planner.html#pp-stock-section"><span>คิวผลิตสต็อก</span><strong id="admin-prod-stock-batches">—</strong></a>
+      <a href="production-planner.html#pp-workpieces-list"><span>งาน Rework</span><strong id="admin-prod-rework">—</strong></a>
+      <a href="production-planner.html#pp-replacement-plans-panel"><span>ปัญหาผลิต / แผนทดแทน</span><strong id="admin-prod-issues">—</strong></a>
+    </div>
+    <p class="admin-alert-footnote">นับจากงานและสถานะจริงในระบบ ไม่ใช่จำนวนการแจ้งเตือนที่ยังไม่ได้อ่าน</p>
+  </article>
+
+  <article class="admin-alert-widget">
+    <header><div><span class="admin-alert-kicker">STOREFRONT &amp; CUSTOMER</span><h2>คิวคำสั่งซื้อและลูกค้า</h2></div><span class="admin-alert-icon" aria-hidden="true">🛍️</span></header>
+    <div class="admin-alert-count-grid">
+      <button type="button" onclick="openAdminOrderQueue('pending')"><span>รอยืนยันคำสั่งซื้อ</span><strong id="admin-queue-pending">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('confirmed')"><span>ยืนยันแล้ว · รอชำระ</span><strong id="admin-queue-confirmed">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('awaiting_payment')"><span>รอลูกค้าชำระเงิน</span><strong id="admin-queue-awaiting-payment">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('payment_review')"><span>รอตรวจหลักฐานชำระเงิน</span><strong id="admin-queue-payment-review">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('payment_confirmed')"><span>ชำระแล้ว · รอดำเนินการ</span><strong id="admin-queue-payment-confirmed">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('preparing')"><span>กำลังจัดทำ</span><strong id="admin-queue-preparing">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('quality_check')"><span>รอตรวจคุณภาพ</span><strong id="admin-queue-quality-check">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('packed')"><span>พร้อมจัดส่ง</span><strong id="admin-queue-packed">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('shipped')"><span>จัดส่งแล้ว</span><strong id="admin-queue-shipped">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('amendment_review')"><span>รอตรวจคำขอแก้ไข</span><strong id="admin-queue-amendments">—</strong></button>
+      <button type="button" onclick="showAdminSection('tracking-recovery-admin')"><span>รอกู้คืนลิงก์ / ติดต่อ</span><strong id="admin-queue-recovery">—</strong></button>
+    </div>
+    <p class="admin-alert-footnote">กดจำนวนเพื่อเปิดรายการที่ตรงสถานะ แล้วเลือกออเดอร์เพื่อดูรายละเอียดได้ทันที</p>
+  </article>
+</section>
+
 <!-- ADMIN NAVIGATION -->
 <nav id="admin-navigation" class="admin-quick-menu" aria-label="เมนูจัดการร้าน">
 <div class="admin-menu-heading"><h2>จัดการร้าน ravvee1997</h2><button type="button" class="admin-menu-close" aria-label="ปิดเมนู" onclick="toggleAdminQuickMenu()">×</button></div>
@@ -3953,6 +3989,22 @@ html[data-page="admin"] #upload-area .admin-order-list-card{background:#fffdfb!i
 html[data-page="admin"] #upload-area .admin-order-list-card strong{color:#252d36!important;opacity:1!important}
 html[data-page="admin"] #upload-area .admin-order-list-card p{color:#303744!important;opacity:1!important}
 html[data-page="admin"] #upload-area .admin-order-list-card small{color:#68717d!important;opacity:1!important}
+
+/* ===== ACTIONABLE ADMIN QUEUE WIDGETS ===== */
+html[data-page="admin"] .admin-alert-widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(1100px,calc(100% - 28px));margin:14px auto 22px}
+html[data-page="admin"] .admin-alert-widget{min-width:0;padding:16px;border:1px solid var(--admin-line);border-radius:14px;background:var(--admin-surface);color:var(--admin-text)}
+html[data-page="admin"] .admin-alert-widget>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:0;background:transparent;border:0}
+html[data-page="admin"] .admin-alert-widget h2{margin:3px 0 0;font-size:16px;color:var(--admin-text)}
+html[data-page="admin"] .admin-alert-kicker{font-size:9px;letter-spacing:.12em;color:var(--admin-muted)}
+html[data-page="admin"] .admin-alert-icon{font-size:22px}
+html[data-page="admin"] .admin-alert-count-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-page="admin"] .admin-alert-count-grid>a,html[data-page="admin"] .admin-alert-count-grid>button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:54px;padding:9px 10px;border:1px solid var(--admin-line);border-radius:9px;background:var(--admin-raised);color:var(--admin-text);text-decoration:none;text-align:left;cursor:pointer}
+html[data-page="admin"] .admin-alert-count-grid>a:hover,html[data-page="admin"] .admin-alert-count-grid>button:hover{border-color:var(--admin-blue);background:#35424c}
+html[data-page="admin"] .admin-alert-count-grid span{font-size:11px;line-height:1.4;color:var(--admin-muted)}
+html[data-page="admin"] .admin-alert-count-grid strong{flex:0 0 auto;font-size:19px;font-variant-numeric:tabular-nums;color:var(--admin-text)}
+html[data-page="admin"] .admin-alert-footnote{margin:10px 0 0;font-size:10px;line-height:1.5;color:var(--admin-muted)}
+@media(max-width:760px){html[data-page="admin"] .admin-alert-widgets{grid-template-columns:1fr;width:calc(100% - 20px);gap:10px}}
+@media(max-width:390px){html[data-page="admin"] .admin-alert-count-grid{grid-template-columns:1fr}}
 </style>
 
 </body>
