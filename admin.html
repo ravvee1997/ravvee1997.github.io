@@ -3351,7 +3351,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <div class="ready-made-admin-grid">
       <label>ชื่อช่อ<input id="ready-made-name" type="text" required maxlength="120" placeholder="เช่น Soft Love"></label>
       <label>Slug<input id="ready-made-slug" type="text" required pattern="[a-z0-9-]+" maxlength="80" placeholder="soft-love"></label>
-      <label>ราคาช่อตามราคาดอกไม้เดิม (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" readonly required><small>ระบบรวมราคาขายของดอกไม้แต่ละขนาดจากข้อมูลเดิมให้อัตโนมัติ ไม่ต้องตั้งราคาซ้ำ</small></label>
+      <label>ราคาขายช่อ (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" required><button type="button" class="secondary" onclick="resetReadyMadePriceToReference()">ใช้ราคาอ้างอิงจากดอกไม้</button><small>ระบบเติมราคาอ้างอิงจากราคาขายเดี่ยวของดอกไม้ให้อัตโนมัติ คุณปรับราคาช่อได้ และระบบจะแสดงส่วนต่างให้</small></label>
       <label>ลำดับแสดงผล<input id="ready-made-display-order" type="number" step="1" value="0"></label>
       <label class="ready-made-wide">คำอธิบาย<textarea id="ready-made-description" rows="2" maxlength="1000"></textarea></label>
       <div class="ready-made-wide">
@@ -3398,7 +3398,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <div id="ready-made-wrapping-slots"></div>
     <div class="ready-made-cost-preview">
       <span>ราคาขายอ้างอิงจากดอกไม้ต้นทาง</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
-      <span>ต้นทุนจริงของดอกไม้ต่อช่อ</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
+      <span>ต้นทุนดอกไม้ต่อช่อ (กรอกจากต้นทุนจริง)</span><strong id="ready-made-cost-preview">0.00 บาท</strong>
       <span>ส่วนต่างหลังหักต้นทุนดอกไม้ที่กรอก</span><strong id="ready-made-margin-preview">0.00 บาท</strong>
       <span>เวลางานรวมของดอกไม้ (คำนวณอัตโนมัติ)</span><strong id="ready-made-component-minutes-preview">เลือกส่วนประกอบก่อน</strong>
       <span>เวลางานรวม + เวลาเฉพาะการประกอบ</span><strong id="ready-made-total-minutes-preview">รอระบุเวลาประกอบช่อ</strong>
