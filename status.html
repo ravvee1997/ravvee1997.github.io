@@ -3246,14 +3246,22 @@ function renderOrderTimeline(order, history) {
 
     const contactPanel = document.createElement('div');
     contactPanel.className = 'canceled-contact-panel';
-    const contactButton = document.createElement('strong');
-    contactButton.className = 'canceled-contact-heading';
+    const contactButton = document.createElement('button');
+    contactButton.type = 'button';
+    contactButton.className = 'canceled-contact-button';
     contactButton.textContent = 'สอบถามเพิ่มเติม';
+    contactButton.setAttribute('aria-expanded', 'false');
     const contactHint = document.createElement('p');
     contactHint.textContent = 'หากต้องการสอบถามเกี่ยวกับการยกเลิก ติดต่อร้านได้ทาง LINE หรืออีเมลค่ะ';
     const contactLinks = document.querySelector('.contact-links');
     const contactActions = document.createElement('div');
     contactActions.className = 'canceled-contact-links';
+    contactActions.hidden = true;
+    contactButton.addEventListener('click', () => {
+      contactActions.hidden = !contactActions.hidden;
+      contactButton.setAttribute('aria-expanded', String(!contactActions.hidden));
+      contactButton.textContent = contactActions.hidden ? 'สอบถามเพิ่มเติม' : 'ซ่อนช่องทางติดต่อ';
+    });
     if (contactLinks) {
       [...contactLinks.querySelectorAll('a')].forEach(link => {
         const label = (link.getAttribute('aria-label') || '').toLowerCase();
@@ -3316,9 +3324,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .status-item.canceled .status-en,.status-item.canceled .status-th{text-decoration:line-through!important;color:#96938f!important}
 .cancellation-actor{font-weight:700;color:#8b7166!important}
 .canceled-contact-panel{margin-top:16px;padding:14px;border:1px solid #d9aaa2;border-radius:12px;background:#fff8f6}
-.canceled-contact-heading{display:block;color:#a44e43;font-size:14px}
-.canceled-contact-panel p{margin:6px 0 10px;color:#8b6b63;font-size:12px}
-.canceled-contact-links{display:flex;gap:12px;align-items:center}
+.canceled-contact-button{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border:1px solid #b85e52;border-radius:9px;background:#fff;color:#a44e43;font-size:14px;font-weight:700;cursor:pointer}
+.canceled-contact-button:hover{background:#fff0ed}
+.canceled-contact-panel p{margin:8px 0 10px;color:#8b6b63;font-size:12px}
+.canceled-contact-links{display:flex;gap:12px;align-items:center;margin-top:10px}
+.canceled-contact-links[hidden]{display:none!important}
 .canceled-contact-links a{display:inline-flex;width:30px;height:30px;color:#a44e43}
 
 .status-payment-evidence{max-width:520px;margin:18px auto;padding:14px;border:1px solid #c8d8c9;border-radius:12px;background:#f7fbf7;text-align:left}
