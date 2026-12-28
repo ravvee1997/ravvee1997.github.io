@@ -36,10 +36,15 @@ export default {
 
        if (action === 'dashboard_counts') {
          const statuses = ['pending','confirmed','awaiting_payment','payment_confirmed','preparing','quality_check','packed','shipped'];
-         const { data: pendingPaymentRows, error: pendingRowsError } = await db
-           .from('payment_submissions').select('order_id').eq('review_status', 'pending').limit(1000);
-         if (pendingRowsError) throw pendingRowsError;
-         const pendingPaymentOrderIds = [...new Set((pendingPaymentRows || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
+         const [pendingPaymentsResult, pendingAmendmentsResult] = await Promise.all([
+           db.from('payment_submissions').select('order_id').eq('review_status', 'pending').limit(1000),
+           db.from('order_amendments').select('order_id').eq('status', 'pending').limit(1000)
+         ]);
+         if (pendingPaymentsResult.error || pendingAmendmentsResult.error) {
+           throw pendingPaymentsResult.error || pendingAmendmentsResult.error;
+         }
+         const pendingPaymentOrderIds = [...new Set((pendingPaymentsResult.data || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
+         const amendmentReviewOrderIds = [...new Set((pendingAmendmentsResult.data || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
          const countResults = await Promise.all(statuses.map(async status => {
            let query = db.from('orders').select('id', { count: 'exact', head: true }).eq('status', status);
            if (status === 'awaiting_payment' && pendingPaymentOrderIds.length) {
@@ -57,7 +62,8 @@ export default {
          return response({
            success: true,
            status_counts: Object.fromEntries(countResults),
-           payment_review_count: Number(paymentReviewCount || 0)
+           payment_review_count: Number(paymentReviewCount || 0),
+           amendment_review_count: amendmentReviewOrderIds.length
          });
        }
 
@@ -125,6 +131,12 @@ export default {
           const pendingIds = [...new Set((pendingRows || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
           query = query.eq('status', 'awaiting_payment');
           if (pendingIds.length) query = query.not('id', 'in', '(' + pendingIds.join(',') + ')');
+        } else if (statusFilter === 'amendment_review') {
+          const { data: pendingRows, error: pendingRowsError } = await db
+            .from('order_amendments').select('order_id').eq('status', 'pending').limit(1000);
+          if (pendingRowsError) throw pendingRowsError;
+          const pendingIds = [...new Set((pendingRows || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
+          query = pendingIds.length ? query.in('id', pendingIds) : query.eq('id', -1);
         } else if (statusFilter) {
           query = query.eq('status', statusFilter);
         } else if (section === 'active') {
