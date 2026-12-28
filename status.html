@@ -1575,6 +1575,13 @@ body {
   </footer>
 <script>
 
+// Shared customer contact channels used by recovery and canceled-order support.
+const TRACKING_CONTACT_CONFIG = Object.freeze({
+  lineUrl: "https://lin.ee/xyKrGUT",
+  lineOaId: "@030hqazm",
+  email: "ravee1997.shop@gmail.com"
+});
+
 // ==========================================
 // AUTO LOAD TRACKING INFORMATION
 // ==========================================
@@ -1744,36 +1751,59 @@ updateCustomerCancelBox(data.order);
     const paymentBox = document.getElementById('paymentBox');
     const paymentQr = document.getElementById('paymentQr');
     const paymentAmount = document.getElementById('paymentAmount');
-
+    const paymentSlipPreview = document.getElementById('paymentSlipPreview');
+    const paymentSlipLink = document.getElementById('paymentSlipLink');
+    const paymentSlipImage = document.getElementById('paymentSlipImage');
+    const paymentSlipStatus = document.getElementById('paymentSlipStatus');
+    const paymentSubmissionBox = document.getElementById('paymentSubmissionBox');
     const order = data.order;
+    const paymentSubmission = order.payment_submission || null;
 
     paymentBox.style.display = 'none';
     paymentQr.style.display = 'none';
     paymentQr.src = '';
     paymentAmount.textContent = '';
-    document.getElementById('paymentSubmissionBox').style.display = 'none';
+    paymentSubmissionBox.style.display = 'none';
+    paymentSlipPreview.hidden = true;
+    paymentSlipImage.src = '';
+    paymentSlipLink.href = '#';
+    paymentSlipStatus.textContent = '';
 
     if (order.status === 'awaiting_payment') {
-      document.getElementById('paymentSubmissionBox').style.display = 'block';
       paymentBox.style.display = 'none';
-      document.getElementById('submitPaymentButton').onclick =
-        submitCustomerPayment;
-
+      document.getElementById('submitPaymentButton').onclick = submitCustomerPayment;
       paymentAmount.textContent =
         `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
 
-      if (order.payment_qr_url) {
+      if (paymentSubmission?.slip_url) {
+        paymentSlipPreview.hidden = false;
+        paymentSlipLink.href = paymentSubmission.slip_url;
+        paymentSlipImage.src = paymentSubmission.slip_url;
+        paymentSlipStatus.textContent = paymentSubmission.review_status === 'rejected'
+          ? 'หลักฐานเดิมยังไม่ผ่านการตรวจสอบ · กรุณาส่งหลักฐานใหม่'
+          : paymentSubmission.review_status === 'approved'
+            ? 'ร้านยืนยันหลักฐานการชำระเงินแล้ว'
+            : 'ส่งหลักฐานแล้ว · กำลังรอร้านตรวจสอบ';
 
-        paymentQr.src = order.payment_qr_url;
-        paymentQr.style.display = 'block';
-
+        if (paymentSubmission.review_status === 'rejected') {
+          paymentSubmissionBox.style.display = 'block';
+          document.getElementById('paymentSlip').disabled = false;
+          document.getElementById('paymentCustomerNote').disabled = false;
+          document.getElementById('submitPaymentButton').disabled = false;
+          document.getElementById('submitPaymentButton').textContent = 'ส่งหลักฐานใหม่';
+        }
+        // A submitted slip always replaces the shop QR; the customer can inspect
+        // the uploaded image or submit a replacement if the proof was rejected.
+        paymentQr.style.display = 'none';
       } else {
-
-        paymentAmount.textContent =
-          `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท — กรุณารอร้านค้าอัปโหลด QR Code ค่ะ`;
-
+        paymentSubmissionBox.style.display = 'block';
+        if (order.payment_qr_url) {
+          paymentQr.src = order.payment_qr_url;
+          paymentQr.style.display = 'block';
+        } else {
+          paymentAmount.textContent += ' — กรุณารอร้านค้าอัปโหลด QR Code ค่ะ';
+        }
       }
-
     }
 
   } catch (error) {
@@ -1921,6 +1951,12 @@ async function submitCustomerPayment() {
 
     submitButton.textContent = 'ส่งหลักฐานเรียบร้อยแล้ว';
 
+    // Hide customer cancellation immediately; the server independently rejects
+    // cancellation while a submitted proof is awaiting review.
+    window.currentOrder.payment_submission = { review_status: 'pending' };
+    updateCustomerCancelBox(window.currentOrder);
+    await loadOrderStatus({ preserveView: true });
+
   } catch (error) {
 
     console.error('CUSTOMER SUBMIT PAYMENT ERROR:', error);
@@ -1959,7 +1995,9 @@ function updateCustomerCancelBox(order) {
   // แสดงปุ่มเฉพาะสถานะที่ลูกค้ายกเลิกได้
   const shortcut = document.getElementById('trackingCancelShortcut');
   const policy = document.getElementById('trackingCancelPolicy');
-  const canCancel = allowedStatuses.includes(order.status);
+  const proofStatus = order.payment_submission?.review_status || null;
+  const hasSubmittedProof = ['pending', 'approved'].includes(proofStatus);
+  const canCancel = allowedStatuses.includes(order.status) && !hasSubmittedProof;
 
   // ปุ่มลัดแสดงเฉพาะสถานะที่ลูกค้ายกเลิกเองได้
   if (shortcut) shortcut.hidden = !canCancel;
@@ -2148,6 +2186,13 @@ function toggleRecoveryForm() {
 // ======================================
 
 function setupRecoveryContactMethod() {
+
+  document.querySelectorAll('[data-contact-channel="line"]').forEach(link => {
+    link.href = TRACKING_CONTACT_CONFIG.lineUrl;
+  });
+  document.querySelectorAll('[data-contact-channel="email"]').forEach(link => {
+    link.href = 'mailto:' + TRACKING_CONTACT_CONFIG.email;
+  });
 
   const methodInputs = document.querySelectorAll(
     'input[name="recoveryMethod"]'
@@ -2392,7 +2437,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const lineUrl =
         'https://line.me/R/oaMessage/' +
-        encodeURIComponent('@030hqazm') +
+        encodeURIComponent(TRACKING_CONTACT_CONFIG.lineOaId) +
         '/?' +
         encodeURIComponent(lineMessage);
 
