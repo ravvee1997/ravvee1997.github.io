@@ -420,6 +420,122 @@ END;
 $function$;
 
 
+-- Convert shipment-only work into internal stock/QC follow-up after cancellation.
+CREATE OR REPLACE FUNCTION public.apply_production_order_cancellation_with_followup(p_order_id bigint)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_base_result jsonb;
+  v_production_order_id bigint;
+  v_pending_qc integer := 0;
+  v_packing_canceled integer := 0;
+  v_final_qc_canceled integer := 0;
+  v_alerts_resolved integer := 0;
+  v_canceled_entry_ids bigint[] := ARRAY[]::bigint[];
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'unauthorized';
+  END IF;
+
+  v_base_result := public.apply_production_order_cancellation(p_order_id);
+
+  SELECT id INTO v_production_order_id
+  FROM public.production_orders
+  WHERE order_id = p_order_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN v_base_result;
+  END IF;
+
+  SELECT count(*)::integer INTO v_pending_qc
+  FROM public.production_workpieces
+  WHERE production_order_id = v_production_order_id
+    AND workpiece_status IN ('in_progress', 'completed')
+    AND qc_status IS DISTINCT FROM 'passed';
+
+  IF v_pending_qc = 0 THEN
+    WITH canceled_final_qc AS (
+      UPDATE public.production_schedule_entries
+      SET entry_status = 'canceled', updated_at = now()
+      WHERE production_order_id = v_production_order_id
+        AND entry_type = 'final_qc'
+        AND entry_status = 'planned'
+        AND NOT EXISTS (
+          SELECT 1 FROM public.production_work_sessions s
+          WHERE s.schedule_entry_id = production_schedule_entries.id
+            AND s.ended_at IS NULL
+        )
+      RETURNING id
+    )
+    SELECT count(*)::integer INTO v_final_qc_canceled FROM canceled_final_qc;
+  END IF;
+
+  WITH canceled_packing AS (
+    UPDATE public.production_schedule_entries
+    SET entry_status = 'canceled', updated_at = now()
+    WHERE production_order_id = v_production_order_id
+      AND entry_type = 'packing'
+      AND entry_status = 'planned'
+      AND NOT EXISTS (
+        SELECT 1 FROM public.production_work_sessions s
+        WHERE s.schedule_entry_id = production_schedule_entries.id
+          AND s.ended_at IS NULL
+      )
+    RETURNING id
+  )
+  SELECT COALESCE(array_agg(id), ARRAY[]::bigint[]), count(*)::integer
+    INTO v_canceled_entry_ids, v_packing_canceled
+  FROM canceled_packing;
+
+  IF cardinality(v_canceled_entry_ids) > 0 THEN
+    UPDATE public.production_schedule_entries
+    SET entry_status = 'canceled', updated_at = now()
+    WHERE entry_type = 'safety_buffer'
+      AND entry_status = 'planned'
+      AND related_schedule_entry_id = ANY(v_canceled_entry_ids);
+  END IF;
+
+  UPDATE public.production_schedule_entries
+  SET cancellation_origin = true, updated_at = now()
+  WHERE production_order_id = v_production_order_id
+    AND entry_status IN ('planned', 'in_progress', 'completed')
+    AND entry_type IN ('production', 'final_qc', 'packing');
+
+  UPDATE public.production_alerts
+  SET status = 'resolved',
+      resolved_at = now(),
+      resolved_by = auth.uid(),
+      title = 'ออเดอร์ถูกยกเลิก · ปิดแผนส่งลูกค้า',
+      message = 'ไม่ต้องจัดส่งลูกค้าแล้ว งานที่เริ่มผลิตจะทำต่อและผ่าน QC ก่อนพิจารณาสต็อก',
+      details = COALESCE(details, '{}'::jsonb) || jsonb_build_object(
+        'resolved_reason', 'customer_order_canceled',
+        'resolved_at', now()
+      ),
+      updated_at = now()
+  WHERE production_order_id = v_production_order_id
+    AND status = 'open'
+    AND alert_key LIKE 'schedule_decision:%';
+
+  GET DIAGNOSTICS v_alerts_resolved = ROW_COUNT;
+
+  RETURN COALESCE(v_base_result, '{}'::jsonb) || jsonb_build_object(
+    'packing_entries_canceled', v_packing_canceled,
+    'final_qc_entries_canceled', v_final_qc_canceled,
+    'shipment_alerts_resolved', v_alerts_resolved,
+    'retained_workpiece_qc_pending', v_pending_qc
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.apply_production_order_cancellation_with_followup(bigint)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.apply_production_order_cancellation_with_followup(bigint)
+  TO service_role;
+
 -- Keep the customer self-cancel payment-proof guard in the tracked migration history.
 CREATE OR REPLACE FUNCTION public.customer_cancel_order_transaction(
   p_order_id bigint,
@@ -469,7 +585,7 @@ BEGIN
     RAISE EXCEPTION 'ส่งหลักฐานการชำระเงินแล้ว กรุณารอร้านตรวจสอบก่อน หากต้องการยกเลิกโปรดติดต่อร้าน';
   END IF;
 
-  PERFORM public.apply_production_order_cancellation(p_order_id);
+  PERFORM public.apply_production_order_cancellation_with_followup(p_order_id);
 
   UPDATE public.orders
   SET status = 'canceled', updated_at = now()
