@@ -279,7 +279,8 @@ export default {
             submitted_at: paymentRow.submitted_at,
             slip_url: slipUrlData.signedUrl,
           };
-          if (['pending', 'approved'].includes(paymentRow.review_status)) paymentQrUrl = null;
+          // Once any proof has been submitted, the customer's slip replaces the QR instruction.
+          paymentQrUrl = null;
         }
 
         // 3. GET ORDER ITEMS
@@ -430,6 +431,7 @@ export default {
             return {
               status: entry.status,
               note: entry.note,
+              cancellation_actor: entry.cancellation_actor || null,
               created_at: entry.created_at,
               image_url: legacyImageUrl,
               images,
