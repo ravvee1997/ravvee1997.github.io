@@ -930,7 +930,7 @@ Deno.serve(async (req) => {
           .eq("stock_decision_status", "pending_owner_decision"),
         admin.from("production_stock_batches")
           .select("id", { count: "exact", head: true })
-          .eq("status", "pending"),
+          .in("status", ["pending", "planned", "in_progress"]),
         admin.from("production_alerts")
           .select("id", { count: "exact", head: true })
           .eq("status", "open"),
@@ -939,7 +939,7 @@ Deno.serve(async (req) => {
           .in("status", ["pending_review", "partially_applied"]),
         admin.from("production_rework_cases")
           .select("id", { count: "exact", head: true })
-          .neq("status", "closed"),
+          .in("status", ["planned", "in_progress", "awaiting_recheck"]),
       ]);
       const failed = results.find((result) => result.error);
       if (failed?.error) throw failed.error;
