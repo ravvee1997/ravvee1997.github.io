@@ -1,0 +1,178 @@
+import { withSupabase } from 'npm:@supabase/server@1';
+
+const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
+
+function response(data: unknown, status = 200) {
+  return Response.json(data, { status });
+}
+
+export default {
+  fetch: withSupabase(
+    { auth: 'user' },
+    async (req, ctx) => {
+
+      try {
+        // ตรวจสอบสิทธิ์เจ้าของร้าน
+        const userId = ctx.userClaims?.id;
+
+        if (userId !== OWNER_UID) {
+          return response({
+            success: false,
+            message: 'ไม่มีสิทธิ์เข้าถึงข้อมูลคำสั่งซื้อ'
+          }, 403);
+        }
+
+        if (req.method !== 'POST') {
+          return response({
+            success: false,
+            message: 'Method not allowed'
+          }, 405);
+        }
+
+        // รับคำค้นหาและชนิดรายการ
+       const body = await req.json().catch(() => ({}));
+       const db = ctx.supabaseAdmin;
+       const action = String(body.action || 'list');
+
+       if (action === 'dashboard_counts') {
+         const statuses = ['pending','confirmed','awaiting_payment','payment_confirmed','preparing','quality_check','packed','shipped'];
+         const countResults = await Promise.all(statuses.map(async status => {
+           const { count, error } = await db.from('orders').select('id', { count: 'exact', head: true }).eq('status', status);
+           if (error) throw error;
+           return [status, Number(count || 0)];
+         }));
+         const { count: paymentReviewCount, error: paymentError } = await db
+           .from('payment_submissions')
+           .select('id', { count: 'exact', head: true })
+           .eq('review_status', 'pending');
+         if (paymentError) throw paymentError;
+         return response({
+           success: true,
+           status_counts: Object.fromEntries(countResults),
+           payment_review_count: Number(paymentReviewCount || 0)
+         });
+       }
+
+      const search = String(body.search || '').trim();
+      const section = String(body.section || 'active').trim();
+      const statusFilter = String(body.status_filter || '').trim();
+
+      const allowedStatusFilters = ['pending','confirmed','awaiting_payment','payment_confirmed','preparing','quality_check','packed','shipped','delivered','canceled','payment_review'];
+      if (statusFilter && !allowedStatusFilters.includes(statusFilter)) {
+        return response({ success: false, message: 'สถานะที่ใช้กรองไม่ถูกต้อง' }, 400);
+      }
+
+      if (!['active', 'history'].includes(section)) {
+        return response({
+          success: false,
+          message: 'ประเภทคำสั่งซื้อไม่ถูกต้อง'
+        }, 400);
+      }
+
+        if (search.length > 50) {
+          return response({
+            success: false,
+            message: 'คำค้นหายาวเกินไป'
+          }, 400);
+        }
+
+        // ดึงข้อมูลคำสั่งซื้อ
+        let query = db
+          .from('orders')
+          .select(`
+            id,
+            order_number,
+            status,
+            recipient_name,
+            recipient_phone,
+            shipping_provider,
+            box_size,
+            shipping_fee,
+            shipping_surcharge,
+            grand_total,
+            created_at,
+            updated_at
+          `, { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        // กรองตามคิวที่ Dashboard เลือก หากไม่มี filter ให้แสดง Active/History ตามเดิม
+        if (statusFilter === 'payment_review') {
+          const { data: pendingPayments, error: pendingError } = await db
+            .from('payment_submissions')
+            .select('order_id')
+            .eq('review_status', 'pending')
+            .order('submitted_at', { ascending: false })
+            .limit(500);
+          if (pendingError) throw pendingError;
+          const orderIds = [...new Set((pendingPayments || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
+          if (!orderIds.length) {
+            return response({ success: true, orders: [], total_count: 0 });
+          }
+          query = query.in('id', orderIds);
+        } else if (statusFilter) {
+          query = query.eq('status', statusFilter);
+        } else if (section === 'active') {
+          query = query.in('status', ['pending','confirmed','awaiting_payment','payment_confirmed','preparing','quality_check','packed','shipped']);
+        } else {
+          query = query.in('status', ['delivered','canceled']);
+        }
+
+        // ค้นหาด้วยหมายเลขคำสั่งซื้อ
+        if (search) {
+          query = query.ilike('order_number', `%${search}%`);
+        }
+
+        const { data, error, count } = await query;
+
+        if (error) {
+          console.error('ADMIN ORDERS ERROR:', error);
+
+          return response({
+            success: false,
+            message: 'ไม่สามารถโหลดรายการคำสั่งซื้อได้'
+          }, 500);
+        }
+
+        let orders = data || [];
+        const canceledIds = orders.filter((order: any) => order.status === 'canceled').map((order: any) => order.id);
+        if (canceledIds.length) {
+          const { data: cancelHistory, error: cancelHistoryError } = await db
+            .from('order_status_history')
+            .select('order_id,note,cancellation_actor,created_at')
+            .in('order_id', canceledIds)
+            .eq('status', 'canceled')
+            .order('created_at', { ascending: false });
+          if (cancelHistoryError) throw cancelHistoryError;
+          const latestByOrder = new Map<number, any>();
+          for (const row of cancelHistory || []) {
+            if (!latestByOrder.has(Number(row.order_id))) latestByOrder.set(Number(row.order_id), row);
+          }
+          orders = orders.map((order: any) => {
+            const history = latestByOrder.get(Number(order.id));
+            return history ? {
+              ...order,
+              cancellation_actor: history.cancellation_actor,
+              cancellation_reason: history.note,
+              canceled_at: history.created_at
+            } : order;
+          });
+        }
+
+        return response({
+          success: true,
+          orders,
+          total_count: count ?? orders.length
+        });
+
+      } catch (error) {
+        console.error('ADMIN ORDERS ERROR:', error);
+
+        return response({
+          success: false,
+          message: 'เกิดข้อผิดพลาดในการโหลดรายการคำสั่งซื้อ'
+        }, 500);
+      }
+    }
+  )
+};
