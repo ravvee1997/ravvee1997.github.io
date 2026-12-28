@@ -179,6 +179,10 @@ await checkPage('admin.html', async (page, appRequests) => {
   if (adminPanelTheme.background !== 'rgb(32, 39, 46)' || adminPanelTheme.color !== 'rgb(241, 244, 246)') throw new Error('Admin dark login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
   const adminHeaderTheme = await page.locator('.admin-page-header').evaluate(el => getComputedStyle(el).backgroundColor);
   if (adminHeaderTheme !== 'rgb(32, 39, 46)') throw new Error('Admin dark frame color is missing: ' + adminHeaderTheme);
+  const adminThemeCss = await page.locator('#ravvee-admin-readable-theme').textContent();
+  for (const selector of ['.admin-order-list-card p{color:#303744!important;opacity:1!important}', '.admin-order-list-card small{color:#68717d!important;opacity:1!important}']) {
+    if (!adminThemeCss.replace(/\\s+/g, '').includes(selector)) throw new Error('Admin light order card contrast rule is missing: ' + selector);
+  }
   const adminDesktopWidth = await page.locator('.admin-page-header').evaluate(el => el.getBoundingClientRect().width);
   if (adminDesktopWidth < 1300) throw new Error('Admin header is not full width on desktop: ' + adminDesktopWidth);
   if (!(await page.locator('#admin-menu-toggle').isHidden())) throw new Error('Quick menu is visible without an owner session');
