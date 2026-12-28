@@ -2526,6 +2526,15 @@ qrUploadButton.addEventListener('click', async () => {
     noteInput.id = 'admin-status-note';
     noteInput.rows = 3;
     noteInput.placeholder = 'เขียนหมายเหตุเกี่ยวกับสถานะนี้ (ถ้ามี)';
+
+    const hasPaymentEvidence = paymentSubmissions.some(submission =>
+      ['pending','approved'].includes(submission.review_status)
+    );
+    const paymentCancelWarning = hasPaymentEvidence
+      ? element('div', 'ออเดอร์นี้มีหลักฐานการชำระเงินแล้ว การยกเลิกจากร้านยังทำได้ แต่ระบบจะไม่คืนเงินอัตโนมัติ โปรดตรวจสอบยอดและดำเนินการคืนเงิน/แจ้งลูกค้าแยกต่างหาก', 'admin-payment-cancel-warning')
+      : null;
+    if (paymentCancelWarning) paymentCancelWarning.hidden = true;
+
     // ===== STATUS UPDATE IMAGES =====
 const statusImagesLabel = element(
   'label',
@@ -2611,13 +2620,16 @@ statusImagesInput.addEventListener('change', () => {
     statusSelect.addEventListener('change', () => {
       if (statusSelect.value === 'canceled') {
         noteLabel.textContent = 'เหตุผลในการยกเลิก (จำเป็น)';
-        noteInput.placeholder = 'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อ';
+        noteInput.placeholder = hasPaymentEvidence
+          ? 'ระบุเหตุผลและแนวทางดูแลยอดชำระ/คืนเงิน'
+          : 'กรุณาระบุเหตุผลในการยกเลิกคำสั่งซื้อ';
         noteInput.required = true;
       } else {
         noteLabel.textContent = 'หมายเหตุเพิ่มเติม';
         noteInput.placeholder = 'เขียนหมายเหตุเกี่ยวกับสถานะนี้ (ถ้ามี)';
         noteInput.required = false;
       }
+      if (paymentCancelWarning) paymentCancelWarning.hidden = statusSelect.value !== 'canceled';
     });
 
     // ตรวจสอบสถานะเริ่มต้นด้วย
@@ -2654,6 +2666,7 @@ statusImagesInput.addEventListener('change', () => {
     statusSelect,
     noteLabel,
     noteInput,
+    ...(paymentCancelWarning ? [paymentCancelWarning] : []),
     statusImagesLabel,
     statusImagesInput,
     statusImagesPreview,
@@ -2689,8 +2702,11 @@ saveStatusButton.addEventListener('click', async () => {
     return;
   }
 
+  const paymentFollowupWarning = newStatus === 'canceled' && hasPaymentEvidence
+    ? '\\n\\n⚠️ มีหลักฐานการชำระเงินแล้ว โปรดตรวจสอบและจัดการคืนเงิน/แจ้งลูกค้าด้วยตนเอง ระบบไม่คืนเงินให้อัตโนมัติ'
+    : '';
   const confirmed = window.confirm(
-    `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?`
+    `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?${paymentFollowupWarning}`
   );
 
   if (!confirmed) return;
