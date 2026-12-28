@@ -3345,7 +3345,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 <!-- READY-MADE BOUQUET ADMIN -->
 <section id="ready-made-admin" class="admin-window" hidden>
   <h2>จัดการช่อสำเร็จรูป</h2>
-  <p class="note">เลือกดอกไม้จากรายการเดิม ระบบคำนวณราคาขายและเวลาผลิตดอกไม้ให้ ส่วนต้นทุนจริงและเวลาเฉพาะการประกอบช่อให้ระบุแยก</p>
+  <p class="note">เลือกดอกไม้จากแค็ตตาล็อกกลาง ระบบดึงราคาขายและคำนวณราคาอ้างอิงให้อัตโนมัติ ส่วนต้นทุนจริงต่อดอกและเวลาเฉพาะการประกอบให้บันทึกแยก</p>
   <form id="ready-made-bouquet-form" onsubmit="saveReadyMadeBouquet(event)">
     <input type="hidden" id="ready-made-id">
     <div class="ready-made-admin-grid">
@@ -3391,7 +3391,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     </div>
     <div id="ready-made-recipe-rows"></div>
     <div class="ready-made-recipe-heading">
-      <h3>ตัวเลือกวัสดุห่อของช่อนี้</h3>
+      <h3>วัสดุห่อที่เลือกได้</h3>
       <button type="button" class="secondary" onclick="addReadyMadeWrappingSlot()">+ เพิ่มส่วนวัสดุห่อ</button>
     </div>
     <p class="note">กำหนดวัสดุต้นฉบับและตัวเลือกที่อนุญาตแยกเป็นรายช่อ ลูกค้าจะเห็นเฉพาะตัวเลือกที่ร้านกำหนด วัสดุคิดราคาแยกตามราคาปัจจุบันในแคตตาล็อก</p>
@@ -4039,5 +4039,49 @@ document.addEventListener('DOMContentLoaded', async () => {
   await restoreOwnerAdminSession();
 });
 </script>
+
+<style id="ravvee-admin-readable-theme">
+:root{color-scheme:light}
+html[data-page="admin"] body{background:#faf8f5!important;color:#332a25!important}
+html[data-page="admin"] #upload-area .admin-window,
+html[data-page="admin"] #upload-area .panel,
+html[data-page="admin"] #upload-area .admin-menu-group,
+html[data-page="admin"] #upload-area .shipping-rate-card,
+html[data-page="admin"] .admin-summary-card,
+html[data-page="admin"] .admin-inventory-quest-card{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important;box-shadow:0 5px 18px rgba(73,57,44,.06)}
+html[data-page="admin"] #upload-area h2,
+html[data-page="admin"] #upload-area h3,
+html[data-page="admin"] #upload-area label,
+html[data-page="admin"] #upload-area p,
+html[data-page="admin"] #upload-area strong,
+html[data-page="admin"] #upload-area small{color:#332a25}
+html[data-page="admin"] #upload-area .note,
+html[data-page="admin"] #upload-area .admin-menu-group p,
+html[data-page="admin"] #upload-area .admin-summary-label{color:#62564e!important}
+html[data-page="admin"] #upload-area input,
+html[data-page="admin"] #upload-area select,
+html[data-page="admin"] #upload-area textarea{background:#fff!important;color:#332a25!important;border-color:#b9a99b!important}
+html[data-page="admin"] #upload-area input::placeholder,
+html[data-page="admin"] #upload-area textarea::placeholder{color:#756b63!important;opacity:1}
+html[data-page="admin"] #upload-area .admin-menu-buttons button{background:#f0e9e2!important;color:#332a25!important;border-color:#c9b9ac!important}
+html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active{background:#806d62!important;color:#fff!important;border-color:#806d62!important}
+html[data-page="admin"] #ready-made-admin .ready-made-recipe-row,
+html[data-page="admin"] #ready-made-admin .ready-made-cost-preview,
+html[data-page="admin"] #ready-made-admin .ready-made-list-item,
+html[data-page="admin"] #ready-made-admin .ready-made-wrapping-slot{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important}
+html[data-page="admin"] #ready-made-admin .ready-made-recipe-row label,
+html[data-page="admin"] #ready-made-admin .ready-made-cost-preview span,
+html[data-page="admin"] #ready-made-admin .ready-made-cost-preview strong,
+html[data-page="admin"] #ready-made-admin .ready-made-list-item p{color:#332a25!important}
+html[data-page="admin"] .admin-page-header{background:#29221e!important;color:#fff!important}
+html[data-page="admin"] .admin-page-header *{color:#fff}
+html[data-page="admin"] button:focus-visible,
+html[data-page="admin"] a:focus-visible,
+html[data-page="admin"] input:focus-visible,
+html[data-page="admin"] select:focus-visible,
+html[data-page="admin"] textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+@media(max-width:700px){html[data-page="admin"] #upload-area{padding-top:14px}}
+</style>
+
 </body>
 </html>
