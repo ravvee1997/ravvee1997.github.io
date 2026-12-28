@@ -3028,7 +3028,7 @@ async function loadAdminDashboardSummary() {
     'admin-queue-payment-confirmed','admin-queue-preparing','admin-queue-quality',
     'admin-queue-packed','admin-queue-shipped','admin-queue-recovery',
     'admin-production-tasks','admin-production-timers','admin-production-qc',
-    'admin-production-materials','admin-production-stock','admin-production-alerts',
+    'admin-production-materials','admin-production-stock','admin-production-stock-decisions','admin-production-alerts',
     'admin-production-rework'
   ];
   ids.forEach(id => { const el=document.getElementById(id); if(el) el.textContent='…'; });
@@ -3073,6 +3073,7 @@ async function loadAdminDashboardSummary() {
       'admin-production-qc':production.pending_quality_checks||0,
       'admin-production-materials':Number(production.material_checks_pending||0)+Number(production.material_checks_blocked||0),
       'admin-production-stock':production.stock_batches_active||0,
+      'admin-production-stock-decisions':production.pending_stock_decisions||0,
       'admin-production-alerts':production.open_production_alerts||0,
       'admin-production-rework':production.open_rework_cases||0
     };
