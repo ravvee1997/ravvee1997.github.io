@@ -158,6 +158,10 @@ async function loadAdminOrders(section = 'active', statusFilter = '') {
 
     });
 
+    if (typeof loadAdminDashboardSummary === 'function') {
+      void loadAdminDashboardSummary();
+    }
+
   } catch (error) {
 
     console.error('LOAD ADMIN ORDERS ERROR:', error);
