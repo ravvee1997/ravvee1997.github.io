@@ -1798,7 +1798,7 @@ function ppRenderReplacementPlans(plans, workpieces = []) {
     const stockDone = ["created","dismissed","no_work"].includes(plan.stock_recommendations_status);
     const stockRows = stockItems.map(item => {
       const color = ppColorName(item.color) || item.color || "ไม่ระบุสี";
-      const status = item.status === "created" ? "สร้าง Batch แล้ว" : item.status === "dismissed" ? "ไม่ผลิต" : item.status === "blocked" ? "ติดเงื่อนไข" : "รออนุมัติ";
+      const status = item.status === "created" ? "สร้าง Batch แล้ว" : item.status === "dismissed" ? "ไม่ผลิต" : item.status === "blocked" ? "ติดเงื่อนไข" : item.status === "manual_review" ? "ต้องจัดแผนผลิตเฉพาะ" : "รออนุมัติ";
       return '<div class="pp-replacement-stock-row"><span><strong>'+ppEscape(item.product_slug||"-")+'</strong> · '+ppEscape(item.size||"-")+' · '+ppEscape(color)+'</span><span>เสนอผลิต '+ppEscape(item.quantity_to_produce||0)+' ชิ้น</span><small>ยกเลิกเดิม '+ppEscape(item.canceled_quantity||0)+' · สต็อกพร้อมขาย '+ppEscape(item.stock_available||0)+' · มีแผนผลิตแล้ว '+ppEscape(item.stock_already_planned||0)+' · '+ppEscape(item.estimated_minutes||0)+' นาที · '+ppEscape(status)+(item.production_stock_batch_id?' · Batch #'+ppEscape(item.production_stock_batch_id):'')+'</small></div>';
     }).join("");
     const decisionRows = decisionPieces.map(piece => {
@@ -1814,13 +1814,17 @@ function ppRenderReplacementPlans(plans, workpieces = []) {
       : orderIds.length
         ? '<button type="button" onclick="ppApproveCustomerReplan('+Number(plan.id)+')">อนุมัติจัดคิวออเดอร์ที่ยังเปิด ('+orderIds.length+')</button>'
         : '<p class="note">ไม่มี Production Order ที่ยังไม่ได้จองตาราง · ระบบจะไม่สร้างงานซ้ำ</p>';
+    const automaticStockItems = stockItems.filter(item => ["proposed","blocked"].includes(item.status));
+    const manualStockItems = stockItems.filter(item => item.status === "manual_review");
     const stockAction = plan.stock_recommendations_status === "created"
       ? '<p class="pp-replacement-complete">✓ สร้างงานผลิตสต็อกแล้ว · ตรวจคิวใน Stock Batch</p>'
       : plan.stock_recommendations_status === "dismissed"
         ? '<p class="note">เจ้าของร้านเลือกไม่ผลิตสต็อก</p>'
-        : stockItems.length
-          ? '<div class="pp-replacement-actions"><button type="button" onclick="ppApproveStockReplacement('+Number(plan.id)+')">อนุมัติผลิตสต็อกตามรายการ</button><button type="button" class="secondary" onclick="ppDismissStockReplacement('+Number(plan.id)+')">ไม่ผลิตสต็อก</button></div>'
-          : '<p class="note">ไม่มีรายการที่ต้องผลิตสต็อกหลังหักสินค้าพร้อมขายและแผนสต็อกที่มีอยู่</p>';
+        : automaticStockItems.length
+          ? '<div class="pp-replacement-actions"><button type="button" onclick="ppApproveStockReplacement('+Number(plan.id)+')">อนุมัติผลิตสต็อกตามรายการ</button><button type="button" class="secondary" onclick="ppDismissStockReplacement('+Number(plan.id)+')">ไม่ผลิตสต็อก</button></div>'+(manualStockItems.length?'<p class="note">มี '+manualStockItems.length+' รายการที่ต้องจัดแผนผลิตเฉพาะ ระบบยังไม่สร้าง Batch อัตโนมัติสำหรับสินค้าประเภทนี้</p>':'')
+          : manualStockItems.length
+            ? '<p class="note">มี '+manualStockItems.length+' รายการที่ต้องจัดแผนผลิตเฉพาะ ระบบยังไม่สร้าง Batch อัตโนมัติสำหรับสินค้าประเภทนี้</p><div class="pp-replacement-actions"><button type="button" class="secondary" onclick="ppDismissStockReplacement('+Number(plan.id)+')">รับทราบและจัดการแผนผลิตเอง</button></div>'
+            : '<p class="note">ไม่มีรายการที่ต้องผลิตสต็อกหลังหักสินค้าพร้อมขายและแผนสต็อกที่มีอยู่</p>';
     return '<article class="pp-replacement-plan-card">'+
       '<header><div><strong>ออเดอร์ '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>แผน #'+ppEscape(plan.id)+' · '+ppEscape(plan.status==="pending_review"?"รอเจ้าของร้านพิจารณา":plan.status==="partially_applied"?"ดำเนินการบางส่วน":"ดำเนินการแล้ว")+'</small></div><span class="pp-replacement-plan-state">'+ppEscape(plan.status==="pending_review"?"รออนุมัติ":"กำลังดำเนินการ")+'</span></header>'+
       '<div class="pp-replacement-metrics"><div><span>เวลาผลิตที่คืนมา</span><strong>'+ppEscape(plan.released_production_minutes||0)+' นาที</strong></div><div><span>Safety Buffer ที่คืนมา</span><strong>'+ppEscape(plan.released_buffer_minutes||0)+' นาที</strong></div><div><span>ชิ้นงานที่ต้องทำต่อ</span><strong>'+ppEscape(plan.retained_workpieces||0)+' ชิ้น</strong></div></div>'+
