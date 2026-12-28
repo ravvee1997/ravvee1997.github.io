@@ -435,6 +435,7 @@ DECLARE
   v_final_qc_canceled integer := 0;
   v_alerts_resolved integer := 0;
   v_canceled_entry_ids bigint[] := ARRAY[]::bigint[];
+  v_canceled_final_qc_ids bigint[] := ARRAY[]::bigint[];
 BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'unauthorized';
@@ -471,7 +472,9 @@ BEGIN
         )
       RETURNING id
     )
-    SELECT count(*)::integer INTO v_final_qc_canceled FROM canceled_final_qc;
+    SELECT COALESCE(array_agg(id), ARRAY[]::bigint[]), count(*)::integer
+      INTO v_canceled_final_qc_ids, v_final_qc_canceled
+    FROM canceled_final_qc;
   END IF;
 
   WITH canceled_packing AS (
@@ -490,6 +493,8 @@ BEGIN
   SELECT COALESCE(array_agg(id), ARRAY[]::bigint[]), count(*)::integer
     INTO v_canceled_entry_ids, v_packing_canceled
   FROM canceled_packing;
+
+  v_canceled_entry_ids := v_canceled_entry_ids || v_canceled_final_qc_ids;
 
   IF cardinality(v_canceled_entry_ids) > 0 THEN
     UPDATE public.production_schedule_entries
