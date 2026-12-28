@@ -42,6 +42,42 @@ export default {
         }
 
         const body = await req.json();
+        const db = ctx.supabaseAdmin;
+
+        if (body.action === 'review_payment_submission') {
+          const submissionId = Number(body.submission_id);
+          const decision = String(body.decision || '').trim();
+          const adminNote = String(body.admin_note || '').trim();
+          if (!Number.isSafeInteger(submissionId) || submissionId <= 0 ||
+              !['approve', 'reject'].includes(decision) || adminNote.length > 1000 ||
+              (decision === 'reject' && !adminNote)) {
+            return response({
+              success: false,
+              message: 'กรุณาตรวจสอบข้อมูลการพิจารณาหลักฐานการชำระเงิน'
+            }, 400);
+          }
+
+          const { data, error } = await db.rpc(
+            'admin_review_payment_submission_transaction',
+            {
+              p_submission_id: submissionId,
+              p_decision: decision,
+              p_admin_note: adminNote || null
+            }
+          );
+          if (error) {
+            console.error('REVIEW PAYMENT SUBMISSION ERROR:', error);
+            return response({ success: false, message: error.message }, 409);
+          }
+
+          return response({
+            success: true,
+            message: decision === 'approve'
+              ? 'ยืนยันหลักฐานการชำระเงินและเปลี่ยนสถานะคำสั่งซื้อแล้ว'
+              : 'ปฏิเสธหลักฐานการชำระเงินแล้ว',
+            data
+          });
+        }
 
         const orderId = Number(body.order_id);
         const status = String(body.status || '').trim();
@@ -106,8 +142,6 @@ export default {
           }
         }
 
-        const db = ctx.supabaseAdmin;
-
         // ตรวจสอบว่ามีคำสั่งซื้อจริง
         const { data: order, error: orderError } = await db
           .from('orders')
@@ -168,7 +202,7 @@ export default {
         if (error) {
           console.error('UPDATE ORDER STATUS ERROR:', error);
           throw new Error(
-            'ไม่สามารถบันทึกสถานะคำสั่งซื้อได้'
+            error.message || 'ไม่สามารถบันทึกสถานะคำสั่งซื้อได้'
           );
         }
 
