@@ -909,3 +909,51 @@ REVOKE ALL ON FUNCTION public.customer_submit_payment_transaction(bigint, text, 
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.customer_submit_payment_transaction(bigint, text, text)
   TO service_role;
+
+
+-- Keep replacement-plan decision arrays free of NULL placeholders.
+CREATE OR REPLACE FUNCTION public.populate_production_replacement_plan_stock_decisions()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+DECLARE
+  v_po_id bigint;
+BEGIN
+  SELECT id INTO v_po_id
+  FROM public.production_orders
+  WHERE order_id = NEW.source_order_id;
+
+  IF v_po_id IS NOT NULL THEN
+    SELECT
+      count(*) FILTER (WHERE id IS NOT NULL)::integer,
+      COALESCE(
+        array_agg(id ORDER BY id) FILTER (WHERE id IS NOT NULL),
+        ARRAY[]::bigint[]
+      )
+    INTO NEW.completed_workpieces, NEW.pending_stock_decision_workpiece_ids
+    FROM public.production_workpieces
+    WHERE production_order_id = v_po_id
+      AND stock_decision_status = 'pending_owner_decision';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+-- Repair previously created plans that contain a NULL placeholder in the decision array.
+UPDATE public.production_replacement_plans rp
+SET completed_workpieces = COALESCE((
+      SELECT count(*)::integer
+      FROM public.production_workpieces w
+      JOIN public.production_orders po ON po.id = w.production_order_id
+      WHERE po.order_id = rp.source_order_id
+        AND w.stock_decision_status = 'pending_owner_decision'
+    ), 0),
+    pending_stock_decision_workpiece_ids = COALESCE((
+      SELECT array_agg(w.id ORDER BY w.id) FILTER (WHERE w.id IS NOT NULL)
+      FROM public.production_workpieces w
+      JOIN public.production_orders po ON po.id = w.production_order_id
+      WHERE po.order_id = rp.source_order_id
+        AND w.stock_decision_status = 'pending_owner_decision'
+    ), ARRAY[]::bigint[]);
