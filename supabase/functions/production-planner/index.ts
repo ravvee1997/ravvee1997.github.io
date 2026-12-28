@@ -160,6 +160,277 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
 
+    if (action === "dashboard_counts") {
+      const queries = await Promise.all([
+        admin.from("production_tasks").select("id", { count: "exact", head: true }).in("task_status", ["pending", "in_progress"]),
+        admin.from("production_work_sessions").select("id", { count: "exact", head: true }).is("ended_at", null),
+        admin.from("production_workpieces").select("id", { count: "exact", head: true }).eq("workpiece_status", "completed").eq("qc_status", "not_checked"),
+        admin.from("production_material_readiness_checks").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        admin.from("production_material_readiness_checks").select("id", { count: "exact", head: true }).eq("status", "blocked"),
+        admin.from("production_stock_batches").select("id", { count: "exact", head: true }).in("status", ["pending", "planned", "in_progress"]),
+        admin.from("production_alerts").select("id", { count: "exact", head: true }).eq("status", "open"),
+        admin.from("production_rework_cases").select("id", { count: "exact", head: true }).in("status", ["planned", "in_progress", "awaiting_recheck", "failed_recheck"]),
+        admin.from("production_workpieces").select("id", { count: "exact", head: true }).eq("stock_decision_status", "pending_owner_decision"),
+        admin.from("production_schedule_changes").select("id", { count: "exact", head: true }).eq("request_status", "pending").eq("change_type", "due_date_change"),
+      ]);
+      const failed = queries.find((result: any) => result.error);
+      if (failed?.error) return json({ success: false, error: failed.error.message }, 400);
+      const value = (index: number) => Number(queries[index].count || 0);
+      return json({
+        success: true,
+        data: {
+          active_tasks: value(0),
+          active_timers: value(1),
+          pending_quality_checks: value(2),
+          material_checks_pending: value(3),
+          material_checks_blocked: value(4),
+          stock_batches_active: value(5),
+          open_production_alerts: value(6),
+          open_rework_cases: value(7),
+          pending_stock_decisions: value(8),
+          pending_schedule_changes: value(9),
+        },
+      });
+    }
+
+    if (action === "set_workpiece_stock_decision") {
+      const workpieceId = Number(body?.workpiece_id);
+      const decision = String(body?.decision || "");
+      const note = String(body?.note || "").trim();
+      if (!Number.isSafeInteger(workpieceId) || workpieceId <= 0 || !["retain","discard"].includes(decision)) {
+        return json({ success: false, error: "invalid_workpiece_stock_decision" }, 400);
+      }
+      const { data, error } = await admin.rpc("decide_production_workpiece_stock", {
+        p_workpiece_id: workpieceId,
+        p_decision: decision,
+        p_note: note || null,
+      });
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json({ success: true, data });
+    }
+
+    if (action === "list_replacement_plans") {
+      const { data, error } = await admin
+        .from("production_replacement_plans")
+        .select("*")
+        .in("status", ["pending_review", "partially_applied"])
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json({ success: true, data: data || [] });
+    }
+
+    if (action === "approve_customer_replan") {
+      const planId = Number(body?.plan_id);
+      if (!Number.isSafeInteger(planId) || planId <= 0) return json({ success: false, error: "invalid_plan_id" }, 400);
+      const { data: plan, error: planError } = await admin.from("production_replacement_plans").select("*").eq("id", planId).maybeSingle();
+      if (planError) return json({ success: false, error: planError.message }, 400);
+      if (!plan || ["applied", "dismissed"].includes(plan.status)) return json({ success: false, error: "replacement_plan_not_actionable" }, 409);
+
+      const results: any[] = [];
+      const orderIds: number[] = Array.isArray(plan.customer_replan_order_ids) ? plan.customer_replan_order_ids.map(Number) : [];
+      for (const productionOrderId of orderIds) {
+        const { data: po, error: poError } = await admin.from("production_orders")
+          .select("id,order_id,production_kind,production_status")
+          .eq("id", productionOrderId).maybeSingle();
+        if (poError) return json({ success: false, error: poError.message }, 400);
+        if (!po || po.production_kind !== "customer" || !["pending","planned","in_progress"].includes(po.production_status)) {
+          results.push({ production_order_id: productionOrderId, status: "skipped", reason: "production_order_not_active" });
+          continue;
+        }
+        const { data: customerOrder, error: customerError } = await admin.from("orders")
+          .select("id,status").eq("id", po.order_id).maybeSingle();
+        if (customerError) return json({ success: false, error: customerError.message }, 400);
+        if (!customerOrder || !["pending","confirmed","awaiting_payment","payment_confirmed","preparing","quality_check","packed"].includes(customerOrder.status)) {
+          results.push({ production_order_id: productionOrderId, status: "skipped", reason: "customer_order_not_active" });
+          continue;
+        }
+        const { data: existingEntries, error: entriesError } = await admin.from("production_schedule_entries")
+          .select("id").eq("production_order_id", productionOrderId)
+          .in("entry_status", ["planned","in_progress","completed"]).limit(1);
+        if (entriesError) return json({ success: false, error: entriesError.message }, 400);
+        if (existingEntries?.length) {
+          results.push({ production_order_id: productionOrderId, status: "skipped", reason: "schedule_already_exists" });
+          continue;
+        }
+        const { data: nonPendingTasks, error: taskStatusError } = await admin.from("production_tasks")
+          .select("id").eq("production_order_id", productionOrderId).neq("task_status", "pending").limit(1);
+        if (taskStatusError) return json({ success: false, error: taskStatusError.message }, 400);
+        const { data: nonPendingPieces, error: pieceStatusError } = await admin.from("production_workpieces")
+          .select("id").eq("production_order_id", productionOrderId).neq("workpiece_status", "pending").limit(1);
+        if (pieceStatusError) return json({ success: false, error: pieceStatusError.message }, 400);
+        if (nonPendingTasks?.length || nonPendingPieces?.length) {
+          results.push({ production_order_id: productionOrderId, status: "skipped", reason: "work_already_started_or_completed" });
+          continue;
+        }
+        const { data: booking, error: bookingError } = await admin.rpc("book_production_schedule", {
+          p_production_order_id: productionOrderId,
+        });
+        if (bookingError || booking?.success !== true) {
+          results.push({ production_order_id: productionOrderId, status: "failed", reason: bookingError?.message || booking?.reason || "schedule_not_ready" });
+        } else {
+          results.push({ production_order_id: productionOrderId, status: "scheduled", result: booking });
+        }
+      }
+
+      const failed = results.some(item => item.status === "failed");
+      const scheduledCount = results.filter(item => item.status === "scheduled").length;
+      const customerStatus = orderIds.length === 0 || (!failed && scheduledCount === 0)
+        ? "no_work" : failed ? "failed" : "completed";
+      const stockDone = ["created","dismissed","no_work"].includes(plan.stock_recommendations_status);
+      const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
+      const overallStatus = stockDone && decisionsDone && ["completed","no_work"].includes(customerStatus)
+        ? "applied" : "partially_applied";
+      const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
+        .update({
+          customer_replan_status: customerStatus,
+          customer_replan_result: { results, approved_at: new Date().toISOString() },
+          approved_by: OWNER_UID,
+          approved_at: new Date().toISOString(),
+          status: overallStatus,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", planId).select("*").single();
+      if (updateError) return json({ success: false, error: updateError.message }, 400);
+      return json({ success: !failed, data: updated, results });
+    }
+
+    if (action === "approve_stock_replacement") {
+      const planId = Number(body?.plan_id);
+      if (!Number.isSafeInteger(planId) || planId <= 0) return json({ success: false, error: "invalid_plan_id" }, 400);
+      const { data: plan, error: planError } = await admin.from("production_replacement_plans").select("*").eq("id", planId).maybeSingle();
+      if (planError) return json({ success: false, error: planError.message }, 400);
+      if (!plan || ["applied", "dismissed"].includes(plan.status)) return json({ success: false, error: "replacement_plan_not_actionable" }, 409);
+
+      const recommendations: any[] = Array.isArray(plan.stock_recommendations) ? [...plan.stock_recommendations] : [];
+      if (!recommendations.length) {
+        const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
+        const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
+        const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
+          .update({
+            stock_recommendations_status: "no_work",
+            status: customerDone && decisionsDone ? "applied" : "partially_applied",
+            applied_at: customerDone && decisionsDone ? new Date().toISOString() : null,
+            approved_by: OWNER_UID,
+            approved_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", planId).select("*").single();
+        if (updateError) return json({ success: false, error: updateError.message }, 400);
+        return json({ success: true, data: updated, results: [] });
+      }
+
+      const results: any[] = [];
+      for (let index = 0; index < recommendations.length; index++) {
+        const item = recommendations[index];
+        if (item.status === "created") {
+          results.push({ index, status: "already_created", production_order_id: item.production_order_id });
+          continue;
+        }
+        if (item.status === "manual_review" || item.source_kind !== "customer") {
+          results.push({ index, status: "manual_review", reason: "manual_stock_planning_required" });
+          continue;
+        }
+        if (item.status === "dismissed") {
+          results.push({ index, status: "already_dismissed" });
+          continue;
+        }
+        const productSlug = String(item.product_slug || "").trim();
+        const size = String(item.size || "").trim();
+        const color = String(item.color || "").trim();
+        const quantity = Number(item.quantity_to_produce);
+        if (!productSlug || !size || !color || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+          recommendations[index] = { ...item, status: "blocked", error: "invalid_recommendation" };
+          results.push({ index, status: "failed", reason: "invalid_recommendation" });
+          continue;
+        }
+        const [flowerResult, settingResult] = await Promise.all([
+          admin.from("flowers").select("slug,colors,sizes").eq("slug", productSlug).eq("is_active", true).maybeSingle(),
+          admin.from("production_settings").select("id").eq("product_slug", productSlug).eq("size", size).eq("is_active", true).limit(1),
+        ]);
+        if (flowerResult.error || settingResult.error) {
+          return json({ success: false, error: flowerResult.error?.message || settingResult.error?.message }, 400);
+        }
+        const flower = flowerResult.data;
+        const validColors = Array.isArray(flower?.colors) ? flower.colors : [];
+        const validSizes = Array.isArray(flower?.sizes) ? flower.sizes.map((value: any) => String(value?.name || "")) : [];
+        if (!flower || !validColors.includes(color) || !validSizes.includes(size) || !settingResult.data?.length) {
+          recommendations[index] = { ...item, status: "blocked", error: "product_configuration_changed" };
+          results.push({ index, status: "failed", reason: "product_configuration_changed" });
+          continue;
+        }
+        const { data: batch, error: batchError } = await admin.rpc("create_production_stock_batch", {
+          p_product_slug: productSlug,
+          p_size: size,
+          p_color: color,
+          p_quantity: quantity,
+          p_note: "ผลิตทดแทนจากออเดอร์ที่ยกเลิก " + plan.source_order_number + " · แผน #" + planId,
+        });
+        if (batchError || batch?.success !== true) {
+          recommendations[index] = { ...item, status: "blocked", error: batchError?.message || batch?.reason || "stock_batch_creation_failed" };
+          results.push({ index, status: "failed", reason: batchError?.message || batch?.reason || "stock_batch_creation_failed" });
+          continue;
+        }
+        let scheduleResult: any = null;
+        const { data: booked, error: bookError } = await admin.rpc("book_production_schedule", {
+          p_production_order_id: batch.production_order_id,
+        });
+        scheduleResult = bookError ? { success: false, reason: bookError.message } : booked;
+        recommendations[index] = {
+          ...item,
+          status: "created",
+          production_stock_batch_id: batch.stock_batch_id,
+          production_order_id: batch.production_order_id,
+          schedule_result: scheduleResult,
+          created_at: new Date().toISOString(),
+        };
+        results.push({ index, status: "created", stock_batch_id: batch.stock_batch_id, production_order_id: batch.production_order_id, schedule_result: scheduleResult });
+      }
+
+      const allCreated = recommendations.every(item => item.status === "created");
+      const anyCreated = recommendations.some(item => item.status === "created");
+      const stockStatus = allCreated ? "created" : anyCreated ? "pending" : "pending";
+      const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
+      const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
+      const overallStatus = customerDone && decisionsDone && ["created","dismissed","no_work"].includes(stockStatus)
+        ? "applied" : anyCreated || customerDone ? "partially_applied" : "pending_review";
+      const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
+        .update({
+          stock_recommendations: recommendations,
+          stock_recommendations_status: stockStatus,
+          approved_by: OWNER_UID,
+          approved_at: new Date().toISOString(),
+          status: overallStatus,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", planId).select("*").single();
+      if (updateError) return json({ success: false, error: updateError.message }, 400);
+      return json({ success: !recommendations.some(item => item.status === "blocked"), data: updated, results });
+    }
+
+    if (action === "dismiss_stock_replacement") {
+      const planId = Number(body?.plan_id);
+      if (!Number.isSafeInteger(planId) || planId <= 0) return json({ success: false, error: "invalid_plan_id" }, 400);
+      const { data: plan, error: planError } = await admin.from("production_replacement_plans").select("*").eq("id", planId).maybeSingle();
+      if (planError) return json({ success: false, error: planError.message }, 400);
+      if (!plan) return json({ success: false, error: "replacement_plan_not_found" }, 404);
+      const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
+      const decisionsDone = !Array.isArray(plan.pending_stock_decision_workpiece_ids) || plan.pending_stock_decision_workpiece_ids.length === 0;
+      const overallStatus = customerDone && decisionsDone ? "applied" : "partially_applied";
+      const { data: updated, error: updateError } = await admin.from("production_replacement_plans")
+        .update({
+          stock_recommendations_status: "dismissed",
+          stock_recommendations: (plan.stock_recommendations || []).map((item: any) => item.status === "proposed" ? { ...item, status: "dismissed" } : item),
+          approved_by: OWNER_UID,
+          approved_at: new Date().toISOString(),
+          status: overallStatus,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", planId).select("*").single();
+      if (updateError) return json({ success: false, error: updateError.message }, 400);
+      return json({ success: true, data: updated });
+    }
+
     if (action === "resume_entry") {
       const scheduleEntryId = Number(body.schedule_entry_id);
       if (!Number.isSafeInteger(scheduleEntryId) || scheduleEntryId <= 0) {
@@ -661,14 +932,14 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, replacementPlans] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
         admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
         admin.from("production_calendar_overtime_log").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("created_at", { ascending: false }).limit(1000),
-        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,source_kind,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
+        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,stock_decision_status,source_kind,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
         admin.from("production_workpiece_quality_checks").select("*").order("checked_at", { ascending: false }).limit(5000),
         admin.from("production_stock_batches").select("*").order("created_at", { ascending: false }).limit(100),
         admin.from("production_settings").select("*").eq("is_active", true).order("product_name", { ascending: true }).order("size", { ascending: true }),
@@ -676,9 +947,10 @@ Deno.serve(async (req) => {
         admin.from("flowers").select("slug,name_th,colors,sizes").eq("is_active", true).order("display_order", { ascending: true }),
         admin.from("flower_image_settings").select("flower_slug,color_slug,image_filename,image_role,item_type").eq("item_type", "flower").eq("image_role", "main"),
         admin.from("finished_goods_stock_intake_logs").select("id,note,source_kind,quantity,created_at").order("created_at", { ascending: false }).limit(1000),
+        admin.from("production_replacement_plans").select("*").in("status", ["pending_review","partially_applied"]).order("created_at", { ascending: false }).limit(100),
       ]);
 
-      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs].filter((r) => r.error);
+      const errors = [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, replacementPlans].filter((r) => r.error);
       if (errors.length) {
         return json({
           success: false,
@@ -686,6 +958,29 @@ Deno.serve(async (req) => {
           details: errors.map((r) => r.error?.message),
         }, 500);
       }
+
+      const customerOrderIds = [...new Set((orders.data || [])
+        .map((order: any) => Number(order.order_id))
+        .filter((id: number) => Number.isSafeInteger(id) && id > 0))];
+      let customerOrderById = new Map<number, any>();
+      if (customerOrderIds.length) {
+        const { data: customerRows, error: customerRowsError } = await admin
+          .from("orders")
+          .select("id,status,order_number")
+          .in("id", customerOrderIds);
+        if (customerRowsError) {
+          return json({ success: false, error: "dashboard_customer_order_status_query_failed", details: customerRowsError.message }, 500);
+        }
+        customerOrderById = new Map((customerRows || []).map((row: any) => [Number(row.id), row]));
+      }
+      const enrichedProductionOrders = (orders.data || []).map((order: any) => {
+        const customerOrder = customerOrderById.get(Number(order.order_id));
+        return {
+          ...order,
+          customer_order_status: customerOrder?.status || null,
+          customer_order_number: customerOrder?.order_number || null,
+        };
+      });
 
       const stockProductionOrderIds = (orders.data || [])
         .filter((order: any) => order.production_kind === "stock" && order.stock_batch_id != null)
@@ -847,7 +1142,7 @@ Deno.serve(async (req) => {
       return json({
         success: true,
         data: {
-          production_orders: orders.data || [],
+          production_orders: enrichedProductionOrders,
           production_tasks: tasksWithColor,
           production_workpieces: enrichedWorkpieces,
           ready_made_bouquet_workpiece_components: bouquetComponentLinks,
@@ -857,6 +1152,7 @@ Deno.serve(async (req) => {
           flower_catalog: flowerCatalog.data || [],
           flower_image_settings: flowerImages.data || [],
           finished_goods_stock_intake_logs: stockIntakeLogs.data || [],
+          production_replacement_plans: replacementPlans.data || [],
           finished_goods_stock: finishedStock.data || [],
           stock_scheduled_order_ids: stockScheduledOrderIds,
           stock_timer_order_ids: stockTimerOrderIds,
