@@ -25,7 +25,7 @@ DECLARE
   v_stock_booking jsonb;
   v_stock_batches jsonb := '[]'::jsonb;
   v_pending_ids bigint[] := ARRAY[]::bigint[];
-  v_pending_count integer := 0;
+  v_completed_count integer := 0;
   v_created_stock_count integer := 0;
   v_has_manual_review boolean := false;
   v_customer_status text;
@@ -191,17 +191,19 @@ BEGIN
   -- Recompute the owner-decision list from the source order instead of trusting
   -- an older array snapshot; this also removes legacy NULL array elements.
   SELECT
-    COALESCE(array_agg(w.id ORDER BY w.id), ARRAY[]::bigint[]),
-    count(*)::integer
-  INTO v_pending_ids, v_pending_count
+    COALESCE(
+      array_agg(w.id ORDER BY w.id) FILTER (WHERE w.stock_decision_status = 'pending_owner_decision'),
+      ARRAY[]::bigint[]
+    ),
+    count(*) FILTER (WHERE w.workpiece_status = 'completed')::integer
+  INTO v_pending_ids, v_completed_count
   FROM public.production_workpieces w
   JOIN public.production_orders po ON po.id = w.production_order_id
-  WHERE po.order_id = v_plan.source_order_id
-    AND w.stock_decision_status = 'pending_owner_decision';
+  WHERE po.order_id = v_plan.source_order_id;
 
   UPDATE public.production_replacement_plans
   SET pending_stock_decision_workpiece_ids = v_pending_ids,
-      completed_workpieces = v_pending_count,
+      completed_workpieces = v_completed_count,
       approved_by = COALESCE(approved_by, '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid),
       approved_at = COALESCE(approved_at, now()),
       status = CASE
