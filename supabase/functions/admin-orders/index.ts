@@ -71,7 +71,7 @@ export default {
       const section = String(body.section || 'active').trim();
       const statusFilter = String(body.status_filter || '').trim();
 
-      const allowedStatusFilters = ['pending','confirmed','awaiting_payment','payment_confirmed','preparing','quality_check','packed','shipped','delivered','canceled','payment_review'];
+      const allowedStatusFilters = ['pending','confirmed','awaiting_payment','payment_confirmed','preparing','quality_check','packed','shipped','delivered','canceled','payment_review','amendment_review'];
       if (statusFilter && !allowedStatusFilters.includes(statusFilter)) {
         return response({ success: false, message: 'สถานะที่ใช้กรองไม่ถูกต้อง' }, 400);
       }
