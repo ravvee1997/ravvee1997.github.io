@@ -1747,6 +1747,8 @@ updateCustomerCancelBox(data.order);
     paymentAmount.textContent = '';
     document.getElementById('paymentSubmissionBox').style.display = 'none';
 
+    paymentQr.style.display = 'none';
+    paymentQr.removeAttribute('src');
     if (order.status === 'awaiting_payment') {
       paymentBox.style.display = 'none';
       const paymentSubmissionBox = document.getElementById('paymentSubmissionBox');
