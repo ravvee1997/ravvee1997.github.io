@@ -137,7 +137,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').click();
   if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade category navigation did not open its page');
   const handmadePageNav = page.locator('#handmade-page .shop-page-switch');
-  if (!(await handmadePageNav.isVisible())) throw new Error('Handmade page is missing the shared category navigation');
+  if (await handmadePageNav.count() !== 1) throw new Error('Handmade page must retain its shared category navigation in the document');
   if (await handmadePageNav.isVisible()) throw new Error('Mobile handmade page should use only the bottom navigation bar');
   if (await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').count() !== 1) throw new Error('Mobile bottom navigation must contain exactly one handmade entry');
   if (await handmadePageNav.locator('.shop-switch-button').count() !== 4) throw new Error('Handmade page must retain all four category navigation buttons');
