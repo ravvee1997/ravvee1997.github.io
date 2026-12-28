@@ -37,7 +37,7 @@ export default {
        if (action === 'dashboard_counts') {
          const statuses = ['pending','confirmed','awaiting_payment','payment_confirmed','preparing','quality_check','packed','shipped'];
          const [pendingPaymentsResult, pendingAmendmentsResult] = await Promise.all([
-           db.from('payment_submissions').select('order_id').eq('review_status', 'pending').limit(1000),
+           db.from('payment_submissions').select('order_id').eq('review_status', 'pending').is('amendment_id', null).limit(1000),
            db.from('order_amendments').select('order_id').eq('status', 'pending').limit(1000)
          ]);
          if (pendingPaymentsResult.error || pendingAmendmentsResult.error) {
@@ -57,7 +57,8 @@ export default {
          const { count: paymentReviewCount, error: paymentError } = await db
            .from('payment_submissions')
            .select('id', { count: 'exact', head: true })
-           .eq('review_status', 'pending');
+           .eq('review_status', 'pending')
+          .is('amendment_id', null);
          if (paymentError) throw paymentError;
          return response({
            success: true,
@@ -116,6 +117,7 @@ export default {
             .from('payment_submissions')
             .select('order_id')
             .eq('review_status', 'pending')
+            .is('amendment_id', null)
             .order('submitted_at', { ascending: false })
             .limit(500);
           if (pendingError) throw pendingError;
@@ -126,7 +128,7 @@ export default {
           query = query.in('id', orderIds);
         } else if (statusFilter === 'awaiting_payment') {
           const { data: pendingRows, error: pendingRowsError } = await db
-            .from('payment_submissions').select('order_id').eq('review_status', 'pending').limit(1000);
+            .from('payment_submissions').select('order_id').eq('review_status', 'pending').is('amendment_id', null).limit(1000);
           if (pendingRowsError) throw pendingRowsError;
           const pendingIds = [...new Set((pendingRows || []).map((row: any) => Number(row.order_id)).filter(Number.isSafeInteger))];
           query = query.eq('status', 'awaiting_payment');
