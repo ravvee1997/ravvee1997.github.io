@@ -176,7 +176,7 @@ async function loadAdminOrders(section = 'active', statusFilter = '') {
 }
   
 // ===== TRACKING RECOVERY ADMIN =====
-async function loadTrackingRecoveryRequests() {
+async function loadTrackingRecoveryRequests(statusFilter = '') {
 
   const statusBox = document.getElementById('tracking-recovery-status');
   const requestList = document.getElementById('tracking-recovery-list');
@@ -201,14 +201,19 @@ async function loadTrackingRecoveryRequests() {
       throw new Error(data?.message || 'ไม่สามารถโหลดคำขอกู้คืนได้');
     }
 
-    const requests = data.requests || [];
+    const allRequests = data.requests || [];
+    const requests = statusFilter
+      ? allRequests.filter(item => String(item.status || '').toLowerCase() === statusFilter)
+      : allRequests;
 
     if (!requests.length) {
-      statusBox.textContent = 'ยังไม่มีคำขอกู้คืนลิงก์ค่ะ';
+      statusBox.textContent = statusFilter === 'pending'
+        ? 'ไม่มีคำขอกู้คืนลิงก์ที่รอตรวจสอบค่ะ'
+        : 'ยังไม่มีคำขอกู้คืนลิงก์ค่ะ';
       return;
     }
 
-    statusBox.textContent = `พบคำขอกู้คืน ${requests.length} รายการ`;
+    statusBox.textContent = `พบคำขอกู้คืน ${requests.length} รายการ${statusFilter ? ' · เฉพาะสถานะ ' + statusFilter : ''}`;
 
     const statusLabels = {
       pending: 'รอตรวจสอบ',
@@ -2930,6 +2935,12 @@ document.getElementById('show-order-history')
   ?.addEventListener('click', () => {
     showOrderPage('history');
   });
+
+// Open only pending tracking-recovery requests from the dashboard queue.
+async function openAdminRecoveryQueue() {
+  await showAdminSection('tracking-recovery-admin');
+  await loadTrackingRecoveryRequests('pending');
+}
 
 // Dashboard queue links open the active order list with a server-side status filter.
 async function openAdminOrderQueue(statusFilter) {
