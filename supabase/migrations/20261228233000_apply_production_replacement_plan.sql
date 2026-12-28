@@ -1643,3 +1643,57 @@ BEGIN
 END;
 $function$
 
+
+
+-- Keep canceled production orders open until retained workpieces pass QC.
+CREATE OR REPLACE FUNCTION public.sync_production_workpiece_status()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare v_workpiece_id bigint; v_production_order_id bigint; v_kind text; v_status text; v_customer_order_status text;
+begin
+  v_workpiece_id:=coalesce(new.workpiece_id,old.workpiece_id);
+  if v_workpiece_id is null then return null; end if;
+  update public.production_workpieces w
+  set workpiece_status=case
+    when not exists(select 1 from public.production_tasks t where t.workpiece_id=v_workpiece_id and t.task_status not in ('completed','skipped'))
+      and exists(select 1 from public.production_tasks t where t.workpiece_id=v_workpiece_id and t.task_status='skipped') then 'canceled'
+    when not exists(select 1 from public.production_tasks t where t.workpiece_id=v_workpiece_id and t.task_status<>'completed') then 'completed'
+    when exists(select 1 from public.production_tasks t where t.workpiece_id=v_workpiece_id and (t.task_status<>'pending' or t.started_at is not null)) then 'in_progress'
+    else 'pending' end,
+    started_at=(select min(t.started_at) from public.production_tasks t where t.workpiece_id=v_workpiece_id and t.started_at is not null),
+    completed_at=case when not exists(select 1 from public.production_tasks t where t.workpiece_id=v_workpiece_id and t.task_status<>'completed')
+      then (select max(t.completed_at) from public.production_tasks t where t.workpiece_id=v_workpiece_id) else null end,
+    updated_at=now()
+  where w.id=v_workpiece_id returning production_order_id into v_production_order_id;
+  if v_production_order_id is null then return null; end if;
+  select production_kind into v_kind from public.production_orders where id=v_production_order_id;
+  select o.status into v_customer_order_status
+  from public.production_orders po
+  join public.orders o on o.id=po.order_id
+  where po.id=v_production_order_id;
+  if v_customer_order_status='canceled' then
+    select case
+      when not exists(select 1 from public.production_workpieces w where w.production_order_id=v_production_order_id and w.workpiece_status<>'canceled') then 'canceled'
+      when not exists(select 1 from public.production_tasks t where t.production_order_id=v_production_order_id and t.task_status not in ('completed','skipped'))
+       and not exists(select 1 from public.production_workpieces w where w.production_order_id=v_production_order_id and w.workpiece_status<>'canceled' and (w.workpiece_status<>'completed' or w.qc_status<>'passed')) then 'completed'
+      else 'in_progress' end into v_status;
+  else
+  select case
+    when not exists(select 1 from public.production_tasks t where t.production_order_id=v_production_order_id and t.task_status not in ('completed','skipped')) then 'completed'
+    when exists(select 1 from public.production_tasks t where t.production_order_id=v_production_order_id and t.task_status='in_progress') then 'in_progress'
+    else null end into v_status;
+  end if;
+  if v_status is not null then
+    update public.production_orders set production_status=v_status,updated_at=now()
+      where id=v_production_order_id
+        and (production_status in ('pending','planned','in_progress') or v_customer_order_status='canceled');
+    if v_kind='stock' then
+      update public.production_stock_batches set status=v_status,updated_at=now()
+        where id=(select stock_batch_id from public.production_orders where id=v_production_order_id);
+    end if;
+  end if;
+  return null;
+end $function$
+
