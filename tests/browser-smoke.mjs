@@ -106,6 +106,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   await readyMadeSwitch.click();
   if (!(await page.locator('#ready-made-page').isVisible())) throw new Error('Ready-made Bouquet page did not open');
   if (!(await page.locator('#ready-made-product-grid').count())) throw new Error('Ready-made Bouquet catalog grid is missing');
+  if (await page.locator('#ready-made-page').getByText('ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้', {exact:true}).count()) throw new Error('Redundant bouquet explanatory copy should be removed');
   if (!(await page.locator('#ready-made-selected-panel').count())) throw new Error('Ready-made Bouquet selection panel is missing');
   if (!(await page.locator('#billReadyMadeBouquetItems').count())) throw new Error('Customer order bill has no Ready-made Bouquet area');
   if (!(await page.locator('#readyMadeBouquetTotal').count())) throw new Error('Cart summary has no Ready-made Bouquet subtotal');
@@ -137,6 +138,8 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
   if (!(await page.locator('#handmade-page').isVisible())) throw new Error('Mobile handmade category navigation did not open its page');
   const handmadePageNav = page.locator('#handmade-page .shop-page-switch');
   if (!(await handmadePageNav.isVisible())) throw new Error('Handmade page is missing the shared category navigation');
+  if (await handmadePageNav.isVisible()) throw new Error('Mobile handmade page should use only the bottom navigation bar');
+  if (await page.locator('.mobile-bottom-nav [data-bottom-nav="handmade"]').count() !== 1) throw new Error('Mobile bottom navigation must contain exactly one handmade entry');
   if (await handmadePageNav.locator('.shop-switch-button').count() !== 4) throw new Error('Handmade page must retain all four category navigation buttons');
   if (await handmadePageNav.locator('.shop-switch-button svg').count() !== 4) throw new Error('Every category navigation button must have its own icon');
   if (!(await page.locator('#handmadeMainImage').isVisible())) throw new Error('Handmade center panel is missing the brand-logo placeholder');
