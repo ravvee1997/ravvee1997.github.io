@@ -10,12 +10,13 @@ test("Storefront keeps internal wrapping rules off the customer page", () => {
   assert.match(html, /ravvee-accessible-store-theme/);
 });
 
-test("Admin uses dark backend surfaces with readable foreground text", () => {
+test("Admin uses one dark backend theme source with readable foreground text", () => {
   const html = read("admin.html");
   assert.match(html, /ravvee-admin-readable-theme/);
   assert.match(html, /color-scheme:dark/);
-  assert.match(html, /background:#211a16!important;color:#f0e9e2!important/);
-  assert.match(html, /ready-made-recipe-row[\s\S]*?background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(html, /--admin-surface:#20272e/);
+  assert.match(html, /#upload-area \.ready-made-recipe-row/);
+  assert.doesNotMatch(html, /DARK ADMIN DASHBOARD/);
 });
 
 test("Ready-made bouquet pricing distinguishes source retail price from manually entered cost", () => {
@@ -28,12 +29,23 @@ test("Ready-made bouquet pricing distinguishes source retail price from manually
   assert.match(js, /costInput\.placeholder = 'ต้นทุนซื้อ\/ดอก'/);
 });
 
-test("Production Planner uses dark content surfaces with distinct blue and green status accents", () => {
+test("Production Planner uses a unified dark theme and distinct status colors with yellow EXP", () => {
   const html = read("production-planner.html");
   assert.match(html, /ravvee-production-readable-theme/);
-  assert.match(html, /--pp-blue:#79bce8/);
-  assert.match(html, /--pp-green:#83c99b/);
-  assert.match(html, /pp-order-card,[\s\S]*?background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(html, /--pp-blue:#78bde8/);
+  assert.match(html, /--pp-green:#82c99a/);
+  assert.match(html, /--pp-exp:#f2c94c/);
+  assert.match(html, /\.pp-state-active[\s\S]*?border-color:var\(--pp-pink\)/);
+  assert.match(html, /\.pp-state-passed[\s\S]*?border-color:var\(--pp-green\)/);
+  assert.match(html, /\.pp-state-pending[\s\S]*?background:#493a2d/);
+  assert.doesNotMatch(html, /DARK THEME: DEEP BROWN/);
+});
+
+test("Storefront removes the redundant bouquet explanation and duplicate mobile category navigation", () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้/);
+  assert.doesNotMatch(html, /#handmade-page \.shop-page-switch\{display:grid!important\}/);
+  assert.match(html, /<nav class="mobile-bottom-nav"/);
 });
 
 test("Storefront handmade category label is intentionally split into two lines", () => {
