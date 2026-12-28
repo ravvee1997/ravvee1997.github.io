@@ -145,6 +145,8 @@ test("payment is approved only through an explicit owner review action, and amen
 
 test("canceled customer orders stop shipment packing while retaining only necessary internal QC", () => {
   assert.match(migration, /apply_production_order_cancellation_with_followup/);
+  assert.match(migration, /reconcile_canceled_production_order_followup/);
+  assert.match(migration, /WHERE o\.status = 'canceled'/);
   assert.match(migration, /entry_type = 'packing'[\s\S]*entry_status = 'planned'/);
   assert.match(migration, /entry_type = 'final_qc'/);
   assert.match(migration, /status = 'resolved'[\s\S]*schedule_decision:%/);
