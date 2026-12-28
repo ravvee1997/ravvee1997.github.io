@@ -249,6 +249,16 @@ Deno.serve(async (req) => {
           results.push({ production_order_id: productionOrderId, status: "skipped", reason: "schedule_already_exists" });
           continue;
         }
+        const { data: nonPendingTasks, error: taskStatusError } = await admin.from("production_tasks")
+          .select("id").eq("production_order_id", productionOrderId).neq("task_status", "pending").limit(1);
+        if (taskStatusError) return json({ success: false, error: taskStatusError.message }, 400);
+        const { data: nonPendingPieces, error: pieceStatusError } = await admin.from("production_workpieces")
+          .select("id").eq("production_order_id", productionOrderId).neq("workpiece_status", "pending").limit(1);
+        if (pieceStatusError) return json({ success: false, error: pieceStatusError.message }, 400);
+        if (nonPendingTasks?.length || nonPendingPieces?.length) {
+          results.push({ production_order_id: productionOrderId, status: "skipped", reason: "work_already_started_or_completed" });
+          continue;
+        }
         const { data: booking, error: bookingError } = await admin.rpc("book_production_schedule", {
           p_production_order_id: productionOrderId,
         });
