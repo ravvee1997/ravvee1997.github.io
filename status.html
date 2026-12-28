@@ -1753,11 +1753,16 @@ updateCustomerCancelBox(data.order);
       paymentBox.style.display = 'none';
       const paymentSubmissionBox = document.getElementById('paymentSubmissionBox');
 
-      if (order.payment_submission?.slip_url) {
+      if (order.payment_submission?.slip_url &&
+          ['pending','approved'].includes(order.payment_submission.review_status)) {
         paymentSubmissionBox.style.display = 'none';
         paymentAmount.textContent = 'ส่งหลักฐานการชำระเงินแล้ว · รอร้านตรวจสอบ';
       } else {
         paymentSubmissionBox.style.display = 'block';
+        if (order.payment_submission?.review_status === 'rejected') {
+          const previousMessage = document.getElementById('paymentSubmissionMessage');
+          if (previousMessage) previousMessage.textContent = 'หลักฐานก่อนหน้าถูกปฏิเสธ สามารถส่งหลักฐานใหม่หรือยกเลิกออเดอร์ได้ค่ะ';
+        }
         document.getElementById('submitPaymentButton').onclick = submitCustomerPayment;
         paymentAmount.textContent =
           `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
@@ -1956,7 +1961,8 @@ function updateCustomerCancelBox(order) {
   // แสดงปุ่มเฉพาะสถานะที่ลูกค้ายกเลิกได้
   const shortcut = document.getElementById('trackingCancelShortcut');
   const policy = document.getElementById('trackingCancelPolicy');
-  const hasSubmittedPaymentProof = !!order.payment_submission?.slip_url;
+  const hasSubmittedPaymentProof = !!order.payment_submission?.slip_url &&
+    ['pending','approved'].includes(order.payment_submission.review_status);
   const canCancel = allowedStatuses.includes(order.status) && !hasSubmittedPaymentProof;
 
   // ปุ่มลัดแสดงเฉพาะสถานะที่ลูกค้ายกเลิกเองได้
@@ -3126,7 +3132,8 @@ function renderOrderTimeline(order, history) {
       paymentToggle = document.createElement('button');
       paymentToggle.type = 'button';
       paymentToggle.className = 'tracking-payment-toggle';
-      paymentToggle.textContent = order.payment_submission?.slip_url
+      paymentToggle.textContent = order.payment_submission?.slip_url &&
+        ['pending','approved'].includes(order.payment_submission.review_status)
         ? '♡ ดูหลักฐานการชำระเงิน · รอร้านตรวจสอบ'
         : '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน';
       paymentToggle.setAttribute('aria-expanded', 'false');
@@ -3135,7 +3142,8 @@ function renderOrderTimeline(order, history) {
         paymentBox.style.display = isOpen ? 'none' : 'block';
         paymentToggle.setAttribute('aria-expanded', String(!isOpen));
         paymentToggle.textContent = isOpen
-          ? (order.payment_submission?.slip_url
+          ? (order.payment_submission?.slip_url &&
+              ['pending','approved'].includes(order.payment_submission.review_status)
               ? '♡ ดูหลักฐานการชำระเงิน · รอร้านตรวจสอบ'
               : '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน')
           : '♡ ซ่อนรายละเอียดการชำระเงิน';
