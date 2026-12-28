@@ -10,7 +10,7 @@ async function checkPage(path, checks) {
   const appRequests = [];
   const supabaseResponses = [];
 
-  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('pageerror', error => pageErrors.push(error.stack || error.message));
   page.on('response', response => {
     if (response.url().includes('baahpqngdxapttwbdvwt.supabase.co')) {
       supabaseResponses.push({ url: response.url(), status: response.status() });
