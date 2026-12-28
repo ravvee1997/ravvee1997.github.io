@@ -1781,7 +1781,7 @@ function ppExportProductionPerformanceCsv() {
   ppCsvDownload("ravvee-production-performance-" + days + "d-" + today + ".csv", rows);
 }
 
-function ppRenderReplacementPlans(plans) {
+function ppRenderReplacementPlans(plans, workpieces = []) {
   const host = document.getElementById("pp-replacement-plans-list");
   if (!host) return;
   if (!Array.isArray(plans) || !plans.length) {
@@ -1792,6 +1792,8 @@ function ppRenderReplacementPlans(plans) {
     const summary = plan.customer_replan_summary || {};
     const orderIds = Array.isArray(plan.customer_replan_order_ids) ? plan.customer_replan_order_ids : [];
     const stockItems = Array.isArray(plan.stock_recommendations) ? plan.stock_recommendations : [];
+    const pendingDecisionIds = Array.isArray(plan.pending_stock_decision_workpiece_ids) ? plan.pending_stock_decision_workpiece_ids.map(Number) : [];
+    const decisionPieces = workpieces.filter(piece => pendingDecisionIds.includes(Number(piece.id)));
     const customerDone = ["completed","no_work"].includes(plan.customer_replan_status);
     const stockDone = ["created","dismissed","no_work"].includes(plan.stock_recommendations_status);
     const stockRows = stockItems.map(item => {
@@ -1799,6 +1801,14 @@ function ppRenderReplacementPlans(plans) {
       const status = item.status === "created" ? "สร้าง Batch แล้ว" : item.status === "dismissed" ? "ไม่ผลิต" : item.status === "blocked" ? "ติดเงื่อนไข" : "รออนุมัติ";
       return '<div class="pp-replacement-stock-row"><span><strong>'+ppEscape(item.product_slug||"-")+'</strong> · '+ppEscape(item.size||"-")+' · '+ppEscape(color)+'</span><span>'+ppEscape(item.quantity_to_produce||0)+' ชิ้น · '+ppEscape(item.estimated_minutes||0)+' นาที</span><small>'+ppEscape(status)+(item.production_stock_batch_id?' · Batch #'+ppEscape(item.production_stock_batch_id):'')+'</small></div>';
     }).join("");
+    const decisionRows = decisionPieces.map(piece => {
+      const color = ppColorName(piece.color) || piece.color || "ไม่ระบุสี";
+      const qcLabel = piece.qc_status === "passed" ? "ผ่าน QC" : piece.qc_status === "failed" ? "ไม่ผ่าน QC" : piece.qc_status === "rework" ? "ส่งแก้ไข" : "รอตรวจ QC";
+      return '<div class="pp-replacement-decision-row"><span><strong>'+ppEscape(piece.product_name||piece.product_slug||"ชิ้นงาน")+'</strong><small>'+ppEscape(piece.size||"-")+' · '+ppEscape(color)+' · '+ppEscape(qcLabel)+' · ชิ้นงาน #'+ppEscape(piece.id)+'</small></span><span class="pp-replacement-actions"><button type="button" onclick="ppSetWorkpieceStockDecision('+Number(piece.id)+', &quot;retain&quot;)">เก็บเป็นสต็อก</button><button type="button" class="secondary" onclick="ppSetWorkpieceStockDecision('+Number(piece.id)+', &quot;discard&quot;)">ไม่เก็บ</button></span></div>';
+    }).join("");
+    const decisionSection = '<section><h4>ชิ้นงานที่เสร็จแล้ว · รอเจ้าของร้านตัดสินใจ</h4>' +
+      (pendingDecisionIds.length ? '<p>รอการตัดสินใจ '+pendingDecisionIds.length+' / '+ppEscape(plan.completed_workpieces||pendingDecisionIds.length)+' ชิ้น · หากเลือกเก็บ ต้องผ่าน QC ก่อนจึงพร้อมขาย</p>'+decisionRows : '<p class="note">ไม่มีชิ้นงานเสร็จแล้วที่รอการตัดสินใจ</p>') +
+      '</section>';
     const customerAction = customerDone
       ? '<p class="pp-replacement-complete">✓ '+(plan.customer_replan_status==="no_work"?"ไม่มีออเดอร์อื่นที่ต้องจัดคิวใหม่":"จัดคิวออเดอร์ที่ยังเปิดแล้ว")+'</p>'
       : orderIds.length
@@ -1815,9 +1825,28 @@ function ppRenderReplacementPlans(plans) {
       '<header><div><strong>ออเดอร์ '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>แผน #'+ppEscape(plan.id)+' · '+ppEscape(plan.status==="pending_review"?"รอเจ้าของร้านพิจารณา":plan.status==="partially_applied"?"ดำเนินการบางส่วน":"ดำเนินการแล้ว")+'</small></div><span class="pp-replacement-plan-state">'+ppEscape(plan.status==="pending_review"?"รออนุมัติ":"กำลังดำเนินการ")+'</span></header>'+
       '<div class="pp-replacement-metrics"><div><span>เวลาผลิตที่คืนมา</span><strong>'+ppEscape(plan.released_production_minutes||0)+' นาที</strong></div><div><span>Safety Buffer ที่คืนมา</span><strong>'+ppEscape(plan.released_buffer_minutes||0)+' นาที</strong></div><div><span>ชิ้นงานที่ต้องทำต่อ</span><strong>'+ppEscape(plan.retained_workpieces||0)+' ชิ้น</strong></div></div>'+
       '<section><h4>1. จัดคิวงานสำหรับออเดอร์อื่น</h4><p>ออเดอร์ที่ยังดำเนินการ: '+ppEscape(summary.active_customer_orders||0)+' · งานคงเหลือ: '+ppEscape(summary.pending_tasks||0)+' ขั้นตอน · '+ppEscape(summary.pending_task_minutes||0)+' นาที</p>'+customerAction+'</section>'+
-      '<section><h4>2. ผลิตทดแทนเป็นสต็อกร้าน</h4>'+(stockRows||'<p class="note">ไม่มีรายการเสนอผลิตสต็อก</p>')+stockAction+'</section>'+
+      '+decisionSection+'+
+      '<section><h4>3. ผลิตทดแทนเป็นสต็อกร้าน</h4>'+(stockRows||'<p class="note">ไม่มีรายการเสนอผลิตสต็อก</p>')+stockAction+'</section>'+
       '</article>';
   }).join("");
+}
+
+async function ppSetWorkpieceStockDecision(workpieceId, decision) {
+  const retain = decision === "retain";
+  const message = retain
+    ? "ยืนยันเก็บชิ้นงานนี้เป็นสินค้าสำเร็จรูปหรือไม่? หากยังไม่ผ่าน QC จะยังไม่เข้าสต็อกพร้อมขาย"
+    : "ยืนยันไม่เก็บชิ้นงานนี้เป็นสต็อกหรือไม่?";
+  if (!confirm(message)) return;
+  try {
+    await callProductionPlanner({
+      action: "set_workpiece_stock_decision",
+      workpiece_id: Number(workpieceId),
+      decision
+    });
+    await loadProductionPlanner();
+  } catch (error) {
+    alert("บันทึกการตัดสินใจไม่สำเร็จ: " + (error.message || error));
+  }
 }
 
 async function ppApproveCustomerReplan(planId) {
@@ -1871,7 +1900,7 @@ function renderProductionPlanner() {
   const stockBatches = d.production_stock_batches || [];
   const finishedStock = d.finished_goods_stock || [];
   ppRenderStockControls();
-  ppRenderReplacementPlans(d.production_replacement_plans || []);
+  ppRenderReplacementPlans(d.production_replacement_plans || [], d.production_workpieces || []);
   document.getElementById("pp-count-orders").textContent = orders.length;
   document.getElementById("pp-count-tasks").textContent = tasks.length;
   document.getElementById("pp-count-entries").textContent = entries.filter(entry => (entry.entry_type || "production") !== "safety_buffer" && entry.entry_status !== "canceled").length;
@@ -2565,6 +2594,14 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 
 .pp-order-compact.is-canceled-source{border-left:4px solid #b88b79;background:#2a3036}
 .pp-order-compact.is-canceled-source .pp-order-summary-status{color:#e1b9a6}
+
+.pp-replacement-decision-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #3e4b57}
+.pp-replacement-decision-row>span:first-child{min-width:0}
+.pp-replacement-decision-row strong{display:block;color:#f2f5f8;font-size:12px}
+.pp-replacement-decision-row small{display:block;color:#b6c1ca;font-size:11px;margin-top:4px}
+.pp-replacement-decision-row .pp-replacement-actions{margin:0}
+.pp-replacement-decision-row button{font-size:11px;padding:7px 9px}
+@media(max-width:560px){.pp-replacement-decision-row{align-items:flex-start;flex-direction:column}}
 </style>
 
 </body></html>
