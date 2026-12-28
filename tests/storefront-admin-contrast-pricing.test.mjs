@@ -14,7 +14,7 @@ test("Admin uses dark backend surfaces with readable foreground text", () => {
   const html = read("admin.html");
   assert.match(html, /ravvee-admin-readable-theme/);
   assert.match(html, /color-scheme:dark/);
-  assert.match(html, /background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(html, /--admin-surface:#20272e/);
   assert.match(html, /ready-made-recipe-row[\s\S]*?background:#211a16!important;color:#f0e9e2!important/);
 });
 
@@ -31,8 +31,8 @@ test("Ready-made bouquet pricing distinguishes source retail price from manually
 test("Production Planner uses dark content surfaces with distinct blue and green status accents", () => {
   const html = read("production-planner.html");
   assert.match(html, /ravvee-production-readable-theme/);
-  assert.match(html, /--pp-blue:#79bce8/);
-  assert.match(html, /--pp-green:#83c99b/);
+  assert.match(html, /--pp-blue:#78bde8/);
+  assert.match(html, /--pp-green:#82c99a/);
   assert.match(html, /pp-order-card,[\s\S]*?background:#211a16!important;color:#f0e9e2!important/);
 });
 
