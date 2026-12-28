@@ -21,7 +21,7 @@ test("Ready-made bouquet pricing distinguishes source retail price from manually
   const html = read("admin.html");
   const js = read("app-core.js");
   assert.match(html, /ราคาขายอ้างอิงจากดอกไม้ต้นทาง/);
-  assert.match(html, /ต้นทุนจริงต่อดอก \(บาท\)/);
+  assert.match(js, /ต้นทุนจริงต่อดอก \(บาท\)/);
   assert.match(html, /ส่วนต่างนี้ยังไม่ใช่กำไรสุทธิ/);
   assert.match(js, /priceInput\.value = priceComplete/);
   assert.match(js, /costInput\.placeholder = 'ต้นทุนซื้อ\/ดอก'/);
