@@ -1222,7 +1222,7 @@ function ppRenderCalendar(){
    const segmentDone=(e.entry_type||"production")==="production"&&e.entry_status==="completed"&&!trulyDone;
    const status=trulyDone?"เสร็จจริงแล้ว":segmentDone?"จบช่วงงาน · ยังไม่เสร็จทั้งขั้นตอน":ppEntryStatus(e,tasks);
    const cancellationLabel=e.cancellation_origin?" · งานคงค้างจากออเดอร์ที่ยกเลิก":e.entry_status==="canceled"?" · ยกเลิกตามออเดอร์":"";
-   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+(e.entry_status==="canceled"?' is-canceled':'')+(e.cancellation_origin?' is-cancellation-origin':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+ppEscape(cancellationLabel)+'</span><span>'+ppEscape(status)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
+   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+(e.entry_status==="canceled"?' is-canceled':'')+(e.cancellation_origin?' is-cancellation-origin':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryDisplayType(e.entry_type||"production",e.cancellation_origin===true,e.entry_status==="canceled"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+ppEscape(cancellationLabel)+'</span><span>'+ppEscape(status)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
  }).join(""); const todayKey=ppIsoDate(ppBangkokTodayDate());
  const dailyTaskIds=[...new Set(visibleItems.filter(e=>e.entry_status!=="canceled"&&(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
  const dailyTasks=dailyTaskIds.map(id=>taskById.get(id)).filter(Boolean);
@@ -1389,7 +1389,7 @@ function ppRenderScheduleView(){
   const imageUrl=p?ppScheduleImageUrl(p):"";
   const imageHtml=p?'<span class="pp-schedule-thumb">'+(imageUrl?'<img src="'+ppEscape(imageUrl)+'" alt="'+ppEscape(product)+'" loading="lazy" onerror="this.remove()">':'')+'</span>':'';
   const cancellationLabel=cancellationOrigin?'<span class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิก</span>':canceledEntry?'<span class="pp-canceled-entry-label">ยกเลิกตามออเดอร์</span>':'';
-  return '<article class="pp-schedule-card '+state+(cancellationOrigin?' is-cancellation-origin':'')+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryType(type))+'</span>'+cancellationLabel</div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
+  return '<article class="pp-schedule-card '+state+(cancellationOrigin?' is-cancellation-origin':'')+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryDisplayType(type,cancellationOrigin,canceledEntry))+'</span>'+cancellationLabel</div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
  };
  const groups=new Map();for(const x of rows){const key=ppScheduleView==="piece"?(x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id):"s:"+(x.task?.stage_order||999)+":"+(x.task?.stage_name||x.entry.entry_type);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
  host.innerHTML=[...groups.values()].map(items=>{const x=items[0],p=x.piece,t=x.task;const heading=ppScheduleView==="piece"?(p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id):((t?.stage_order?"ขั้นที่ "+t.stage_order+" · ":"")+(t?.stage_name||ppEntryType(x.entry.entry_type||"production")));return '<section class="pp-schedule-group"><h4>'+ppEscape(heading)+'<small>'+items.length+' รายการตามตาราง</small></h4>'+items.map(renderCard).join("")+'</section>';}).join("");
@@ -1652,6 +1652,12 @@ function ppEntryType(value) {
     final_qc: "ตรวจ QC ขั้นสุดท้าย",
     packing: "แพ็กสินค้า"
   })[value] || ppText(value);
+}
+function ppEntryDisplayType(type,cancellationOrigin,canceledEntry){
+  if(!cancellationOrigin)return ppEntryType(type);
+  if(type==="final_qc")return "ตรวจ QC งานคงค้างเพื่อพิจารณาสต็อก";
+  if(type==="packing")return canceledEntry?"ยกเลิกการแพ็กเพื่อจัดส่ง":"เตรียมจัดเก็บชิ้นงาน (ไม่ใช่แพ็กเพื่อจัดส่ง)";
+  return ppEntryType(type);
 }
 function ppStatus(value) {
   const labels = {
