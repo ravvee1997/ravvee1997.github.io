@@ -3352,7 +3352,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <div class="ready-made-admin-grid">
       <label>ชื่อช่อ<input id="ready-made-name" type="text" required maxlength="120" placeholder="เช่น Soft Love"></label>
       <label>Slug<input id="ready-made-slug" type="text" required pattern="[a-z0-9-]+" maxlength="80" placeholder="soft-love"></label>
-      <label>ราคาขายอ้างอิงจากดอกไม้ต้นทาง (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" oninput="markReadyMadePriceManual()" required><button type="button" class="secondary" onclick="resetReadyMadePriceToReference()">ใช้ราคาอ้างอิงจากดอกไม้</button><small>ระบบเติมราคาอ้างอิงจากราคาขายเดี่ยวของดอกไม้ให้อัตโนมัติ คุณปรับราคาช่อได้ และระบบจะแสดงส่วนต่างให้</small></label>
+      
       <label>ลำดับแสดงผล<input id="ready-made-display-order" type="number" step="1" value="0"></label>
       <label class="ready-made-wide">คำอธิบาย<textarea id="ready-made-description" rows="2" maxlength="1000"></textarea></label>
       <div class="ready-made-wide">
@@ -3397,6 +3397,15 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     </div>
     <p class="note">กำหนดวัสดุต้นฉบับและตัวเลือกที่อนุญาตแยกเป็นรายช่อ ลูกค้าจะเห็นเฉพาะตัวเลือกที่ร้านกำหนด วัสดุคิดราคาแยกตามราคาปัจจุบันในแคตตาล็อก</p>
     <div id="ready-made-wrapping-slots"></div>
+    <div class="ready-made-price-setting">
+      <h3>ตั้งราคาขายหลังตรวจรายละเอียดช่อ</h3>
+      <p class="note">ตรวจชื่อช่อ สูตรดอกไม้ วัสดุห่อ และเวลาให้ครบก่อนกำหนดราคาขายจริง</p>
+      <label>ราคาขายช่อ (บาท) · ราคาอ้างอิงจากดอกไม้ต้นทาง
+        <input id="ready-made-price" type="number" min="0" step="0.01" oninput="markReadyMadePriceManual()" required>
+      </label>
+      <button type="button" class="secondary" onclick="resetReadyMadePriceToReference()">ใช้ราคาอ้างอิงจากดอกไม้</button>
+      <small>ระบบคำนวณราคาอ้างอิงจากราคาขายเดี่ยวของดอกไม้ในสูตร คุณสามารถปรับราคาขายช่อได้ และตรวจสอบส่วนต่างด้านล่าง</small>
+    </div>
     <div class="ready-made-cost-preview">
       <span>ราคาขายอ้างอิงจากดอกไม้ต้นทาง</span><strong id="ready-made-price-preview">เลือกส่วนประกอบก่อน</strong>
       <span>ส่วนต่างราคาขายช่อเทียบราคาอ้างอิง</span><strong id="ready-made-price-difference-preview">รอข้อมูลราคา</strong>
@@ -3428,7 +3437,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
 #ready-made-admin .ready-made-recipe-row label{font-size:11px;margin:0}
 #ready-made-admin .ready-made-recipe-row input,#ready-made-admin .ready-made-recipe-row select{margin-top:5px;padding:8px;font-size:12px;min-width:0}
 #ready-made-admin .ready-made-recipe-row button{padding:8px 10px}
-#ready-made-admin .ready-made-cost-preview{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding:13px;margin-top:12px;border:1px solid #465159;border-radius:10px;background:#1b2226}
+#ready-made-admin .ready-made-price-setting{padding:14px;margin-top:18px;border:1px solid #465159;border-radius:12px;background:#1b2226}\n#ready-made-admin .ready-made-price-setting h3{margin:0 0 8px}\n#ready-made-admin .ready-made-price-setting small{display:block;margin-top:8px}\n#ready-made-admin .ready-made-cost-preview{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding:13px;margin-top:12px;border:1px solid #465159;border-radius:10px;background:#1b2226}
 #ready-made-admin .ready-made-cost-preview strong{text-align:right;font-variant-numeric:tabular-nums}
 #ready-made-admin .ready-made-active-toggle{display:flex;align-items:center;gap:8px;margin-top:14px}
 #ready-made-admin .ready-made-active-toggle input{width:auto}
@@ -4043,45 +4052,79 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 
 <style id="ravvee-admin-readable-theme">
-:root{color-scheme:light}
-html[data-page="admin"] body{background:#faf8f5!important;color:#332a25!important}
+:root{color-scheme:dark;--admin-bg:#171310;--admin-surface:#211a16;--admin-raised:#29211c;--admin-input:#30251f;--admin-line:#493a31;--admin-text:#f0e9e2;--admin-muted:#c0b2a7;--admin-blue:#79bce8;--admin-green:#83c99b}
+html[data-page="admin"] body{background:#171310!important;color:#f0e9e2!important}
+html[data-page="admin"] body>header{background:rgba(33,26,22,.97)!important;border-bottom:1px solid #493a31!important;color:#f0e9e2!important}
+html[data-page="admin"] body>header *{color:#f0e9e2!important}
 html[data-page="admin"] #upload-area .admin-window,
 html[data-page="admin"] #upload-area .panel,
 html[data-page="admin"] #upload-area .admin-menu-group,
 html[data-page="admin"] #upload-area .shipping-rate-card,
-html[data-page="admin"] .admin-summary-card,
-html[data-page="admin"] .admin-inventory-quest-card{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important;box-shadow:0 5px 18px rgba(73,57,44,.06)}
+html[data-page="admin"] #upload-area .shipping-rate-group,
+html[data-page="admin"] #upload-area .shipping-provider-row,
+html[data-page="admin"] #upload-area .admin-summary-card,
+html[data-page="admin"] #upload-area .admin-inventory-quest-card,
+html[data-page="admin"] #upload-area .admin-material-list-item,
+html[data-page="admin"] #upload-area .admin-cost-card,
+html[data-page="admin"] #upload-area .ready-made-recipe-row,
+html[data-page="admin"] #upload-area .ready-made-cost-preview,
+html[data-page="admin"] #upload-area .ready-made-list-item,
+html[data-page="admin"] #upload-area .ready-made-wrapping-slot,
+html[data-page="admin"] #upload-area .ready-made-price-setting{
+ background:#211a16!important;color:#f0e9e2!important;border-color:#493a31!important;box-shadow:0 6px 20px rgba(0,0,0,.18)!important
+}
 html[data-page="admin"] #upload-area h2,
 html[data-page="admin"] #upload-area h3,
+html[data-page="admin"] #upload-area h4,
 html[data-page="admin"] #upload-area label,
 html[data-page="admin"] #upload-area p,
 html[data-page="admin"] #upload-area strong,
-html[data-page="admin"] #upload-area small{color:#332a25}
+html[data-page="admin"] #upload-area small,
+html[data-page="admin"] #upload-area span,
+html[data-page="admin"] #upload-area td{color:#f0e9e2}
 html[data-page="admin"] #upload-area .note,
 html[data-page="admin"] #upload-area .admin-menu-group p,
-html[data-page="admin"] #upload-area .admin-summary-label{color:#62564e!important}
-html[data-page="admin"] #upload-area input,
+html[data-page="admin"] #upload-area .admin-summary-label,
+html[data-page="admin"] #upload-area small,
+html[data-page="admin"] #upload-area .admin-section-note{color:#c0b2a7!important}
+html[data-page="admin"] #upload-area input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html[data-page="admin"] #upload-area select,
-html[data-page="admin"] #upload-area textarea{background:#fff!important;color:#332a25!important;border-color:#b9a99b!important}
+html[data-page="admin"] #upload-area textarea{
+ background:#30251f!important;color:#f0e9e2!important;border:1px solid #685447!important
+}
 html[data-page="admin"] #upload-area input::placeholder,
-html[data-page="admin"] #upload-area textarea::placeholder{color:#756b63!important;opacity:1}
-html[data-page="admin"] #upload-area .admin-menu-buttons button{background:#f0e9e2!important;color:#332a25!important;border-color:#c9b9ac!important}
-html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active{background:#806d62!important;color:#fff!important;border-color:#806d62!important}
-html[data-page="admin"] #ready-made-admin .ready-made-recipe-row,
-html[data-page="admin"] #ready-made-admin .ready-made-cost-preview,
-html[data-page="admin"] #ready-made-admin .ready-made-list-item,
-html[data-page="admin"] #ready-made-admin .ready-made-wrapping-slot{background:#fffdfb!important;color:#332a25!important;border-color:#e2d8cf!important}
+html[data-page="admin"] #upload-area textarea::placeholder{color:#b6a79b!important;opacity:1}
+html[data-page="admin"] #upload-area input[type="checkbox"],
+html[data-page="admin"] #upload-area input[type="radio"]{accent-color:#79bce8}
+html[data-page="admin"] #upload-area .admin-menu-buttons button,
+html[data-page="admin"] #upload-area button,
+html[data-page="admin"] #upload-area .secondary{
+ background:#30251f!important;color:#f0e9e2!important;border:1px solid #685447!important
+}
+html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active,
+html[data-page="admin"] #upload-area button.is-active{
+ background:#397ca8!important;color:#fff!important;border-color:#79bce8!important
+}
+html[data-page="admin"] #upload-area button:hover{background:#3a2d25!important;border-color:#79bce8!important}
+html[data-page="admin"] #upload-area table{color:#f0e9e2!important;border-color:#493a31!important}
+html[data-page="admin"] #upload-area th{background:#30251f!important;color:#d8c9bd!important}
+html[data-page="admin"] #upload-area td{background:#241c18!important;color:#f0e9e2!important;border-color:#493a31!important}
+html[data-page="admin"] #upload-area tr:hover td{background:#30251f!important}
 html[data-page="admin"] #ready-made-admin .ready-made-recipe-row label,
 html[data-page="admin"] #ready-made-admin .ready-made-cost-preview span,
 html[data-page="admin"] #ready-made-admin .ready-made-cost-preview strong,
-html[data-page="admin"] #ready-made-admin .ready-made-list-item p{color:#332a25!important}
+html[data-page="admin"] #ready-made-admin .ready-made-list-item p{color:#f0e9e2!important}
 html[data-page="admin"] .admin-page-header{background:#29221e!important;color:#fff!important}
-html[data-page="admin"] .admin-page-header *{color:#fff}
+html[data-page="admin"] .admin-page-header *{color:#fff!important}
+html[data-page="admin"] #upload-area hr{border:0;border-top:1px solid #493a31}
+html[data-page="admin"] #upload-area .order-bill,
+html[data-page="admin"] #upload-area .admin-saved-order-bill{background:#fffdf8!important;color:#303744!important}
+html[data-page="admin"] #upload-area .order-bill *{color:inherit}
 html[data-page="admin"] button:focus-visible,
 html[data-page="admin"] a:focus-visible,
 html[data-page="admin"] input:focus-visible,
 html[data-page="admin"] select:focus-visible,
-html[data-page="admin"] textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+html[data-page="admin"] textarea:focus-visible{outline:3px solid #79bce8!important;outline-offset:2px}
 @media(max-width:700px){html[data-page="admin"] #upload-area{padding-top:14px}}
 </style>
 
