@@ -10,12 +10,13 @@ test("Storefront keeps internal wrapping rules off the customer page", () => {
   assert.match(html, /ravvee-accessible-store-theme/);
 });
 
-test("Admin uses dark backend surfaces with readable foreground text", () => {
+test("Admin uses one dark backend theme source with readable foreground text", () => {
   const html = read("admin.html");
   assert.match(html, /ravvee-admin-readable-theme/);
   assert.match(html, /color-scheme:dark/);
   assert.match(html, /--admin-surface:#20272e/);
   assert.match(html, /#upload-area \.ready-made-recipe-row/);
+  assert.doesNotMatch(html, /DARK ADMIN DASHBOARD/);
 });
 
 test("Ready-made bouquet pricing distinguishes source retail price from manually entered cost", () => {
@@ -33,10 +34,21 @@ test("Production Planner uses a unified dark theme and distinct status colors wi
   assert.match(html, /ravvee-production-readable-theme/);
   assert.match(html, /--pp-blue:#78bde8/);
   assert.match(html, /--pp-green:#82c99a/);
-  assert.match(html, /--pp-exp:#f2c94c/);\n  assert.match(html, /\.pp-state-active[\s\S]*?border-color:var\(--pp-pink\)/);\n  assert.match(html, /\.pp-state-passed[\s\S]*?border-color:var\(--pp-green\)/);\n  assert.match(html, /\.pp-state-pending[\s\S]*?background:#493a2d/);
+  assert.match(html, /--pp-exp:#f2c94c/);
+  assert.match(html, /\.pp-state-active[\s\S]*?border-color:var\(--pp-pink\)/);
+  assert.match(html, /\.pp-state-passed[\s\S]*?border-color:var\(--pp-green\)/);
+  assert.match(html, /\.pp-state-pending[\s\S]*?background:#493a2d/);
+  assert.doesNotMatch(html, /DARK THEME: DEEP BROWN/);
 });
 
-test("Storefront removes the redundant bouquet explanation and keeps only one mobile category entry", () => {\n  const html = read("index.html");\n  assert.doesNotMatch(html, /ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้/);\n  assert.doesNotMatch(html, /#handmade-page \\.shop-page-switch\\{display:grid!important\\}/);\n  assert.match(html, /<nav class="mobile-bottom-nav"/);\n});\n\ntest("Storefront removes the redundant bouquet explanation and keeps only one mobile category entry", () => {\n  const html = read("index.html");\n  assert.doesNotMatch(html, /ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้/);\n  assert.doesNotMatch(html, /#handmade-page \\.shop-page-switch\\{display:grid!important\\}/);\n  assert.match(html, /<nav class="mobile-bottom-nav"/);\n});\n\ntest("Storefront handmade category label is intentionally split into two lines", () => {
+test("Storefront removes the redundant bouquet explanation and duplicate mobile category navigation", () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /ช่อดอกไม้ที่ร้านออกแบบและจัดสูตรไว้ให้เรียบร้อย สามารถเลือกวัสดุห่อเพิ่มเติมได้/);
+  assert.doesNotMatch(html, /#handmade-page \.shop-page-switch\{display:grid!important\}/);
+  assert.match(html, /<nav class="mobile-bottom-nav"/);
+});
+
+test("Storefront handmade category label is intentionally split into two lines", () => {
   const html = read("index.html");
   assert.match(html, /<span>เลือกเซ็ตและ<br>สินค้าเพิ่มเติม<\/span>/);
 });
