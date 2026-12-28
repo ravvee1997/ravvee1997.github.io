@@ -421,14 +421,14 @@ $function$;
 
 
 -- Convert shipment-only work into internal stock/QC follow-up after cancellation.
-CREATE OR REPLACE FUNCTION public.apply_production_order_cancellation_with_followup(p_order_id bigint)
+
+CREATE OR REPLACE FUNCTION public.reconcile_canceled_production_order_followup(p_order_id bigint)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
-  v_base_result jsonb;
   v_production_order_id bigint;
   v_pending_qc integer := 0;
   v_packing_canceled integer := 0;
@@ -437,19 +437,13 @@ DECLARE
   v_canceled_entry_ids bigint[] := ARRAY[]::bigint[];
   v_canceled_final_qc_ids bigint[] := ARRAY[]::bigint[];
 BEGIN
-  IF auth.role() IS DISTINCT FROM 'service_role' THEN
-    RAISE EXCEPTION 'unauthorized';
-  END IF;
-
-  v_base_result := public.apply_production_order_cancellation(p_order_id);
-
   SELECT id INTO v_production_order_id
   FROM public.production_orders
   WHERE order_id = p_order_id
   FOR UPDATE;
 
   IF NOT FOUND THEN
-    RETURN v_base_result;
+    RETURN jsonb_build_object('production_order_found', false);
   END IF;
 
   SELECT count(*)::integer INTO v_pending_qc
@@ -527,12 +521,39 @@ BEGIN
 
   GET DIAGNOSTICS v_alerts_resolved = ROW_COUNT;
 
-  RETURN COALESCE(v_base_result, '{}'::jsonb) || jsonb_build_object(
+  RETURN jsonb_build_object(
+    'production_order_found', true,
     'packing_entries_canceled', v_packing_canceled,
     'final_qc_entries_canceled', v_final_qc_canceled,
     'shipment_alerts_resolved', v_alerts_resolved,
     'retained_workpiece_qc_pending', v_pending_qc
   );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.reconcile_canceled_production_order_followup(bigint)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reconcile_canceled_production_order_followup(bigint)
+  TO service_role;
+
+CREATE OR REPLACE FUNCTION public.apply_production_order_cancellation_with_followup(p_order_id bigint)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_base_result jsonb;
+  v_followup_result jsonb;
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'unauthorized';
+  END IF;
+
+  v_base_result := public.apply_production_order_cancellation(p_order_id);
+  v_followup_result := public.reconcile_canceled_production_order_followup(p_order_id);
+
+  RETURN COALESCE(v_base_result, '{}'::jsonb) || COALESCE(v_followup_result, '{}'::jsonb);
 END;
 $function$;
 
@@ -1827,3 +1848,21 @@ ON public.production_schedule_entries
 FOR EACH ROW
 EXECUTE FUNCTION public.refresh_canceled_production_order_status();
 
+
+
+
+-- Apply the non-destructive calendar/alert follow-up to orders canceled before this migration.
+DO $backfill$
+DECLARE
+  v_order record;
+BEGIN
+  FOR v_order IN
+    SELECT po.order_id
+    FROM public.production_orders po
+    JOIN public.orders o ON o.id = po.order_id
+    WHERE o.status = 'canceled'
+  LOOP
+    PERFORM public.reconcile_canceled_production_order_followup(v_order.order_id);
+  END LOOP;
+END;
+$backfill$;
