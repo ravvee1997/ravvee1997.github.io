@@ -94,6 +94,7 @@ async function loadAdminOrders(section = 'active') {
     orders.forEach(order => {
 
       const card = document.createElement('div');
+      card.className = 'admin-order-list-card';
 
       card.style.cssText = `
         background: #fffdfb;
