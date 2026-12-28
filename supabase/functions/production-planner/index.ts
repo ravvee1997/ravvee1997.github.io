@@ -991,12 +991,44 @@ Deno.serve(async (req) => {
         }
         customerOrderById = new Map((customerRows || []).map((row: any) => [Number(row.id), row]));
       }
+      const canceledCustomerOrderIds = (customerRowsForHistory => customerRowsForHistory)(customerOrderIds);
+      const cancellationHistoryByOrder = new Map<number, any>();
+      if (canceledCustomerOrderIds.length) {
+        const { data: cancellationRows, error: cancellationHistoryError } = await admin
+          .from("order_status_history")
+          .select("order_id,note,cancellation_actor,created_at")
+          .in("order_id", canceledCustomerOrderIds)
+          .eq("status", "canceled")
+          .order("created_at", { ascending: false });
+        if (cancellationHistoryError) {
+          return json({ success: false, error: "dashboard_cancellation_history_query_failed", details: cancellationHistoryError.message }, 500);
+        }
+        for (const row of cancellationRows || []) {
+          if (!cancellationHistoryByOrder.has(Number(row.order_id))) {
+            cancellationHistoryByOrder.set(Number(row.order_id), row);
+          }
+        }
+      }
+
       const enrichedProductionOrders = (orders.data || []).map((order: any) => {
         const customerOrder = customerOrderById.get(Number(order.order_id));
+        const cancellation = cancellationHistoryByOrder.get(Number(order.order_id));
         return {
           ...order,
           customer_order_status: customerOrder?.status || null,
           customer_order_number: customerOrder?.order_number || null,
+          cancellation_actor: cancellation?.cancellation_actor || null,
+          cancellation_reason: cancellation?.note || null,
+          canceled_at: cancellation?.created_at || null,
+        };
+      });
+      const enrichedReplacementPlans = (replacementPlans.data || []).map((plan: any) => {
+        const cancellation = cancellationHistoryByOrder.get(Number(plan.source_order_id));
+        return {
+          ...plan,
+          cancellation_actor: cancellation?.cancellation_actor || null,
+          cancellation_reason: cancellation?.note || null,
+          canceled_at: cancellation?.created_at || null,
         };
       });
 
@@ -1170,7 +1202,7 @@ Deno.serve(async (req) => {
           flower_catalog: flowerCatalog.data || [],
           flower_image_settings: flowerImages.data || [],
           finished_goods_stock_intake_logs: stockIntakeLogs.data || [],
-          production_replacement_plans: replacementPlans.data || [],
+          production_replacement_plans: enrichedReplacementPlans,
           finished_goods_stock: finishedStock.data || [],
           stock_scheduled_order_ids: stockScheduledOrderIds,
           stock_timer_order_ids: stockTimerOrderIds,
