@@ -1336,7 +1336,7 @@ async function ppDecideCanceledWorkpieceStock(workpieceId,decision){
  if(!window.confirm(message))return;
  const buttons=[...document.querySelectorAll("#pp-replacement-plans-list button")];buttons.forEach(button=>button.disabled=true);
  try{
-  const {data,error}=await supabaseClient.functions.invoke("production-planner",{body:{action:"decide_canceled_workpiece_stock",workpiece_id:workpieceId,decision}});
+  const {data,error}=await supabaseClient.functions.invoke("production-planner",{body:{action:"set_workpiece_stock_decision",workpiece_id:workpieceId,decision}});
   if(error)throw error;
   if(!data?.success)throw new Error(data?.error||"ไม่สามารถบันทึกการตัดสินใจได้");
   await loadProductionPlanner();
