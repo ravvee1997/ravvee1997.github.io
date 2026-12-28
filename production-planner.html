@@ -1310,10 +1310,12 @@ function ppRenderReplacementPlans(data){
   }).join("");
   const applyCustomer=customerIds.length>0&&["pending","failed"].includes(plan.customer_replan_status);
   const applyStock=proposed.length>0&&plan.stock_recommendations_status==="pending";
+  const cancelActorLabel=plan.cancellation_actor==="customer"?"ลูกค้า":plan.cancellation_actor==="store"?"ทางร้าน":"ไม่ระบุผู้ยกเลิก";
+  const cancellationMeta='<small>ยกเลิกโดย '+ppEscape(cancelActorLabel)+' · '+ppEscape(ppDate(plan.canceled_at))+(plan.cancellation_reason?' · เหตุผล: '+ppEscape(plan.cancellation_reason):'')+'</small>';
   const summary='<div class="pp-replacement-summary"><span>คืนเวลาผลิต <strong>'+ppEscape(plan.released_production_minutes||0)+' นาที</strong></span><span>คืนเวลาสำรอง <strong>'+ppEscape(plan.released_buffer_minutes||0)+' นาที</strong></span><span>งานที่เริ่มแล้ว <strong>'+ppEscape(plan.retained_workpieces||0)+' ชิ้น</strong></span><span>รอตัดสินใจสต็อก <strong>'+pendingDecisions.length+' ชิ้น</strong></span></div>';
   const actions=(applyCustomer?'<button type="button" onclick="ppApplyReplacementPlan('+Number(plan.id)+',true,false)">อนุมัติจัดตารางออเดอร์ลูกค้า</button>':'')+
    (applyStock?'<button type="button" class="pp-replacement-stock-approve" onclick="ppApplyReplacementPlan('+Number(plan.id)+',false,true)">อนุมัติผลิตทดแทนเพื่อสต็อก ('+proposed.length+' รายการ)</button>':'');
-  return '<article class="pp-replacement-card"><header><div><strong>ออเดอร์ที่ยกเลิก '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>Replacement Plan #'+ppEscape(plan.id)+' · '+ppEscape(ppDate(plan.created_at))+'</small></div><span class="pp-workpiece-status '+(plan.status==="applied"?"pp-state-stock":"pp-state-pending")+'">'+ppEscape(statusLabel(plan.status))+'</span></header>'+summary+
+  return '<article class="pp-replacement-card"><header><div><strong>ออเดอร์ที่ยกเลิก '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>Replacement Plan #'+ppEscape(plan.id)+' · สร้างแผน '+ppEscape(ppDate(plan.created_at))+'</small>'+cancellationMeta+'</div><span class="pp-workpiece-status '+(plan.status==="applied"?"pp-state-stock":"pp-state-pending")+'">'+ppEscape(statusLabel(plan.status))+'</span></header>'+summary+
    '<section><h4>จัดตารางออเดอร์ลูกค้า</h4><p class="note">สถานะ: '+ppEscape(statusLabel(plan.customer_replan_status))+' · '+customerIds.length+' คิว</p>'+(customerRows||'<p class="note">ไม่มีออเดอร์ลูกค้าที่ต้องจัดตารางใหม่</p>')+'</section>'+
    '<section><h4>ผลิตทดแทนเพื่อเติมสต็อก</h4><p class="note">สถานะ: '+ppEscape(statusLabel(plan.stock_recommendations_status))+'</p>'+(recommendationRows||'<p class="note">ไม่มีรายการผลิตทดแทน</p>')+(manual.length?'<p class="note">มี '+manual.length+' รายการที่ต้องตรวจสอบด้วยตนเองก่อนอนุมัติ</p>':'')+'</section>'+
    (pendingDecisions.length?'<section><h4>งานที่เสร็จจากออเดอร์ยกเลิก · รอเจ้าของร้านตัดสินใจ</h4>'+decisionRows+'</section>':'')+
@@ -1959,8 +1961,10 @@ function renderProductionPlanner() {
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
     const meta = workpieceStatusMeta(w);
     const sourceProductionOrder = orders.find(order => Number(order.id) === Number(w.production_order_id));
+    const cancellationActorLabel = sourceProductionOrder?.cancellation_actor === "customer" ? "ลูกค้า" :
+      sourceProductionOrder?.cancellation_actor === "store" ? "ทางร้าน" : "ผู้ดูแลร้าน";
     const cancellationOriginNote = sourceProductionOrder?.customer_order_status === "canceled" && ["in_progress","completed"].includes(w.workpiece_status)
-      ? '<small class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิก · ต้องทำให้เสร็จ</small>' : '';
+      ? '<small class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิกโดย'+ppEscape(cancellationActorLabel)+' · ต้องทำให้เสร็จ</small>' : '';
     const qcHistory = window.RavveeProductionQuality?.buildQualityHistory(w.id, d.production_workpiece_quality_checks || []) || [];
     const qcHistoryHtml = qcHistory.length
       ? '<details class="pp-qc-history"><summary>ประวัติ QC ' + qcHistory.length + ' ครั้ง</summary><ol>' +
