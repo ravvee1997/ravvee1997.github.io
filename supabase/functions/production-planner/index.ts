@@ -171,6 +171,7 @@ Deno.serve(async (req) => {
         admin.from("production_alerts").select("id", { count: "exact", head: true }).eq("status", "open"),
         admin.from("production_rework_cases").select("id", { count: "exact", head: true }).in("status", ["planned", "in_progress", "awaiting_recheck", "failed_recheck"]),
         admin.from("production_workpieces").select("id", { count: "exact", head: true }).eq("stock_decision_status", "pending_owner_decision"),
+        admin.from("production_schedule_changes").select("id", { count: "exact", head: true }).eq("request_status", "pending"),
       ]);
       const failed = queries.find((result: any) => result.error);
       if (failed?.error) return json({ success: false, error: failed.error.message }, 400);
@@ -187,6 +188,7 @@ Deno.serve(async (req) => {
           open_production_alerts: value(6),
           open_rework_cases: value(7),
           pending_stock_decisions: value(8),
+          pending_schedule_changes: value(9),
         },
       });
     }
