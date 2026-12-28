@@ -1825,7 +1825,7 @@ function ppRenderReplacementPlans(plans, workpieces = []) {
       '<header><div><strong>ออเดอร์ '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>แผน #'+ppEscape(plan.id)+' · '+ppEscape(plan.status==="pending_review"?"รอเจ้าของร้านพิจารณา":plan.status==="partially_applied"?"ดำเนินการบางส่วน":"ดำเนินการแล้ว")+'</small></div><span class="pp-replacement-plan-state">'+ppEscape(plan.status==="pending_review"?"รออนุมัติ":"กำลังดำเนินการ")+'</span></header>'+
       '<div class="pp-replacement-metrics"><div><span>เวลาผลิตที่คืนมา</span><strong>'+ppEscape(plan.released_production_minutes||0)+' นาที</strong></div><div><span>Safety Buffer ที่คืนมา</span><strong>'+ppEscape(plan.released_buffer_minutes||0)+' นาที</strong></div><div><span>ชิ้นงานที่ต้องทำต่อ</span><strong>'+ppEscape(plan.retained_workpieces||0)+' ชิ้น</strong></div></div>'+
       '<section><h4>1. จัดคิวงานสำหรับออเดอร์อื่น</h4><p>ออเดอร์ที่ยังดำเนินการ: '+ppEscape(summary.active_customer_orders||0)+' · งานคงเหลือ: '+ppEscape(summary.pending_tasks||0)+' ขั้นตอน · '+ppEscape(summary.pending_task_minutes||0)+' นาที</p>'+customerAction+'</section>'+
-      '+decisionSection+'+
+      decisionSection+
       '<section><h4>3. ผลิตทดแทนเป็นสต็อกร้าน</h4>'+(stockRows||'<p class="note">ไม่มีรายการเสนอผลิตสต็อก</p>')+stockAction+'</section>'+
       '</article>';
   }).join("");
