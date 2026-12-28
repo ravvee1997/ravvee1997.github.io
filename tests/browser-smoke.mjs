@@ -11,6 +11,11 @@ async function checkPage(path, checks) {
   const supabaseResponses = [];
 
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') {
+      pageErrors.push(`${message.text()} @ ${JSON.stringify(message.location())}`);
+    }
+  });
   page.on('response', response => {
     if (response.url().includes('baahpqngdxapttwbdvwt.supabase.co')) {
       supabaseResponses.push({ url: response.url(), status: response.status() });
