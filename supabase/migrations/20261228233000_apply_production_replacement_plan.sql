@@ -14,6 +14,7 @@ AS $function$
 DECLARE
   v_plan public.production_replacement_plans%ROWTYPE;
   v_po record;
+  v_customer_id bigint;
   v_preview jsonb;
   v_booking jsonb;
   v_customer_ids bigint[] := ARRAY[]::bigint[];
@@ -110,8 +111,8 @@ BEGIN
         'note', 'ออเดอร์ที่รอจัดตารางอาจยังไม่ยืนยันหรือมีตารางแล้ว'
       );
     ELSE
-      FOREACH v_po.id IN ARRAY v_customer_ids LOOP
-        v_booking := public.book_production_schedule(v_po.id);
+      FOREACH v_customer_id IN ARRAY v_customer_ids LOOP
+        v_booking := public.book_production_schedule(v_customer_id);
         IF COALESCE((v_booking->>'success')::boolean, false) IS NOT TRUE THEN
           RAISE EXCEPTION 'customer_schedule_booking_failed:%', v_booking::text;
         END IF;
@@ -242,3 +243,115 @@ REVOKE ALL ON FUNCTION public.decide_production_workpiece_stock(bigint, text, te
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.decide_production_workpiece_stock(bigint, text, text)
   TO service_role;
+
+
+-- Remove legacy NULL elements from the owner-decision array when a decision is recorded.
+CREATE OR REPLACE FUNCTION public.decide_production_workpiece_stock(
+  p_workpiece_id bigint,
+  p_decision text,
+  p_note text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_workpiece public.production_workpieces%ROWTYPE;
+  v_order_status text;
+  v_actor uuid;
+  v_stock_id bigint;
+BEGIN
+  IF p_decision NOT IN ('retain', 'discard') THEN
+    RAISE EXCEPTION 'invalid_stock_decision';
+  END IF;
+
+  SELECT w.* INTO v_workpiece
+  FROM public.production_workpieces w
+  JOIN public.production_orders po ON po.id = w.production_order_id
+  JOIN public.orders o ON o.id = po.order_id
+  WHERE w.id = p_workpiece_id
+  FOR UPDATE OF w;
+
+  IF NOT FOUND THEN RAISE EXCEPTION 'workpiece_not_found'; END IF;
+
+  SELECT o.status INTO v_order_status
+  FROM public.production_orders po
+  JOIN public.orders o ON o.id = po.order_id
+  WHERE po.id = v_workpiece.production_order_id;
+
+  IF v_order_status <> 'canceled'
+     OR v_workpiece.workpiece_status <> 'completed'
+     OR v_workpiece.stock_decision_status <> 'pending_owner_decision' THEN
+    RAISE EXCEPTION 'workpiece_stock_decision_not_pending';
+  END IF;
+
+  IF v_workpiece.source_kind IN ('bouquet_component', 'product_set_component')
+     OR EXISTS (
+       SELECT 1 FROM public.product_set_workpiece_components
+       WHERE component_workpiece_id = p_workpiece_id
+     ) THEN
+    RAISE EXCEPTION 'component_workpiece_not_stock_eligible';
+  END IF;
+
+  v_actor := COALESCE(auth.uid(), '3ee2f38f-0070-476f-b8fc-a15d7c20816c'::uuid);
+
+  UPDATE public.production_workpieces
+  SET stock_decision_status = p_decision,
+      stock_status = CASE
+        WHEN p_decision = 'discard' THEN 'rejected'
+        WHEN qc_status = 'passed' THEN 'in_stock'
+        ELSE 'not_eligible'
+      END,
+      updated_at = now()
+  WHERE id = p_workpiece_id;
+
+  IF p_decision = 'discard' THEN
+    UPDATE public.finished_goods_stock
+    SET stock_status = 'removed', updated_at = now()
+    WHERE workpiece_id = p_workpiece_id
+      AND stock_status IN ('pending_owner_decision', 'in_stock');
+  ELSIF v_workpiece.qc_status = 'passed' THEN
+    INSERT INTO public.finished_goods_stock (
+      workpiece_id, product_name, product_slug, size, color, image_url, stock_status, source_kind
+    ) VALUES (
+      v_workpiece.id, v_workpiece.product_name, v_workpiece.product_slug,
+      v_workpiece.size, v_workpiece.color, v_workpiece.image_url, 'in_stock',
+      CASE
+        WHEN v_workpiece.source_kind = 'ready_made_bouquet' THEN 'ready_made_bouquet'
+        WHEN v_workpiece.source_kind = 'crafted_product' THEN 'crafted_product'
+        WHEN v_workpiece.source_kind = 'product_set' THEN 'product_set'
+        ELSE 'production'
+      END
+    )
+    ON CONFLICT (workpiece_id) DO UPDATE
+      SET stock_status = 'in_stock', source_kind = EXCLUDED.source_kind, updated_at = now()
+    RETURNING id INTO v_stock_id;
+  END IF;
+
+  INSERT INTO public.production_workpiece_stock_decisions (
+    workpiece_id, decision, note, decided_by
+  ) VALUES (
+    p_workpiece_id, p_decision, NULLIF(TRIM(p_note), ''), v_actor
+  );
+
+  UPDATE public.production_replacement_plans
+  SET pending_stock_decision_workpiece_ids = array_remove(
+        array_remove(pending_stock_decision_workpiece_ids, p_workpiece_id), NULL
+      ),
+      updated_at = now()
+  WHERE source_order_id = (
+    SELECT po.order_id
+    FROM public.production_orders po
+    WHERE po.id = v_workpiece.production_order_id
+  );
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'workpiece_id', p_workpiece_id,
+    'decision', p_decision,
+    'stock_added', p_decision = 'retain' AND v_workpiece.qc_status = 'passed',
+    'stock_id', v_stock_id
+  );
+END;
+$function$;
