@@ -49,7 +49,7 @@ test("stock replacement is owner-approved, serialized per plan, and does not aut
 
 test("completed workpieces require explicit retain/discard decisions and legacy null IDs are cleaned", () => {
   assert.match(plannerPage, /ppDecideCanceledWorkpieceStock/);
-  assert.match(plannerEdge, /action === "decide_canceled_workpiece_stock"/);
+  assert.match(plannerEdge, /action === "set_workpiece_stock_decision"/);
   assert.match(plannerEdge, /decide_production_workpiece_stock/);
   assert.match(migration, /stock_decision_status = 'pending_owner_decision'/);
   assert.match(migration, /array_remove\(\s*array_remove\(pending_stock_decision_workpiece_ids, p_workpiece_id\), NULL\s*\)/);
@@ -60,4 +60,62 @@ test("started workpieces from canceled orders remain explicitly labeled as work 
   assert.match(plannerPage, /งานคงค้างจากออเดอร์ที่ยกเลิก · ต้องทำให้เสร็จ/);
   assert.match(plannerPage, /sourceProductionOrder\?\.customer_order_status === "canceled"/);
   assert.match(plannerPage, /canceledEntry\?'<span class="note">ยกเลิกตามออเดอร์ · ไม่อยู่ในคิวผลิต<\/span>'/);
+});
+
+test("payment proof immediately replaces the QR and blocks customer self-cancellation in UI and server transaction", () => {
+  const tracking = read("status.html");
+  const statusFunction = read("supabase/functions/get-order-status/index.ts");
+  assert.match(tracking, /paymentSlipPreview\.hidden = false/);
+  assert.match(tracking, /payment_submission\?\.slip_url/);
+  assert.match(tracking, /hasSubmittedProof = \['pending', 'approved'\]\.includes\(proofStatus\)/);
+  assert.match(tracking, /await loadOrderStatus\(\{ preserveView: true \}\)/);
+  assert.match(statusFunction, /paymentQrUrl = null/);
+  assert.match(statusFunction, /slip_url/);
+  assert.match(migration, /review_status IN \('pending','approved'\)/);
+  assert.match(migration, /FOR UPDATE/);
+  assert.match(migration, /customer_cancel_order_transaction/);
+});
+
+test("canceled customer tracking preserves completed steps, strikes unfinished steps, and offers shared LINE/email support", () => {
+  const tracking = read("status.html");
+  assert.match(tracking, /canceled-future/);
+  assert.match(tracking, /canceled-completed/);
+  assert.match(tracking, /cancelIcon\.textContent = '🌸'/);
+  assert.match(tracking, /สอบถามเพิ่มเติม/);
+  assert.match(tracking, /TRACKING_CONTACT_CONFIG\.lineUrl/);
+  assert.match(tracking, /TRACKING_CONTACT_CONFIG\.email/);
+  assert.match(tracking, /status-cancel-actor/);
+});
+
+test("admin dashboard uses real production and storefront queues with server-side order filters", () => {
+  const adminPage = read("admin.html");
+  const adminScript = read("app-core.js");
+  const adminOrders = read("supabase/functions/admin-orders/index.ts");
+  const productionFunction = read("supabase/functions/production-planner/index.ts");
+  assert.match(adminPage, /PRODUCTION SYSTEM/);
+  assert.match(adminPage, /STOREFRONT &amp; CUSTOMER/);
+  assert.match(adminScript, /action: 'dashboard_counts'/);
+  assert.match(adminScript, /action: 'dashboard_counts'/);
+  assert.match(adminScript, /status_filter: statusFilter/);
+  assert.match(adminScript, /openAdminOrderQueue/);
+  assert.match(adminScript, /openAdminRecoveryQueue/);
+  assert.match(adminOrders, /status_filter/);
+  assert.match(adminOrders, /payment_review_count/);
+  assert.match(productionFunction, /pending_replacement_plans: value\(10\)/);
+  assert.match(productionFunction, /pending_stock_decisions/);
+});
+
+test("cancellation actor, reason, and timestamp are available in tracking, admin detail, order list, and production alerts", () => {
+  const tracking = read("status.html");
+  const adminScript = read("app-core.js");
+  const orderStatus = read("supabase/functions/get-order-status/index.ts");
+  const adminDetail = read("supabase/functions/admin-order-detail/index.ts");
+  const adminOrders = read("supabase/functions/admin-orders/index.ts");
+  const productionFunction = read("supabase/functions/production-planner/index.ts");
+  assert.match(orderStatus, /cancellation_actor/);
+  assert.match(adminDetail, /cancellation_actor/);
+  assert.match(adminOrders, /cancellation_reason/);
+  assert.match(adminScript, /ยกเลิกโดย \$\{actorLabel\}/);
+  assert.match(tracking, /ยกเลิกโดยลูกค้า/);
+  assert.match(productionFunction, /cancellation_reason: cancellation\?\.note/);
 });
