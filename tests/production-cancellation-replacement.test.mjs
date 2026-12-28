@@ -58,7 +58,7 @@ test("completed workpieces require explicit retain/discard decisions and legacy 
 });
 
 test("started workpieces from canceled orders remain explicitly labeled as work that must finish", () => {
-  assert.match(plannerPage, /งานคงค้างจากออเดอร์ที่ยกเลิก · ต้องทำให้เสร็จ/);
+  assert.match(plannerPage, /งานคงค้างจากออเดอร์ที่ยกเลิกโดย.*· ต้องทำให้เสร็จ/);
   assert.match(plannerPage, /sourceProductionOrder\?\.customer_order_status === "canceled"/);
   assert.match(plannerPage, /canceledEntry\?'<span class="note">ยกเลิกตามออเดอร์ · ไม่อยู่ในคิวผลิต<\/span>'/);
 });
