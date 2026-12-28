@@ -147,6 +147,7 @@ export default {
             status,
             note,
             image_url,
+            cancellation_actor,
             is_customer_visible,
             created_at
           `)
