@@ -1799,7 +1799,7 @@ function ppRenderReplacementPlans(plans, workpieces = []) {
     const stockRows = stockItems.map(item => {
       const color = ppColorName(item.color) || item.color || "ไม่ระบุสี";
       const status = item.status === "created" ? "สร้าง Batch แล้ว" : item.status === "dismissed" ? "ไม่ผลิต" : item.status === "blocked" ? "ติดเงื่อนไข" : "รออนุมัติ";
-      return '<div class="pp-replacement-stock-row"><span><strong>'+ppEscape(item.product_slug||"-")+'</strong> · '+ppEscape(item.size||"-")+' · '+ppEscape(color)+'</span><span>'+ppEscape(item.quantity_to_produce||0)+' ชิ้น · '+ppEscape(item.estimated_minutes||0)+' นาที</span><small>'+ppEscape(status)+(item.production_stock_batch_id?' · Batch #'+ppEscape(item.production_stock_batch_id):'')+'</small></div>';
+      return '<div class="pp-replacement-stock-row"><span><strong>'+ppEscape(item.product_slug||"-")+'</strong> · '+ppEscape(item.size||"-")+' · '+ppEscape(color)+'</span><span>เสนอผลิต '+ppEscape(item.quantity_to_produce||0)+' ชิ้น</span><small>ยกเลิกเดิม '+ppEscape(item.canceled_quantity||0)+' · สต็อกพร้อมขาย '+ppEscape(item.stock_available||0)+' · มีแผนผลิตแล้ว '+ppEscape(item.stock_already_planned||0)+' · '+ppEscape(item.estimated_minutes||0)+' นาที · '+ppEscape(status)+(item.production_stock_batch_id?' · Batch #'+ppEscape(item.production_stock_batch_id):'')+'</small></div>';
     }).join("");
     const decisionRows = decisionPieces.map(piece => {
       const color = ppColorName(piece.color) || piece.color || "ไม่ระบุสี";
