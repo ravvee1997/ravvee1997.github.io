@@ -950,7 +950,7 @@ Deno.serve(async (req) => {
       if (fromDate > toDate) {
         return json({ success: false, error: "invalid_dashboard_date_range" }, 400);
       }
-      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, replacementPlans] = await Promise.all([
+      const [orders, tasks, entries, sessions, calendar, overtimeLogs, workpieces, qualityChecks, stockBatches, productionSettings, finishedStock, flowerCatalog, flowerImages, stockIntakeLogs, replacementPlans, productionAlerts] = await Promise.all([
         admin.from("production_orders").select("*").order("created_at", { ascending: false }).limit(500),
         admin.from("production_tasks").select("*").order("created_at", { ascending: false }).limit(1000),
         admin.from("production_schedule_entries").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(2000),
