@@ -44,10 +44,10 @@ test("All shop and operations pages retain accessible focus while admin operatio
   assert.match(shop, /ravvee-accessible-store-theme/);
   assert.match(admin, /ravvee-admin-readable-theme/);
   assert.match(admin, /color-scheme:dark/);
-  assert.match(admin, /background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(admin, /--admin-surface:#20272e/);
   assert.match(planner, /ravvee-production-readable-theme/);
   assert.match(planner, /color-scheme:dark/);
-  assert.match(planner, /background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(planner, /--pp-bg:#11161b/);\n  assert.match(planner, /--pp-exp:#f2c94c/);
   assert.match(tracking, /ravvee-tracking-readable-theme/);
   for (const page of [shop, admin, planner, tracking]) {
     assert.match(page, /outline:3px solid #79bce8/);
