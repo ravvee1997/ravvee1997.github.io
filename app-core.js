@@ -96,7 +96,8 @@ async function loadAdminOrders(section = 'active') {
       const card = document.createElement('div');
 
       card.style.cssText = `
-        background: #fff;
+        background: #fffdfb;
+        color: #332a25;
         border: 1px solid #eadfd8;
         border-radius: 12px;
         padding: 16px;
@@ -104,6 +105,7 @@ async function loadAdminOrders(section = 'active') {
       `;
 
       const number = document.createElement('strong');
+      number.style.cssText = 'display:block;color:#332a25;font-weight:700;overflow-wrap:anywhere;';
       number.textContent = order.order_number || '-';
 
       const customer = document.createElement('p');
