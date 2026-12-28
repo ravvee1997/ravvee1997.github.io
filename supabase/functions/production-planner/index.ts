@@ -874,6 +874,39 @@ Deno.serve(async (req) => {
       return json({ success: data?.success === true, data });
     }
 
+    if (action === "apply_replacement_plan") {
+      const planId = Number(body?.plan_id);
+      const applyCustomer = body?.apply_customer === true;
+      const applyStock = body?.apply_stock === true;
+      if (!Number.isSafeInteger(planId) || planId <= 0 || (!applyCustomer && !applyStock)) {
+        return json({ success: false, error: "invalid_replacement_plan_request" }, 400);
+      }
+      const { data, error } = await admin.rpc("apply_production_replacement_plan", {
+        p_plan_id: planId,
+        p_apply_customer: applyCustomer,
+        p_apply_stock: applyStock,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 409);
+      return json({ success: data?.success === true, data });
+    }
+
+    if (action === "decide_canceled_workpiece_stock") {
+      const workpieceId = Number(body?.workpiece_id);
+      const decision = String(body?.decision || "");
+      const note = body?.note == null ? null : String(body.note).slice(0, 1000);
+      if (!Number.isSafeInteger(workpieceId) || workpieceId <= 0 ||
+          !["retain", "discard"].includes(decision)) {
+        return json({ success: false, error: "invalid_canceled_workpiece_stock_decision" }, 400);
+      }
+      const { data, error } = await admin.rpc("decide_production_workpiece_stock", {
+        p_workpiece_id: workpieceId,
+        p_decision: decision,
+        p_note: note,
+      });
+      if (error) return json({ success: false, error: error.message, code: error.code }, 409);
+      return json({ success: data?.success === true, data });
+    }
+
     if (action === "notification_badge") {
       const since = new Date(Date.now() - 90 * 86400000).toISOString();
       const { data, error } = await admin.rpc("get_owner_notification_unread_count", { p_since: since });
