@@ -3017,7 +3017,7 @@ async function loadAdminDashboardSummary() {
     const [activeResult, historyResult, recoveryResult, queueResult, productionResult] = await Promise.all([
       supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'active' } }),
       supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'history' } }),
-      supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} }),
+      supabaseClient.functions.invoke('admin-tracking-recovery', { body: { action: 'dashboard_counts' } }),
       supabaseClient.functions.invoke('admin-orders', { body: { action: 'dashboard_counts' } }),
       supabaseClient.functions.invoke('production-planner', { body: { action: 'dashboard_counts' } })
     ]);
@@ -3028,10 +3028,9 @@ async function loadAdminDashboardSummary() {
 
     const activeOrders=activeResult.data.orders||[];
     const historyOrders=historyResult.data.orders||[];
-    const requests=recoveryResult.data.requests||[];
     const statusCounts=queueResult.data.status_counts||{};
     const production=productionResult.data||{};
-    const actionableRecovery=requests.filter(item=>['pending','approved'].includes(item.status)).length;
+    const actionableRecovery=Number(recoveryResult.data.actionable_count||0);
 
     orderCount.textContent=Number(activeResult.data.total_count||activeOrders.length)+Number(historyResult.data.total_count||historyOrders.length);
     recoveryCount.textContent=actionableRecovery.toLocaleString('th-TH');
