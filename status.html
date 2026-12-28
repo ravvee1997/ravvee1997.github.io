@@ -3290,9 +3290,13 @@ function renderOrderTimeline(order, history) {
     const heading = document.createElement('strong');
     heading.textContent = 'หลักฐานการชำระเงินที่ส่งให้ร้าน';
     const status = document.createElement('p');
-    status.textContent = order.payment_submission.review_status === 'pending'
-      ? 'รอตรวจสอบจากทางร้าน · ยังไม่ถือว่ายืนยันการชำระเงิน'
-      : 'สถานะการตรวจสอบ: ' + order.payment_submission.review_status;
+    const paymentReviewLabels = {
+      pending: 'รอตรวจสอบจากทางร้าน · ยังไม่ถือว่ายืนยันการชำระเงิน',
+      approved: 'ร้านตรวจสอบและยืนยันการชำระเงินแล้ว',
+      rejected: 'หลักฐานไม่ผ่านการตรวจสอบ · สามารถส่งใหม่หรือติดต่อร้านได้'
+    };
+    status.textContent = paymentReviewLabels[order.payment_submission.review_status] ||
+      'สถานะการตรวจสอบ: ' + order.payment_submission.review_status;
     const link = document.createElement('a');
     link.href = order.payment_submission.slip_url;
     link.target = '_blank';
