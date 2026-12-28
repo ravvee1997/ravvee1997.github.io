@@ -52,8 +52,12 @@ async function loadAdminOrders(section = 'active', statusFilter = '') {
   const search = searchInput.value.trim();
   statusFilter = statusFilter || window.adminOrderStatusFilter || '';
 
+  const queueLabels = {
+    payment_review: 'รอตรวจหลักฐานการชำระเงิน',
+    amendment_review: 'รออนุมัติคำขอแก้ไขออเดอร์'
+  };
   statusBox.textContent = statusFilter
-    ? 'กำลังโหลดคิว: ' + (statusFilter === 'payment_review' ? 'รอตรวจหลักฐานการชำระเงิน' : statusFilter)
+    ? 'กำลังโหลดคิว: ' + (queueLabels[statusFilter] || statusFilter)
     : isHistory
     ? 'กำลังโหลดประวัติคำสั่งซื้อ...'
     : 'กำลังโหลดรายการคำสั่งซื้อ...';
