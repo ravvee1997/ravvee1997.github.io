@@ -172,6 +172,7 @@ Deno.serve(async (req) => {
         admin.from("production_rework_cases").select("id", { count: "exact", head: true }).in("status", ["planned", "in_progress", "awaiting_recheck", "failed_recheck"]),
         admin.from("production_workpieces").select("id", { count: "exact", head: true }).eq("stock_decision_status", "pending_owner_decision"),
         admin.from("production_schedule_changes").select("id", { count: "exact", head: true }).eq("request_status", "pending").eq("change_type", "due_date_change"),
+        admin.from("production_replacement_plans").select("id", { count: "exact", head: true }).in("status", ["pending_review", "partially_applied"]),
       ]);
       const failed = queries.find((result: any) => result.error);
       if (failed?.error) return json({ success: false, error: failed.error.message }, 400);
@@ -189,6 +190,7 @@ Deno.serve(async (req) => {
           open_rework_cases: value(7),
           pending_stock_decisions: value(8),
           pending_schedule_changes: value(9),
+          pending_replacement_plans: value(10),
         },
       });
     }
@@ -888,77 +890,6 @@ Deno.serve(async (req) => {
       });
       if (error) return json({ success: false, error: error.message, code: error.code }, 409);
       return json({ success: data?.success === true, data });
-    }
-
-    if (action === "decide_canceled_workpiece_stock") {
-      const workpieceId = Number(body?.workpiece_id);
-      const decision = String(body?.decision || "");
-      const note = body?.note == null ? null : String(body.note).slice(0, 1000);
-      if (!Number.isSafeInteger(workpieceId) || workpieceId <= 0 ||
-          !["retain", "discard"].includes(decision)) {
-        return json({ success: false, error: "invalid_canceled_workpiece_stock_decision" }, 400);
-      }
-      const { data, error } = await admin.rpc("decide_production_workpiece_stock", {
-        p_workpiece_id: workpieceId,
-        p_decision: decision,
-        p_note: note,
-      });
-      if (error) return json({ success: false, error: error.message, code: error.code }, 409);
-      return json({ success: data?.success === true, data });
-    }
-
-    if (action === "actionable_counts") {
-      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
-      const results = await Promise.all([
-        admin.from("production_schedule_entries")
-          .select("id", { count: "exact", head: true })
-          .eq("entry_type", "production")
-          .in("entry_status", ["planned", "in_progress"])
-          .lte("work_date", today),
-        admin.from("production_work_sessions")
-          .select("id", { count: "exact", head: true })
-          .is("ended_at", null),
-        admin.from("production_workpieces")
-          .select("id", { count: "exact", head: true })
-          .eq("workpiece_status", "completed")
-          .in("qc_status", ["not_checked", "rework"]),
-        admin.from("production_material_readiness_checks")
-          .select("id", { count: "exact", head: true })
-          .in("status", ["pending", "blocked"]),
-        admin.from("production_workpieces")
-          .select("id", { count: "exact", head: true })
-          .eq("stock_decision_status", "pending_owner_decision"),
-        admin.from("production_stock_batches")
-          .select("id", { count: "exact", head: true })
-          .in("status", ["pending", "planned", "in_progress"]),
-        admin.from("production_alerts")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "open"),
-        admin.from("production_replacement_plans")
-          .select("id", { count: "exact", head: true })
-          .in("status", ["pending_review", "partially_applied"]),
-        admin.from("production_rework_cases")
-          .select("id", { count: "exact", head: true })
-          .in("status", ["planned", "in_progress", "awaiting_recheck"]),
-      ]);
-      const failed = results.find((result) => result.error);
-      if (failed?.error) throw failed.error;
-      const [dueTasks, activeTimers, qcWaiting, materialChecks, stockDecisions,
-        stockBatches, openAlerts, replacementPlans, openRework] = results;
-      return json({
-        success: true,
-        counts: {
-          due_tasks: Number(dueTasks.count || 0),
-          active_timers: Number(activeTimers.count || 0),
-          qc_waiting: Number(qcWaiting.count || 0),
-          material_checks: Number(materialChecks.count || 0),
-          stock_decisions: Number(stockDecisions.count || 0),
-          stock_batches: Number(stockBatches.count || 0),
-          open_alerts: Number(openAlerts.count || 0),
-          replacement_plans: Number(replacementPlans.count || 0),
-          open_rework: Number(openRework.count || 0),
-        },
-      });
     }
 
     if (action === "notification_badge") {
