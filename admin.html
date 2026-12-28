@@ -2901,6 +2901,37 @@ html[data-page="admin"] .admin-quick-menu .admin-menu-close{flex:0 0 auto;min-wi
     <p id="admin-inventory-quest-note" class="note">ภารกิจเสริม · ไม่เปลี่ยนคิวผลิตหรือกำหนดส่งอัตโนมัติ</p>
     <a class="admin-inventory-quest-link" href="production-planner.html#material-readiness">เปิด Inventory Quest ↗</a>
   </article>
+
+<section id="admin-actionable-alerts" class="admin-actionable-alerts" aria-label="คิวงานที่ต้องดำเนินการ">
+  <article class="admin-action-widget">
+    <header><span aria-hidden="true">⚙️</span><div><h2>Production System</h2><p>งานผลิต · Timer · QC · วัสดุ · สต็อก · ปัญหาการผลิต</p></div></header>
+    <div class="admin-action-count-grid">
+      <button type="button" onclick="openProductionQueue('pp-schedule-details')"><span>งานผลิตคงเหลือ</span><strong id="admin-production-tasks">—</strong></button>
+      <button type="button" onclick="openProductionQueue('pp-active-timer-section')"><span>Timer กำลังทำงาน</span><strong id="admin-production-timers">—</strong></button>
+      <button type="button" onclick="openProductionQueue('pp-schedule-details')"><span>รอตรวจ QC</span><strong id="admin-production-qc">—</strong></button>
+      <button type="button" onclick="openProductionQueue('material-readiness')"><span>ตรวจวัสดุ</span><strong id="admin-production-materials">—</strong></button>
+      <button type="button" onclick="openProductionQueue('pp-stock-section')"><span>แผนผลิตสต็อก</span><strong id="admin-production-stock">—</strong></button>
+      <button type="button" onclick="openProductionQueue('pp-schedule-details')"><span>ปัญหาการผลิต</span><strong id="admin-production-alerts">—</strong></button>
+      <button type="button" onclick="openProductionQueue('pp-schedule-details')"><span>งานแก้ไข / Rework</span><strong id="admin-production-rework">—</strong></button>
+    </div>
+    <p class="admin-action-widget-note">นับจากงานและรายการที่ยังต้องจัดการจริง ไม่ใช่จำนวนแจ้งเตือนที่ยังไม่ได้อ่าน</p>
+  </article>
+  <article class="admin-action-widget">
+    <header><span aria-hidden="true">🛍️</span><div><h2>Storefront & Customer</h2><p>ออเดอร์ · การชำระเงิน · จัดส่ง · คำขอลูกค้า</p></div></header>
+    <div class="admin-action-count-grid">
+      <button type="button" onclick="openAdminOrderQueue('pending')"><span>รอยืนยันออเดอร์</span><strong id="admin-queue-pending">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('awaiting_payment')"><span>รอชำระเงิน</span><strong id="admin-queue-awaiting-payment">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('payment_review')"><span>รอตรวจสลิป</span><strong id="admin-queue-payment-review">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('payment_confirmed')"><span>ยืนยันชำระแล้ว</span><strong id="admin-queue-payment-confirmed">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('preparing')"><span>กำลังผลิต</span><strong id="admin-queue-preparing">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('quality_check')"><span>รอตรวจคุณภาพ</span><strong id="admin-queue-quality">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('packed')"><span>พร้อมจัดส่ง</span><strong id="admin-queue-packed">—</strong></button>
+      <button type="button" onclick="openAdminOrderQueue('shipped')"><span>จัดส่งแล้ว</span><strong id="admin-queue-shipped">—</strong></button>
+      <button type="button" onclick="openAdminRecoveryQueue()"><span>คำขอติดต่อ / กู้คืน</span><strong id="admin-queue-recovery">—</strong></button>
+    </div>
+    <p class="admin-action-widget-note">ตัวเลขแสดงสถานะที่ยังต้องติดตาม การเปิดดูแจ้งเตือนไม่ทำให้คิวงานหายไป</p>
+  </article>
+</section>
 </div>
 <!-- ADMIN NAVIGATION -->
 <nav id="admin-navigation" class="admin-quick-menu" aria-label="เมนูจัดการร้าน">
@@ -3953,6 +3984,24 @@ html[data-page="admin"] #upload-area .admin-order-list-card{background:#fffdfb!i
 html[data-page="admin"] #upload-area .admin-order-list-card strong{color:#252d36!important;opacity:1!important}
 html[data-page="admin"] #upload-area .admin-order-list-card p{color:#303744!important;opacity:1!important}
 html[data-page="admin"] #upload-area .admin-order-list-card small{color:#68717d!important;opacity:1!important}
+</style>
+
+
+<style id="admin-actionable-dashboard-styles">
+.admin-actionable-alerts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0 24px}
+.admin-action-widget{min-width:0;padding:18px;border:1px solid #3b4652;border-radius:14px;background:#202832;color:#eef2f6}
+.admin-action-widget>header{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.admin-action-widget>header>span{font-size:22px}
+.admin-action-widget h2{margin:0;color:#f4f6f8;font-size:16px}
+.admin-action-widget header p{margin:4px 0 0;color:#aeb9c5;font-size:12px}
+.admin-action-count-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-action-count-grid button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:10px 12px;border:1px solid #465363;border-radius:9px;background:#293541;color:#dce4eb;text-align:left;cursor:pointer}
+.admin-action-count-grid button:hover{background:#344454;border-color:#778b9e}
+.admin-action-count-grid button span{font-size:12px;line-height:1.45}
+.admin-action-count-grid button strong{flex:0 0 auto;color:#fff;font-size:17px;font-variant-numeric:tabular-nums}
+.admin-action-widget-note{margin:12px 0 0;color:#aeb9c5;font-size:11px;line-height:1.5}
+@media(max-width:900px){.admin-actionable-alerts{grid-template-columns:1fr}}
+@media(max-width:420px){.admin-action-widget{padding:13px}.admin-action-count-grid{grid-template-columns:1fr}.admin-action-count-grid button{padding:9px 10px}}
 </style>
 
 </body>
