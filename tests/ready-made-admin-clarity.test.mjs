@@ -40,8 +40,12 @@ test("All shop and operations pages retain accessible focus while admin operatio
   const planner = read("production-planner.html");
   const tracking = read("status.html");
   assert.match(shop, /ravvee-accessible-store-theme/);
-  assert.match(admin, /ravvee-admin-readable-theme/);\n  assert.match(admin, /color-scheme:dark/);\n  assert.match(admin, /background:#211a16!important;color:#f0e9e2!important/);
-  assert.match(planner, /ravvee-production-readable-theme/);\n  assert.match(planner, /color-scheme:dark/);\n  assert.match(planner, /background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(admin, /ravvee-admin-readable-theme/);
+  assert.match(admin, /color-scheme:dark/);
+  assert.match(admin, /background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(planner, /ravvee-production-readable-theme/);
+  assert.match(planner, /color-scheme:dark/);
+  assert.match(planner, /background:#211a16!important;color:#f0e9e2!important/);
   assert.match(tracking, /ravvee-tracking-readable-theme/);
   for (const page of [shop, admin, planner, tracking]) {
     assert.match(page, /outline:3px solid #79bce8/);
