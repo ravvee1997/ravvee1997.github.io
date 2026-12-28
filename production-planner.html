@@ -1958,6 +1958,9 @@ function renderProductionPlanner() {
     const pieceTasks = tasks.filter(t => String(t.workpiece_id) === String(w.id));
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
     const meta = workpieceStatusMeta(w);
+    const sourceProductionOrder = orders.find(order => Number(order.id) === Number(w.production_order_id));
+    const cancellationOriginNote = sourceProductionOrder?.customer_order_status === "canceled" && ["in_progress","completed"].includes(w.workpiece_status)
+      ? '<small class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิก · ต้องทำให้เสร็จ</small>' : '';
     const qcHistory = window.RavveeProductionQuality?.buildQualityHistory(w.id, d.production_workpiece_quality_checks || []) || [];
     const qcHistoryHtml = qcHistory.length
       ? '<details class="pp-qc-history"><summary>ประวัติ QC ' + qcHistory.length + ' ครั้ง</summary><ol>' +
@@ -2020,7 +2023,7 @@ function renderProductionPlanner() {
             : '';
     return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
       imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
-      '<small>' + ppEscape(source) + '</small>' + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
+      '<small>' + ppEscape(source) + '</small>' + cancellationOriginNote + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
       '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
       bouquetComponentSummary + productSetComponentSummary + qcHistoryHtml + reworkHistoryHtml + actions + reworkButton + '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
