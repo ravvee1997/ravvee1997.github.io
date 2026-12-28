@@ -2879,6 +2879,8 @@ saveStatusButton.addEventListener('click', async () => {
 
 function showOrderPage(page) {
 
+  if (!window.adminQueueOpening) window.adminOrderStatusFilter = '';
+
   const activePage = document.getElementById('active-orders-page');
   const historyPage = document.getElementById('order-history-page');
 
@@ -3068,7 +3070,12 @@ async function loadAdminDashboardSummary() {
 
 async function openAdminOrderQueue(statusFilter) {
   window.adminOrderStatusFilter = statusFilter || '';
-  await showAdminSection('order-admin');
+  window.adminQueueOpening = true;
+  try {
+    await showAdminSection('order-admin');
+  } finally {
+    window.adminQueueOpening = false;
+  }
   await loadAdminOrders('active', window.adminOrderStatusFilter);
 }
 
