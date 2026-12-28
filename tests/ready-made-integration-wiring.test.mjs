@@ -85,7 +85,7 @@ test("bouquet retail price and component time reuse existing flower records", ()
   assert.ok(appCore.includes("Number(size.price)"));
   assert.ok(appCore.includes("readyMadeProductionCatalog"));
   assert.ok(appCore.includes("standard_minutes"));
-  assert.ok(adminPage.includes('id="ready-made-price" type="number" min="0" step="0.01" readonly'));
+  assert.ok(adminPage.includes('id="ready-made-price" type="number" min="0" step="0.01" oninput="markReadyMadePriceManual()" required'));
   assert.ok(pricingMigration.includes("SUM(r.quantity * (sz.value->>'price')::numeric)"));
   assert.ok(pricingMigration.includes("sync_ready_made_bouquet_prices_from_flower"));
 });
