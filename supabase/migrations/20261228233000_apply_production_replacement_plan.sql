@@ -70,12 +70,21 @@ BEGIN
       JOIN public.orders o ON o.id = po.order_id
       WHERE po.id = ANY(COALESCE(v_plan.customer_replan_order_ids, ARRAY[]::bigint[]))
         AND po.production_kind = 'customer'
-        AND o.status IN ('confirmed', 'payment_confirmed', 'preparing')
+        AND o.status IN ('payment_confirmed', 'preparing')
+        AND po.production_status IN ('pending', 'planned', 'in_progress')
         AND NOT EXISTS (
           SELECT 1
           FROM public.production_schedule_entries e
           WHERE e.production_order_id = po.id
             AND e.entry_status IN ('planned', 'in_progress', 'completed')
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM public.production_tasks t
+          WHERE t.production_order_id = po.id AND t.task_status <> 'pending'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM public.production_workpieces w
+          WHERE w.production_order_id = po.id AND w.workpiece_status <> 'pending'
         )
       ORDER BY po.due_date NULLS LAST, po.created_at, po.id
     LOOP
@@ -105,11 +114,40 @@ BEGIN
 
     IF cardinality(v_customer_ids) = 0
        AND cardinality(COALESCE(v_plan.customer_replan_order_ids, ARRAY[]::bigint[])) > 0 THEN
-      v_customer_status := 'failed';
-      v_customer_results := jsonb_build_object(
-        'reason', 'no_eligible_customer_orders',
-        'note', 'ออเดอร์ที่รอจัดตารางอาจยังไม่ยืนยันหรือมีตารางแล้ว'
-      );
+      IF EXISTS (
+        SELECT 1
+        FROM public.production_orders po
+        JOIN public.orders o ON o.id = po.order_id
+        WHERE po.id = ANY(COALESCE(v_plan.customer_replan_order_ids, ARRAY[]::bigint[]))
+          AND o.status IN ('payment_confirmed', 'preparing')
+          AND (
+            EXISTS (
+              SELECT 1 FROM public.production_schedule_entries e
+              WHERE e.production_order_id = po.id
+                AND e.entry_status IN ('planned', 'in_progress', 'completed')
+            )
+            OR EXISTS (
+              SELECT 1 FROM public.production_tasks t
+              WHERE t.production_order_id = po.id AND t.task_status <> 'pending'
+            )
+            OR EXISTS (
+              SELECT 1 FROM public.production_workpieces w
+              WHERE w.production_order_id = po.id AND w.workpiece_status <> 'pending'
+            )
+          )
+      ) THEN
+        v_customer_status := 'completed';
+        v_customer_results := jsonb_build_object(
+          'reason', 'already_scheduled_or_started',
+          'note', 'ออเดอร์ที่ยังต้องผลิตมีตารางหรือเริ่มทำงานแล้ว จึงไม่สร้างงานซ้ำ'
+        );
+      ELSE
+        v_customer_status := 'failed';
+        v_customer_results := jsonb_build_object(
+          'reason', 'no_eligible_customer_orders',
+          'note', 'ออเดอร์ที่รอจัดตารางอาจยังไม่ยืนยันการชำระเงิน'
+        );
+      END IF;
     ELSE
       FOREACH v_customer_id IN ARRAY v_customer_ids LOOP
         v_booking := public.book_production_schedule(v_customer_id);
@@ -141,7 +179,29 @@ BEGIN
       FROM jsonb_array_elements(COALESCE(v_plan.stock_recommendations, '[]'::jsonb))
     LOOP
       IF v_recommendation->>'status' = 'proposed'
+         AND COALESCE(v_recommendation->>'source_kind', 'customer') = 'customer'
          AND COALESCE((v_recommendation->>'quantity_to_produce')::integer, 0) > 0 THEN
+        IF NOT EXISTS (
+          SELECT 1
+          FROM public.flowers f
+          WHERE f.slug = v_recommendation->>'product_slug'
+            AND f.is_active = true
+            AND f.colors ? (v_recommendation->>'color')
+            AND EXISTS (
+              SELECT 1
+              FROM jsonb_array_elements(COALESCE(f.sizes, '[]'::jsonb)) AS size_option
+              WHERE size_option->>'name' = v_recommendation->>'size'
+            )
+        ) OR NOT EXISTS (
+          SELECT 1
+          FROM public.production_settings ps
+          WHERE ps.product_slug = v_recommendation->>'product_slug'
+            AND ps.size = v_recommendation->>'size'
+            AND ps.is_active = true
+        ) THEN
+          RAISE EXCEPTION 'replacement_product_configuration_changed';
+        END IF;
+
         v_stock_result := public.create_production_stock_batch(
           v_recommendation->>'product_slug',
           v_recommendation->>'size',
