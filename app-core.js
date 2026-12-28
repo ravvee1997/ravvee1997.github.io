@@ -3036,88 +3036,92 @@ async function loadAdminDashboardSummary() {
 
   orderCount.textContent = '…';
   recoveryCount.textContent = '…';
+
   try {
-    const [activeResult, historyResult, recoveryResult] = await Promise.all([
+    const [activeResult, historyResult] = await Promise.all([
       supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'active' } }),
-      supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'history' } }),
-      supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} })
+      supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'history' } })
     ]);
-    [activeResult, historyResult, recoveryResult].forEach(({data,error}) => {
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || 'โหลดข้อมูลสรุปไม่สำเร็จ');
-    });
-
-    const activeOrders = activeResult.data.orders || [];
-    const historyOrders = historyResult.data.orders || [];
-    const requests = recoveryResult.data.requests || [];
-    const activeCount = Number(activeResult.data.total_count ?? activeOrders.length);
-    const historyCount = Number(historyResult.data.total_count ?? historyOrders.length);
-    const recoveryTotal = Number(recoveryResult.data.total_count ?? requests.length);
+    if (activeResult.error) throw activeResult.error;
+    if (historyResult.error) throw historyResult.error;
+    if (!activeResult.data?.success || !historyResult.data?.success) {
+      throw new Error('โหลดจำนวนคำสั่งซื้อไม่สำเร็จ');
+    }
+    const activeCount = Number(activeResult.data.total_count ?? (activeResult.data.orders || []).length);
+    const historyCount = Number(historyResult.data.total_count ?? (historyResult.data.orders || []).length);
     orderCount.textContent = (activeCount + historyCount).toLocaleString('th-TH');
-    recoveryCount.textContent = recoveryTotal.toLocaleString('th-TH');
-
-    const recoveryPending = requests.filter(request =>
-      ['pending', 'awaiting_review'].includes(String(request.status || '').toLowerCase())
-    ).length;
-    setCount('admin-queue-recovery', recoveryPending);
-
-    const customerCountIds = [
-      'admin-queue-pending','admin-queue-confirmed','admin-queue-awaiting-payment',
-      'admin-queue-payment-review','admin-queue-payment-confirmed','admin-queue-preparing',
-      'admin-queue-quality-check','admin-queue-packed','admin-queue-shipped','admin-queue-amendments'
-    ];
-    try {
-      const { data, error } = await supabaseClient.functions.invoke('admin-orders', {
-        body: { action: 'dashboard_counts' }
-      });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || 'โหลดคิวคำสั่งซื้อไม่สำเร็จ');
-      const counts = data.status_counts || {};
-      setCount('admin-queue-pending', counts.pending);
-      setCount('admin-queue-confirmed', counts.confirmed);
-      setCount('admin-queue-awaiting-payment', counts.awaiting_payment);
-      setCount('admin-queue-payment-review', data.payment_review_count);
-      setCount('admin-queue-payment-confirmed', counts.payment_confirmed);
-      setCount('admin-queue-preparing', counts.preparing);
-      setCount('admin-queue-quality-check', counts.quality_check);
-      setCount('admin-queue-packed', counts.packed);
-      setCount('admin-queue-shipped', counts.shipped);
-      setCount('admin-queue-amendments', data.amendment_review_count);
-    } catch (queueError) {
-      console.warn('โหลดคิวคำสั่งซื้อไม่สำเร็จ:', queueError);
-      setUnavailable(customerCountIds);
-    }
-
-    const productionCountIds = [
-      'admin-prod-due','admin-prod-timers','admin-prod-qc','admin-prod-materials',
-      'admin-prod-stock-decisions','admin-prod-stock-batches','admin-prod-rework',
-      'admin-prod-replacements','admin-prod-issues','admin-prod-schedule-changes'
-    ];
-    try {
-      const { data, error } = await supabaseClient.functions.invoke('production-planner', {
-        body: { action: 'dashboard_counts' }
-      });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'โหลดคิวการผลิตไม่สำเร็จ');
-      const counts = data.data || {};
-      setCount('admin-prod-due', counts.active_tasks);
-      setCount('admin-prod-timers', counts.active_timers);
-      setCount('admin-prod-qc', counts.pending_quality_checks);
-      setCount('admin-prod-materials', Number(counts.material_checks_pending || 0) + Number(counts.material_checks_blocked || 0));
-      setCount('admin-prod-stock-decisions', counts.pending_stock_decisions);
-      setCount('admin-prod-stock-batches', counts.stock_batches_active);
-      setCount('admin-prod-rework', counts.open_rework_cases);
-      setCount('admin-prod-replacements', counts.pending_replacement_plans);
-      setCount('admin-prod-issues', counts.open_production_alerts);
-      setCount('admin-prod-schedule-changes', counts.pending_schedule_changes);
-    } catch (productionError) {
-      console.warn('โหลดคิวการผลิตไม่สำเร็จ:', productionError);
-      setUnavailable(productionCountIds);
-    }
   } catch (error) {
-    console.warn('โหลดภาพรวม Dashboard ไม่สำเร็จ:', error);
+    console.warn('โหลดจำนวนคำสั่งซื้อไม่สำเร็จ:', error);
     orderCount.textContent = '—';
+  }
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || 'โหลดคำขอกู้คืนไม่สำเร็จ');
+    const requests = data.requests || [];
+    recoveryCount.textContent = Number(data.total_count ?? requests.length).toLocaleString('th-TH');
+    setCount('admin-queue-recovery', requests.filter(request =>
+      String(request.status || '').toLowerCase() === 'pending'
+    ).length);
+  } catch (error) {
+    console.warn('โหลดคำขอกู้คืนไม่สำเร็จ:', error);
     recoveryCount.textContent = '—';
+    setUnavailable(['admin-queue-recovery']);
+  }
+
+  const customerCountIds = [
+    'admin-queue-pending','admin-queue-confirmed','admin-queue-awaiting-payment',
+    'admin-queue-payment-review','admin-queue-payment-confirmed','admin-queue-preparing',
+    'admin-queue-quality-check','admin-queue-packed','admin-queue-shipped','admin-queue-amendments'
+  ];
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('admin-orders', {
+      body: { action: 'dashboard_counts' }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || 'โหลดคิวคำสั่งซื้อไม่สำเร็จ');
+    const counts = data.status_counts || {};
+    setCount('admin-queue-pending', counts.pending);
+    setCount('admin-queue-confirmed', counts.confirmed);
+    setCount('admin-queue-awaiting-payment', counts.awaiting_payment);
+    setCount('admin-queue-payment-review', data.payment_review_count);
+    setCount('admin-queue-payment-confirmed', counts.payment_confirmed);
+    setCount('admin-queue-preparing', counts.preparing);
+    setCount('admin-queue-quality-check', counts.quality_check);
+    setCount('admin-queue-packed', counts.packed);
+    setCount('admin-queue-shipped', counts.shipped);
+    setCount('admin-queue-amendments', data.amendment_review_count);
+  } catch (error) {
+    console.warn('โหลดคิวคำสั่งซื้อไม่สำเร็จ:', error);
+    setUnavailable(customerCountIds);
+  }
+
+  const productionCountIds = [
+    'admin-prod-due','admin-prod-timers','admin-prod-qc','admin-prod-materials',
+    'admin-prod-stock-decisions','admin-prod-stock-batches','admin-prod-rework',
+    'admin-prod-replacements','admin-prod-issues','admin-prod-schedule-changes'
+  ];
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('production-planner', {
+      body: { action: 'dashboard_counts' }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || 'โหลดคิวการผลิตไม่สำเร็จ');
+    const counts = data.data || {};
+    setCount('admin-prod-due', counts.active_tasks);
+    setCount('admin-prod-timers', counts.active_timers);
+    setCount('admin-prod-qc', counts.pending_quality_checks);
+    setCount('admin-prod-materials', Number(counts.material_checks_pending || 0) + Number(counts.material_checks_blocked || 0));
+    setCount('admin-prod-stock-decisions', counts.pending_stock_decisions);
+    setCount('admin-prod-stock-batches', counts.stock_batches_active);
+    setCount('admin-prod-rework', counts.open_rework_cases);
+    setCount('admin-prod-replacements', counts.pending_replacement_plans);
+    setCount('admin-prod-issues', counts.open_production_alerts);
+    setCount('admin-prod-schedule-changes', counts.pending_schedule_changes);
+  } catch (error) {
+    console.warn('โหลดคิวการผลิตไม่สำเร็จ:', error);
+    setUnavailable(productionCountIds);
   }
 }
 // ===== END ADMIN QUICK MENU =====
