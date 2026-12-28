@@ -1330,7 +1330,14 @@ async function ppApplyReplacementPlan(planId,applyCustomer,applyStock){
   const {data,error}=await supabaseClient.functions.invoke("production-planner",{body:{action:"apply_replacement_plan",plan_id:planId,apply_customer:applyCustomer,apply_stock:applyStock}});
   if(error)throw error;
   if(!data?.success)throw new Error(data?.data?.reason||data?.error||"ไม่สามารถอนุมัติแผนได้");
-  alert("บันทึกการอนุมัติแผนทดแทนแล้วค่ะ");
+  const result=data.data||{};
+  const customerNeedsRetry=applyCustomer&&result.customer_replan_status==="failed";
+  const stockNeedsScheduling=applyStock&&Array.isArray(result.stock_batches)&&result.stock_batches.some(batch=>batch.schedule_result?.success===false);
+  alert(customerNeedsRetry
+    ? "ยังจัดตารางออเดอร์ลูกค้าไม่ได้ค่ะ ระบบบันทึกเหตุผลไว้ในแผนแล้ว กรุณาตรวจสอบเงื่อนไขและลองใหม่ภายหลัง"
+    : stockNeedsScheduling
+      ? "สร้างคิวผลิตทดแทนเพื่อสต็อกแล้ว แต่ยังจัดลงปฏิทินไม่ได้ทั้งหมด ระบบเก็บคิวไว้ให้ตรวจสอบต่อค่ะ"
+      : "บันทึกการอนุมัติแผนทดแทนแล้วค่ะ");
   await loadProductionPlanner();
  }catch(error){console.error("APPLY REPLACEMENT PLAN ERROR",error);alert(error.message||"เกิดข้อผิดพลาดในการอนุมัติแผน");buttons.forEach(button=>button.disabled=false);}
 }
