@@ -1287,13 +1287,14 @@ function ppRenderReplacementPlans(data){
  const host=document.getElementById("pp-replacement-plans-list");if(!host)return;
  const plans=data.production_replacement_plans||[],orders=data.production_orders||[],pieces=data.production_workpieces||[];
  if(!plans.length){host.innerHTML='<div class="pp-orders-empty">ยังไม่มีแผนทดแทนที่รอพิจารณา</div>';return;}
- const statusLabel=value=>({pending_review:"รออนุมัติ",partially_applied:"ดำเนินการบางส่วน",applied:"ดำเนินการแล้ว",pending:"รอพิจารณา",completed:"จัดตารางแล้ว",no_work:"ไม่มีงาน",failed:"ต้องตรวจสอบ",created:"สร้างคิวแล้ว",dismissed:"ไม่ผลิตสต็อก"})[value]||value||"—";
+ const statusLabel=value=>({pending_review:"รออนุมัติ",partially_applied:"ดำเนินการบางส่วน",applied:"ดำเนินการแล้ว",pending:"รอพิจารณา",completed:"จัดตารางแล้ว",no_work:"ไม่มีงาน",failed:"รอเงื่อนไขพร้อม",created:"สร้างคิวแล้ว",dismissed:"ไม่ผลิตสต็อก"})[value]||value||"—";
  host.innerHTML=plans.map(plan=>{
   const sourcePo=orders.find(po=>Number(po.order_id)===Number(plan.source_order_id));
   const sourcePieces=sourcePo?pieces.filter(piece=>Number(piece.production_order_id)===Number(sourcePo.id)):[];
   const pendingDecisions=sourcePieces.filter(piece=>piece.stock_decision_status==="pending_owner_decision");
   const customerIds=Array.isArray(plan.customer_replan_order_ids)?plan.customer_replan_order_ids:[];
   const customerOrders=customerIds.map(id=>orders.find(po=>Number(po.id)===Number(id))).filter(Boolean);
+  const customerResultNote=plan.customer_replan_result?.note||plan.customer_replan_result?.reason||"";
   const recommendations=Array.isArray(plan.stock_recommendations)?plan.stock_recommendations:[];
   const proposed=recommendations.filter(item=>item.status==="proposed"&&Number(item.quantity_to_produce)>0);
   const manual=recommendations.filter(item=>item.status==="manual_review");
@@ -1316,7 +1317,7 @@ function ppRenderReplacementPlans(data){
   const actions=(applyCustomer?'<button type="button" onclick="ppApplyReplacementPlan('+Number(plan.id)+',true,false)">อนุมัติจัดตารางออเดอร์ลูกค้า</button>':'')+
    (applyStock?'<button type="button" class="pp-replacement-stock-approve" onclick="ppApplyReplacementPlan('+Number(plan.id)+',false,true)">อนุมัติผลิตทดแทนเพื่อสต็อก ('+proposed.length+' รายการ)</button>':'');
   return '<article class="pp-replacement-card"><header><div><strong>ออเดอร์ที่ยกเลิก '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>Replacement Plan #'+ppEscape(plan.id)+' · สร้างแผน '+ppEscape(ppDate(plan.created_at))+'</small>'+cancellationMeta+'</div><span class="pp-workpiece-status '+(plan.status==="applied"?"pp-state-stock":"pp-state-pending")+'">'+ppEscape(statusLabel(plan.status))+'</span></header>'+summary+
-   '<section><h4>จัดตารางออเดอร์ลูกค้า</h4><p class="note">สถานะ: '+ppEscape(statusLabel(plan.customer_replan_status))+' · '+customerIds.length+' คิว</p>'+(customerRows||'<p class="note">ไม่มีออเดอร์ลูกค้าที่ต้องจัดตารางใหม่</p>')+'</section>'+
+   '<section><h4>จัดตารางออเดอร์ลูกค้า</h4><p class="note">สถานะ: '+ppEscape(statusLabel(plan.customer_replan_status))+' · '+customerIds.length+' คิว</p>'+(customerResultNote?'<p class="note">'+ppEscape(customerResultNote)+'</p>':'')+(customerRows||'<p class="note">ไม่มีออเดอร์ลูกค้าที่ต้องจัดตารางใหม่</p>')+'</section>'+
    '<section><h4>ผลิตทดแทนเพื่อเติมสต็อก</h4><p class="note">สถานะ: '+ppEscape(statusLabel(plan.stock_recommendations_status))+'</p>'+(recommendationRows||'<p class="note">ไม่มีรายการผลิตทดแทน</p>')+(manual.length?'<p class="note">มี '+manual.length+' รายการที่ต้องตรวจสอบด้วยตนเองก่อนอนุมัติ</p>':'')+'</section>'+
    (pendingDecisions.length?'<section><h4>งานที่เสร็จจากออเดอร์ยกเลิก · รอเจ้าของร้านตัดสินใจ</h4>'+decisionRows+'</section>':'')+
    '<div class="pp-replacement-actions">'+(actions||'<span class="note">ไม่มีรายการที่ต้องอนุมัติในขณะนี้</span>')+'</div></article>';
