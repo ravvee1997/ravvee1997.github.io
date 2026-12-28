@@ -29,8 +29,8 @@ test("Admin explains that component selling price and actual flower cost are dif
   const admin = read("admin.html");
   const core = read("app-core.js");
   assert.match(admin, /แค็ตตาล็อกดอกไม้เก็บราคาขายเดี่ยว/);
-  assert.match(core, /ต้นทุนดอกไม้จริง\/ดอก \(บาท\)/);
-  assert.match(core, /costInput\.placeholder = 'ต้นทุนจริง\/ดอก'/);
+  assert.match(core, /ต้นทุนจริงต่อดอก \(บาท\)/);
+  assert.match(core, /costInput\.placeholder = 'ต้นทุนซื้อ\/ดอก'/);
 });
 
 test("All shop and operations pages have readable light content surfaces and accessible focus", () => {
