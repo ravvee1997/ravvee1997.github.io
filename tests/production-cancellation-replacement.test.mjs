@@ -155,3 +155,17 @@ test("replacement plans never retain NULL stock-decision IDs and repair legacy p
   assert.match(migration, /UPDATE public\.production_replacement_plans rp/);
   assert.match(migration, /pending_stock_decision_workpiece_ids = COALESCE/);
 });
+
+test("canceled-order workpieces require owner stock approval after QC and can be reworked without customer ship-by", () => {
+  assert.match(migration, /v_requires_owner_decision/);
+  assert.match(migration, /stock_decision_status=CASE[\s\S]*pending_owner_decision/);
+  assert.match(migration, /AND NOT v_requires_owner_decision/);
+  assert.match(migration, /pending_stock_decision_workpiece_ids = COALESCE/);
+  assert.match(migration, /private\.calculate_production_rework_plan/);
+  assert.match(migration, /v_customer_order_status='canceled'[\s\S]*v_ship_by:=NULL/);
+  assert.match(migration, /cancellation_origin[\s\S]*v_cancellation_origin/);
+  assert.match(migration, /refresh_canceled_production_order_status/);
+  assert.match(migration, /w\.qc_status<>'passed'/);
+  assert.match(plannerPage, /รอเจ้าของร้านตัดสินใจสต็อก/);
+  assert.match(plannerPage, /กำลังแก้ไขงานคงค้าง/);
+});
