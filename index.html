@@ -3191,8 +3191,7 @@ body:has(#orderBillPage:not([hidden])) .mobile-bottom-nav{display:none!important
     </div>
   </section>
   <section class="product-panel">
-    <h2>วัสดุห่อของช่อนี้</h2>
-    <p class="note">เลือกเปลี่ยนวัสดุได้เฉพาะส่วนที่ร้านกำหนดไว้ในแต่ละแบบ ราคาแสดงแยกตามวัสดุที่เลือกก่อนเพิ่มลงตะกร้า</p>
+    <h2>ตัวเลือกวัสดุห่อ</h2>
   </section>
 </div>
 <style>
@@ -5753,3 +5752,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 </body>
 </html>
+
+
+<style id="ravvee-accessible-store-theme">
+:root{color-scheme:light}
+body{color:#332a25}
+.product-panel,.cart-summary,.product-card,.ready-made-product-card,.ready-made-component-option{background:#fffdfb;color:#332a25}
+.product-panel h1,.product-panel h2,.product-panel h3,.cart-summary h2,.product-card h3{color:#332a25}
+.note,.product-panel .note,.ready-made-product-card p{color:#62564e}
+input,select,textarea{background:#fff!important;color:#332a25!important;border-color:#b9a99b!important}
+input::placeholder,textarea::placeholder{color:#756b63!important;opacity:1}
+button,.shop-switch-button{color:#332a25}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+.ready-made-component-option label{color:#51463e}
+.ready-made-component-option select{background:#fff;color:#332a25}
+@media(max-width:700px){.product-panel,.cart-summary{padding:16px}}
+</style>
