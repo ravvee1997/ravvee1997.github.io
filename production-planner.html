@@ -1874,7 +1874,7 @@ function renderProductionPlanner() {
   ppRenderReplacementPlans(d.production_replacement_plans || []);
   document.getElementById("pp-count-orders").textContent = orders.length;
   document.getElementById("pp-count-tasks").textContent = tasks.length;
-  document.getElementById("pp-count-entries").textContent = entries.filter(entry => (entry.entry_type || "production") !== "safety_buffer").length;
+  document.getElementById("pp-count-entries").textContent = entries.filter(entry => (entry.entry_type || "production") !== "safety_buffer" && entry.entry_status !== "canceled").length;
   document.getElementById("pp-count-active").textContent = active.length;
   const stockCount = document.getElementById("pp-count-stock");
   if (stockCount) stockCount.textContent = finishedStock.filter(x => x.stock_status === "in_stock").length;
@@ -1894,14 +1894,20 @@ function renderProductionPlanner() {
     const done=ot.filter(t=>t.task_status==="completed").length;
     const running=ot.filter(t=>t.task_status==="in_progress").length;
     const pct=ot.length?Math.round(done/ot.length*100):0;
-    return '<details class="pp-order-compact"><summary><span><strong>Production #'+ppEscape(order.id)+'</strong><small>'+
-      (order.production_kind==="stock"?'สต๊อก · Batch #'+ppEscape(order.stock_batch_id):'Order #'+ppEscape(order.order_id))+
-      '</small></span><span class="pp-order-summary-status">'+ppEscape(ppStatus(order.production_status))+'</span></summary>'+
-      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>กำหนดส่ง</span><strong>'+ppEscape(order.due_date||"ยังไม่กำหนด")+'</strong></div>'+
+    const canceledSource=order.customer_order_status==="canceled";
+    const orderLabel=order.customer_order_number||order.order_id;
+    const productionLabel=canceledSource?"งานคงค้างจากออเดอร์ที่ยกเลิก":ppStatus(order.production_status);
+    const dueLabel=canceledSource?"ไม่ใช่กำหนดส่งลูกค้า · ทำงานที่เริ่มแล้วให้เสร็จ":(order.due_date||"ยังไม่กำหนด");
+    const action=canceledSource
+      ? '<button type="button" onclick="ppScrollToScheduleTable(\\'งานคงค้างจากออเดอร์ที่ยกเลิก\\')">ดูงานคงค้าง</button>'
+      : '<button type="button" onclick="previewProductionSchedule('+Number(order.id)+')">ดูแผน / ตรวจความพร้อม</button>';
+    return '<details class="pp-order-compact'+(canceledSource?' is-canceled-source':'')+'"><summary><span><strong>Production #'+ppEscape(order.id)+'</strong><small>'+
+      (canceledSource?'ออเดอร์ยกเลิก · Order #'+ppEscape(orderLabel):'Order #'+ppEscape(orderLabel))+
+      '</small></span><span class="pp-order-summary-status">'+ppEscape(productionLabel)+'</span></summary>'+
+      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>'+(canceledSource?'กำหนดส่งเดิม':'กำหนดส่ง')+'</span><strong>'+ppEscape(dueLabel)+'</strong></div>'+
       '<div><span>ความคืบหน้า</span><strong>'+done+'/'+ot.length+' ขั้นตอน</strong></div></div>'+
       '<div class="pp-progress-track"><div class="pp-progress-fill" style="width:'+pct+'%"></div></div>'+
-      '<p class="pp-progress-note">เสร็จแล้ว '+done+' · กำลังทำ '+running+' · ทั้งหมด '+ot.length+'</p>'+
-      '<button type="button" onclick="previewProductionSchedule('+Number(order.id)+')">ดูแผน / ตรวจความพร้อม</button></div></details>';
+      '<p class="pp-progress-note">เสร็จแล้ว '+done+' · กำลังทำ '+running+' · ทั้งหมด '+ot.length+'</p>'+action+'</div></details>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีคำสั่งผลิต</div>';
 
   const stockList = document.getElementById("pp-stock-batches-list");
@@ -2556,6 +2562,9 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-replacement-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .pp-replacement-complete{color:#9ac79c!important;font-weight:700}
 @media(max-width:560px){.pp-replacement-metrics{grid-template-columns:1fr}.pp-replacement-stock-row{grid-template-columns:1fr}.pp-replacement-plan-card>header{flex-direction:column}}
+
+.pp-order-compact.is-canceled-source{border-left:4px solid #b88b79;background:#2a3036}
+.pp-order-compact.is-canceled-source .pp-order-summary-status{color:#e1b9a6}
 </style>
 
 </body></html>
