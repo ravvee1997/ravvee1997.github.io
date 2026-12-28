@@ -839,3 +839,73 @@ REVOKE ALL ON FUNCTION public.admin_update_order_status_transaction(bigint, text
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_update_order_status_transaction(bigint, text, text, text, boolean)
   TO service_role;
+
+
+-- Serialize customer payment-proof submissions with cancellation on the order row.
+CREATE OR REPLACE FUNCTION public.customer_submit_payment_transaction(
+  p_order_id bigint,
+  p_slip_path text,
+  p_customer_note text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_status text;
+  v_submission_id bigint;
+  v_submitted_at timestamptz;
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'unauthorized';
+  END IF;
+
+  IF NULLIF(TRIM(p_slip_path), '') IS NULL
+     OR length(p_slip_path) > 500
+     OR p_slip_path !~ ('^' || p_order_id::text || '/[^/]+$') THEN
+    RAISE EXCEPTION 'invalid_payment_slip_path';
+  END IF;
+
+  SELECT status INTO v_status
+  FROM public.orders
+  WHERE id = p_order_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ไม่พบคำสั่งซื้อ';
+  END IF;
+
+  IF v_status <> 'awaiting_payment' THEN
+    RAISE EXCEPTION 'คำสั่งซื้อนี้ยังไม่อยู่ในสถานะรอชำระเงิน';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.payment_submissions
+    WHERE order_id = p_order_id
+      AND review_status IN ('pending','approved')
+      AND amendment_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'คุณส่งสลิปแล้ว กรุณารอร้านตรวจสอบก่อนค่ะ';
+  END IF;
+
+  INSERT INTO public.payment_submissions (
+    order_id, slip_path, review_status, customer_note
+  ) VALUES (
+    p_order_id, p_slip_path, 'pending', NULLIF(TRIM(p_customer_note), '')
+  )
+  RETURNING id, submitted_at INTO v_submission_id, v_submitted_at;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'submission_id', v_submission_id,
+    'submitted_at', v_submitted_at,
+    'review_status', 'pending'
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.customer_submit_payment_transaction(bigint, text, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.customer_submit_payment_transaction(bigint, text, text)
+  TO service_role;
