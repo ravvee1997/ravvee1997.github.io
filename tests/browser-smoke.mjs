@@ -173,7 +173,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
 await checkPage('admin.html', async (page, appRequests) => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   const adminPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-  if (adminPanelTheme.background !== 'rgb(255, 255, 255)' || adminPanelTheme.color !== 'rgb(51, 42, 37)') throw new Error('Admin login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
+  if (adminPanelTheme.background !== 'rgb(33, 26, 22)' || adminPanelTheme.color !== 'rgb(240, 233, 226)') throw new Error('Admin dark login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
   const adminHeaderTheme = await page.locator('.admin-page-header').evaluate(el => getComputedStyle(el).backgroundColor);
   if (adminHeaderTheme !== 'rgb(41, 34, 30)') throw new Error('Admin dark frame color is missing: ' + adminHeaderTheme);
   const adminDesktopWidth = await page.locator('.admin-page-header').evaluate(el => el.getBoundingClientRect().width);
@@ -196,7 +196,7 @@ await checkPage('admin.html', async (page, appRequests) => {
 await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   const plannerPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-  if (plannerPanelTheme.background !== 'rgb(255, 255, 255)' || plannerPanelTheme.color !== 'rgb(51, 42, 37)') throw new Error('Production Planner login panel contrast failed: ' + JSON.stringify(plannerPanelTheme));
+  if (plannerPanelTheme.background !== 'rgb(33, 26, 22)' || plannerPanelTheme.color !== 'rgb(240, 233, 226)') throw new Error('Production Planner dark login panel contrast failed: ' + JSON.stringify(plannerPanelTheme));
   const plannerDesktopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
   if (plannerDesktopWidth < 1200) throw new Error('Production Planner is not using the available desktop width: ' + plannerDesktopWidth);
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
