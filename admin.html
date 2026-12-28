@@ -3352,7 +3352,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     <div class="ready-made-admin-grid">
       <label>ชื่อช่อ<input id="ready-made-name" type="text" required maxlength="120" placeholder="เช่น Soft Love"></label>
       <label>Slug<input id="ready-made-slug" type="text" required pattern="[a-z0-9-]+" maxlength="80" placeholder="soft-love"></label>
-      <label>ราคาขายช่อ (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" oninput="markReadyMadePriceManual()" required><button type="button" class="secondary" onclick="resetReadyMadePriceToReference()">ใช้ราคาอ้างอิงจากดอกไม้</button><small>ระบบเติมราคาอ้างอิงจากราคาขายเดี่ยวของดอกไม้ให้อัตโนมัติ คุณปรับราคาช่อได้ และระบบจะแสดงส่วนต่างให้</small></label>
+      <label>ราคาขายอ้างอิงจากดอกไม้ต้นทาง (บาท)<input id="ready-made-price" type="number" min="0" step="0.01" oninput="markReadyMadePriceManual()" required><button type="button" class="secondary" onclick="resetReadyMadePriceToReference()">ใช้ราคาอ้างอิงจากดอกไม้</button><small>ระบบเติมราคาอ้างอิงจากราคาขายเดี่ยวของดอกไม้ให้อัตโนมัติ คุณปรับราคาช่อได้ และระบบจะแสดงส่วนต่างให้</small></label>
       <label>ลำดับแสดงผล<input id="ready-made-display-order" type="number" step="1" value="0"></label>
       <label class="ready-made-wide">คำอธิบาย<textarea id="ready-made-description" rows="2" maxlength="1000"></textarea></label>
       <div class="ready-made-wide">
@@ -3392,7 +3392,7 @@ html[data-page="admin"] #upload-area [style*="background: #fcfaf8"] :is(p,span,s
     </div>
     <div id="ready-made-recipe-rows"></div>
     <div class="ready-made-recipe-heading">
-      <h3>วัสดุห่อที่เลือกได้</h3>
+      <h3>ตัวเลือกวัสดุห่อของช่อนี้</h3>
       <button type="button" class="secondary" onclick="addReadyMadeWrappingSlot()">+ เพิ่มส่วนวัสดุห่อ</button>
     </div>
     <p class="note">กำหนดวัสดุต้นฉบับและตัวเลือกที่อนุญาตแยกเป็นรายช่อ ลูกค้าจะเห็นเฉพาะตัวเลือกที่ร้านกำหนด วัสดุคิดราคาแยกตามราคาปัจจุบันในแคตตาล็อก</p>
