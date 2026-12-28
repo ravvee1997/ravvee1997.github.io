@@ -872,7 +872,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 <div class="pp-schedule-controls">
 <div class="pp-view-switch"><button type="button" id="pp-schedule-piece-view" class="is-active" onclick="ppSetScheduleView('piece')">แยกตามชิ้นงาน</button><button type="button" id="pp-schedule-step-view" onclick="ppSetScheduleView('step')">จัดกลุ่มตามขั้นตอน</button></div>
 <label>เรียง <select id="pp-schedule-sort" onchange="ppRenderScheduleView()"><option value="date">วันที่</option><option value="stage">ลำดับขั้นตอน</option><option value="status">สถานะ</option></select></label>
-<label>กรอง <select id="pp-schedule-filter" onchange="ppRenderScheduleView()"><option value="all">ทุกสถานะ</option><option value="planned">รอทำ</option><option value="in_progress">กำลังทำ</option><option value="completed">เสร็จแล้ว</option></select></label></div>
+<label>กรอง <select id="pp-schedule-filter" onchange="ppRenderScheduleView()"><option value="all">ทุกสถานะ</option><option value="planned">รอทำ</option><option value="in_progress">กำลังทำ</option><option value="completed">เสร็จแล้ว</option><option value="canceled">ยกเลิกแล้ว</option></select></label></div>
 <div id="pp-schedule-body" class="pp-schedule-groups"><div class="pp-orders-empty">กำลังโหลดตาราง…</div></div></section>
   </section>
   <section class="pp-dashboard-panel pp-history-panel">
@@ -1194,9 +1194,11 @@ function ppRenderCalendar(){
    const dayType=day?(day.day_type||(working?"regular":"holiday")):"";
    const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
    const selected=key===ppCalendarSelected;
-   const dots=Math.min(list.length,4);
+   const activeList=list.filter(entry=>entry.entry_status!=="canceled");
+   const canceledCount=list.length-activeList.length;
+   const dots=Math.min(activeList.length,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
-    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(list.length?list.length+" งาน":"")+'</span></span>'+
+    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(activeList.length?activeList.length+" งาน":"")+(canceledCount?' · ยกเลิก '+canceledCount:'')+'</span></span>'+
     '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
     '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(dayType==="overtime"?"OT":working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
     '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
@@ -1210,6 +1212,8 @@ function ppRenderCalendar(){
  const capacityValue=chosen?(Number(chosen.capacity_minutes)||0):0;
  const bufferItems=items.filter(e=>(e.entry_type||"production")==="safety_buffer");
  const visibleItems=items.filter(e=>(e.entry_type||"production")!=="safety_buffer");
+ const activeVisibleItems=visibleItems.filter(e=>e.entry_status!=="canceled");
+ const canceledVisibleItems=visibleItems.filter(e=>e.entry_status==="canceled");
  const bufferTotal=bufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const taskById=new Map(tasks.map(t=>[String(t.id),t]));
  const detailRows=visibleItems.map(e=>{
@@ -1253,7 +1257,7 @@ function ppRenderCalendar(){
     (overtimeLogs.length?'<div class="note" style="margin-top:8px">ประวัติการเพิ่ม OT: '+overtimeLogs.map(x=>ppEscape(x.minutes_added)+' นาที ('+ppEscape(new Date(x.created_at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))+')').join(' · ')+'</div>':'')
    +'</div>' : "";
  detail.innerHTML='<h4>'+niceDate+'</h4>'+
-  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้ · ระบบจะไม่สมมติว่าวันนี้เป็นวันทำงาน')+' · '+visibleItems.length+' รายการงานผลิต'+(bufferItems.length?' · กันเวลาสำรอง '+bufferTotal.toLocaleString("th-TH")+' นาที':'')+'</div>'+
+  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้ · ระบบจะไม่สมมติว่าวันนี้เป็นวันทำงาน')+' · งานที่ยังอยู่ในคิว '+activeVisibleItems.length+' รายการ'+(canceledVisibleItems.length?' · ประวัติที่ยกเลิก '+canceledVisibleItems.length+' รายการ':'')+(bufferItems.length?' · กันเวลาสำรอง '+bufferTotal.toLocaleString("th-TH")+' นาที':'')+'</div>'+
   (chosen&&ppCalendarSelected!==todayKey?'<div class="pp-calendar-day-editor">'+
     '<label for="pp-day-type">สถานะวันนี้</label>'+
     '<select id="pp-day-type" onchange="ppCalendarDayTypeChanged()">'+
