@@ -1605,6 +1605,7 @@ async function startProductionRework(workpieceId) {
     "เวลาแก้ไข " + plan.rework_minutes + " นาที · Safety Buffer 20% = " + plan.safety_buffer_minutes + " นาที",
     "แบ่งงาน " + workRows.length + " วัน · จบงานแก้ไข " + (plan.rework_end_date || "—"),
     order.production_kind === "stock" ? "ประเภทงาน: สต็อก" :
+      order.customer_order_status === "canceled" ? "ออเดอร์ยกเลิกแล้ว · งานแก้ไขนี้เป็นงานคงค้างเพื่อ QC/พิจารณาสต็อก" :
       "Ship-by " + plan.ship_by + " · ต้องจบทุกขั้นตอนก่อน " + plan.ship_by,
     order.production_kind === "stock" ? "งานสต็อกไม่มีขั้นตอน Final QC / Packing ของออเดอร์ลูกค้า" :
       "เลื่อน Final QC / Packing โดยคงรายการเดิมไว้",
@@ -1887,10 +1888,12 @@ function renderProductionPlanner() {
     const done=ot.filter(t=>t.task_status==="completed").length;
     const running=ot.filter(t=>t.task_status==="in_progress").length;
     const pct=ot.length?Math.round(done/ot.length*100):0;
+    const canceledCustomerOrder=order.customer_order_status==="canceled";
+    const dueDisplay=canceledCustomerOrder?"ยกเลิกแล้ว · ไม่มีวันส่งลูกค้า":(order.due_date||"ยังไม่กำหนด");
     return '<details class="pp-order-compact"><summary><span><strong>Production #'+ppEscape(order.id)+'</strong><small>'+
       (order.production_kind==="stock"?'สต๊อก · Batch #'+ppEscape(order.stock_batch_id):'Order #'+ppEscape(order.order_id))+
       '</small></span><span class="pp-order-summary-status">'+ppEscape(ppStatus(order.production_status))+'</span></summary>'+
-      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>กำหนดส่ง</span><strong>'+ppEscape(order.due_date||"ยังไม่กำหนด")+'</strong></div>'+
+      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>'+(canceledCustomerOrder?'สถานะกำหนดส่ง':'กำหนดส่ง')+'</span><strong>'+ppEscape(dueDisplay)+'</strong></div>'+
       '<div><span>ความคืบหน้า</span><strong>'+done+'/'+ot.length+' ขั้นตอน</strong></div></div>'+
       '<div class="pp-progress-track"><div class="pp-progress-fill" style="width:'+pct+'%"></div></div>'+
       '<p class="pp-progress-note">เสร็จแล้ว '+done+' · กำลังทำ '+running+' · ทั้งหมด '+ot.length+'</p>'+
