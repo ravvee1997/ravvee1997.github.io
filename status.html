@@ -3060,6 +3060,17 @@ function renderOrderTimeline(order, history) {
 
     historyEntry.appendChild(date);
 
+    if (entry.status === 'canceled' && entry.cancellation_actor) {
+      const actor = document.createElement('div');
+      actor.className = 'status-cancel-actor';
+      actor.textContent = entry.cancellation_actor === 'customer'
+        ? 'ยกเลิกโดยลูกค้า'
+        : entry.cancellation_actor === 'store'
+          ? 'ยกเลิกโดยทางร้าน'
+          : 'ผู้ยกเลิก: ' + entry.cancellation_actor;
+      historyEntry.appendChild(actor);
+    }
+
     if (entry.note) {
 
       const note = document.createElement('div');
@@ -3100,44 +3111,40 @@ function renderOrderTimeline(order, history) {
       item.classList.add('order-step');
 
       if (currentIndex >= 1) {
-
-        // ยืนยันคำสั่งซื้อแล้ว
         item.classList.add('completed');
+        if (order.status === 'canceled') item.classList.add('canceled-completed');
         icon.textContent = '✓';
-
+      } else if (order.status === 'canceled') {
+        item.classList.add('canceled-future');
+        icon.textContent = '🌸';
       } else {
-
-        // ยังรอยืนยันคำสั่งซื้อ
         item.classList.add('current');
         icon.textContent = '🌸';
       }
 
     } else {
 
-      // ==================================
-      // WORKFLOW STARTS AT ORDER CONFIRMED
-      // ==================================
-
       const workflowIndex = index - 1;
 
-      if (index < currentIndex) {
-
+      if (order.status === 'canceled') {
+        if (index < currentIndex) {
+          item.classList.add('completed', 'canceled-completed');
+          icon.textContent = '✓';
+        } else {
+          item.classList.add('canceled-future');
+          icon.textContent = index === currentIndex ? '🌸' : String(workflowIndex + 1);
+        }
+      } else if (index < currentIndex) {
         item.classList.add('completed');
         icon.textContent = '✓';
-
       } else if (index === currentIndex) {
-
         item.classList.add('current');
         icon.textContent = '🌸';
-
       } else {
-
-        // หมายเลขขั้นตอนถัดไป
         icon.textContent = String(workflowIndex + 1);
       }
     }
 
-    // ==================================
     // STATUS TEXT
     // ==================================
 
@@ -3159,14 +3166,17 @@ function renderOrderTimeline(order, history) {
       paymentToggle = document.createElement('button');
       paymentToggle.type = 'button';
       paymentToggle.className = 'tracking-payment-toggle';
-      paymentToggle.textContent = '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน';
+      const hasPaymentProof = !!order.payment_submission?.slip_url;
+      paymentToggle.textContent = hasPaymentProof
+        ? '♡ ดูหลักฐานการชำระเงิน · รอร้านตรวจสอบ'
+        : '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน';
       paymentToggle.setAttribute('aria-expanded', 'false');
       paymentToggle.addEventListener('click', () => {
         const isOpen = paymentBox.style.display === 'block';
         paymentBox.style.display = isOpen ? 'none' : 'block';
         paymentToggle.setAttribute('aria-expanded', String(!isOpen));
         paymentToggle.textContent = isOpen
-          ? '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน'
+          ? (hasPaymentProof ? '♡ ดูหลักฐานการชำระเงิน' : '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน')
           : '♡ ซ่อนรายละเอียดการชำระเงิน';
       });
       text.appendChild(paymentToggle);
@@ -3254,7 +3264,7 @@ function renderOrderTimeline(order, history) {
 
     const cancelIcon = document.createElement('div');
     cancelIcon.className = 'status-icon';
-    cancelIcon.textContent = '✕';
+    cancelIcon.textContent = '🌸';
 
     const cancelText = document.createElement('div');
     cancelText.className = 'status-text';
@@ -3275,6 +3285,37 @@ function renderOrderTimeline(order, history) {
 
     cancelItem.append(cancelIcon, cancelText);
     statusList.appendChild(cancelItem);
+
+    const supportCard = document.createElement('section');
+    supportCard.className = 'canceled-contact-card';
+    const supportIntro = document.createElement('p');
+    supportIntro.textContent = 'หากต้องการสอบถามเกี่ยวกับการยกเลิกหรือคำสั่งซื้อนี้ สามารถติดต่อร้านได้โดยตรงค่ะ';
+    const supportButton = document.createElement('button');
+    supportButton.type = 'button';
+    supportButton.className = 'canceled-contact-button';
+    supportButton.textContent = 'สอบถามเพิ่มเติม';
+    supportButton.setAttribute('aria-expanded', 'false');
+    const supportLinks = document.createElement('div');
+    supportLinks.className = 'canceled-contact-links';
+    supportLinks.hidden = true;
+
+    const lineLink = document.createElement('a');
+    lineLink.href = TRACKING_CONTACT_CONFIG.lineUrl;
+    lineLink.target = '_blank';
+    lineLink.rel = 'noopener noreferrer';
+    lineLink.textContent = 'ติดต่อผ่าน LINE';
+
+    const emailLink = document.createElement('a');
+    emailLink.href = 'mailto:' + TRACKING_CONTACT_CONFIG.email;
+    emailLink.textContent = 'ส่งอีเมล';
+
+    supportLinks.append(lineLink, emailLink);
+    supportButton.addEventListener('click', () => {
+      supportLinks.hidden = !supportLinks.hidden;
+      supportButton.setAttribute('aria-expanded', String(!supportLinks.hidden));
+    });
+    supportCard.append(supportIntro, supportButton, supportLinks);
+    statusList.appendChild(supportCard);
   }
 }
 </script>
