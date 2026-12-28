@@ -6,6 +6,7 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 const plannerPage = read("production-planner.html");
 const plannerEdge = read("supabase/functions/production-planner/index.ts");
 const migration = read("supabase/migrations/20261228233000_apply_production_replacement_plan.sql");
+const customerCancel = read("supabase/functions/customer-cancel-order/index.ts");
 
 test("canceled schedule entries are visibly canceled and excluded from active calendar workload", () => {
   assert.match(plannerPage, /cancellation_origin\?["']?[^\n]*งานคงค้างจากออเดอร์ที่ยกเลิก/);
@@ -171,4 +172,8 @@ test("canceled-order workpieces require owner stock approval after QC and can be
   assert.match(migration, /w\.qc_status<>'passed'/);
   assert.match(plannerPage, /รอเจ้าของร้านตัดสินใจสต็อก/);
   assert.match(plannerPage, /กำลังแก้ไขงานคงค้าง/);
+});
+
+test("customer cancellation explains the payment-proof guard", () => {
+  assert.match(customerCancel, /ส่งหลักฐานการชำระเงินแล้ว/);
 });
