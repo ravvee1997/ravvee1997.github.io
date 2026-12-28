@@ -119,3 +119,22 @@ test("cancellation actor, reason, and timestamp are available in tracking, admin
   assert.match(tracking, /ยกเลิกโดยลูกค้า/);
   assert.match(productionFunction, /cancellation_reason: cancellation\?\.note/);
 });
+
+test("payment is approved only through an explicit owner review action, and amendment proofs stay separate", () => {
+  const adminUpdate = read("supabase/functions/admin-update-order-status/index.ts");
+  const adminDetail = read("supabase/functions/admin-order-detail/index.ts");
+  const adminOrders = read("supabase/functions/admin-orders/index.ts");
+  const adminScript = read("app-core.js");
+  assert.match(adminUpdate, /action === 'review_payment_submission'/);
+  assert.match(adminUpdate, /admin_review_payment_submission_transaction/);
+  assert.match(adminScript, /ยืนยันการชำระเงิน/);
+  assert.match(adminScript, /ปฏิเสธหลักฐาน/);
+  assert.match(adminScript, /review_payment_submission/);
+  assert.match(adminDetail, /amendment_id/);
+  assert.match(adminOrders, /is\('amendment_id', null\)/);
+  assert.match(migration, /admin_review_payment_submission_transaction/);
+  assert.match(migration, /review_status = 'approved'/);
+  assert.match(migration, /review_status = 'rejected'/);
+  assert.match(migration, /v_latest_payment_review_status IS DISTINCT FROM 'approved'/);
+  assert.match(migration, /หลักฐานนี้เป็นของคำขอแก้ไข/);
+});
