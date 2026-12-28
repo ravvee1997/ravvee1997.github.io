@@ -1735,7 +1735,7 @@ begin
     end if;
   end if;
   return null;
-end $function$;;
+end $function$;
 
 
 
