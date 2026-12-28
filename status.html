@@ -1374,6 +1374,14 @@ body {
         alt="Payment QR Code"
       >
 
+      <div id="paymentSlipSubmittedView" class="payment-slip-submitted" hidden>
+        <p class="payment-slip-confirmation">ส่งหลักฐานแล้ว · รอร้านตรวจสอบการชำระเงิน</p>
+        <a id="paymentSlipLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="เปิดดูหลักฐานการชำระเงินฉบับเต็ม">
+          <img id="paymentSlipPreview" src="" alt="หลักฐานการชำระเงินที่ส่งให้ร้าน" loading="lazy">
+        </a>
+        <p id="paymentSlipReviewMessage" class="payment-slip-review-note"></p>
+      </div>
+
     <p id="paymentAmount"></p>
 
     <p style="margin:12px 0 6px;font-size:13px;color:#9a6256;font-weight:600;">
@@ -1746,27 +1754,44 @@ updateCustomerCancelBox(data.order);
     paymentAmount.textContent = '';
     document.getElementById('paymentSubmissionBox').style.display = 'none';
 
+    const slipView = document.getElementById('paymentSlipSubmittedView');
+    const slipLink = document.getElementById('paymentSlipLink');
+    const slipPreview = document.getElementById('paymentSlipPreview');
+    const slipReviewMessage = document.getElementById('paymentSlipReviewMessage');
+    if (slipView) slipView.hidden = true;
+    if (slipLink) slipLink.href = '#';
+    if (slipPreview) slipPreview.src = '';
+    if (slipReviewMessage) slipReviewMessage.textContent = '';
+
     if (order.status === 'awaiting_payment') {
-      document.getElementById('paymentSubmissionBox').style.display = 'block';
       paymentBox.style.display = 'none';
-      document.getElementById('submitPaymentButton').onclick =
-        submitCustomerPayment;
+      const paymentSubmissionBox = document.getElementById('paymentSubmissionBox');
 
-      paymentAmount.textContent =
-        `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
-
-      if (order.payment_qr_url) {
-
-        paymentQr.src = order.payment_qr_url;
-        paymentQr.style.display = 'block';
-
+      if (order.payment_submission?.slip_url) {
+        paymentSubmissionBox.style.display = 'none';
+        if (slipView) slipView.hidden = false;
+        if (slipLink) slipLink.href = order.payment_submission.slip_url;
+        if (slipPreview) slipPreview.src = order.payment_submission.slip_url;
+        if (slipReviewMessage) {
+          slipReviewMessage.textContent = order.payment_submission.review_status === 'pending'
+            ? 'หลักฐานได้รับแล้วค่ะ ขณะนี้รอร้านตรวจสอบ ยังไม่ถือว่ายืนยันการชำระเงิน'
+            : 'สถานะการตรวจสอบ: ' + order.payment_submission.review_status;
+        }
+        paymentAmount.textContent = 'ส่งหลักฐานการชำระเงินแล้ว';
       } else {
-
+        paymentSubmissionBox.style.display = 'block';
+        document.getElementById('submitPaymentButton').onclick = submitCustomerPayment;
         paymentAmount.textContent =
-          `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท — กรุณารอร้านค้าอัปโหลด QR Code ค่ะ`;
+          `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท`;
 
+        if (order.payment_qr_url) {
+          paymentQr.src = order.payment_qr_url;
+          paymentQr.style.display = 'block';
+        } else {
+          paymentAmount.textContent =
+            `ยอดที่ต้องชำระ ${Number(order.grand_total).toLocaleString('th-TH')} บาท — กรุณารอร้านค้าอัปโหลด QR Code ค่ะ`;
+        }
       }
-
     }
 
   } catch (error) {
@@ -1913,6 +1938,7 @@ async function submitCustomerPayment() {
     noteInput.disabled = true;
 
     submitButton.textContent = 'ส่งหลักฐานเรียบร้อยแล้ว';
+    await loadOrderStatus({ preserveView: true });
 
   } catch (error) {
 
@@ -1952,7 +1978,8 @@ function updateCustomerCancelBox(order) {
   // แสดงปุ่มเฉพาะสถานะที่ลูกค้ายกเลิกได้
   const shortcut = document.getElementById('trackingCancelShortcut');
   const policy = document.getElementById('trackingCancelPolicy');
-  const canCancel = allowedStatuses.includes(order.status);
+  const hasSubmittedPaymentProof = !!order.payment_submission?.slip_url;
+  const canCancel = allowedStatuses.includes(order.status) && !hasSubmittedPaymentProof;
 
   // ปุ่มลัดแสดงเฉพาะสถานะที่ลูกค้ายกเลิกเองได้
   if (shortcut) shortcut.hidden = !canCancel;
@@ -3008,6 +3035,16 @@ function renderOrderTimeline(order, history) {
 
     historyEntry.appendChild(date);
 
+    if (entry.status === 'canceled' && entry.cancellation_actor) {
+      const actor = document.createElement('div');
+      actor.className = 'status-th cancellation-actor';
+      actor.style.marginTop = '8px';
+      actor.textContent = entry.cancellation_actor === 'customer'
+        ? 'ผู้ยกเลิก: ลูกค้า'
+        : 'ผู้ยกเลิก: ทางร้าน';
+      historyEntry.appendChild(actor);
+    }
+
     if (entry.note) {
 
       const note = document.createElement('div');
@@ -3073,6 +3110,11 @@ function renderOrderTimeline(order, history) {
         item.classList.add('completed');
         icon.textContent = '✓';
 
+      } else if (order.status === 'canceled') {
+
+        item.classList.add('canceled-future');
+        icon.textContent = '—';
+
       } else if (index === currentIndex) {
 
         item.classList.add('current');
@@ -3080,7 +3122,6 @@ function renderOrderTimeline(order, history) {
 
       } else {
 
-        // หมายเลขขั้นตอนถัดไป
         icon.textContent = String(workflowIndex + 1);
       }
     }
@@ -3107,14 +3148,18 @@ function renderOrderTimeline(order, history) {
       paymentToggle = document.createElement('button');
       paymentToggle.type = 'button';
       paymentToggle.className = 'tracking-payment-toggle';
-      paymentToggle.textContent = '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน';
+      paymentToggle.textContent = order.payment_submission?.slip_url
+        ? '♡ ดูหลักฐานการชำระเงิน · รอร้านตรวจสอบ'
+        : '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน';
       paymentToggle.setAttribute('aria-expanded', 'false');
       paymentToggle.addEventListener('click', () => {
         const isOpen = paymentBox.style.display === 'block';
         paymentBox.style.display = isOpen ? 'none' : 'block';
         paymentToggle.setAttribute('aria-expanded', String(!isOpen));
         paymentToggle.textContent = isOpen
-          ? '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน'
+          ? (order.payment_submission?.slip_url
+              ? '♡ ดูหลักฐานการชำระเงิน · รอร้านตรวจสอบ'
+              : '♡ Awaiting Payment · ชำระเงิน / ส่งหลักฐาน')
           : '♡ ซ่อนรายละเอียดการชำระเงิน';
       });
       text.appendChild(paymentToggle);
@@ -3202,7 +3247,7 @@ function renderOrderTimeline(order, history) {
 
     const cancelIcon = document.createElement('div');
     cancelIcon.className = 'status-icon';
-    cancelIcon.textContent = '✕';
+    cancelIcon.textContent = '🌸';
 
     const cancelText = document.createElement('div');
     cancelText.className = 'status-text';
@@ -3222,6 +3267,26 @@ function renderOrderTimeline(order, history) {
     });
 
     cancelItem.append(cancelIcon, cancelText);
+
+    const contactPanel = document.createElement('div');
+    contactPanel.className = 'canceled-contact-panel';
+    const contactButton = document.createElement('strong');
+    contactButton.className = 'canceled-contact-heading';
+    contactButton.textContent = 'สอบถามเพิ่มเติม';
+    const contactHint = document.createElement('p');
+    contactHint.textContent = 'หากต้องการสอบถามเกี่ยวกับการยกเลิก ติดต่อร้านได้ทาง LINE หรืออีเมลค่ะ';
+    const contactLinks = document.querySelector('.contact-links');
+    const contactActions = document.createElement('div');
+    contactActions.className = 'canceled-contact-links';
+    if (contactLinks) {
+      [...contactLinks.querySelectorAll('a')].forEach(link => {
+        const label = (link.getAttribute('aria-label') || '').toLowerCase();
+        if (label === 'line' || label === 'email') contactActions.appendChild(link.cloneNode(true));
+      });
+    }
+    contactPanel.append(contactButton, contactHint, contactActions);
+    cancelText.appendChild(contactPanel);
+
     statusList.appendChild(cancelItem);
   }
 }
@@ -3239,6 +3304,23 @@ body{color:#332a25}
 .status-container button.secondary{background:#f0e9e2;color:#332a25;border-color:#c9b9ac}
 .order-bill{background:#fffdf8!important;color:#40372f!important;border-color:#e2d8cf!important}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #79bce8;outline-offset:2px}
+
+/* Payment evidence replaces the QR after a successful upload. */
+.payment-slip-submitted{margin:16px auto;padding:14px;border:1px solid #d9cfc5;border-radius:12px;background:#fffdfb;max-width:420px}
+.payment-slip-submitted[hidden]{display:none!important}
+.payment-slip-confirmation{font-weight:700;color:#587d5b;margin:0 0 10px}
+#paymentSlipPreview{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:8px;background:#f6f3ef}
+.payment-slip-review-note{font-size:12px;color:#776b61;margin:10px 0 0}
+.status-item.canceled-future .status-icon{background:#f0efed!important;border-color:#c8c6c2!important;color:#999!important;filter:grayscale(1)}
+.status-item.canceled-future .status-en,.status-item.canceled-future .status-th{text-decoration:line-through!important;color:#a7a5a1!important}
+.status-item.canceled .status-icon{background:#efeeec!important;border-color:#bdbbb7!important;color:#8f8d89!important;filter:grayscale(1);opacity:.75}
+.status-item.canceled .status-en,.status-item.canceled .status-th{text-decoration:line-through!important;color:#96938f!important}
+.cancellation-actor{font-weight:700;color:#8b7166!important}
+.canceled-contact-panel{margin-top:16px;padding:14px;border:1px solid #d9aaa2;border-radius:12px;background:#fff8f6}
+.canceled-contact-heading{display:block;color:#a44e43;font-size:14px}
+.canceled-contact-panel p{margin:6px 0 10px;color:#8b6b63;font-size:12px}
+.canceled-contact-links{display:flex;gap:12px;align-items:center}
+.canceled-contact-links a{display:inline-flex;width:30px;height:30px;color:#a44e43}
 </style>
 </body>
 </html>
