@@ -1374,13 +1374,6 @@ body {
         alt="Payment QR Code"
       >
 
-      <div id="paymentSlipSubmittedView" class="payment-slip-submitted" hidden>
-        <p class="payment-slip-confirmation">ส่งหลักฐานแล้ว · รอร้านตรวจสอบการชำระเงิน</p>
-        <a id="paymentSlipLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="เปิดดูหลักฐานการชำระเงินฉบับเต็ม">
-          <img id="paymentSlipPreview" src="" alt="หลักฐานการชำระเงินที่ส่งให้ร้าน" loading="lazy">
-        </a>
-        <p id="paymentSlipReviewMessage" class="payment-slip-review-note"></p>
-      </div>
 
     <p id="paymentAmount"></p>
 
@@ -1754,30 +1747,13 @@ updateCustomerCancelBox(data.order);
     paymentAmount.textContent = '';
     document.getElementById('paymentSubmissionBox').style.display = 'none';
 
-    const slipView = document.getElementById('paymentSlipSubmittedView');
-    const slipLink = document.getElementById('paymentSlipLink');
-    const slipPreview = document.getElementById('paymentSlipPreview');
-    const slipReviewMessage = document.getElementById('paymentSlipReviewMessage');
-    if (slipView) slipView.hidden = true;
-    if (slipLink) slipLink.href = '#';
-    if (slipPreview) slipPreview.src = '';
-    if (slipReviewMessage) slipReviewMessage.textContent = '';
-
     if (order.status === 'awaiting_payment') {
       paymentBox.style.display = 'none';
       const paymentSubmissionBox = document.getElementById('paymentSubmissionBox');
 
       if (order.payment_submission?.slip_url) {
         paymentSubmissionBox.style.display = 'none';
-        if (slipView) slipView.hidden = false;
-        if (slipLink) slipLink.href = order.payment_submission.slip_url;
-        if (slipPreview) slipPreview.src = order.payment_submission.slip_url;
-        if (slipReviewMessage) {
-          slipReviewMessage.textContent = order.payment_submission.review_status === 'pending'
-            ? 'หลักฐานได้รับแล้วค่ะ ขณะนี้รอร้านตรวจสอบ ยังไม่ถือว่ายืนยันการชำระเงิน'
-            : 'สถานะการตรวจสอบ: ' + order.payment_submission.review_status;
-        }
-        paymentAmount.textContent = 'ส่งหลักฐานการชำระเงินแล้ว';
+        paymentAmount.textContent = 'ส่งหลักฐานการชำระเงินแล้ว · รอร้านตรวจสอบ';
       } else {
         paymentSubmissionBox.style.display = 'block';
         document.getElementById('submitPaymentButton').onclick = submitCustomerPayment;
@@ -3289,6 +3265,29 @@ function renderOrderTimeline(order, history) {
 
     statusList.appendChild(cancelItem);
   }
+
+  if (order.payment_submission?.slip_url) {
+    const evidence = document.createElement('section');
+    evidence.className = 'status-payment-evidence';
+    const heading = document.createElement('strong');
+    heading.textContent = 'หลักฐานการชำระเงินที่ส่งให้ร้าน';
+    const status = document.createElement('p');
+    status.textContent = order.payment_submission.review_status === 'pending'
+      ? 'รอตรวจสอบจากทางร้าน · ยังไม่ถือว่ายืนยันการชำระเงิน'
+      : 'สถานะการตรวจสอบ: ' + order.payment_submission.review_status;
+    const link = document.createElement('a');
+    link.href = order.payment_submission.slip_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', 'เปิดดูหลักฐานการชำระเงินฉบับเต็ม');
+    const image = document.createElement('img');
+    image.src = order.payment_submission.slip_url;
+    image.alt = 'หลักฐานการชำระเงินที่ลูกค้าส่ง';
+    image.loading = 'lazy';
+    link.appendChild(image);
+    evidence.append(heading, status, link);
+    statusList.appendChild(evidence);
+  }
 }
 </script>
 
@@ -3321,6 +3320,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .canceled-contact-panel p{margin:6px 0 10px;color:#8b6b63;font-size:12px}
 .canceled-contact-links{display:flex;gap:12px;align-items:center}
 .canceled-contact-links a{display:inline-flex;width:30px;height:30px;color:#a44e43}
+
+.status-payment-evidence{max-width:520px;margin:18px auto;padding:14px;border:1px solid #c8d8c9;border-radius:12px;background:#f7fbf7;text-align:left}
+.status-payment-evidence strong{display:block;color:#4d7654;font-size:14px}
+.status-payment-evidence p{margin:6px 0 10px;color:#657b67;font-size:12px}
+.status-payment-evidence img{display:block;width:100%;max-width:260px;max-height:340px;object-fit:contain;border:1px solid #ddd;border-radius:8px;background:#fff}
 </style>
 </body>
 </html>
