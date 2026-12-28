@@ -279,7 +279,7 @@ export default {
             submitted_at: paymentRow.submitted_at,
             slip_url: slipUrlData.signedUrl,
           };
-          paymentQrUrl = null;
+          if (['pending', 'approved'].includes(paymentRow.review_status)) paymentQrUrl = null;
         }
 
         // 3. GET ORDER ITEMS
