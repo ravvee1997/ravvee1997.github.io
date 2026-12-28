@@ -14,8 +14,10 @@ test("Admin uses readable dark surfaces and preserves a paper-like printable bil
   const html = read("admin.html");
   assert.match(html, /ravvee-admin-readable-theme/);
   assert.match(html, /color-scheme:dark/);
-  assert.match(html, /#upload-area \.ready-made-recipe-row/);\n  assert.match(html, /--admin-surface:#20272e/);
-  assert.match(html, /#upload-area input:not\(\[type="checkbox"\]\)/);\n  assert.match(html, /--admin-input:#171e24/);
+  assert.match(html, /#upload-area \.ready-made-recipe-row/);
+  assert.match(html, /--admin-surface:#20272e/);
+  assert.match(html, /#upload-area input:not\(\[type="checkbox"\]\)/);
+  assert.match(html, /--admin-input:#171e24/);
   assert.match(html, /\.order-bill,[\s\S]*?background:#fffdf8!important;color:#303744!important/);
 });
 
@@ -35,6 +37,7 @@ test("Production Planner uses readable dark surfaces with distinct blue and gree
   assert.match(html, /color-scheme:dark/);
   assert.match(html, /--pp-blue:#78bde8/);
   assert.match(html, /--pp-green:#82c99a/);
-  assert.match(html, /\.pp-order-card/);\n  assert.match(html, /background:var\(--pp-surface\)!important/);
+  assert.match(html, /\.pp-order-card/);
+  assert.match(html, /background:var\(--pp-surface\)!important/);
   assert.match(html, /\.pp-day\{background:var\(--pp-surface\)!important;border-color:var\(--pp-line\)!important;color:var\(--pp-ink\)!important/);
 });
