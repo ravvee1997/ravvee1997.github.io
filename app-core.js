@@ -3026,7 +3026,7 @@ async function loadAdminDashboardSummary() {
   const ids = [
     'admin-queue-pending','admin-queue-confirmed','admin-queue-awaiting-payment','admin-queue-payment-review',
     'admin-queue-payment-confirmed','admin-queue-preparing','admin-queue-quality',
-    'admin-queue-packed','admin-queue-shipped','admin-queue-recovery',
+    'admin-queue-packed','admin-queue-shipped','admin-queue-amendment-review','admin-queue-recovery',
     'admin-production-tasks','admin-production-timers','admin-production-qc',
     'admin-production-materials','admin-production-stock','admin-production-stock-decisions','admin-production-alerts',
     'admin-production-rework'
@@ -3067,6 +3067,7 @@ async function loadAdminDashboardSummary() {
       'admin-queue-quality':statusCounts.quality_check||0,
       'admin-queue-packed':statusCounts.packed||0,
       'admin-queue-shipped':statusCounts.shipped||0,
+      'admin-queue-amendment-review':queueResult.data.amendment_review_count||0,
       'admin-queue-recovery':actionableRecovery,
       'admin-production-tasks':production.active_tasks||0,
       'admin-production-timers':production.active_timers||0,
