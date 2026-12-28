@@ -138,3 +138,14 @@ test("payment is approved only through an explicit owner review action, and amen
   assert.match(migration, /v_latest_payment_review_status IS DISTINCT FROM 'approved'/);
   assert.match(migration, /หลักฐานนี้เป็นของคำขอแก้ไข/);
 });
+
+test("canceled customer orders stop shipment packing while retaining only necessary internal QC", () => {
+  assert.match(migration, /apply_production_order_cancellation_with_followup/);
+  assert.match(migration, /entry_type = 'packing'[\s\S]*entry_status = 'planned'/);
+  assert.match(migration, /entry_type = 'final_qc'/);
+  assert.match(migration, /status = 'resolved'[\s\S]*schedule_decision:%/);
+  assert.match(migration, /retained_workpiece_qc_pending/);
+  assert.match(plannerPage, /ตรวจ QC งานคงค้างเพื่อพิจารณาสต็อก/);
+  assert.match(plannerPage, /ยกเลิกการแพ็กเพื่อจัดส่ง/);
+  assert.match(plannerPage, /ยกเลิกแล้ว · ไม่มีวันส่งลูกค้า/);
+});
