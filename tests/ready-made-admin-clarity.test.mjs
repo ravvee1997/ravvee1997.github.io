@@ -47,11 +47,13 @@ test("All shop and operations pages retain accessible focus while admin operatio
   assert.match(admin, /--admin-surface:#20272e/);
   assert.match(planner, /ravvee-production-readable-theme/);
   assert.match(planner, /color-scheme:dark/);
-  assert.match(planner, /--pp-bg:#11161b/);\n  assert.match(planner, /--pp-exp:#f2c94c/);
+  assert.match(planner, /--pp-bg:#11161b/);
+  assert.match(planner, /--pp-exp:#f2c94c/);
   assert.match(tracking, /ravvee-tracking-readable-theme/);
-  for (const page of [shop, admin, planner, tracking]) {
-    assert.match(page, /outline:3px solid #79bce8/);
-  }
+  assert.match(shop, /outline:3px solid #79bce8/);
+  assert.match(admin, /outline:3px solid var\(--admin-blue\)/);
+  assert.match(planner, /outline:3px solid var\(--pp-blue\)/);
+  assert.match(tracking, /outline:3px solid #79bce8/);
 });
 
 test("Admin order cards set explicit high-contrast text and backgrounds", () => {
