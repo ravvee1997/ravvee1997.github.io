@@ -3080,24 +3080,25 @@ async function loadAdminDashboardSummary() {
     const productionCountIds = [
       'admin-prod-due','admin-prod-timers','admin-prod-qc','admin-prod-materials',
       'admin-prod-stock-decisions','admin-prod-stock-batches','admin-prod-rework',
-      'admin-prod-replacements','admin-prod-issues'
+      'admin-prod-replacements','admin-prod-issues','admin-prod-schedule-changes'
     ];
     try {
       const { data, error } = await supabaseClient.functions.invoke('production-planner', {
-        body: { action: 'actionable_counts' }
+        body: { action: 'dashboard_counts' }
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || 'โหลดคิวการผลิตไม่สำเร็จ');
-      const counts = data.counts || {};
-      setCount('admin-prod-due', counts.due_tasks);
+      if (!data?.success) throw new Error(data?.error || 'โหลดคิวการผลิตไม่สำเร็จ');
+      const counts = data.data || {};
+      setCount('admin-prod-due', counts.active_tasks);
       setCount('admin-prod-timers', counts.active_timers);
-      setCount('admin-prod-qc', counts.qc_waiting);
-      setCount('admin-prod-materials', counts.material_checks);
-      setCount('admin-prod-stock-decisions', counts.stock_decisions);
-      setCount('admin-prod-stock-batches', counts.stock_batches);
-      setCount('admin-prod-rework', counts.open_rework);
-      setCount('admin-prod-replacements', counts.replacement_plans);
-      setCount('admin-prod-issues', counts.open_alerts);
+      setCount('admin-prod-qc', counts.pending_quality_checks);
+      setCount('admin-prod-materials', Number(counts.material_checks_pending || 0) + Number(counts.material_checks_blocked || 0));
+      setCount('admin-prod-stock-decisions', counts.pending_stock_decisions);
+      setCount('admin-prod-stock-batches', counts.stock_batches_active);
+      setCount('admin-prod-rework', counts.open_rework_cases);
+      setCount('admin-prod-replacements', counts.pending_replacement_plans);
+      setCount('admin-prod-issues', counts.open_production_alerts);
+      setCount('admin-prod-schedule-changes', counts.pending_schedule_changes);
     } catch (productionError) {
       console.warn('โหลดคิวการผลิตไม่สำเร็จ:', productionError);
       setUnavailable(productionCountIds);
