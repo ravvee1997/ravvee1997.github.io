@@ -508,7 +508,7 @@ CREATE OR REPLACE FUNCTION public.admin_update_order_status_transaction(
   p_note text DEFAULT NULL,
   p_image_url text DEFAULT NULL,
   p_is_customer_visible boolean DEFAULT true,
-  p_image_urls text[] DEFAULT ARRAY[]::text[]
+  p_image_urls text[]
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -693,4 +693,28 @@ GRANT EXECUTE ON FUNCTION public.admin_update_order_status_transaction(bigint, t
 REVOKE ALL ON FUNCTION public.admin_review_payment_submission_transaction(bigint, text, text)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_review_payment_submission_transaction(bigint, text, text)
+  TO service_role;
+
+
+-- Preserve the older five-argument RPC signature as a guarded wrapper.
+CREATE OR REPLACE FUNCTION public.admin_update_order_status_transaction(
+  p_order_id bigint,
+  p_status text,
+  p_note text,
+  p_image_url text,
+  p_is_customer_visible boolean
+)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT public.admin_update_order_status_transaction(
+    p_order_id, p_status, p_note, p_image_url, p_is_customer_visible, ARRAY[]::text[]
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_update_order_status_transaction(bigint, text, text, text, boolean)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_update_order_status_transaction(bigint, text, text, text, boolean)
   TO service_role;
