@@ -3002,7 +3002,7 @@ async function loadAdminDashboardSummary() {
   if (!orderCount || !recoveryCount) return;
 
   const ids = [
-    'admin-queue-pending','admin-queue-awaiting-payment','admin-queue-payment-review',
+    'admin-queue-pending','admin-queue-confirmed','admin-queue-awaiting-payment','admin-queue-payment-review',
     'admin-queue-payment-confirmed','admin-queue-preparing','admin-queue-quality',
     'admin-queue-packed','admin-queue-shipped','admin-queue-recovery',
     'admin-production-tasks','admin-production-timers','admin-production-qc',
@@ -3038,6 +3038,7 @@ async function loadAdminDashboardSummary() {
 
     const values={
       'admin-queue-pending':statusCounts.pending||0,
+      'admin-queue-confirmed':statusCounts.confirmed||0,
       'admin-queue-awaiting-payment':statusCounts.awaiting_payment||0,
       'admin-queue-payment-review':queueResult.data.payment_review_count||0,
       'admin-queue-payment-confirmed':statusCounts.payment_confirmed||0,
