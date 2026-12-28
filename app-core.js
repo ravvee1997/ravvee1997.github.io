@@ -2703,7 +2703,7 @@ saveStatusButton.addEventListener('click', async () => {
   }
 
   const paymentFollowupWarning = newStatus === 'canceled' && hasPaymentEvidence
-    ? '\\n\\n⚠️ มีหลักฐานการชำระเงินแล้ว โปรดตรวจสอบและจัดการคืนเงิน/แจ้งลูกค้าด้วยตนเอง ระบบไม่คืนเงินให้อัตโนมัติ'
+    ? '\n\n⚠️ มีหลักฐานการชำระเงินแล้ว โปรดตรวจสอบและจัดการคืนเงิน/แจ้งลูกค้าด้วยตนเอง ระบบไม่คืนเงินให้อัตโนมัติ'
     : '';
   const confirmed = window.confirm(
     `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?${paymentFollowupWarning}`
