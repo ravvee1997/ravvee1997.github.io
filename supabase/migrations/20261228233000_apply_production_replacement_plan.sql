@@ -145,7 +145,7 @@ BEGIN
         v_customer_status := 'failed';
         v_customer_results := jsonb_build_object(
           'reason', 'no_eligible_customer_orders',
-          'note', 'ออเดอร์ที่รอจัดตารางอาจยังไม่ยืนยันการชำระเงิน'
+          'note', 'ยังไม่มีออเดอร์ลูกค้าที่พร้อมจัดตาราง อาจมีออเดอร์รอยืนยันชำระเงินหรือมีการเปลี่ยนสถานะ'
         );
       END IF;
     ELSE
