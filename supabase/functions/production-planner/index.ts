@@ -327,6 +327,14 @@ Deno.serve(async (req) => {
           results.push({ index, status: "already_created", production_order_id: item.production_order_id });
           continue;
         }
+        if (item.status === "manual_review" || item.source_kind !== "customer") {
+          results.push({ index, status: "manual_review", reason: "manual_stock_planning_required" });
+          continue;
+        }
+        if (item.status === "dismissed") {
+          results.push({ index, status: "already_dismissed" });
+          continue;
+        }
         const productSlug = String(item.product_slug || "").trim();
         const size = String(item.size || "").trim();
         const color = String(item.color || "").trim();
