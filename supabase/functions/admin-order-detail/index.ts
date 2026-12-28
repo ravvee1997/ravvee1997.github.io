@@ -169,6 +169,7 @@ export default {
             review_status,
             customer_note,
             admin_note,
+            amendment_id,
             submitted_at,
             reviewed_at,
             created_at
