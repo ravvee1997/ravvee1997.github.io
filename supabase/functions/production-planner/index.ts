@@ -189,6 +189,22 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "set_workpiece_stock_decision") {
+      const workpieceId = Number(body?.workpiece_id);
+      const decision = String(body?.decision || "");
+      const note = String(body?.note || "").trim();
+      if (!Number.isSafeInteger(workpieceId) || workpieceId <= 0 || !["retain","discard"].includes(decision)) {
+        return json({ success: false, error: "invalid_workpiece_stock_decision" }, 400);
+      }
+      const { data, error } = await admin.rpc("decide_production_workpiece_stock", {
+        p_workpiece_id: workpieceId,
+        p_decision: decision,
+        p_note: note || null,
+      });
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json({ success: true, data });
+    }
+
     if (action === "list_replacement_plans") {
       const { data, error } = await admin
         .from("production_replacement_plans")
@@ -887,7 +903,7 @@ Deno.serve(async (req) => {
         admin.from("production_work_sessions").select("*").or("ended_at.is.null,started_at.gte." + new Date(Date.now() - 90 * 86400000).toISOString()).order("started_at", { ascending: false }).limit(2000),
         admin.from("production_calendar_days").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("work_date", { ascending: true }).limit(200),
         admin.from("production_calendar_overtime_log").select("*").gte("work_date", fromDate).lte("work_date", toDate).order("created_at", { ascending: false }).limit(1000),
-        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,source_kind,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
+        admin.from("production_workpieces").select("id,production_order_id,order_item_id,stock_batch_id,unit_no,workpiece_status,qc_status,stock_status,stock_decision_status,source_kind,product_name,product_slug,size,color,image_url").order("id", { ascending: true }).limit(3000),
         admin.from("production_workpiece_quality_checks").select("*").order("checked_at", { ascending: false }).limit(5000),
         admin.from("production_stock_batches").select("*").order("created_at", { ascending: false }).limit(100),
         admin.from("production_settings").select("*").eq("is_active", true).order("product_name", { ascending: true }).order("size", { ascending: true }),
