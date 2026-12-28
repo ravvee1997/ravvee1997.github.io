@@ -437,10 +437,12 @@ DECLARE
   v_canceled_entry_ids bigint[] := ARRAY[]::bigint[];
   v_canceled_final_qc_ids bigint[] := ARRAY[]::bigint[];
 BEGIN
-  SELECT id INTO v_production_order_id
-  FROM public.production_orders
-  WHERE order_id = p_order_id
-  FOR UPDATE;
+  SELECT po.id INTO v_production_order_id
+  FROM public.production_orders po
+  JOIN public.orders o ON o.id = po.order_id
+  WHERE po.order_id = p_order_id
+    AND o.status = 'canceled'
+  FOR UPDATE OF po;
 
   IF NOT FOUND THEN
     RETURN jsonb_build_object('production_order_found', false);
@@ -521,6 +523,34 @@ BEGIN
 
   GET DIAGNOSTICS v_alerts_resolved = ROW_COUNT;
 
+  UPDATE public.production_orders po
+  SET production_status = CASE
+    WHEN NOT EXISTS (
+      SELECT 1 FROM public.production_workpieces w
+      WHERE w.production_order_id = po.id AND w.workpiece_status <> 'canceled'
+    ) THEN 'canceled'
+    WHEN NOT EXISTS (
+      SELECT 1 FROM public.production_tasks t
+      WHERE t.production_order_id = po.id
+        AND t.task_status NOT IN ('completed','skipped')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.production_workpieces w
+      WHERE w.production_order_id = po.id
+        AND w.workpiece_status <> 'canceled'
+        AND (w.workpiece_status <> 'completed' OR w.qc_status <> 'passed')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.production_schedule_entries e
+      WHERE e.production_order_id = po.id
+        AND e.entry_type IN ('final_qc','packing')
+        AND e.entry_status IN ('planned','in_progress')
+    ) THEN 'completed'
+    ELSE 'in_progress'
+  END,
+  updated_at = now()
+  WHERE po.id = v_production_order_id;
+
   RETURN jsonb_build_object(
     'production_order_found', true,
     'packing_entries_canceled', v_packing_canceled,
@@ -551,9 +581,7 @@ BEGIN
   END IF;
 
   v_base_result := public.apply_production_order_cancellation(p_order_id);
-  v_followup_result := public.reconcile_canceled_production_order_followup(p_order_id);
-
-  RETURN COALESCE(v_base_result, '{}'::jsonb) || COALESCE(v_followup_result, '{}'::jsonb);
+  RETURN COALESCE(v_base_result, '{}'::jsonb);
 END;
 $function$;
 
@@ -617,6 +645,8 @@ BEGIN
   SET status = 'canceled', updated_at = now()
   WHERE id = p_order_id
   RETURNING id INTO v_order_id;
+
+  PERFORM public.reconcile_canceled_production_order_followup(p_order_id);
 
   INSERT INTO public.order_status_history (
     order_id, status, note, is_customer_visible
@@ -713,6 +743,10 @@ BEGIN
 
   IF v_order_id IS NULL THEN
     RAISE EXCEPTION 'ไม่พบคำสั่งซื้อ';
+  END IF;
+
+  IF p_status = 'canceled' THEN
+    PERFORM public.reconcile_canceled_production_order_followup(p_order_id);
   END IF;
 
   INSERT INTO public.order_status_history (
