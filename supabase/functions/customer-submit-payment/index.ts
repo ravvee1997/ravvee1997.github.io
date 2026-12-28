@@ -268,14 +268,18 @@ export default {
 
           uploadedPath = null;
 
-          if (insertError.code === '23505') {
+          if (
+            insertError.code === '23505' ||
+            insertError.message?.includes('คุณส่งสลิปแล้ว') ||
+            insertError.message?.includes('ยังไม่อยู่ในสถานะรอชำระเงิน')
+          ) {
             return fail(
-              'คุณส่งสลิปแล้ว กรุณารอร้านตรวจสอบก่อนค่ะ',
+              insertError.message || 'คุณส่งสลิปแล้ว กรุณารอร้านตรวจสอบก่อนค่ะ',
               409
             );
           }
 
-          throw new Error('ไม่สามารถบันทึกข้อมูลแจ้งชำระเงินได้');
+          throw new Error(insertError.message || 'ไม่สามารถบันทึกข้อมูลแจ้งชำระเงินได้');
         }
 
         // ==================================
