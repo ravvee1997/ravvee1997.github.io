@@ -12,9 +12,10 @@ test("Storefront keeps internal wrapping rules off the customer page", () => {
 
 test("Admin uses dark backend surfaces with readable foreground text", () => {
   const html = read("admin.html");
-  assert.match(html, /\[style\*="background: #fff"\][\s\S]*?background:#fffdfb!important;color:#332a25!important/);
-  assert.match(html, /ready-made-recipe-row[\s\S]*?background:#fffdfb!important;color:#332a25!important/);
   assert.match(html, /ravvee-admin-readable-theme/);
+  assert.match(html, /color-scheme:dark/);
+  assert.match(html, /background:#211a16!important;color:#f0e9e2!important/);
+  assert.match(html, /ready-made-recipe-row[\s\S]*?background:#211a16!important;color:#f0e9e2!important/);
 });
 
 test("Ready-made bouquet pricing distinguishes source retail price from manually entered cost", () => {
@@ -32,13 +33,14 @@ test("Production Planner uses dark content surfaces with distinct blue and green
   assert.match(html, /ravvee-production-readable-theme/);
   assert.match(html, /--pp-blue:#79bce8/);
   assert.match(html, /--pp-green:#83c99b/);
-  assert.match(html, /pp-order-card,[\s\S]*?background:#fffdfb!important;color:#332a25!important/);
+  assert.match(html, /pp-order-card,[\s\S]*?background:#211a16!important;color:#f0e9e2!important/);
 });
 
 test("Storefront handmade category label is intentionally split into two lines", () => {
   const html = read("index.html");
   assert.match(html, /<span>เลือกเซ็ตและ<br>สินค้าเพิ่มเติม<\/span>/);
 });
+
 test("Ready-made selling price input appears after recipe and wrapping details", () => {
   const html = read("admin.html");
   const form = html.slice(html.indexOf('<form id="ready-made-bouquet-form"'), html.indexOf('</form>', html.indexOf('<form id="ready-made-bouquet-form"')));
