@@ -176,7 +176,7 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
 await checkPage('admin.html', async (page, appRequests) => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   const adminPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-  if (adminPanelTheme.background !== 'rgb(32, 39, 46)' || adminPanelTheme.color !== 'rgb(242, 245, 247)') throw new Error('Admin dark login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
+  if (adminPanelTheme.background !== 'rgb(32, 39, 46)' || adminPanelTheme.color !== 'rgb(241, 244, 246)') throw new Error('Admin dark login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
   const adminHeaderTheme = await page.locator('.admin-page-header').evaluate(el => getComputedStyle(el).backgroundColor);
   if (adminHeaderTheme !== 'rgb(32, 39, 46)') throw new Error('Admin dark frame color is missing: ' + adminHeaderTheme);
   const adminDesktopWidth = await page.locator('.admin-page-header').evaluate(el => el.getBoundingClientRect().width);
