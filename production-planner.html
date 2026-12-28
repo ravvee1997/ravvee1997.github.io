@@ -1899,7 +1899,7 @@ function renderProductionPlanner() {
     const productionLabel=canceledSource?"งานคงค้างจากออเดอร์ที่ยกเลิก":ppStatus(order.production_status);
     const dueLabel=canceledSource?"ไม่ใช่กำหนดส่งลูกค้า · ทำงานที่เริ่มแล้วให้เสร็จ":(order.due_date||"ยังไม่กำหนด");
     const action=canceledSource
-      ? '<button type="button" onclick="ppScrollToScheduleTable(\\'งานคงค้างจากออเดอร์ที่ยกเลิก\\')">ดูงานคงค้าง</button>'
+      ? '<button type="button" onclick="ppScrollToScheduleTable(\'งานคงค้างจากออเดอร์ที่ยกเลิก\')">ดูงานคงค้าง</button>'
       : '<button type="button" onclick="previewProductionSchedule('+Number(order.id)+')">ดูแผน / ตรวจความพร้อม</button>';
     return '<details class="pp-order-compact'+(canceledSource?' is-canceled-source':'')+'"><summary><span><strong>Production #'+ppEscape(order.id)+'</strong><small>'+
       (canceledSource?'ออเดอร์ยกเลิก · Order #'+ppEscape(orderLabel):'Order #'+ppEscape(orderLabel))+
