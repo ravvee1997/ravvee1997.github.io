@@ -1770,6 +1770,7 @@ async function loadProductionPlanner() {
      productionPlannerData = await callProductionPlanner({
        action: "dashboard", from_date: ppIsoDate(rangeFrom), to_date: ppIsoDate(rangeTo)
      });
+    ppMonthlyOverviewCache = null;
     const reworkResult = await supabaseClient.from("production_rework_cases").select("*").order("created_at", { ascending: false }).limit(1000);
     if (reworkResult.error) throw reworkResult.error;
     productionReworkCases = reworkResult.data || [];
@@ -1958,16 +1959,21 @@ function ppRenderDashboardWidgets(data){
  set("pp-widget-total-orders",summary.totalOrders);
  set("pp-widget-finished-stock",summary.finishedStock);
 }
+let ppMonthlyOverviewCache = null;
 async function ppOpenMonthlyOverview(){
  const dialog=document.getElementById("pp-monthly-overview-dialog"),host=document.getElementById("pp-monthly-overview-list");
  if(!dialog||!host)return;
  dialog.showModal();host.innerHTML='<p class="note">กำลังโหลดจำนวนชิ้นงานรายเดือน…</p>';
  try{
-  const today=ppBangkokTodayDate();
-  const from=new Date(today.getFullYear(),today.getMonth()-5,1);
-  const to=new Date(today.getFullYear(),today.getMonth()+7,0);
-  const data=await callProductionPlanner({action:"dashboard",from_date:ppIsoDate(from),to_date:ppIsoDate(to)});
-  const counts=window.RavveeProductionDashboard?.buildMonthlyCounts(data)||[];
+  let counts=ppMonthlyOverviewCache;
+  if(!counts){
+   const today=ppBangkokTodayDate();
+   const from=new Date(today.getFullYear(),today.getMonth()-5,1);
+   const to=new Date(today.getFullYear(),today.getMonth()+7,0);
+   const data=await callProductionPlanner({action:"dashboard",from_date:ppIsoDate(from),to_date:ppIsoDate(to)});
+   counts=window.RavveeProductionDashboard?.buildMonthlyCounts(data)||[];
+   ppMonthlyOverviewCache=counts;
+  }
   const byMonth=new Map(counts.map(item=>[item.month,item]));
   const months=[];
   for(let offset=-5;offset<=6;offset++){
