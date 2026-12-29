@@ -1457,7 +1457,7 @@ function ppRenderScheduleView(){
    const heading=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id;
    return '<details class="pp-schedule-piece-group"><summary>'+ppEscape(heading)+'</summary><div class="pp-schedule-piece-content">'+items.map(renderCard).join("")+'</div></details>';
   }).join("");
-  const pieceCount=new Set(dayRows.map(x=>x.piece?.id||("order:"+x.entry.production_order_id))).size;
+  const pieceCount=new Set(dayRows.map(x=>x.piece?.id).filter(Boolean)).size;
   const doneCount=dayRows.filter(x=>x.task?.task_status==="completed"||(!x.task&&x.entry.entry_status==="completed")).length;
   return '<details class="pp-schedule-date-group" '+(dayIndex===0?'open':'')+'><summary><strong>'+ppEscape(day)+'</strong><span>'+pieceCount+' ชิ้นงาน</span></summary><div class="pp-schedule-date-content">'+inner+'</div></details>';
  }).join("");
