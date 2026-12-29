@@ -157,10 +157,12 @@ test("canceled customer orders stop shipment packing while retaining only necess
   assert.match(plannerPage, /ยกเลิกแล้ว · ไม่มีวันส่งลูกค้า/);
 });
 
-test("replacement plans never retain NULL stock-decision IDs and repair legacy plans", () => {
-  assert.match(migration, /array_agg\(id ORDER BY id\) FILTER \(WHERE id IS NOT NULL\)/);
-  assert.match(migration, /UPDATE public\.production_replacement_plans rp/);
+test("replacement plans avoid NULL stock-decision IDs without broad live-data backfills", () => {
+  assert.match(migration, /array_agg\(w\.id ORDER BY w\.id\) FILTER \(WHERE w\.id IS NOT NULL\)/);
   assert.match(migration, /pending_stock_decision_workpiece_ids = COALESCE/);
+  assert.doesNotMatch(migration, /DO \$backfill\$/);
+  assert.doesNotMatch(migration, /-- Repair previously created plans[\s\S]*?UPDATE public\.production_replacement_plans rp/);
+  assert.doesNotMatch(migration, /-- Normalize legacy stock-decision workpiece IDs[\s\S]*?UPDATE public\.production_replacement_plans rp/);
 });
 
 test("canceled-order workpieces require owner stock approval after QC and can be reworked without customer ship-by", () => {
