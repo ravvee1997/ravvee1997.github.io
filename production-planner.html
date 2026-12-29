@@ -1451,10 +1451,10 @@ function ppRenderScheduleView(){
  for(const row of rows){const day=String(row.entry.work_date||"ไม่ระบุวันที่").slice(0,10);if(!byDate.has(day))byDate.set(day,[]);byDate.get(day).push(row);}
  host.innerHTML=[...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([day,dayRows],dayIndex)=>{
   const groups=new Map();
-  for(const x of dayRows){const key=ppScheduleView==="piece"?(x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id):"s:"+(x.task?.stage_order||999)+":"+(x.task?.stage_name||x.entry.entry_type);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
+  for(const x of dayRows){const key=x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
   const inner=[...groups.values()].map(items=>{
    const x=items[0],p=x.piece,t=x.task;
-   const heading=ppScheduleView==="piece"?(p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id):((t?.stage_order?"ขั้นที่ "+t.stage_order+" · ":"")+(t?.stage_name||ppEntryType(x.entry.entry_type||"production")));
+   const heading=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id;
    return '<details class="pp-schedule-piece-group"><summary>'+ppEscape(heading)+'</summary><div class="pp-schedule-piece-content">'+items.map(renderCard).join("")+'</div></details>';
   }).join("");
   const pieceCount=new Set(dayRows.map(x=>x.piece?.id||("order:"+x.entry.production_order_id))).size;
