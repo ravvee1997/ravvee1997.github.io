@@ -679,9 +679,9 @@ GRANT EXECUTE ON FUNCTION public.customer_cancel_order_transaction(bigint, text)
 CREATE OR REPLACE FUNCTION public.admin_update_order_status_transaction(
   p_order_id bigint,
   p_status text,
-  p_note text DEFAULT NULL,
-  p_image_url text DEFAULT NULL,
-  p_is_customer_visible boolean DEFAULT true,
+  p_note text,
+  p_image_url text,
+  p_is_customer_visible boolean,
   p_image_urls text[]
 )
 RETURNS jsonb
