@@ -74,9 +74,12 @@
         ? Number(source.total_order_count)
         : new Set(customerOrders.map(order => String(order.order_id || order.id))).size,
       pendingReplacement: plans.filter(plan =>
-        ["pending_review", "partially_applied"].includes(plan.status) &&
-        (plan.customer_replan_status === "pending" || plan.stock_recommendations_status === "pending" ||
-          plan.status === "pending_review")
+        plan.status === "pending_review" ||
+        (plan.status === "partially_applied" &&
+          (plan.customer_replan_status === "pending" || plan.stock_recommendations_status === "pending" ||
+            (Array.isArray(plan.stock_recommendations) && plan.stock_recommendations.some(item =>
+              ["proposed", "manual_review", "pending"].includes(item.status)
+            ))))
       ).length,
       openAlerts: alerts.length,
       pendingStockDecisions: pieces.filter(piece => piece.stock_decision_status === "pending_owner_decision").length,
