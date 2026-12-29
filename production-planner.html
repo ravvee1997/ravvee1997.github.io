@@ -2969,4 +2969,75 @@ label{font-size:15px!important;font-weight:700!important;color:#3A2A22!important
 @media(min-width:761px){.pp-workpiece-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 </style>
 
+
+
+<style id="ravvee-production-readable-layout-v2">
+/* Light surfaces: enforce readable foregrounds on every nested component. */
+html,body,#planner-app,#production-planner-admin{color:#3A2A22!important}
+#production-planner-admin :is(.admin-window,.panel,.pp-order-card,.pp-orders-empty,.pp-day,.pp-calendar-day-editor,.pp-calendar-detail,.pp-workpiece-card,.pp-workpiece-overview,.pp-schedule-details,.pp-missions-panel,.pp-mission-product,.pp-mission-order,.pp-performance-panel,.pp-performance-stat,.pp-collapsible-panel,.pp-schedule-date-group,.pp-schedule-piece-group,.pp-dashboard-dialog,.pp-production-alert-card,.pp-active-session-card,.pp-due-date-requests,.pp-calendar-buffer-summary){
+ background-color:#FFFFFF!important;color:#3A2A22!important;border-color:#DED2C5!important
+}
+#production-planner-admin :is(.pp-due-date-requests,.pp-schedule-date-group,.pp-schedule-piece-group)>summary,
+#production-planner-admin :is(.pp-calendar-day-editor,.pp-calendar-buffer-summary,.pp-dashboard-widget,.pp-monthly-overview-item,.pp-performance-note,.pp-mission-empty){
+ background-color:#F1E7D3!important;color:#3A2A22!important
+}
+#production-planner-admin :is(.pp-due-date-requests,.pp-schedule-date-group,.pp-schedule-piece-group) :is(summary,p,span,strong,small,div){color:#3A2A22}
+#production-planner-admin :is(.pp-workpiece-card,.pp-workpiece-card-main,.pp-workpiece-copy,.pp-workpiece-copy strong,.pp-workpiece-copy small,.pp-bouquet-components,.pp-bouquet-components strong,.pp-bouquet-components span){color:#3A2A22!important}
+#production-planner-admin .pp-workpiece-card-main{background:#FFFFFF!important;border:0!important}
+#production-planner-admin .pp-workpiece-card-main:hover{background:#F7F4EF!important}
+#production-planner-admin :is(.pp-workpiece-copy small,.pp-note,.note,.pp-order-ref,.pp-day-capacity,.pp-day-count,.pp-order-meta span,.pp-progress-note,.pp-calendar-legend,.pp-mission-column h4,.pp-mission-product small,.pp-performance-empty,.pp-production-alert-card>header small,.pp-production-alert-card>small,.pp-schedule-date-content small){color:#6E6259!important}
+#production-planner-admin :is(.pp-weekday,.pp-calendar-grid .pp-weekday){background:#F1E7D3!important;color:#3A2A22!important}
+#production-planner-admin .pp-day{background:#FFFFFF!important;color:#3A2A22!important}
+#production-planner-admin .pp-day.is-muted{background:#F7F4EF!important;color:#756B63!important}
+#production-planner-admin .pp-day.is-selected{background:#EAF1F4!important;color:#3A2A22!important}
+#production-planner-admin .pp-day-number{color:#3A2A22!important}
+#production-planner-admin .pp-day.is-today .pp-day-number{background:#5C3A26!important;color:#FFFFFF!important}
+#production-planner-admin .pp-day-status{color:#526D42!important}
+#production-planner-admin .pp-day-status.is-locked{color:#A9473B!important}
+#production-planner-admin :is(table,thead,tbody,tr,th,td){color:#3A2A22!important}
+#production-planner-admin th{background:#F1E7D3!important;color:#3A2A22!important;border-color:#DED2C5!important}
+#production-planner-admin td{background:#FFFFFF!important;color:#3A2A22!important;border-color:#DED2C5!important}
+#production-planner-admin tbody tr:hover td{background:#F7F4EF!important}
+#production-planner-admin #pp-schedule-body tr.pp-row-active td,
+#production-planner-admin #pp-schedule-body tr.pp-row-workpiece-focused td,
+#production-planner-admin #pp-schedule-body tr.pp-row-focused td{background:#EAF1F4!important;color:#3A2A22!important;outline-color:#5C3A26!important}
+#production-planner-admin #pp-active-sessions{background:#FFFFFF!important;border:1px solid #A9C4D6!important;box-shadow:none!important}
+#production-planner-admin #pp-active-sessions :is(h3,strong,span,p,small,.pp-active-summary){color:#3A2A22!important}
+#production-planner-admin .pp-active-session-card{background:#F7F4EF!important;color:#3A2A22!important;border-color:#DED2C5!important;box-shadow:none!important}
+#production-planner-admin .pp-active-session-card .note{color:#6E6259!important}
+#production-planner-admin :is(input,select,textarea){background:#FFFFFF!important;color:#3A2A22!important;border-color:#B9A99B!important}
+#production-planner-admin :is(input,textarea)::placeholder{color:#756B63!important;opacity:1}
+#production-planner-admin button{font-weight:700!important}
+#production-planner-admin button:not(.pp-workpiece-card-main){color:#FFFFFF!important}
+#production-planner-admin button:disabled{color:#756B63!important}
+#production-planner-admin .pp-view-switch button{color:#3A2A22!important}
+#production-planner-admin .pp-view-switch button.is-active{background:#FFFFFF!important;color:#3A2A22!important}
+#production-planner-admin .pp-calendar-entry-button{background:#FFFFFF!important;color:#3A2A22!important}
+#production-planner-admin .pp-calendar-entry-button:hover{background:#F1E7D3!important}
+#production-planner-admin .pp-workpiece-status{font-weight:800!important}
+#production-planner-admin .pp-state-pending{background:#E8E1D8!important;color:#46372D!important}
+#production-planner-admin .pp-state-active{background:#DCEAF2!important;color:#21485E!important}
+#production-planner-admin .pp-state-qc{background:#F6E7C8!important;color:#6B4B16!important}
+#production-planner-admin .pp-state-passed,#production-planner-admin .pp-state-stock{background:#E1EBDD!important;color:#35552D!important}
+#production-planner-admin .pp-state-failed{background:#F4DEDC!important;color:#8B3028!important}
+#production-planner-admin .pp-state-canceled{background:#ECE7E2!important;color:#5D5148!important}
+header :is(button,a){font-weight:750!important}
+header button{color:#FFFFFF!important}
+header button *{color:inherit!important}
+#production-planner-admin :is(h1,h2,h3,h4,h5){color:#3A2A22!important;font-weight:800!important}
+#production-planner-admin :is(p,li,td,th,label,summary){font-weight:550}
+@media(max-width:760px){
+ #production-planner-admin .pp-workpiece-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #production-planner-admin .pp-workpiece-card-main{min-width:0}
+ #production-planner-admin .pp-workpiece-copy strong{font-size:14px!important;line-height:1.4}
+ #production-planner-admin .pp-workpiece-copy small{font-size:12px!important}
+ #production-planner-admin .pp-calendar-grid .pp-weekday{font-size:11px!important}
+ #production-planner-admin .pp-day-status{font-size:10px!important}
+}
+@media(max-width:380px){
+ #production-planner-admin .pp-workpiece-grid{grid-template-columns:1fr 1fr!important}
+ #production-planner-admin .pp-workpiece-card{padding:6px!important}
+}
+</style>
+
 </body></html>
