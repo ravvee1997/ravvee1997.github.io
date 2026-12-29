@@ -728,11 +728,13 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <button type="button" class="pp-dashboard-widget pp-widget-approval" onclick="ppNavigateToSection('pp-production-alerts-panel')"><small>ปัญหาผลิตรอจัดการ</small><strong id="pp-widget-alerts">—</strong></button>
     <button type="button" class="pp-dashboard-widget pp-widget-approval" onclick="ppNavigateToSection('pp-replacement-plans-panel')"><small>รอตัดสินใจรับเข้าสต็อก</small><strong id="pp-widget-stock-decisions">—</strong></button>
     <button type="button" class="pp-dashboard-widget pp-widget-approval" onclick="ppNavigateToSection('pp-due-date-change-requests')"><small>คำขอเปลี่ยนกำหนดส่ง</small><strong id="pp-widget-due-date">—</strong></button>
-    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-daily-missions')"><small>ชิ้นงานวันนี้</small><strong id="pp-widget-today">—</strong></button>
-    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-daily-missions')"><small>ชิ้นงานสัปดาห์นี้</small><strong id="pp-widget-week">—</strong></button>
-    <button type="button" class="pp-dashboard-widget pp-widget-month" onclick="ppOpenMonthlyOverview()"><small id="pp-widget-month-label">ชิ้นงานเดือนนี้</small><strong id="pp-widget-month">—</strong><span>ดูเดือนอื่น ›</span></button>
-    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-orders-section')"><small>คิวผลิตที่ยัง Active</small><strong id="pp-widget-active-queue">—</strong></button>
-    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-orders-section')"><small>ออเดอร์ทั้งหมด</small><strong id="pp-widget-total-orders">—</strong></button>
+    <div class="pp-dashboard-periods" aria-label="จำนวนชิ้นงานตามช่วงเวลา">
+      <button type="button" class="pp-dashboard-widget pp-widget-period" onclick="ppNavigateToSection('pp-daily-missions')"><small>ชิ้นงานวันนี้</small><strong id="pp-widget-today">—</strong></button>
+      <button type="button" class="pp-dashboard-widget pp-widget-period" onclick="ppNavigateToSection('pp-daily-missions')"><small>ชิ้นงานสัปดาห์นี้</small><strong id="pp-widget-week">—</strong></button>
+      <button type="button" class="pp-dashboard-widget pp-widget-period pp-widget-month" onclick="ppOpenMonthlyOverview()"><small id="pp-widget-month-label">ชิ้นงานเดือนนี้</small><strong id="pp-widget-month">—</strong><span>ดูเดือนอื่น ›</span></button>
+    </div>
+    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-schedule-details')"><small>คิวผลิตที่ยัง Active</small><strong id="pp-widget-active-queue">—</strong></button>
+    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-orders-section')"><small>ออเดอร์ที่กำลังผลิต</small><strong id="pp-widget-total-orders">—</strong></button>
     <button type="button" class="pp-dashboard-widget" onclick="ppShowFinishedStockPage(true)"><small>สินค้าดีในสต็อก</small><strong id="pp-widget-finished-stock">—</strong></button>
   </div>
   <dialog id="pp-monthly-overview-dialog" class="pp-dashboard-dialog">
@@ -1256,6 +1258,8 @@ function ppRenderCalendar(){
  }).join(""); const todayKey=ppIsoDate(ppBangkokTodayDate());
  const dailyTaskIds=[...new Set(visibleItems.filter(e=>e.entry_status!=="canceled"&&(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
  const dailyTasks=dailyTaskIds.map(id=>taskById.get(id)).filter(Boolean);
+ const dailyPieceIds=new Set(dailyTasks.map(task=>String(task.workpiece_id)).filter(id=>id!=="undefined"&&id!=="null"&&calendarPieceById.get(id)?.workpiece_status!=="canceled"));
+ const dailyPieceCount=dailyPieceIds.size;
  const dailyDone=dailyTasks.filter(t=>t.task_status==="completed").length;
  const dailyPending=dailyTasks.length-dailyDone;
  const dailyPlannedMinutes=visibleItems.filter(e=>e.entry_status!=="canceled").reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
@@ -1270,8 +1274,8 @@ function ppRenderCalendar(){
  const dailyOrderIds=[...new Set(visibleItems.filter(e=>e.entry_status!=="canceled"&&e.production_order_id!=null&&e.production_task_id!=null).map(e=>Number(e.production_order_id)).filter(Number.isSafeInteger))];
  const isPastDay=ppCalendarSelected<todayKey;
  const dailyAlert=(dailyPending>0&&isPastDay)
-  ? '<div class="pp-day-progress-alert"><strong>แผนรายวันนี้ยังไม่เสร็จ · เลยวันที่กำหนดแล้ว</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จองรวม '+dailyReservedMinutes+'/'+capacityValue+' นาที</span><span>จับเวลาจริง '+actualMinutes+' นาที</span></div><div class="pp-day-progress-track"><i style="width:'+(dailyTasks.length?Math.round(dailyDone/dailyTasks.length*100):0)+'%"></i></div><p>ควรตรวจแผนงานที่เหลือใหม่ โดยพิจารณากระจายงานไปวันว่าง เพิ่ม OT ภายในเพดาน หรือทบทวนกำหนดส่ง ระบบจะไม่เลื่อนงานหรือเพิ่ม OT ให้อัตโนมัติ</p>'+'<button type="button" onclick="ppScrollToScheduleTable(\'รายการงานค้าง · Production #'+dailyOrderIds.join(", #")+'\')">ดูรายการงานค้างในตาราง</button>'+'</div>'
-  : (dailyPending>0&&ppCalendarSelected===todayKey?'<div class="pp-day-progress-alert is-today"><strong>ความคืบหน้าแผนวันนี้</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จับเวลา '+actualMinutes+' นาที</span></div></div>':'');
+  ? '<div class="pp-day-progress-alert"><strong>แผนรายวันนี้ยังไม่เสร็จ · เลยวันที่กำหนดแล้ว</strong><div class="pp-day-progress-stats"><span>ชิ้นงาน '+dailyPieceCount+' ดอก</span><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จองรวม '+dailyReservedMinutes+'/'+capacityValue+' นาที</span><span>จับเวลาจริง '+actualMinutes+' นาที</span></div><div class="pp-day-progress-track"><i style="width:'+(dailyTasks.length?Math.round(dailyDone/dailyTasks.length*100):0)+'%"></i></div><p>ควรตรวจแผนงานที่เหลือใหม่ โดยพิจารณากระจายงานไปวันว่าง เพิ่ม OT ภายในเพดาน หรือทบทวนกำหนดส่ง ระบบจะไม่เลื่อนงานหรือเพิ่ม OT ให้อัตโนมัติ</p>'+'<button type="button" onclick="ppScrollToScheduleTable(\'รายการงานค้าง · Production #'+dailyOrderIds.join(", #")+'\')">ดูรายการงานค้างในตาราง</button>'+'</div>'
+  : (dailyPending>0&&ppCalendarSelected===todayKey?'<div class="pp-day-progress-alert is-today"><strong>ความคืบหน้าแผนวันนี้</strong><div class="pp-day-progress-stats"><span>ชิ้นงาน '+dailyPieceCount+' ดอก</span><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จับเวลา '+actualMinutes+' นาที</span></div></div>':'');
  const overtimeLogs=(d.production_calendar_overtime_log||[]).filter(x=>String(x.work_date).slice(0,10)===ppCalendarSelected);
  const overtimeAdded=overtimeLogs.reduce((sum,x)=>sum+(Number(x.minutes_added)||0),0);
  const usedToday=items.filter(x=>x.entry_status!=="canceled").reduce((sum,x)=>sum+(Number(x.planned_minutes)||0),0);
@@ -2003,9 +2007,10 @@ function ppOrderStageState(tasks){
 }
 function ppRenderOrderChecklists(data){
  const host=document.getElementById("pp-mission-orders");if(!host)return;
+ const terminalStatuses=["completed","canceled","cancelled","shipped","delivered","closed"];
  const orders=(data.production_orders||[]).filter(order=>order.production_kind!=="stock"&&
-  !["completed","canceled","cancelled"].includes(String(order.production_status||"").toLowerCase())&&
-  String(order.customer_order_status||"").toLowerCase()!=="canceled");
+  !terminalStatuses.includes(String(order.production_status||"").toLowerCase())&&
+  !terminalStatuses.includes(String(order.customer_order_status||"").toLowerCase()));
  const customerOrders=data.customer_orders||[];
  const tasks=data.production_tasks||[],pieces=data.production_workpieces||[];
  const stateLabel=state=>state==="done"?"เสร็จแล้ว":state==="active"?"กำลังดำเนินการ":"รอดำเนินการ";
@@ -2797,6 +2802,12 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-alert-good{border-left:4px solid #7d9b80}
 
 /* ===== COMPACT PRODUCTION DASHBOARD + COLLAPSIBLE WORK AREAS ===== */
+.pp-dashboard-periods{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.pp-dashboard-widget.pp-widget-period{aspect-ratio:1/1;min-height:0;align-items:center;justify-content:center;text-align:center;padding:12px!important;gap:8px}
+.pp-dashboard-widget.pp-widget-period strong{font-size:clamp(20px,3vw,30px)}
+.pp-dashboard-widget.pp-widget-period small{font-size:11px}
+.pp-dashboard-widget.pp-widget-period span{font-size:10px}
+
 .pp-dashboard-widgets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 22px}
 .pp-dashboard-widget{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;min-height:68px;padding:10px 12px!important;text-align:left;border:1px solid var(--pp-line)!important;border-radius:11px!important;background:var(--pp-raised)!important;color:var(--pp-ink)!important;transform:none!important;box-shadow:none!important}
 .pp-dashboard-widget:hover{border-color:#9b8575!important;background:var(--pp-soft)!important}

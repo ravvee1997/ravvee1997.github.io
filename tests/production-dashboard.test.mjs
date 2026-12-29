@@ -51,10 +51,10 @@ test("completed task rows do not mark a piece finished until its workpiece statu
   assert.equal(result.today.completed, 1);
 });
 
-test("queue excludes completed and canceled orders while total order count remains separate", () => {
+test("active queue excludes completed and canceled orders and order total counts active customer orders only", () => {
   const result = dashboard.buildDashboard(data, "2026-12-29");
   assert.equal(result.activeQueue, 2);
-  assert.equal(result.totalOrders, 3);
+  assert.equal(result.totalOrders, 1);
 });
 
 test("approval widgets count pending plans, open alerts, pending stock decisions and finished stock", () => {
