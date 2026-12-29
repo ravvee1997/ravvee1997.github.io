@@ -247,7 +247,8 @@ await checkPage('production-planner.html', async page => {
   if (!(await page.locator('#pp-order-detail-dialog').count())) throw new Error('Order and payment slip detail dialog is missing');
   if (!(await page.locator('#pp-replacement-plans-details').count())) throw new Error('Replacement plan panel is not collapsible');
   if (!(await page.locator('#pp-production-alerts-details').count())) throw new Error('Production alerts panel is not collapsible');
-  if (!(await page.locator('.pp-schedule-date-group').count())) throw new Error('Schedule date grouping renderer is missing');
+  if (!(await page.locator('#pp-schedule-body').count())) throw new Error('Production schedule container is missing');
+  if (await page.evaluate(() => typeof window.ppRenderScheduleView) !== 'function') throw new Error('Date-first collapsible schedule renderer is unavailable');
   if (await page.locator('#pp-performance-section').count() !== 1) throw new Error('Production performance report is missing');
   if (await page.locator('#pp-performance-days').count() !== 1) throw new Error('Production performance range selector is missing');
   if (await page.locator('button[onclick*="ppExportDailyMissionsCsv"]').count() !== 1) throw new Error('Daily mission CSV export is missing');
