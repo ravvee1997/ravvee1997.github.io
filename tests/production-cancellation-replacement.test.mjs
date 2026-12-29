@@ -24,6 +24,7 @@ test("replacement plans are displayed as two separately approved workflows", () 
   assert.match(plannerPage, /อนุมัติผลิตทดแทนเพื่อสต็อก/);
   assert.match(plannerPage, /ppApplyReplacementPlan\(planId,applyCustomer,applyStock\)/);
   assert.match(plannerEdge, /action === "apply_replacement_plan"/);
+  assert.doesNotMatch(plannerEdge, /action === "(?:approve_customer_replan|approve_stock_replacement|dismiss_stock_replacement)"/, "legacy non-transactional replacement handlers must not remain reachable");
   assert.match(migration, /p_apply_customer boolean DEFAULT false/);
   assert.match(migration, /p_apply_stock boolean DEFAULT false/);
 });
