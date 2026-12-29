@@ -9,7 +9,8 @@ const migration = read("supabase/migrations/20261228233000_apply_production_repl
 const customerCancel = read("supabase/functions/customer-cancel-order/index.ts");
 
 test("canceled schedule entries are visibly canceled and excluded from active calendar workload", () => {
-  assert.match(plannerPage, /cancellation_origin\?["']?[^\n]*งานคงค้างจากออเดอร์ที่ยกเลิก/);
+  assert.match(plannerPage, /e\.cancellation_origin===true/);
+  assert.match(plannerPage, /cancellationOrigin\?'<span class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิก<\/span>'/);
   assert.match(plannerPage, /canceledEntry\?"is-canceled"/);
   assert.match(plannerPage, /entry_status!==["']canceled["'].*production_task_id/);
   assert.match(plannerPage, /activeList=list\.filter\(entry=>\(entry\.entry_type\|\|"production"\)==="production"&&entry\.entry_status!==["']canceled["']\)/);
