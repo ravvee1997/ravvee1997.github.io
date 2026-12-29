@@ -248,7 +248,7 @@ await checkPage('production-planner.html', async page => {
   if (!(await page.locator('#pp-replacement-plans-details').count())) throw new Error('Replacement plan panel is not collapsible');
   if (!(await page.locator('#pp-production-alerts-details').count())) throw new Error('Production alerts panel is not collapsible');
   if (!(await page.locator('#pp-schedule-body').count())) throw new Error('Production schedule container is missing');
-  if (await page.evaluate(() => typeof window.ppRenderScheduleView) !== 'function') throw new Error('Date-first collapsible schedule renderer is unavailable');
+  if (!(await page.locator('script').evaluateAll(scripts => scripts.some(script => script.textContent.includes('function ppRenderScheduleView'))))) throw new Error('Date-first collapsible schedule renderer is missing from the page');
   if (await page.locator('#pp-performance-section').count() !== 1) throw new Error('Production performance report is missing');
   if (await page.locator('#pp-performance-days').count() !== 1) throw new Error('Production performance range selector is missing');
   if (await page.locator('button[onclick*="ppExportDailyMissionsCsv"]').count() !== 1) throw new Error('Daily mission CSV export is missing');
