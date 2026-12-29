@@ -994,22 +994,6 @@ BEGIN
 END;
 $function$;
 
--- Repair previously created plans that contain a NULL placeholder in the decision array.
-UPDATE public.production_replacement_plans rp
-SET completed_workpieces = COALESCE((
-      SELECT count(*)::integer
-      FROM public.production_workpieces w
-      JOIN public.production_orders po ON po.id = w.production_order_id
-      WHERE po.order_id = rp.source_order_id
-        AND w.workpiece_status = 'completed'
-    ), 0),
-    pending_stock_decision_workpiece_ids = COALESCE((
-      SELECT array_agg(w.id ORDER BY w.id) FILTER (WHERE w.id IS NOT NULL)
-      FROM public.production_workpieces w
-      JOIN public.production_orders po ON po.id = w.production_order_id
-      WHERE po.order_id = rp.source_order_id
-        AND w.stock_decision_status = 'pending_owner_decision'
-    ), ARRAY[]::bigint[]);
 
 
 -- Canceled customer orders have no customer ship-by; their rework is internal completion/QC work.
