@@ -10,7 +10,19 @@ async function checkPage(path, checks) {
   const appRequests = [];
   const supabaseResponses = [];
   const scriptResponses = [];
+  const runtimeErrorEvents = [];
 
+  await page.addInitScript(() => {
+    window.__smokeRuntimeErrors = [];
+    window.addEventListener('error', event => {
+      window.__smokeRuntimeErrors.push({
+        message: event.message,
+        filename: event.filename,
+        line: event.lineno,
+        column: event.colno
+      });
+    });
+  });
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
   page.on('console', message => {
     if (message.type() === 'error') {
@@ -64,8 +76,10 @@ async function checkPage(path, checks) {
       throw new Error('Owner/login entry is not visible at the mobile viewport');
     }
 
-    if (pageErrors.length) {
-      throw new Error(`Uncaught browser errors: ${pageErrors.join(' | ')}; script responses: ${JSON.stringify(scriptResponses)}`);
+    const runtimeErrors = await page.evaluate(() => window.__smokeRuntimeErrors || []);
+    runtimeErrorEvents.push(...runtimeErrors);
+    if (pageErrors.length || runtimeErrors.length) {
+      throw new Error(`Uncaught browser errors: ${pageErrors.join(' | ')}; runtime locations: ${JSON.stringify(runtimeErrors)}; script responses: ${JSON.stringify(scriptResponses)}`);
     }
 
     console.log(`PASS ${path}`);
