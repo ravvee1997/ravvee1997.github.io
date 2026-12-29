@@ -42,6 +42,15 @@ test("period counts count unique scheduled workpieces, not task rows or buffers"
   assert.deepEqual(result.month, { completed: 1, total: 2 });
 });
 
+test("completed task rows do not mark a piece finished until its workpiece status is completed", () => {
+  const source = structuredClone(data);
+  source.production_workpieces[0].workpiece_status = "in_progress";
+  source.production_tasks[0].task_status = "completed";
+  source.production_tasks[1].task_status = "completed";
+  const result = dashboard.buildDashboard(source, "2026-12-29");
+  assert.equal(result.today.completed, 1);
+});
+
 test("queue excludes completed and canceled orders while total order count remains separate", () => {
   const result = dashboard.buildDashboard(data, "2026-12-29");
   assert.equal(result.activeQueue, 2);
