@@ -799,8 +799,8 @@ BEGIN
     RAISE EXCEPTION 'กรุณาระบุเหตุผลในการปฏิเสธหลักฐาน';
   END IF;
 
-  SELECT ps, o.status
-    INTO v_submission, v_order_status
+  SELECT ps.*
+    INTO v_submission
   FROM public.payment_submissions ps
   JOIN public.orders o ON o.id = ps.order_id
   WHERE ps.id = p_submission_id
@@ -809,6 +809,11 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'ไม่พบหลักฐานการชำระเงิน';
   END IF;
+
+  SELECT o.status
+    INTO v_order_status
+  FROM public.orders o
+  WHERE o.id = v_submission.order_id;
 
   IF v_order_status <> 'awaiting_payment'
      OR v_submission.review_status <> 'pending' THEN
