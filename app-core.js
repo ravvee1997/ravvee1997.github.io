@@ -553,7 +553,6 @@ https://ravvee1997.github.io/status.html
           alert('บันทึกว่าส่งรหัส Tracking Token แล้วเรียบร้อย');
 
           await loadTrackingRecoveryRequests();
-      await loadAdminDashboardSummary();
           await loadAdminDashboardSummary();
 
         } catch (error) {
