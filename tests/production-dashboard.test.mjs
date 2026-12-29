@@ -61,8 +61,12 @@ test("approval widgets count pending plans, open alerts, pending stock decisions
   const source = structuredClone(data);
   source.production_workpieces[0].stock_decision_status = "pending_owner_decision";
   source.production_workpieces[1].stock_decision_status = "decided";
+  source.production_replacement_plans.push({
+    id: 3, status: "partially_applied", customer_replan_status: "completed",
+    stock_recommendations_status: "created", stock_recommendations: [{ status: "manual_review" }]
+  });
   const result = dashboard.buildDashboard(source, "2026-12-29");
-  assert.equal(result.pendingReplacement, 1);
+  assert.equal(result.pendingReplacement, 2);
   assert.equal(result.openAlerts, 1);
   assert.equal(result.pendingStockDecisions, 1);
   assert.equal(result.finishedStock, 1);
