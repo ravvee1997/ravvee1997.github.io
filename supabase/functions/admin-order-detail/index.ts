@@ -147,6 +147,7 @@ export default {
             status,
             note,
             image_url,
+            cancellation_actor,
             is_customer_visible,
             created_at
           `)
@@ -168,6 +169,7 @@ export default {
             review_status,
             customer_note,
             admin_note,
+            amendment_id,
             submitted_at,
             reviewed_at,
             created_at

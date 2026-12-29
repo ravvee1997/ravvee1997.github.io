@@ -31,7 +31,7 @@ let billDiscountAmount = 0;
 const OWNER_UID = '3ee2f38f-0070-476f-b8fc-a15d7c20816c';
 
 // ===== ADMIN ORDER LIST =====
-async function loadAdminOrders(section = 'active') {
+async function loadAdminOrders(section = 'active', statusFilter = '') {
 
   const isHistory = section === 'history';
 
@@ -64,7 +64,8 @@ async function loadAdminOrders(section = 'active') {
       {
         body: {
           search,
-          section
+          section,
+          status_filter: statusFilter || ''
         }
       }
     );
@@ -87,9 +88,10 @@ async function loadAdminOrders(section = 'active') {
       return;
     }
 
+    const filterLabel = statusFilter ? ` · กรองตาม ${statusFilter}` : '';
     statusBox.textContent = isHistory
-      ? `พบประวัติคำสั่งซื้อ ${orders.length} รายการ`
-      : `พบคำสั่งซื้อที่กำลังดำเนินการ ${orders.length} รายการ`;
+      ? `พบประวัติคำสั่งซื้อ ${orders.length} รายการ${filterLabel}`
+      : `พบคำสั่งซื้อที่กำลังดำเนินการ ${orders.length} รายการ${filterLabel}`;
 
     orders.forEach(order => {
 
@@ -122,6 +124,18 @@ async function loadAdminOrders(section = 'active') {
       const status = document.createElement('p');
       status.textContent = `สถานะ: ${order.status || '-'}`;
 
+      let cancellationInfo = null;
+      if (order.status === 'canceled') {
+        const actorLabel = order.cancellation_actor === 'customer' ? 'ลูกค้า' :
+          order.cancellation_actor === 'store' ? 'ทางร้าน' : 'ไม่ระบุผู้ยกเลิก';
+        const canceledAt = order.canceled_at
+          ? new Date(order.canceled_at).toLocaleString('th-TH')
+          : 'ไม่พบเวลา';
+        cancellationInfo = document.createElement('p');
+        cancellationInfo.className = 'admin-cancellation-meta';
+        cancellationInfo.textContent = `ยกเลิกโดย ${actorLabel} · ${canceledAt}${order.cancellation_reason ? ' · เหตุผล: ' + order.cancellation_reason : ''}`;
+      }
+
       const date = document.createElement('small');
       date.textContent = order.created_at
         ? new Date(order.created_at).toLocaleString('th-TH')
@@ -142,6 +156,7 @@ async function loadAdminOrders(section = 'active') {
         phone,
         total,
         status,
+        ...(cancellationInfo ? [cancellationInfo] : []),
         date,
         detailButton
       );
@@ -161,7 +176,7 @@ async function loadAdminOrders(section = 'active') {
 }
   
 // ===== TRACKING RECOVERY ADMIN =====
-async function loadTrackingRecoveryRequests() {
+async function loadTrackingRecoveryRequests(statusFilter = '') {
 
   const statusBox = document.getElementById('tracking-recovery-status');
   const requestList = document.getElementById('tracking-recovery-list');
@@ -186,14 +201,19 @@ async function loadTrackingRecoveryRequests() {
       throw new Error(data?.message || 'ไม่สามารถโหลดคำขอกู้คืนได้');
     }
 
-    const requests = data.requests || [];
+    const allRequests = data.requests || [];
+    const requests = statusFilter
+      ? allRequests.filter(item => String(item.status || '').toLowerCase() === statusFilter)
+      : allRequests;
 
     if (!requests.length) {
-      statusBox.textContent = 'ยังไม่มีคำขอกู้คืนลิงก์ค่ะ';
+      statusBox.textContent = statusFilter === 'pending'
+        ? 'ไม่มีคำขอกู้คืนลิงก์ที่รอตรวจสอบค่ะ'
+        : 'ยังไม่มีคำขอกู้คืนลิงก์ค่ะ';
       return;
     }
 
-    statusBox.textContent = `พบคำขอกู้คืน ${requests.length} รายการ`;
+    statusBox.textContent = `พบคำขอกู้คืน ${requests.length} รายการ${statusFilter ? ' · เฉพาะสถานะ ' + statusFilter : ''}`;
 
     const statusLabels = {
       pending: 'รอตรวจสอบ',
@@ -533,6 +553,8 @@ https://ravvee1997.github.io/status.html
           alert('บันทึกว่าส่งรหัส Tracking Token แล้วเรียบร้อย');
 
           await loadTrackingRecoveryRequests();
+      await loadAdminDashboardSummary();
+          await loadAdminDashboardSummary();
 
         } catch (error) {
 
@@ -903,6 +925,44 @@ async function searchRecoveryOrder(item, card) {
 // ===== END SEARCH ORDER FOR RECOVERY =====
   
 // ===== ADMIN ORDER DETAIL =====
+async function reviewAdminPaymentSubmission(submissionId, decision, orderId, actionButtons) {
+  let adminNote = '';
+  if (decision === 'approve') {
+    if (!window.confirm('ยืนยันว่าตรวจสอบสลิปแล้วและยอดเงินถูกต้อง เพื่อยืนยันการชำระเงินและส่งออเดอร์เข้าสู่คิวดำเนินการหรือไม่?')) return;
+  } else {
+    const reason = window.prompt('ระบุเหตุผลที่ปฏิเสธหลักฐานการชำระเงิน');
+    if (reason === null) return;
+    adminNote = reason.trim();
+    if (!adminNote) {
+      window.alert('กรุณาระบุเหตุผลในการปฏิเสธหลักฐานค่ะ');
+      return;
+    }
+  }
+
+  const buttons = actionButtons ? [...actionButtons.querySelectorAll('button')] : [];
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('admin-update-order-status', {
+      body: {
+        action: 'review_payment_submission',
+        submission_id: submissionId,
+        decision,
+        admin_note: adminNote
+      }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || 'ไม่สามารถบันทึกผลการตรวจสอบได้');
+    window.alert(data.message || 'บันทึกผลการตรวจสอบหลักฐานแล้วค่ะ');
+    await loadAdminOrderDetail(orderId);
+    await loadAdminOrders('active', window.currentAdminOrderStatusFilter || '');
+    await loadAdminDashboardSummary();
+  } catch (error) {
+    console.error('ADMIN PAYMENT REVIEW ERROR:', error);
+    window.alert(error.message || 'เกิดข้อผิดพลาดในการตรวจสอบหลักฐาน');
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
 async function loadAdminOrderDetail(orderId) {
   const detailBox = document.getElementById('admin-order-detail');
 
@@ -2117,6 +2177,7 @@ window.addEventListener('afterprint', () => {
         amendmentStatus.textContent = data.message || 'ส่งคำขอแก้ไขเรียบร้อยแล้ว';
         amendmentPreviewReady = false;
         await loadAdminOrderDetail(orderId);
+        await loadAdminDashboardSummary();
       } catch (requestError) {
         amendmentStatus.textContent = requestError.message || 'ส่งคำขอไม่สำเร็จ';
         requestButton.disabled = false;
@@ -2152,6 +2213,7 @@ window.addEventListener('afterprint', () => {
                 const approved = await amendmentCall({ action: 'approve', order_id: order.id, amendment_id: record.id });
                 amendmentStatus.textContent = approved.message || 'อนุมัติคำขอแก้ไขเรียบร้อยแล้ว';
                 await loadAdminOrderDetail(orderId);
+                await loadAdminDashboardSummary();
               } catch (approvalError) {
                 amendmentStatus.textContent = approvalError.message || 'อนุมัติคำขอไม่สำเร็จ';
                 approveButton.disabled = false;
@@ -2322,6 +2384,37 @@ if (!paymentSubmissions.length) {
           'admin-payment-slip-error'
         )
       );
+    }
+
+    if (payment.amendment_id) {
+      paymentCard.appendChild(infoCard('หลักฐานสำหรับคำขอแก้ไข', '#' + payment.amendment_id));
+    }
+
+    if (!payment.amendment_id && order.status === 'canceled' &&
+        ['pending', 'approved'].includes(payment.review_status)) {
+      paymentCard.appendChild(element(
+        'p',
+        'คำสั่งซื้อนี้ถูกยกเลิกแต่ยังมีหลักฐานการชำระเงินที่ต้องจัดการ กรุณาตรวจสอบยอดและดำเนินการคืนเงินตามนโยบายร้านแยกต่างหาก ระบบไม่คืนเงินให้อัตโนมัติ',
+        'admin-payment-review-warning'
+      ));
+    }
+
+    if (payment.review_status === 'pending' &&
+        !payment.amendment_id &&
+        order.status === 'awaiting_payment') {
+      const reviewActions = element('div', '', 'admin-payment-review-actions');
+      const approveButton = element('button', 'ยืนยันการชำระเงิน', 'admin-payment-approve');
+      approveButton.type = 'button';
+      approveButton.addEventListener('click', () =>
+        reviewAdminPaymentSubmission(payment.id, 'approve', orderId, reviewActions)
+      );
+      const rejectButton = element('button', 'ปฏิเสธหลักฐาน', 'admin-payment-reject');
+      rejectButton.type = 'button';
+      rejectButton.addEventListener('click', () =>
+        reviewAdminPaymentSubmission(payment.id, 'reject', orderId, reviewActions)
+      );
+      reviewActions.append(approveButton, rejectButton);
+      paymentCard.appendChild(reviewActions);
     }
 
     paymentList.appendChild(paymentCard);
@@ -2677,8 +2770,14 @@ saveStatusButton.addEventListener('click', async () => {
     return;
   }
 
+  const hasSubmittedPaymentProof = paymentSubmissions.some(payment =>
+    !payment.amendment_id && ['pending', 'approved'].includes(payment.review_status)
+  );
+  const cancelWarning = newStatus === 'canceled' && hasSubmittedPaymentProof
+    ? '\\n\\nออเดอร์นี้มีหลักฐานการชำระเงินแล้ว ระบบจะไม่คืนเงินให้อัตโนมัติ กรุณาตรวจสอบและจัดการเรื่องคืนเงินแยกต่างหาก'
+    : '';
   const confirmed = window.confirm(
-    `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?`
+    `ยืนยันการเปลี่ยนสถานะเป็น "${statusLabel(newStatus)}" หรือไม่?${cancelWarning}`
   );
 
   if (!confirmed) return;
@@ -2744,8 +2843,9 @@ saveStatusButton.addEventListener('click', async () => {
 
     window.alert('อัปเดตสถานะคำสั่งซื้อสำเร็จค่ะ');
 
-    await loadAdminOrders();
+    await loadAdminOrders('active', window.currentAdminOrderStatusFilter || '');
     await loadAdminOrderDetail(orderId);
+    await loadAdminDashboardSummary();
 
   } catch (error) {
     console.error('SAVE ORDER STATUS ERROR:', error);
@@ -2800,6 +2900,12 @@ saveStatusButton.addEventListener('click', async () => {
       content.appendChild(
         element('small', dateFormat(entry.created_at))
       );
+
+      if (entry.status === 'canceled' && entry.cancellation_actor) {
+        const actorLabel = entry.cancellation_actor === 'customer' ? 'ลูกค้า' :
+          entry.cancellation_actor === 'store' ? 'ทางร้าน' : entry.cancellation_actor;
+        content.appendChild(element('strong', `ยกเลิกโดย ${actorLabel}`, 'admin-cancellation-actor'));
+      }
 
       if (entry.note) {
         content.appendChild(
@@ -2864,6 +2970,8 @@ saveStatusButton.addEventListener('click', async () => {
 
 function showOrderPage(page) {
 
+  window.currentAdminOrderStatusFilter = '';
+
   const activePage = document.getElementById('active-orders-page');
   const historyPage = document.getElementById('order-history-page');
 
@@ -2908,6 +3016,18 @@ document.getElementById('show-order-history')
     showOrderPage('history');
   });
 
+// Open only pending tracking-recovery requests from the dashboard queue.
+async function openAdminRecoveryQueue() {
+  await showAdminSection('tracking-recovery-admin');
+  await loadTrackingRecoveryRequests('pending');
+}
+
+// Dashboard queue links open the active order list with a server-side status filter.
+async function openAdminOrderQueue(statusFilter) {
+  window.currentAdminOrderStatusFilter = statusFilter || '';
+  await showAdminSection('order-admin', statusFilter || '');
+}
+
 // ===== END ORDER PAGE NAVIGATION =====
 
 // ===== ADMIN ORDER LIST BUTTONS =====
@@ -2915,7 +3035,7 @@ document.getElementById('show-order-history')
 // Active Orders: ปุ่มค้นหา
 document.getElementById('admin-active-search-button')
   ?.addEventListener('click', () => {
-    loadAdminOrders('active');
+    loadAdminOrders('active', window.currentAdminOrderStatusFilter || '');
   });
 
 // Active Orders: กด Enter เพื่อค้นหา
@@ -2984,31 +3104,104 @@ async function loadAdminDashboardSummary() {
   const orderCount = document.getElementById('admin-total-orders');
   const recoveryCount = document.getElementById('admin-total-recovery');
   if (!orderCount || !recoveryCount) return;
+
+  const setCount = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = Number(value || 0).toLocaleString('th-TH');
+  };
+  const setUnavailable = ids => ids.forEach(id => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = '—';
+  });
+
   orderCount.textContent = '…';
   recoveryCount.textContent = '…';
+
   try {
-    const [activeResult, historyResult, recoveryResult] = await Promise.all([
+    const [activeResult, historyResult] = await Promise.all([
       supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'active' } }),
-      supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'history' } }),
-      supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} })
+      supabaseClient.functions.invoke('admin-orders', { body: { search: '', section: 'history' } })
     ]);
-    const results = [activeResult, historyResult, recoveryResult];
-    results.forEach(({data,error}) => {
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || 'โหลดข้อมูลสรุปไม่สำเร็จ');
-    });
-    const activeOrders = activeResult.data.orders || [];
-    const historyOrders = historyResult.data.orders || [];
-    const requests = recoveryResult.data.requests || [];
-    const activeCount = Number(activeResult.data.total_count ?? activeOrders.length);
-    const historyCount = Number(historyResult.data.total_count ?? historyOrders.length);
-    const recoveryTotal = Number(recoveryResult.data.total_count ?? requests.length);
+    if (activeResult.error) throw activeResult.error;
+    if (historyResult.error) throw historyResult.error;
+    if (!activeResult.data?.success || !historyResult.data?.success) {
+      throw new Error('โหลดจำนวนคำสั่งซื้อไม่สำเร็จ');
+    }
+    const activeCount = Number(activeResult.data.total_count ?? (activeResult.data.orders || []).length);
+    const historyCount = Number(historyResult.data.total_count ?? (historyResult.data.orders || []).length);
     orderCount.textContent = (activeCount + historyCount).toLocaleString('th-TH');
-    recoveryCount.textContent = recoveryTotal.toLocaleString('th-TH');
   } catch (error) {
-    console.warn('โหลดภาพรวม Dashboard ไม่สำเร็จ:', error);
+    console.warn('โหลดจำนวนคำสั่งซื้อไม่สำเร็จ:', error);
     orderCount.textContent = '—';
+  }
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('admin-tracking-recovery', { body: {} });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || 'โหลดคำขอกู้คืนไม่สำเร็จ');
+    const requests = data.requests || [];
+    recoveryCount.textContent = Number(data.total_count ?? requests.length).toLocaleString('th-TH');
+    setCount('admin-queue-recovery', requests.filter(request =>
+      String(request.status || '').toLowerCase() === 'pending'
+    ).length);
+  } catch (error) {
+    console.warn('โหลดคำขอกู้คืนไม่สำเร็จ:', error);
     recoveryCount.textContent = '—';
+    setUnavailable(['admin-queue-recovery']);
+  }
+
+  const customerCountIds = [
+    'admin-queue-pending','admin-queue-confirmed','admin-queue-awaiting-payment',
+    'admin-queue-payment-review','admin-queue-payment-confirmed','admin-queue-preparing',
+    'admin-queue-quality-check','admin-queue-packed','admin-queue-shipped','admin-queue-amendments'
+  ];
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('admin-orders', {
+      body: { action: 'dashboard_counts' }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || 'โหลดคิวคำสั่งซื้อไม่สำเร็จ');
+    const counts = data.status_counts || {};
+    setCount('admin-queue-pending', counts.pending);
+    setCount('admin-queue-confirmed', counts.confirmed);
+    setCount('admin-queue-awaiting-payment', counts.awaiting_payment);
+    setCount('admin-queue-payment-review', data.payment_review_count);
+    setCount('admin-queue-payment-confirmed', counts.payment_confirmed);
+    setCount('admin-queue-preparing', counts.preparing);
+    setCount('admin-queue-quality-check', counts.quality_check);
+    setCount('admin-queue-packed', counts.packed);
+    setCount('admin-queue-shipped', counts.shipped);
+    setCount('admin-queue-amendments', data.amendment_review_count);
+  } catch (error) {
+    console.warn('โหลดคิวคำสั่งซื้อไม่สำเร็จ:', error);
+    setUnavailable(customerCountIds);
+  }
+
+  const productionCountIds = [
+    'admin-prod-due','admin-prod-timers','admin-prod-qc','admin-prod-materials',
+    'admin-prod-stock-decisions','admin-prod-stock-batches','admin-prod-rework',
+    'admin-prod-replacements','admin-prod-issues','admin-prod-schedule-changes'
+  ];
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('production-planner', {
+      body: { action: 'dashboard_counts' }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || 'โหลดคิวการผลิตไม่สำเร็จ');
+    const counts = data.data || {};
+    setCount('admin-prod-due', counts.active_tasks);
+    setCount('admin-prod-timers', counts.active_timers);
+    setCount('admin-prod-qc', counts.pending_quality_checks);
+    setCount('admin-prod-materials', Number(counts.material_checks_pending || 0) + Number(counts.material_checks_blocked || 0));
+    setCount('admin-prod-stock-decisions', counts.pending_stock_decisions);
+    setCount('admin-prod-stock-batches', counts.stock_batches_active);
+    setCount('admin-prod-rework', counts.open_rework_cases);
+    setCount('admin-prod-replacements', counts.pending_replacement_plans);
+    setCount('admin-prod-issues', counts.open_production_alerts);
+    setCount('admin-prod-schedule-changes', counts.pending_schedule_changes);
+  } catch (error) {
+    console.warn('โหลดคิวการผลิตไม่สำเร็จ:', error);
+    setUnavailable(productionCountIds);
   }
 }
 // ===== END ADMIN QUICK MENU =====
@@ -3019,7 +3212,7 @@ function scrollToAdminDashboard() {
   document.getElementById('admin-dashboard-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function showAdminSection(sectionId) {
+async function showAdminSection(sectionId, orderStatusFilter = '') {
 
   closeAdminQuickMenu();
   if (sectionId === 'order-admin' || sectionId === 'tracking-recovery-admin') {
@@ -3124,7 +3317,20 @@ if (sectionId === 'wrapping-admin') {
   
  // หน้าจัดการคำสั่งซื้อ
 if (sectionId === 'order-admin') {
-  showOrderPage('active');
+  if (orderStatusFilter) {
+    const activePage = document.getElementById('active-orders-page');
+    const historyPage = document.getElementById('order-history-page');
+    const activeButton = document.getElementById('show-active-orders');
+    const historyButton = document.getElementById('show-order-history');
+    if (activePage) activePage.hidden = false;
+    if (historyPage) historyPage.hidden = true;
+    activeButton?.classList.remove('secondary');
+    historyButton?.classList.add('secondary');
+    window.currentAdminOrderStatusFilter = orderStatusFilter;
+    await loadAdminOrders('active', orderStatusFilter);
+  } else {
+    showOrderPage('active');
+  }
 }
   
   // หน้าจัดการคำขอกู้คืนลิงก์
