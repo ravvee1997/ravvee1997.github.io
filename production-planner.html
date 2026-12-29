@@ -1138,10 +1138,31 @@ ppCalendarSelected = ppIsoDate(ppBangkokTodayDate());
 function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);loadProductionPlanner();}
 function ppCalendarToday(){const n=ppBangkokTodayDate();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);const panel=document.getElementById("pp-calendar-day-details");if(panel)panel.open=true;loadProductionPlanner();}
 function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
+function ppFilterWorkpieceCardsForSelectedDay(){
+ const data=productionPlannerData||{};
+ const date=String(ppCalendarSelected||"").slice(0,10);
+ const taskIds=new Set((data.production_schedule_entries||[])
+  .filter(entry=>String(entry.work_date||"").slice(0,10)===date&&
+   (entry.entry_type||"production")==="production"&&entry.entry_status!=="canceled"&&entry.production_task_id!=null)
+  .map(entry=>String(entry.production_task_id)));
+ const pieceIds=new Set((data.production_tasks||[])
+  .filter(task=>taskIds.has(String(task.id))&&task.workpiece_id!=null)
+  .map(task=>String(task.workpiece_id)));
+ const host=document.getElementById("pp-workpieces-list");
+ if(!host)return;
+ const cards=[...host.querySelectorAll(".pp-workpiece-card[data-workpiece-id]")];
+ let visible=0;
+ cards.forEach(card=>{const show=pieceIds.has(String(card.dataset.workpieceId));card.hidden=!show;if(show)visible++;});
+ let empty=host.querySelector(".pp-day-workpieces-empty");
+ if(!empty){empty=document.createElement("div");empty.className="pp-orders-empty pp-day-workpieces-empty";empty.textContent="วันที่เลือกไม่มีชิ้นงานที่ลงตารางผลิตไว้";host.appendChild(empty);}
+ empty.hidden=visible>0||cards.length===0;
+}
+
 function ppSelectCalendarDate(date){
  ppCalendarSelected=date;
  const dayPanel=document.getElementById("pp-calendar-day-details");if(dayPanel)dayPanel.open=true;
  ppRenderCalendar();
+ ppFilterWorkpieceCardsForSelectedDay();
  requestAnimationFrame(()=>document.getElementById("pp-calendar-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
 }
 function ppScrollToScheduleTable(message="") {
@@ -2171,15 +2192,7 @@ function renderProductionPlanner() {
       (url ? '<img src="' + ppEscape(url) + '" alt="' + ppEscape(title) + '" loading="lazy">' :
         '<span class="pp-workpiece-image-placeholder" aria-hidden="true">✿</span>') + '</span>';
   };
-  const selectedDayTaskIds = new Set((d.production_schedule_entries || [])
-    .filter(entry => String(entry.work_date || "").slice(0,10) === String(ppCalendarSelected || "").slice(0,10) &&
-      (entry.entry_type || "production") === "production" && entry.entry_status !== "canceled" && entry.production_task_id != null)
-    .map(entry => String(entry.production_task_id)));
-  const selectedDayWorkpieceIds = new Set((d.production_tasks || [])
-    .filter(task => selectedDayTaskIds.has(String(task.id)) && task.workpiece_id != null)
-    .map(task => String(task.workpiece_id)));
-  const visibleWorkpiecesForSelectedDay = workpieces.filter(piece => selectedDayWorkpieceIds.has(String(piece.id)));
-  if (workpieceList) workpieceList.innerHTML = visibleWorkpiecesForSelectedDay.length ? visibleWorkpiecesForSelectedDay.map(w => {
+  if (workpieceList) workpieceList.innerHTML = workpieces.length ? workpieces.map(w => {
     const title = (w.product_name || w.product_slug || 'ดอกไม้') + ' · ' + (w.size || '-') +
       ' · ' + (ppColorName(w.color) || w.color || '-') + ' · ชิ้นที่ ' + w.unit_no;
     const source = w.source_kind === 'product_set'
@@ -2267,7 +2280,7 @@ function renderProductionPlanner() {
           : w.source_kind === 'product_set' && w.workpiece_status === 'completed' && !productSetComponentsReady
             ? '<div class="note">รอให้ส่วนประกอบทุกชิ้นผลิตเสร็จและผ่าน QC ก่อนตรวจชุดสินค้า</div>'
             : '';
-    return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
+    return '<article class="pp-workpiece-card" data-workpiece-id="' + Number(w.id) + '"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
       imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
       '<small>' + ppEscape(source) + '</small>' + cancellationOriginNote + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
       '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
@@ -2303,6 +2316,7 @@ function renderProductionPlanner() {
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
 
   ppRenderCalendar();
+  ppFilterWorkpieceCardsForSelectedDay();
 
   ppScheduleEntries=entries; ppScheduleTasks=tasks; ppScheduleWorkpieces=workpieces; ppScheduleSessions=active; ppScheduleImageSettings=imageSettings;
   ppRenderScheduleView();
