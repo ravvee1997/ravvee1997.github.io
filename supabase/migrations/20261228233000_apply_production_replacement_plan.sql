@@ -682,7 +682,7 @@ CREATE OR REPLACE FUNCTION public.admin_update_order_status_transaction(
   p_note text DEFAULT NULL,
   p_image_url text DEFAULT NULL,
   p_is_customer_visible boolean DEFAULT true,
-  p_image_urls text[]
+  p_image_urls text[] DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
