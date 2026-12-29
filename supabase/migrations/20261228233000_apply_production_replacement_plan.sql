@@ -675,6 +675,11 @@ GRANT EXECUTE ON FUNCTION public.customer_cancel_order_transaction(bigint, text)
   TO service_role;
 
 
+-- Recreate both overloads with explicit argument lists. The five-argument wrapper
+-- remains available without making calls ambiguous with the six-argument RPC.
+DROP FUNCTION IF EXISTS public.admin_update_order_status_transaction(bigint, text, text, text, boolean);
+DROP FUNCTION IF EXISTS public.admin_update_order_status_transaction(bigint, text, text, text, boolean, text[]);
+
 -- A payment-confirmed order must have an explicitly approved latest payment proof.
 CREATE OR REPLACE FUNCTION public.admin_update_order_status_transaction(
   p_order_id bigint,
