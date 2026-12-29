@@ -34,6 +34,7 @@ test("customer re-planning preflights schedules and books eligible customer orde
   assert.match(migration, /book_production_schedule\(v_customer_id\)/);
   assert.match(migration, /o\.status IN \('payment_confirmed', 'preparing'\)/);
   assert.match(migration, /public\.create_production_stock_batch\(/);
+  assert.match(migration, /replacement_stock_schedule_booking_failed/);
   assert.ok(
     migration.indexOf("book_production_schedule(v_customer_id)") <
     migration.indexOf("public.create_production_stock_batch("),
