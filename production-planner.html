@@ -881,7 +881,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
       <div class="pp-view-switch"><button type="button" id="pp-month-view" class="is-active" onclick="ppSetCalendarView('month')">เดือน</button><button type="button" id="pp-week-view" onclick="ppSetCalendarView('week')">สัปดาห์</button></div>
     </div>
   </div>
-  <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
+  <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนชิ้นงานที่ต้องผลิต</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
   <details id="pp-calendar-day-details" class="pp-calendar-day-details"><summary>รายละเอียดงานของวันที่เลือก · กดเพื่อเปิด/ปิด</summary><div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div></details><section id="pp-workpieces-section" class="pp-workpiece-overview">
 <div class="pp-section-heading"><div><h3>ชิ้นงาน · QC</h3><p class="note">สถานะแยกรายชิ้น กดการ์ดเพื่อดูงานของชิ้นนั้น</p></div></div>
@@ -1197,6 +1197,8 @@ async function ppSaveCalendarDay(){
 
 function ppRenderCalendar(){
  const d=productionPlannerData||{},days=d.production_calendar_days||[],entries=d.production_schedule_entries||[];
+ const taskById=new Map((d.production_tasks||[]).map(task=>[String(task.id),task]));
+ const pieceById=new Map((d.production_workpieces||[]).map(piece=>[String(piece.id),piece]));
  const dayMap=new Map(days.map(x=>[String(x.work_date).slice(0,10),x]));
  const entryMap=new Map();entries.forEach(e=>{const key=String(e.work_date||"").slice(0,10);if(!entryMap.has(key))entryMap.set(key,[]);entryMap.get(key).push(e);});
  const title=document.getElementById("pp-calendar-title"),grid=document.getElementById("pp-calendar-grid");
@@ -1220,11 +1222,13 @@ function ppRenderCalendar(){
    const dayType=day?(day.day_type||(working?"regular":"holiday")):"";
    const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
    const selected=key===ppCalendarSelected;
-   const activeList=list.filter(entry=>entry.entry_status!=="canceled");
-   const canceledCount=list.length-activeList.length;
-   const dots=Math.min(activeList.length,4);
+   const activeList=list.filter(entry=>(entry.entry_type||"production")==="production"&&entry.entry_status!=="canceled");
+   const activePieceIds=new Set();
+   for(const entry of activeList){const task=taskById.get(String(entry.production_task_id));const piece=task?.workpiece_id!=null?pieceById.get(String(task.workpiece_id)):null;if(piece&&piece.workpiece_status!=="canceled")activePieceIds.add(String(piece.id));}
+   const pieceCount=activePieceIds.size;
+   const dots=Math.min(pieceCount,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
-    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(activeList.length?activeList.length+" งาน":"")+(canceledCount?' · ยกเลิก '+canceledCount:'')+'</span></span>'+
+    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(pieceCount?pieceCount+" ชิ้น":"")+'</span></span>'+
     '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
     '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(dayType==="overtime"?"OT":working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
     '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
@@ -1451,11 +1455,11 @@ function ppRenderScheduleView(){
   const inner=[...groups.values()].map(items=>{
    const x=items[0],p=x.piece,t=x.task;
    const heading=ppScheduleView==="piece"?(p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id):((t?.stage_order?"ขั้นที่ "+t.stage_order+" · ":"")+(t?.stage_name||ppEntryType(x.entry.entry_type||"production")));
-   return '<details class="pp-schedule-piece-group"><summary>'+ppEscape(heading)+' · '+items.length+' รายการ</summary><div class="pp-schedule-piece-content">'+items.map(renderCard).join("")+'</div></details>';
+   return '<details class="pp-schedule-piece-group"><summary>'+ppEscape(heading)+'</summary><div class="pp-schedule-piece-content">'+items.map(renderCard).join("")+'</div></details>';
   }).join("");
   const pieceCount=new Set(dayRows.map(x=>x.piece?.id||("order:"+x.entry.production_order_id))).size;
   const doneCount=dayRows.filter(x=>x.task?.task_status==="completed"||(!x.task&&x.entry.entry_status==="completed")).length;
-  return '<details class="pp-schedule-date-group" '+(dayIndex===0?'open':'')+'><summary><strong>'+ppEscape(day)+'</strong><span>'+pieceCount+' ชิ้นงาน · '+dayRows.length+' รายการ · เสร็จ '+doneCount+'</span></summary><div class="pp-schedule-date-content">'+inner+'</div></details>';
+  return '<details class="pp-schedule-date-group" '+(dayIndex===0?'open':'')+'><summary><strong>'+ppEscape(day)+'</strong><span>'+pieceCount+' ชิ้นงาน</span></summary><div class="pp-schedule-date-content">'+inner+'</div></details>';
  }).join("");
 }
 function ppScrollToCalendar(){document.querySelector(".pp-calendar-heading")?.scrollIntoView({behavior:"smooth",block:"start"});}
