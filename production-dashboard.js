@@ -74,7 +74,7 @@
         (order.order_id != null &&
           (activeCustomerOrderIds.size
             ? activeCustomerOrderIds.has(String(order.order_id))
-            : isActiveCustomerStatus(order.customer_order_status))))
+            : (!text(order.customer_order_status) || isActiveCustomerStatus(order.customer_order_status)))))
     );
     const activeCustomerOrders = activeProductionOrders.filter(order =>
       order.production_kind !== "stock" && order.order_id != null
