@@ -9,11 +9,43 @@ async function checkPage(path, checks) {
   const pageErrors = [];
   const appRequests = [];
   const supabaseResponses = [];
+  const scriptResponses = [];
+  const runtimeErrorEvents = [];
 
-  page.on('pageerror', error => pageErrors.push(error.message));
-  page.on('response', response => {
+  await page.addInitScript(() => {
+    window.__smokeRuntimeErrors = [];
+    window.addEventListener('error', event => {
+      window.__smokeRuntimeErrors.push({
+        message: event.message,
+        filename: event.filename,
+        line: event.lineno,
+        column: event.colno
+      });
+    });
+  });
+  page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') {
+      pageErrors.push(`${message.text()} @ ${JSON.stringify(message.location())}`);
+    }
+  });
+  page.on('response', async response => {
     if (response.url().includes('baahpqngdxapttwbdvwt.supabase.co')) {
       supabaseResponses.push({ url: response.url(), status: response.status() });
+    }
+    if (response.request().resourceType() === 'script') {
+      const headers = response.headers();
+      let preview = '';
+      try {
+        const body = await response.text();
+        preview = body.slice(0, 160).replace(/\\s+/g, ' ');
+      } catch {}
+      scriptResponses.push({
+        url: response.url(),
+        status: response.status(),
+        contentType: headers['content-type'] || '',
+        preview
+      });
     }
   });
   page.on('request', request => {
@@ -44,8 +76,10 @@ async function checkPage(path, checks) {
       throw new Error('Owner/login entry is not visible at the mobile viewport');
     }
 
-    if (pageErrors.length) {
-      throw new Error(`Uncaught browser errors: ${pageErrors.join(' | ')}`);
+    const runtimeErrors = await page.evaluate(() => window.__smokeRuntimeErrors || []);
+    runtimeErrorEvents.push(...runtimeErrors);
+    if (pageErrors.length || runtimeErrors.length) {
+      throw new Error(`Uncaught browser errors: ${pageErrors.join(' | ')}; runtime locations: ${JSON.stringify(runtimeErrors)}; script responses: ${JSON.stringify(scriptResponses)}`);
     }
 
     console.log(`PASS ${path}`);
