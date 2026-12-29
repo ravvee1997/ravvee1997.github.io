@@ -76,12 +76,9 @@
             ? activeCustomerOrderIds.has(String(order.order_id))
             : isActiveCustomerStatus(order.customer_order_status))))
     );
-    const activeCustomerOrders = source.customer_orders
-      ? (source.customer_orders || []).filter(order => isActiveCustomerStatus(order.status))
-      : customerOrders.filter(order =>
-          !terminalStatuses.has(text(order.production_status).toLowerCase()) &&
-          isActiveCustomerStatus(order.customer_order_status)
-        );
+    const activeCustomerOrders = activeProductionOrders.filter(order =>
+      order.production_kind !== "stock" && order.order_id != null
+    );
     const plans = source.production_replacement_plans || [];
     const pieces = source.production_workpieces || [];
     const alerts = (source.production_alerts || []).filter(alert => !alert.status || alert.status === "open");
@@ -90,7 +87,7 @@
       week: countPieces(source, weekStart, weekEnd),
       month: countPieces(source, monthStart, monthEnd),
       activeQueue: activeProductionOrders.length,
-      totalOrders: new Set(activeCustomerOrders.map(order => String(order.id || order.order_id))).size,
+      totalOrders: new Set(activeCustomerOrders.map(order => String(order.order_id))).size,
       pendingReplacement: plans.filter(plan =>
         plan.status === "pending_review" ||
         (plan.status === "partially_applied" &&
