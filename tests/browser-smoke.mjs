@@ -9,6 +9,7 @@ async function checkPage(path, checks) {
   const pageErrors = [];
   const appRequests = [];
   const supabaseResponses = [];
+  const scriptResponses = [];
 
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
   page.on('console', message => {
@@ -16,9 +17,23 @@ async function checkPage(path, checks) {
       pageErrors.push(`${message.text()} @ ${JSON.stringify(message.location())}`);
     }
   });
-  page.on('response', response => {
+  page.on('response', async response => {
     if (response.url().includes('baahpqngdxapttwbdvwt.supabase.co')) {
       supabaseResponses.push({ url: response.url(), status: response.status() });
+    }
+    if (response.request().resourceType() === 'script') {
+      const headers = response.headers();
+      let preview = '';
+      try {
+        const body = await response.text();
+        preview = body.slice(0, 160).replace(/\\s+/g, ' ');
+      } catch {}
+      scriptResponses.push({
+        url: response.url(),
+        status: response.status(),
+        contentType: headers['content-type'] || '',
+        preview
+      });
     }
   });
   page.on('request', request => {
@@ -50,7 +65,7 @@ async function checkPage(path, checks) {
     }
 
     if (pageErrors.length) {
-      throw new Error(`Uncaught browser errors: ${pageErrors.join(' | ')}`);
+      throw new Error(`Uncaught browser errors: ${pageErrors.join(' | ')}; script responses: ${JSON.stringify(scriptResponses)}`);
     }
 
     console.log(`PASS ${path}`);
