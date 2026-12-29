@@ -1138,10 +1138,31 @@ ppCalendarSelected = ppIsoDate(ppBangkokTodayDate());
 function ppCalendarMove(step){if(ppCalendarView==="month")ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth()+step,1);else ppCalendarCursor=new Date(ppCalendarCursor.getFullYear(),ppCalendarCursor.getMonth(),ppCalendarCursor.getDate()+step*7);loadProductionPlanner();}
 function ppCalendarToday(){const n=ppBangkokTodayDate();ppCalendarCursor=new Date(n.getFullYear(),n.getMonth(),1);ppCalendarSelected=ppIsoDate(n);const panel=document.getElementById("pp-calendar-day-details");if(panel)panel.open=true;loadProductionPlanner();}
 function ppSetCalendarView(view){ppCalendarView=view;document.getElementById("pp-month-view").classList.toggle("is-active",view==="month");document.getElementById("pp-week-view").classList.toggle("is-active",view==="week");loadProductionPlanner();}
+function ppFilterWorkpieceCardsForSelectedDay(){
+ const data=productionPlannerData||{};
+ const date=String(ppCalendarSelected||"").slice(0,10);
+ const taskIds=new Set((data.production_schedule_entries||[])
+  .filter(entry=>String(entry.work_date||"").slice(0,10)===date&&
+   (entry.entry_type||"production")==="production"&&entry.entry_status!=="canceled"&&entry.production_task_id!=null)
+  .map(entry=>String(entry.production_task_id)));
+ const pieceIds=new Set((data.production_tasks||[])
+  .filter(task=>taskIds.has(String(task.id))&&task.workpiece_id!=null)
+  .map(task=>String(task.workpiece_id)));
+ const host=document.getElementById("pp-workpieces-list");
+ if(!host)return;
+ const cards=[...host.querySelectorAll(".pp-workpiece-card[data-workpiece-id]")];
+ let visible=0;
+ cards.forEach(card=>{const show=pieceIds.has(String(card.dataset.workpieceId));card.hidden=!show;if(show)visible++;});
+ let empty=host.querySelector(".pp-day-workpieces-empty");
+ if(!empty){empty=document.createElement("div");empty.className="pp-orders-empty pp-day-workpieces-empty";empty.textContent="วันที่เลือกไม่มีชิ้นงานที่ลงตารางผลิตไว้";host.appendChild(empty);}
+ empty.hidden=visible>0||cards.length===0;
+}
+
 function ppSelectCalendarDate(date){
  ppCalendarSelected=date;
  const dayPanel=document.getElementById("pp-calendar-day-details");if(dayPanel)dayPanel.open=true;
  ppRenderCalendar();
+ ppFilterWorkpieceCardsForSelectedDay();
  requestAnimationFrame(()=>document.getElementById("pp-calendar-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
 }
 function ppScrollToScheduleTable(message="") {
@@ -2259,7 +2280,7 @@ function renderProductionPlanner() {
           : w.source_kind === 'product_set' && w.workpiece_status === 'completed' && !productSetComponentsReady
             ? '<div class="note">รอให้ส่วนประกอบทุกชิ้นผลิตเสร็จและผ่าน QC ก่อนตรวจชุดสินค้า</div>'
             : '';
-    return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
+    return '<article class="pp-workpiece-card" data-workpiece-id="' + Number(w.id) + '"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
       imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
       '<small>' + ppEscape(source) + '</small>' + cancellationOriginNote + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
       '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
@@ -2295,6 +2316,7 @@ function renderProductionPlanner() {
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีสินค้าสำเร็จรูปที่ผ่าน QC</div>';
 
   ppRenderCalendar();
+  ppFilterWorkpieceCardsForSelectedDay();
 
   ppScheduleEntries=entries; ppScheduleTasks=tasks; ppScheduleWorkpieces=workpieces; ppScheduleSessions=active; ppScheduleImageSettings=imageSettings;
   ppRenderScheduleView();
@@ -2865,6 +2887,86 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-daily-piece-bar i{display:block;flex:1;min-width:5px;height:13px;border-radius:4px;background:#6c5546}
 .pp-daily-piece-bar i.is-active{background:#6b9fc1}
 .pp-daily-piece-bar i.is-done{background:#5a9b70}
+</style>
+
+
+<style id="ravvee-production-light-palette-v1">
+:root{
+ color-scheme:light;
+ --pp-bg:#F7F4EF;--pp-paper:#F7F4EF;--pp-white:#FFFFFF;--pp-surface:#FFFFFF;
+ --pp-raised:#F1E7D3;--pp-input:#FFFFFF;--pp-ink:#3A2A22;--pp-text:#3A2A22;
+ --pp-muted:#6E6259;--pp-line:#DED2C5;--pp-border:#DED2C5;--pp-accent:#5C3A26;
+ --pp-blue:#A9C4D6;--pp-green:#718B5A;--pp-pink:#B8757E;--pp-brown:#5C3A26;
+ --pp-orange:#C68B59;--pp-red:#A9473B;
+}
+html,body{background:#F7F4EF!important;color:#3A2A22!important}
+body{font-size:16px;font-weight:500}
+header{background:rgba(247,244,239,.96)!important;color:#3A2A22!important;border-bottom:1px solid #DED2C5!important}
+header *{color:#3A2A22}
+.admin-window,.panel,.pp-order-card,.pp-orders-empty,.pp-day,.pp-calendar-day-editor,.pp-calendar-detail,
+.pp-workpiece-card,.pp-workpiece-overview,.pp-schedule-details,.pp-missions-panel,.pp-mission-product,
+.pp-mission-order,.pp-performance-panel,.pp-performance-stat,.pp-collapsible-panel,.pp-schedule-date-group,
+.pp-dashboard-dialog,.pp-production-alert-card,.pp-active-session-card{
+ background:#FFFFFF!important;color:#3A2A22!important;border-color:#DED2C5!important;box-shadow:0 3px 12px rgba(73,57,44,.055)!important
+}
+.pp-dashboard-widget,.pp-monthly-overview-item,.pp-calendar-buffer-summary,.pp-performance-note,
+.pp-mission-empty,.pp-orders-empty{background:#F1E7D3!important;color:#3A2A22!important;border-color:#DED2C5!important}
+#production-planner-admin :is(h1,h2,h3,h4,h5,strong,label,p,td,th,summary),
+.pp-workpiece-copy strong,.pp-dashboard-dialog-head strong,.pp-collapsible-panel summary strong{color:#3A2A22}
+.note,.pp-order-ref,.pp-day-capacity,.pp-day-count,.pp-order-meta span,.pp-progress-note,
+.pp-calendar-legend,.pp-workpiece-copy small,.pp-mission-column h4,.pp-mission-product small,
+.pp-performance-empty,.pp-production-alert-card>header small,.pp-production-alert-card>small{
+ color:#6E6259!important
+}
+button{background:#5C3A26!important;color:#F7F4EF!important;border:1px solid #5C3A26!important;
+ font-size:15px!important;font-weight:700!important;line-height:1.3;padding:8px 12px;border-radius:9px}
+button:hover{background:#3E261D!important;color:#FFFFFF!important;border-color:#3E261D!important}
+button:disabled{background:#E8E1D8!important;color:#756B63!important;border-color:#DED2C5!important}
+html body #owner-panel.admin-window{background:#FFFFFF!important;color:#3A2A22!important;border-color:#DED2C5!important}
+html body #owner-panel.admin-window :is(h1,h2,h3,p,label,.note){color:#3A2A22!important}
+button.pp-complete-button,.pp-row-actions .pp-complete-button{background:#718B5A!important;color:#FFFFFF!important;border-color:#718B5A!important}
+button.pp-stock-cancel-button,.pp-stock-cancel-button{background:#A9473B!important;color:#FFFFFF!important;border-color:#A9473B!important}
+button.pp-stock-offsystem-submit,.pp-stock-offsystem-submit{background:#718B5A!important;color:#FFFFFF!important;border-color:#718B5A!important}
+button.pp-rework-button{background:#C68B59!important;color:#3A2A22!important;border-color:#C68B59!important}
+
+input,select,textarea{background:#FFFFFF!important;color:#3A2A22!important;border:1px solid #B9A99B!important;
+ font-size:15px!important;font-weight:600!important;padding:9px 11px!important;border-radius:9px}
+input::placeholder,textarea::placeholder{color:#756B63!important;opacity:1}
+label{font-size:15px!important;font-weight:700!important;color:#3A2A22!important}
+.note,small{font-size:12px!important;line-height:1.5}
+#production-planner-admin>h2{font-size:26px!important;font-weight:800!important}
+#production-planner-admin>h3,.pp-section-heading h3{font-size:19px!important;font-weight:800!important}
+.pp-workpiece-copy strong{font-size:14px!important;font-weight:800!important}
+.pp-workpiece-copy small,.pp-workpiece-status{font-size:12px!important;font-weight:700!important}
+.pp-workpiece-overview{padding:12px!important;margin:14px 0!important}
+.pp-workpiece-overview>.pp-section-heading{margin-bottom:10px!important}
+.pp-workpiece-grid{gap:9px!important}
+.pp-workpiece-card{padding:8px!important;gap:6px!important}
+.pp-dashboard-widgets{gap:7px!important;margin:10px 0 16px!important}
+.pp-dashboard-widget{min-height:58px!important;padding:8px 10px!important;gap:4px!important}
+.pp-dashboard-widget small{font-size:12px!important;font-weight:700!important}
+.pp-dashboard-widget strong{font-size:22px!important;font-weight:800!important}
+.pp-dashboard-widget span{font-size:11px!important}
+.pp-missions-panel,.pp-performance-panel{padding:13px!important;margin:12px 0 16px!important}
+.pp-mission-columns{gap:10px!important}
+.pp-mission-product,.pp-mission-order{margin:5px 0;padding:8px!important}
+.pp-calendar-detail{padding:11px 12px!important}
+.pp-calendar-detail-item{font-size:14px!important}
+.pp-day{padding:7px 6px!important}
+.pp-active-session-card{padding:10px!important}
+.pp-production-alert-card{padding:11px!important;margin:7px 0!important}
+.pp-production-alert-card p{font-size:14px!important}
+.pp-workpiece-actions button,.pp-row-actions button{font-size:13px!important;padding:7px 9px!important}
+@media(max-width:760px){
+ main{width:calc(100% - 16px)!important;margin:12px auto 28px!important}
+ .admin-window{padding:13px!important}
+ .pp-workpiece-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .pp-workpiece-card{padding:7px!important}
+ .pp-dashboard-widgets{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .pp-dashboard-widget{min-height:56px!important}
+ .pp-missions-panel,.pp-performance-panel{padding:11px!important}
+}
+@media(min-width:761px){.pp-workpiece-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 </style>
 
 </body></html>
