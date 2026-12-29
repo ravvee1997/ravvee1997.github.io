@@ -143,6 +143,8 @@ test("payment is approved only through an explicit owner review action, and amen
   assert.match(migration, /p_decision = 'reject'/);
   assert.match(migration, /v_latest_payment_review_status IS DISTINCT FROM 'approved'/);
   assert.match(migration, /หลักฐานนี้เป็นของคำขอแก้ไข/);
+  assert.match(migration, /DROP FUNCTION IF EXISTS public\\.admin_update_order_status_transaction\\(bigint, text, text, text, boolean\\);\\s*DROP FUNCTION IF EXISTS public\\.admin_update_order_status_transaction\\(bigint, text, text, text, boolean, text\\[\\]\\);/);
+  assert.match(migration, /p_image_urls text\\[\\]\\s*\\n\\)/);
 });
 
 test("canceled customer orders stop shipment packing while retaining only necessary internal QC", () => {
