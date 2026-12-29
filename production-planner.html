@@ -1311,7 +1311,7 @@ let productionMaterialUsageEditorContext = null;
 let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
 function ppRenderProductionAlerts(data){
  const host=document.getElementById("pp-production-alerts-list");if(!host)return;
- const alerts=data.production_alerts||[];
+ const alerts=[...(data.production_alerts||[])];
  const pendingAlerts=alerts.filter(alert=>!alert.status||alert.status==="open"||alert.status==="pending");
  alerts.sort((a,b)=>{const ap=!a.status||a.status==="open"||a.status==="pending"?0:1,bp=!b.status||b.status==="open"||b.status==="pending"?0:1;return ap-bp||String(b.last_seen||b.created_at||"").localeCompare(String(a.last_seen||a.created_at||""));});
  const count=document.getElementById("pp-production-alerts-count");if(count)count.textContent=pendingAlerts.length+" รอจัดการ";
@@ -1334,7 +1334,7 @@ function ppRenderProductionAlerts(data){
 }
 function ppRenderReplacementPlans(data){
  const host=document.getElementById("pp-replacement-plans-list");if(!host)return;
- const plans=data.production_replacement_plans||[],orders=data.production_orders||[],pieces=data.production_workpieces||[];
+ const plans=[...(data.production_replacement_plans||[])],orders=data.production_orders||[],pieces=data.production_workpieces||[];
  const pendingCount=plans.filter(plan=>["pending_review","partially_applied"].includes(plan.status)&&(plan.status==="pending_review"||plan.customer_replan_status==="pending"||plan.stock_recommendations_status==="pending")).length;
  const pendingNode=document.getElementById("pp-replacement-pending-count");if(pendingNode)pendingNode.textContent=pendingCount+" รออนุมัติ";
  plans.sort((a,b)=>{const ap=a.status==="applied"||a.status==="dismissed"?1:0,bp=b.status==="applied"||b.status==="dismissed"?1:0;return ap-bp||Number(b.id)-Number(a.id);});
