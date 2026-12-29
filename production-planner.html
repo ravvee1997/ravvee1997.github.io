@@ -1248,14 +1248,7 @@ function ppRenderCalendar(){
  const canceledVisibleItems=visibleItems.filter(e=>e.entry_status==="canceled");
  const bufferTotal=bufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const taskById=new Map(tasks.map(t=>[String(t.id),t]));
- const detailRows=visibleItems.map(e=>{
-   const task=taskById.get(String(e.production_task_id));
-   const trulyDone=(e.entry_type||"production")==="production"?(task?.task_status==="completed"):e.entry_status==="completed";
-   const segmentDone=(e.entry_type||"production")==="production"&&e.entry_status==="completed"&&!trulyDone;
-   const status=trulyDone?"เสร็จจริงแล้ว":segmentDone?"จบช่วงงาน · ยังไม่เสร็จทั้งขั้นตอน":ppEntryStatus(e,tasks);
-   const cancellationLabel=e.cancellation_origin?" · งานคงค้างจากออเดอร์ที่ยกเลิก":e.entry_status==="canceled"?" · ยกเลิกตามออเดอร์":"";
-   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+(e.entry_status==="canceled"?' is-canceled':'')+(e.cancellation_origin?' is-cancellation-origin':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryDisplayType(e.entry_type||"production",e.cancellation_origin===true,e.entry_status))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+ppEscape(cancellationLabel)+'</span><span>'+ppEscape(status)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
- }).join(""); const todayKey=ppIsoDate(ppBangkokTodayDate());
+ const todayKey=ppIsoDate(ppBangkokTodayDate());
  const dailyTaskIds=[...new Set(visibleItems.filter(e=>e.entry_status!=="canceled"&&(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
  const dailyTasks=dailyTaskIds.map(id=>taskById.get(id)).filter(Boolean);
  const dailyPieceIds=new Set(dailyTasks.map(task=>String(task.workpiece_id)).filter(id=>id!=="undefined"&&id!=="null"&&calendarPieceById.get(id)?.workpiece_status!=="canceled"));
@@ -1306,8 +1299,7 @@ function ppRenderCalendar(){
   '</div>':'')+
   overtimeHtml+
   dailyAlert+
-  (detailRows?'<div class="pp-calendar-detail-list">'+detailRows+'</div>':'<p class="note">ไม่มีรายการงานผลิตในวันที่เลือก</p>')+
-  (visibleItems.length?'<p class="note">กดรายการงานผลิตด้านบนเพื่อเลื่อนไปยังการ์ดงานและปุ่มจับเวลาในตาราง</p>':'');
+  '<p class="note">ดูสถานะแยกรายชิ้นได้ที่ส่วน “ชิ้นงาน · QC” ด้านล่าง · กดการ์ดชิ้นงานเพื่อเปิดดูขั้นตอนและปุ่มจับเวลาของชิ้นนั้น</p>';
 }
 
 let productionPlannerData = null;
