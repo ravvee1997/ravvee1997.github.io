@@ -218,6 +218,9 @@ BEGIN
         v_stock_booking := public.book_production_schedule(
           (v_stock_result->>'production_order_id')::bigint
         );
+        IF COALESCE((v_stock_booking->>'success')::boolean, false) IS NOT TRUE THEN
+          RAISE EXCEPTION 'replacement_stock_schedule_booking_failed:%', v_stock_booking::text;
+        END IF;
 
         v_recommendation := v_recommendation || jsonb_build_object(
           'status', 'created',
