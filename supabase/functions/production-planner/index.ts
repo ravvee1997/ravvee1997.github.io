@@ -754,7 +754,7 @@ Deno.serve(async (req) => {
         admin.from("flowers").select("slug,name_th,colors,sizes").eq("is_active", true).order("display_order", { ascending: true }),
         admin.from("flower_image_settings").select("flower_slug,color_slug,image_filename,image_role,item_type").eq("item_type", "flower").eq("image_role", "main"),
         admin.from("finished_goods_stock_intake_logs").select("id,note,source_kind,quantity,created_at").order("created_at", { ascending: false }).limit(1000),
-        admin.from("production_replacement_plans").select("*").in("status", ["pending_review","partially_applied"]).order("created_at", { ascending: false }).limit(100),
+        admin.from("production_replacement_plans").select("*").in("status", ["pending_review","partially_applied","applied","dismissed"]).order("created_at", { ascending: false }).limit(100),
         admin.from("production_alerts").select("*").eq("status", "open").order("last_seen", { ascending: false }).limit(100),
       ]);
 
