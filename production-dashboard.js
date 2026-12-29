@@ -17,9 +17,8 @@
     return parts.length === 3 && parts.every(Number.isFinite) ? new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])) : null;
   }
   function monthKey(value) { return text(value).slice(0, 7); }
-  function pieceIsComplete(piece, tasks) {
-    return piece?.workpiece_status === "completed" ||
-      (tasks.length > 0 && tasks.every(task => task.task_status === "completed"));
+  function pieceIsComplete(piece) {
+    return piece?.workpiece_status === "completed";
   }
   function countPieces(data, fromDate, toDate) {
     const source = data || {};
@@ -49,7 +48,7 @@
     let completed = 0;
     for (const id of ids) {
       const piece = pieceById.get(id);
-      if (pieceIsComplete(piece, tasksByPiece.get(id) || [])) completed += 1;
+      if (pieceIsComplete(piece)) completed += 1;
     }
     return { completed, total: ids.size };
   }
