@@ -1197,8 +1197,8 @@ async function ppSaveCalendarDay(){
 
 function ppRenderCalendar(){
  const d=productionPlannerData||{},days=d.production_calendar_days||[],entries=d.production_schedule_entries||[];
- const taskById=new Map((d.production_tasks||[]).map(task=>[String(task.id),task]));
- const pieceById=new Map((d.production_workpieces||[]).map(piece=>[String(piece.id),piece]));
+ const calendarTaskById=new Map((d.production_tasks||[]).map(task=>[String(task.id),task]));
+ const calendarPieceById=new Map((d.production_workpieces||[]).map(piece=>[String(piece.id),piece]));
  const dayMap=new Map(days.map(x=>[String(x.work_date).slice(0,10),x]));
  const entryMap=new Map();entries.forEach(e=>{const key=String(e.work_date||"").slice(0,10);if(!entryMap.has(key))entryMap.set(key,[]);entryMap.get(key).push(e);});
  const title=document.getElementById("pp-calendar-title"),grid=document.getElementById("pp-calendar-grid");
@@ -1224,7 +1224,7 @@ function ppRenderCalendar(){
    const selected=key===ppCalendarSelected;
    const activeList=list.filter(entry=>(entry.entry_type||"production")==="production"&&entry.entry_status!=="canceled");
    const activePieceIds=new Set();
-   for(const entry of activeList){const task=taskById.get(String(entry.production_task_id));const piece=task?.workpiece_id!=null?pieceById.get(String(task.workpiece_id)):null;if(piece&&piece.workpiece_status!=="canceled")activePieceIds.add(String(piece.id));}
+   for(const entry of activeList){const task=calendarTaskById.get(String(entry.production_task_id));const piece=task?.workpiece_id!=null?calendarPieceById.get(String(task.workpiece_id)):null;if(piece&&piece.workpiece_status!=="canceled")activePieceIds.add(String(piece.id));}
    const pieceCount=activePieceIds.size;
    const dots=Math.min(pieceCount,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
