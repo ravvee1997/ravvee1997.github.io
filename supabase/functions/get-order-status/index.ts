@@ -12,7 +12,7 @@ const corsHeaders = {
 };
 
 const STATUS_IMAGE_BUCKET = 'order-status-photos';
-const SIGNED_URL_EXPIRY = 300;
+const SIGNED_URL_EXPIRY = 3600;
 
 function response(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -244,6 +244,45 @@ export default {
         }
 
         // ======================================
+        // ======================================
+        // 2B. GET LATEST PAYMENT EVIDENCE
+        // ======================================
+
+        let paymentSubmission: any = null;
+        const { data: paymentRow, error: paymentError } = await db
+          .from('payment_submissions')
+          .select('id, slip_path, review_status, customer_note, submitted_at')
+          .eq('order_id', order.id)
+          .order('submitted_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (paymentError) {
+          console.error('GET PAYMENT SUBMISSION ERROR:', paymentError);
+          throw new Error('ไม่สามารถโหลดหลักฐานการชำระเงินได้');
+        }
+
+        if (paymentRow) {
+          const { data: slipUrlData, error: slipUrlError } = await db.storage
+            .from('payment-slips')
+            .createSignedUrl(paymentRow.slip_path, SIGNED_URL_EXPIRY);
+
+          if (slipUrlError) {
+            console.error('PAYMENT SLIP SIGNED URL ERROR:', slipUrlError);
+            throw new Error('ไม่สามารถเปิดหลักฐานการชำระเงินได้');
+          }
+
+          paymentSubmission = {
+            id: paymentRow.id,
+            review_status: paymentRow.review_status,
+            customer_note: paymentRow.customer_note,
+            submitted_at: paymentRow.submitted_at,
+            slip_url: slipUrlData.signedUrl,
+          };
+          // Once any proof has been submitted, the customer's slip replaces the QR instruction.
+          paymentQrUrl = null;
+        }
+
         // 3. GET ORDER ITEMS
         // ======================================
 
@@ -285,6 +324,7 @@ export default {
               status,
               note,
               image_url,
+              cancellation_actor,
               created_at
             `)
             .eq('order_id', order.id)
@@ -391,6 +431,7 @@ export default {
             return {
               status: entry.status,
               note: entry.note,
+              cancellation_actor: entry.cancellation_actor || null,
               created_at: entry.created_at,
               image_url: legacyImageUrl,
               images,
@@ -409,6 +450,7 @@ export default {
           order: {
             ...order,
             payment_qr_url: paymentQrUrl,
+            payment_submission: paymentSubmission,
           },
 
           items: items || [],

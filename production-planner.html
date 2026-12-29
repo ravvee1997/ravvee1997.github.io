@@ -843,7 +843,16 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
       <p class="note">ระบบจะตรวจความจุและย้ายเฉพาะงานที่ยังไม่เริ่มและไม่ล็อก หลังอนุมัติเท่านั้น</p>
       <div id="pp-due-date-change-list">กำลังโหลดคำขอ…</div>
     </div>
-  </details><div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div><div class="pp-calendar-heading">
+  </details>
+  <section id="pp-replacement-plans-panel" class="pp-dashboard-panel pp-replacement-plans-panel">
+    <div class="pp-section-heading"><div><h3>แผนทดแทนจากออเดอร์ที่ยกเลิก</h3><p class="note">แยกการจัดตารางออเดอร์ลูกค้าออกจากการผลิตเพื่อเติมสต็อก · ต้องอนุมัติก่อนสร้างงานใหม่</p></div></div>
+    <div id="pp-replacement-plans-list"><div class="pp-orders-empty">กำลังโหลดแผนทดแทน…</div></div>
+  </section>
+  <section id="pp-production-alerts-panel" class="pp-dashboard-panel pp-production-alerts-panel">
+    <div class="pp-section-heading"><div><h3>ปัญหาการผลิตที่ยังเปิด</h3><p class="note">แสดงเฉพาะปัญหาที่ยังต้องจัดการ ไม่ใช่จำนวนการแจ้งเตือนที่ยังไม่ได้อ่าน</p></div></div>
+    <div id="pp-production-alerts-list"><div class="pp-orders-empty">กำลังโหลดปัญหาการผลิต…</div></div>
+  </section>
+  <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div><div class="pp-calendar-heading">
     <div><h3>ปฏิทินกำลังการผลิต</h3><p class="note">ดูวันทำงาน ภาระงาน และวันที่ปิดรับงาน</p></div>
     <div class="pp-calendar-controls">
       <button type="button" onclick="ppCalendarMove(-1)" aria-label="ก่อนหน้า">‹</button>
@@ -867,7 +876,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 <div class="pp-schedule-controls">
 <div class="pp-view-switch"><button type="button" id="pp-schedule-piece-view" class="is-active" onclick="ppSetScheduleView('piece')">แยกตามชิ้นงาน</button><button type="button" id="pp-schedule-step-view" onclick="ppSetScheduleView('step')">จัดกลุ่มตามขั้นตอน</button></div>
 <label>เรียง <select id="pp-schedule-sort" onchange="ppRenderScheduleView()"><option value="date">วันที่</option><option value="stage">ลำดับขั้นตอน</option><option value="status">สถานะ</option></select></label>
-<label>กรอง <select id="pp-schedule-filter" onchange="ppRenderScheduleView()"><option value="all">ทุกสถานะ</option><option value="planned">รอทำ</option><option value="in_progress">กำลังทำ</option><option value="completed">เสร็จแล้ว</option></select></label></div>
+<label>กรอง <select id="pp-schedule-filter" onchange="ppRenderScheduleView()"><option value="all">ทุกสถานะ</option><option value="planned">รอทำ</option><option value="in_progress">กำลังทำ</option><option value="completed">เสร็จแล้ว</option><option value="canceled">ยกเลิกแล้ว</option></select></label></div>
 <div id="pp-schedule-body" class="pp-schedule-groups"><div class="pp-orders-empty">กำลังโหลดตาราง…</div></div></section>
   </section>
   <section class="pp-dashboard-panel pp-history-panel">
@@ -1189,9 +1198,11 @@ function ppRenderCalendar(){
    const dayType=day?(day.day_type||(working?"regular":"holiday")):"";
    const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
    const selected=key===ppCalendarSelected;
-   const dots=Math.min(list.length,4);
+   const activeList=list.filter(entry=>entry.entry_status!=="canceled");
+   const canceledCount=list.length-activeList.length;
+   const dots=Math.min(activeList.length,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
-    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(list.length?list.length+" งาน":"")+'</span></span>'+
+    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(activeList.length?activeList.length+" งาน":"")+(canceledCount?' · ยกเลิก '+canceledCount:'')+'</span></span>'+
     '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
     '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(dayType==="overtime"?"OT":working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
     '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
@@ -1205,6 +1216,8 @@ function ppRenderCalendar(){
  const capacityValue=chosen?(Number(chosen.capacity_minutes)||0):0;
  const bufferItems=items.filter(e=>(e.entry_type||"production")==="safety_buffer");
  const visibleItems=items.filter(e=>(e.entry_type||"production")!=="safety_buffer");
+ const activeVisibleItems=visibleItems.filter(e=>e.entry_status!=="canceled");
+ const canceledVisibleItems=visibleItems.filter(e=>e.entry_status==="canceled");
  const bufferTotal=bufferItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const taskById=new Map(tasks.map(t=>[String(t.id),t]));
  const detailRows=visibleItems.map(e=>{
@@ -1212,13 +1225,14 @@ function ppRenderCalendar(){
    const trulyDone=(e.entry_type||"production")==="production"?(task?.task_status==="completed"):e.entry_status==="completed";
    const segmentDone=(e.entry_type||"production")==="production"&&e.entry_status==="completed"&&!trulyDone;
    const status=trulyDone?"เสร็จจริงแล้ว":segmentDone?"จบช่วงงาน · ยังไม่เสร็จทั้งขั้นตอน":ppEntryStatus(e,tasks);
-   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryType(e.entry_type||"production"))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+'</span><span>'+ppEscape(status)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
+   const cancellationLabel=e.cancellation_origin?" · งานคงค้างจากออเดอร์ที่ยกเลิก":e.entry_status==="canceled"?" · ยกเลิกตามออเดอร์":"";
+   return '<button type="button" class="pp-calendar-detail-item pp-calendar-entry-button '+(trulyDone?'is-genuinely-done':'')+(e.entry_status==="canceled"?' is-canceled':'')+(e.cancellation_origin?' is-cancellation-origin':'')+'" onclick="ppOpenScheduleEntry('+Number(e.id)+')"><span>'+ppEscape(ppEntryDisplayType(e.entry_type||"production",e.cancellation_origin===true,e.entry_status))+' · '+ppEscape(ppTaskName(e.production_task_id,tasks))+ppEscape(cancellationLabel)+'</span><span>'+ppEscape(status)+' · <span aria-label="เปิดรายละเอียด" title="เปิดรายละเอียด">↗</span></span></button>';
  }).join(""); const todayKey=ppIsoDate(ppBangkokTodayDate());
- const dailyTaskIds=[...new Set(visibleItems.filter(e=>(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
+ const dailyTaskIds=[...new Set(visibleItems.filter(e=>e.entry_status!=="canceled"&&(e.entry_type||"production")==="production"&&e.production_task_id!=null).map(e=>String(e.production_task_id)))];
  const dailyTasks=dailyTaskIds.map(id=>taskById.get(id)).filter(Boolean);
  const dailyDone=dailyTasks.filter(t=>t.task_status==="completed").length;
  const dailyPending=dailyTasks.length-dailyDone;
- const dailyPlannedMinutes=visibleItems.reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
+ const dailyPlannedMinutes=visibleItems.filter(e=>e.entry_status!=="canceled").reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const dailyReservedMinutes=items.filter(e=>e.entry_status!=="canceled").reduce((sum,e)=>sum+(Number(e.planned_minutes)||0),0);
  const dayStart=new Date(ppCalendarSelected+"T00:00:00+07:00").getTime(),dayEnd=dayStart+86400000,nowMs=Date.now();
  const actualSeconds=(d.production_work_sessions||[]).reduce((sum,s)=>{
@@ -1227,7 +1241,7 @@ function ppRenderCalendar(){
    return sum+Math.max(0,Math.min(end,dayEnd)-Math.max(start,dayStart))/1000;
  },0);
  const actualMinutes=Math.round(actualSeconds/60);
- const dailyOrderIds=[...new Set(visibleItems.filter(e=>e.production_order_id!=null&&e.production_task_id!=null).map(e=>Number(e.production_order_id)).filter(Number.isSafeInteger))];
+ const dailyOrderIds=[...new Set(visibleItems.filter(e=>e.entry_status!=="canceled"&&e.production_order_id!=null&&e.production_task_id!=null).map(e=>Number(e.production_order_id)).filter(Number.isSafeInteger))];
  const isPastDay=ppCalendarSelected<todayKey;
  const dailyAlert=(dailyPending>0&&isPastDay)
   ? '<div class="pp-day-progress-alert"><strong>แผนรายวันนี้ยังไม่เสร็จ · เลยวันที่กำหนดแล้ว</strong><div class="pp-day-progress-stats"><span>เสร็จจริง '+dailyDone+'/'+dailyTasks.length+' ขั้นตอน</span><span>คงเหลือ '+dailyPending+' ขั้นตอน</span><span>แผนงาน '+dailyPlannedMinutes+' นาที</span><span>จองรวม '+dailyReservedMinutes+'/'+capacityValue+' นาที</span><span>จับเวลาจริง '+actualMinutes+' นาที</span></div><div class="pp-day-progress-track"><i style="width:'+(dailyTasks.length?Math.round(dailyDone/dailyTasks.length*100):0)+'%"></i></div><p>ควรตรวจแผนงานที่เหลือใหม่ โดยพิจารณากระจายงานไปวันว่าง เพิ่ม OT ภายในเพดาน หรือทบทวนกำหนดส่ง ระบบจะไม่เลื่อนงานหรือเพิ่ม OT ให้อัตโนมัติ</p>'+'<button type="button" onclick="ppScrollToScheduleTable(\'รายการงานค้าง · Production #'+dailyOrderIds.join(", #")+'\')">ดูรายการงานค้างในตาราง</button>'+'</div>'
@@ -1247,7 +1261,7 @@ function ppRenderCalendar(){
     (overtimeLogs.length?'<div class="note" style="margin-top:8px">ประวัติการเพิ่ม OT: '+overtimeLogs.map(x=>ppEscape(x.minutes_added)+' นาที ('+ppEscape(new Date(x.created_at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))+')').join(' · ')+'</div>':'')
    +'</div>' : "";
  detail.innerHTML='<h4>'+niceDate+'</h4>'+
-  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้ · ระบบจะไม่สมมติว่าวันนี้เป็นวันทำงาน')+' · '+visibleItems.length+' รายการงานผลิต'+(bufferItems.length?' · กันเวลาสำรอง '+bufferTotal.toLocaleString("th-TH")+' นาที':'')+'</div>'+
+  '<div class="note">'+(chosen?chosenLabel+' · ความจุ '+capacityValue.toLocaleString("th-TH")+' นาที · '+ppEscape(chosen.lock_status||'unlocked'):'ไม่มีข้อมูลกำลังการผลิตที่บันทึกไว้ · ระบบจะไม่สมมติว่าวันนี้เป็นวันทำงาน')+' · งานที่ยังอยู่ในคิว '+activeVisibleItems.length+' รายการ'+(canceledVisibleItems.length?' · ประวัติที่ยกเลิก '+canceledVisibleItems.length+' รายการ':'')+(bufferItems.length?' · กันเวลาสำรอง '+bufferTotal.toLocaleString("th-TH")+' นาที':'')+'</div>'+
   (chosen&&ppCalendarSelected!==todayKey?'<div class="pp-calendar-day-editor">'+
     '<label for="pp-day-type">สถานะวันนี้</label>'+
     '<select id="pp-day-type" onchange="ppCalendarDayTypeChanged()">'+
@@ -1273,6 +1287,96 @@ let productionMaterialUsageCurrent = [];
 let productionMaterialUsageEditorContext = null;
 
 let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
+function ppRenderProductionAlerts(data){
+ const host=document.getElementById("pp-production-alerts-list");if(!host)return;
+ const alerts=data.production_alerts||[];
+ if(!alerts.length){host.innerHTML='<div class="pp-orders-empty">ไม่มีปัญหาการผลิตที่ยังเปิดอยู่</div>';return;}
+ const productionOrders=data.production_orders||[];
+ const severityLabel=value=>({critical:"วิกฤต",urgent:"เร่งด่วน",warning:"คำเตือน",good:"ข้อมูล"})[value]||value||"แจ้งเตือน";
+ host.innerHTML=alerts.map(alert=>{
+  const orderLabel=alert.order_number||alert.order_id||"—";
+  const details=alert.details&&typeof alert.details==="object"
+    ? Object.entries(alert.details).filter(([key,value])=>value!==null&&value!==undefined&&typeof value!=="object").slice(0,6).map(([key,value])=>'<span>'+ppEscape(key)+': '+ppEscape(value)+'</span>').join("")
+    : "";
+  const relatedOrder=productionOrders.find(order=>Number(order.id)===Number(alert.production_order_id));
+  const action=alert.production_order_id
+    ? relatedOrder?.customer_order_status==="canceled"
+      ? '<button type="button" onclick="ppScrollToScheduleTable(\'ออเดอร์ยกเลิกแล้ว · ดูงานคงค้างที่ต้องทำต่อ\')">ดูงานคงค้างในปฏิทิน</button>'
+      : '<button type="button" onclick="previewProductionSchedule('+Number(alert.production_order_id)+')">ดูแผน Production #'+Number(alert.production_order_id)+'</button>'
+    : "";
+  return '<article class="pp-production-alert-card pp-alert-'+ppEscape(alert.severity||"warning")+'"><header><div><strong>'+ppEscape(alert.title||"ปัญหาการผลิต")+'</strong><small>'+ppEscape(severityLabel(alert.severity))+' · '+ppEscape(ppDate(alert.last_seen||alert.created_at))+'</small></div><span>'+ppEscape(alert.alert_type||"")+'</span></header><p>'+ppEscape(alert.message||"")+'</p>'+(orderLabel!=="—"?'<small>ออเดอร์ '+ppEscape(orderLabel)+'</small>':'')+(details?'<div class="pp-production-alert-details">'+details+'</div>':'')+(action?'<div class="pp-production-alert-actions">'+action+'</div>':'')+'</article>';
+ }).join("");
+}
+function ppRenderReplacementPlans(data){
+ const host=document.getElementById("pp-replacement-plans-list");if(!host)return;
+ const plans=data.production_replacement_plans||[],orders=data.production_orders||[],pieces=data.production_workpieces||[];
+ if(!plans.length){host.innerHTML='<div class="pp-orders-empty">ยังไม่มีแผนทดแทนที่รอพิจารณา</div>';return;}
+ const statusLabel=value=>({pending_review:"รออนุมัติ",partially_applied:"ดำเนินการบางส่วน",applied:"ดำเนินการแล้ว",pending:"รอพิจารณา",completed:"จัดตารางแล้ว",no_work:"ไม่มีงาน",failed:"รอเงื่อนไขพร้อม",created:"สร้างคิวแล้ว",dismissed:"ไม่ผลิตสต็อก"})[value]||value||"—";
+ host.innerHTML=plans.map(plan=>{
+  const sourcePo=orders.find(po=>Number(po.order_id)===Number(plan.source_order_id));
+  const sourcePieces=sourcePo?pieces.filter(piece=>Number(piece.production_order_id)===Number(sourcePo.id)):[];
+  const pendingDecisions=sourcePieces.filter(piece=>piece.stock_decision_status==="pending_owner_decision");
+  const customerIds=Array.isArray(plan.customer_replan_order_ids)?plan.customer_replan_order_ids:[];
+  const customerOrders=customerIds.map(id=>orders.find(po=>Number(po.id)===Number(id))).filter(Boolean);
+  const customerResultNote=plan.customer_replan_result?.note||plan.customer_replan_result?.reason||"";
+  const recommendations=Array.isArray(plan.stock_recommendations)?plan.stock_recommendations:[];
+  const proposed=recommendations.filter(item=>item.status==="proposed"&&Number(item.quantity_to_produce)>0);
+  const manual=recommendations.filter(item=>item.status==="manual_review");
+  const recommendationRows=recommendations.map(item=>{
+   const product=[item.product_name||item.product_slug,item.size,ppColorName(item.color)||item.color].filter(Boolean).join(" · ");
+   const qty=Number(item.quantity_to_produce)||0;
+   const state=item.status==="created"?"สร้างคิวแล้ว":item.status==="manual_review"?"ต้องตรวจสอบ":"เสนอผลิต";
+   return '<div class="pp-replacement-row"><span><strong>'+ppEscape(product)+'</strong><small>'+ppEscape(state)+' · '+qty+' ชิ้น · '+(Number(item.standard_minutes)||0)+' นาที</small></span>'+(item.stock_batch_id?'<small>Batch #'+ppEscape(item.stock_batch_id)+'</small>':'')+'</div>';
+  }).join("");
+  const customerRows=customerOrders.map(po=>'<div class="pp-replacement-row"><span><strong>ออเดอร์ '+ppEscape(po.customer_order_number||po.order_id||po.id)+'</strong><small>กำหนดส่ง '+ppEscape(po.due_date||"ยังไม่กำหนด")+' · '+ppEscape(po.production_status||"")+'</small></span><small>Production #'+ppEscape(po.id)+'</small></div>').join("");
+  const decisionRows=pendingDecisions.map(piece=>{
+   const title=[piece.product_name||piece.product_slug,piece.size,ppColorName(piece.color)||piece.color,"ชิ้นที่ "+piece.unit_no].filter(Boolean).join(" · ");
+   return '<div class="pp-replacement-row pp-replacement-decision"><span><strong>'+ppEscape(title)+'</strong><small>Workpiece #'+ppEscape(piece.id)+' · '+(piece.qc_status==="passed"?"ผ่าน QC แล้ว":"รอตรวจ QC ก่อนรับเข้าสต็อก")+'</small></span><span class="pp-row-actions"><button type="button" onclick="ppDecideCanceledWorkpieceStock('+Number(piece.id)+',\'retain\')">เก็บเป็นสต็อก</button><button type="button" class="secondary" onclick="ppDecideCanceledWorkpieceStock('+Number(piece.id)+',\'discard\')">ไม่เก็บ</button></span></div>';
+  }).join("");
+  const applyCustomer=customerIds.length>0&&["pending","failed"].includes(plan.customer_replan_status);
+  const applyStock=proposed.length>0&&plan.stock_recommendations_status==="pending";
+  const cancelActorLabel=plan.cancellation_actor==="customer"?"ลูกค้า":plan.cancellation_actor==="store"?"ทางร้าน":"ไม่ระบุผู้ยกเลิก";
+  const cancellationMeta='<small>ยกเลิกโดย '+ppEscape(cancelActorLabel)+' · '+ppEscape(ppDate(plan.canceled_at))+(plan.cancellation_reason?' · เหตุผล: '+ppEscape(plan.cancellation_reason):'')+'</small>';
+  const summary='<div class="pp-replacement-summary"><span>คืนเวลาผลิต <strong>'+ppEscape(plan.released_production_minutes||0)+' นาที</strong></span><span>คืนเวลาสำรอง <strong>'+ppEscape(plan.released_buffer_minutes||0)+' นาที</strong></span><span>งานที่เริ่มแล้ว <strong>'+ppEscape(plan.retained_workpieces||0)+' ชิ้น</strong></span><span>รอตัดสินใจสต็อก <strong>'+pendingDecisions.length+' ชิ้น</strong></span></div>';
+  const actions=(applyCustomer?'<button type="button" onclick="ppApplyReplacementPlan('+Number(plan.id)+',true,false)">อนุมัติจัดตารางออเดอร์ลูกค้า</button>':'')+
+   (applyStock?'<button type="button" class="pp-replacement-stock-approve" onclick="ppApplyReplacementPlan('+Number(plan.id)+',false,true)">อนุมัติผลิตทดแทนเพื่อสต็อก ('+proposed.length+' รายการ)</button>':'');
+  return '<article class="pp-replacement-card"><header><div><strong>ออเดอร์ที่ยกเลิก '+ppEscape(plan.source_order_number||("#"+plan.source_order_id))+'</strong><small>Replacement Plan #'+ppEscape(plan.id)+' · สร้างแผน '+ppEscape(ppDate(plan.created_at))+'</small>'+cancellationMeta+'</div><span class="pp-workpiece-status '+(plan.status==="applied"?"pp-state-stock":"pp-state-pending")+'">'+ppEscape(statusLabel(plan.status))+'</span></header>'+summary+
+   '<section><h4>จัดตารางออเดอร์ลูกค้า</h4><p class="note">สถานะ: '+ppEscape(statusLabel(plan.customer_replan_status))+' · '+customerIds.length+' คิว</p>'+(customerResultNote?'<p class="note">'+ppEscape(customerResultNote)+'</p>':'')+(customerRows||'<p class="note">ไม่มีออเดอร์ลูกค้าที่ต้องจัดตารางใหม่</p>')+'</section>'+
+   '<section><h4>ผลิตทดแทนเพื่อเติมสต็อก</h4><p class="note">สถานะ: '+ppEscape(statusLabel(plan.stock_recommendations_status))+'</p>'+(recommendationRows||'<p class="note">ไม่มีรายการผลิตทดแทน</p>')+(manual.length?'<p class="note">มี '+manual.length+' รายการที่ต้องตรวจสอบด้วยตนเองก่อนอนุมัติ</p>':'')+'</section>'+
+   (pendingDecisions.length?'<section><h4>งานที่เสร็จจากออเดอร์ยกเลิก · รอเจ้าของร้านตัดสินใจ</h4>'+decisionRows+'</section>':'')+
+   '<div class="pp-replacement-actions">'+(actions||'<span class="note">ไม่มีรายการที่ต้องอนุมัติในขณะนี้</span>')+'</div></article>';
+ }).join("");
+}
+async function ppApplyReplacementPlan(planId,applyCustomer,applyStock){
+ if(!window.confirm("ยืนยันอนุมัติแผนทดแทนนี้หรือไม่? ระบบจะสร้าง/จัดตารางงานตามประเภทที่เลือก"))return;
+ const buttons=[...document.querySelectorAll("#pp-replacement-plans-list button")];buttons.forEach(button=>button.disabled=true);
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("production-planner",{body:{action:"apply_replacement_plan",plan_id:planId,apply_customer:applyCustomer,apply_stock:applyStock}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.data?.reason||data?.error||"ไม่สามารถอนุมัติแผนได้");
+  const result=data.data||{};
+  const customerNeedsRetry=applyCustomer&&result.customer_replan_status==="failed";
+  const stockNeedsScheduling=applyStock&&Array.isArray(result.stock_batches)&&result.stock_batches.some(batch=>batch.schedule_result?.success===false);
+  alert(customerNeedsRetry
+    ? "ยังจัดตารางออเดอร์ลูกค้าไม่ได้ค่ะ ระบบบันทึกเหตุผลไว้ในแผนแล้ว กรุณาตรวจสอบเงื่อนไขและลองใหม่ภายหลัง"
+    : stockNeedsScheduling
+      ? "สร้างคิวผลิตทดแทนเพื่อสต็อกแล้ว แต่ยังจัดลงปฏิทินไม่ได้ทั้งหมด ระบบเก็บคิวไว้ให้ตรวจสอบต่อค่ะ"
+      : "บันทึกการอนุมัติแผนทดแทนแล้วค่ะ");
+  await loadProductionPlanner();
+ }catch(error){console.error("APPLY REPLACEMENT PLAN ERROR",error);alert(error.message||"เกิดข้อผิดพลาดในการอนุมัติแผน");buttons.forEach(button=>button.disabled=false);}
+}
+async function ppDecideCanceledWorkpieceStock(workpieceId,decision){
+ const message=decision==="retain"?"ยืนยันเก็บชิ้นงานนี้ไว้เป็นสต็อกหรือไม่? (ถ้ายังไม่ผ่าน QC จะยังไม่พร้อมขาย)":"ยืนยันไม่เก็บชิ้นงานนี้เป็นสต็อกหรือไม่?";
+ if(!window.confirm(message))return;
+ const buttons=[...document.querySelectorAll("#pp-replacement-plans-list button")];buttons.forEach(button=>button.disabled=true);
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("production-planner",{body:{action:"set_workpiece_stock_decision",workpiece_id:workpieceId,decision}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"ไม่สามารถบันทึกการตัดสินใจได้");
+  await loadProductionPlanner();
+ }catch(error){console.error("CANCELED WORKPIECE STOCK DECISION ERROR",error);alert(error.message||"เกิดข้อผิดพลาดในการบันทึก");buttons.forEach(button=>button.disabled=false);}
+}
+
 function ppScheduleImageUrl(item){
  const color=String(item?.color||"").toLowerCase();
  const image=ppScheduleImageSettings.find(x=>x.flower_slug===item?.product_slug&&x.color_slug===color&&x.image_role==="main")||ppScheduleImageSettings.find(x=>x.flower_slug===item?.product_slug&&x.image_role==="main");
@@ -1286,11 +1390,12 @@ function ppRenderScheduleView(){
  const tasks=ppScheduleTasks,pieces=ppScheduleWorkpieces,entries=ppScheduleEntries,active=ppScheduleSessions;
  const tm=new Map(tasks.map(t=>[String(t.id),t])),pm=new Map(pieces.map(p=>[String(p.id),p]));
  const rows=entries.filter(e=>(e.entry_type||"production")!=="safety_buffer"&&(filter==="all"||e.entry_status===filter)).map(entry=>({entry,task:tm.get(String(entry.production_task_id)),piece:tm.get(String(entry.production_task_id))?pm.get(String(tm.get(String(entry.production_task_id)).workpiece_id)):null}));
- const rank={in_progress:0,planned:1,completed:2};
+ const rank={in_progress:0,planned:1,completed:2,canceled:3};
  rows.sort((a,b)=>sort==="stage"?(Number(a.task?.stage_order)||0)-(Number(b.task?.stage_order)||0)||String(a.entry.work_date).localeCompare(String(b.entry.work_date)):sort==="status"?(rank[a.entry.entry_status]??9)-(rank[b.entry.entry_status]??9)||String(a.entry.work_date).localeCompare(String(b.entry.work_date)):String(a.entry.work_date).localeCompare(String(b.entry.work_date))||(Number(a.entry.sequence_no)||0)-(Number(b.entry.sequence_no)||0));
  if(!rows.length){host.innerHTML='<div class="pp-orders-empty">ไม่มีงานที่ตรงกับตัวกรอง</div>';return;}
  const renderCard=x=>{
   const e=x.entry,t=x.task,p=x.piece,type=e.entry_type||"production",session=active.find(s=>String(s.schedule_entry_id)===String(e.id)),running=!!session;
+  const canceledEntry=e.entry_status==="canceled",cancellationOrigin=e.cancellation_origin===true;
   const name=type==="final_qc"?"ตรวจ QC ขั้นสุดท้าย":type==="packing"?"แพ็กสินค้า":type==="safety_buffer"?"เวลาสำรอง":t?.stage_name||ppTaskName(e.production_task_id,tasks)||"งานผลิต";
   const earlier=type==="production"&&t&&tasks.some(z=>String(z.workpiece_id)===String(t.workpiece_id)&&Number(z.stage_order)<Number(t.stage_order)&&z.task_status!=="completed");
   const materialOrder=type==="production"?(productionPlannerData?.production_orders||[]).find(o=>String(o.id)===String(t?.production_order_id)):null;
@@ -1300,14 +1405,15 @@ function ppRenderScheduleView(){
   const today=String(e.work_date).slice(0,10)===ppIsoDate(ppBangkokTodayDate());
   const resume=type==="production"&&e.entry_status==="completed"&&t?.task_status==="in_progress"&&today&&allowed&&!running&&!earlier&&materialsReady;
   const start=["planned","in_progress"].includes(e.entry_status)&&today&&allowed&&!running&&type!=="safety_buffer"&&!earlier&&materialsReady;
-  const action=running?'<span class="pp-live-label">● กำลังจับเวลา · ใช้แถบ Timer ด้านบน</span>':!materialsReady?'<span class="note pp-material-start-blocked">ตรวจวัสดุและยืนยันก่อนเริ่ม Timer</span>':resume?'<button type="button" onclick="resumeProductionPlannerEntry('+Number(e.id)+')">ทำต่อ</button>':start?'<button type="button" onclick="startProductionPlannerTimer('+Number(e.id)+')">เริ่มจับเวลา</button>':earlier?'<span class="note">รอขั้นตอนก่อนหน้า</span>':!today?(String(e.work_date).slice(0,10)<ppIsoDate(ppBangkokTodayDate())?'<span class="note pp-overdue-label">เลยวันที่ตามแผน · ตรวจรายละเอียดวัน</span>':'<span class="note">รอถึงวันที่กำหนด</span>'):!day?'<span class="note">ไม่มีข้อมูลปฏิทิน</span>':!day.is_working_day?'<span class="note">วันหยุด</span>':!allowed?'<span class="note">วันถูกล็อก</span>':'<span class="note">—</span>';
+  const action=canceledEntry?'<span class="note">ยกเลิกตามออเดอร์ · ไม่อยู่ในคิวผลิต</span>':running?'<span class="pp-live-label">● กำลังจับเวลา · ใช้แถบ Timer ด้านบน</span>':!materialsReady?'<span class="note pp-material-start-blocked">ตรวจวัสดุและยืนยันก่อนเริ่ม Timer</span>':resume?'<button type="button" onclick="resumeProductionPlannerEntry('+Number(e.id)+')">ทำต่อ</button>':start?'<button type="button" onclick="startProductionPlannerTimer('+Number(e.id)+')">เริ่มจับเวลา</button>':earlier?'<span class="note">รอขั้นตอนก่อนหน้า</span>':!today?(String(e.work_date).slice(0,10)<ppIsoDate(ppBangkokTodayDate())?'<span class="note pp-overdue-label">เลยวันที่ตามแผน · ตรวจรายละเอียดวัน</span>':'<span class="note">รอถึงวันที่กำหนด</span>'):!day?'<span class="note">ไม่มีข้อมูลปฏิทิน</span>':!day.is_working_day?'<span class="note">วันหยุด</span>':!allowed?'<span class="note">วันถูกล็อก</span>':'<span class="note">—</span>';
   const product=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color].filter(Boolean).join(" · "):t?[t.product_name||t.product_slug,t.size].filter(Boolean).join(" · "):"งานระบบ";
   const genuinelyDone=type==="production"?(t?.task_status==="completed"):e.entry_status==="completed";
   const segmentDone=type==="production"&&e.entry_status==="completed"&&!genuinelyDone;
-  const state=running?"is-active":genuinelyDone?"is-done":segmentDone?"is-segment":"is-waiting";
+  const state=canceledEntry?"is-canceled":running?"is-active":genuinelyDone?"is-done":segmentDone?"is-segment":"is-waiting";
   const imageUrl=p?ppScheduleImageUrl(p):"";
   const imageHtml=p?'<span class="pp-schedule-thumb">'+(imageUrl?'<img src="'+ppEscape(imageUrl)+'" alt="'+ppEscape(product)+'" loading="lazy" onerror="this.remove()">':'')+'</span>':'';
-  return '<article class="pp-schedule-card '+state+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryType(type))+'</span></div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
+  const cancellationLabel=cancellationOrigin?'<span class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิก</span>':canceledEntry?'<span class="pp-canceled-entry-label">ยกเลิกตามออเดอร์</span>':'';
+  return '<article class="pp-schedule-card '+state+(cancellationOrigin?' is-cancellation-origin':'')+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryDisplayType(type,cancellationOrigin,e.entry_status))+'</span>'+cancellationLabel+'</div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
  };
  const groups=new Map();for(const x of rows){const key=ppScheduleView==="piece"?(x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id):"s:"+(x.task?.stage_order||999)+":"+(x.task?.stage_name||x.entry.entry_type);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
  host.innerHTML=[...groups.values()].map(items=>{const x=items[0],p=x.piece,t=x.task;const heading=ppScheduleView==="piece"?(p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id):((t?.stage_order?"ขั้นที่ "+t.stage_order+" · ":"")+(t?.stage_name||ppEntryType(x.entry.entry_type||"production")));return '<section class="pp-schedule-group"><h4>'+ppEscape(heading)+'<small>'+items.length+' รายการตามตาราง</small></h4>'+items.map(renderCard).join("")+'</section>';}).join("");
@@ -1523,6 +1629,7 @@ async function startProductionRework(workpieceId) {
     "เวลาแก้ไข " + plan.rework_minutes + " นาที · Safety Buffer 20% = " + plan.safety_buffer_minutes + " นาที",
     "แบ่งงาน " + workRows.length + " วัน · จบงานแก้ไข " + (plan.rework_end_date || "—"),
     order.production_kind === "stock" ? "ประเภทงาน: สต็อก" :
+      order.customer_order_status === "canceled" ? "ออเดอร์ยกเลิกแล้ว · งานแก้ไขนี้เป็นงานคงค้างเพื่อ QC/พิจารณาสต็อก" :
       "Ship-by " + plan.ship_by + " · ต้องจบทุกขั้นตอนก่อน " + plan.ship_by,
     order.production_kind === "stock" ? "งานสต็อกไม่มีขั้นตอน Final QC / Packing ของออเดอร์ลูกค้า" :
       "เลื่อน Final QC / Packing โดยคงรายการเดิมไว้",
@@ -1570,6 +1677,18 @@ function ppEntryType(value) {
     final_qc: "ตรวจ QC ขั้นสุดท้าย",
     packing: "แพ็กสินค้า"
   })[value] || ppText(value);
+}
+function ppEntryDisplayType(type,cancellationOrigin,entryStatus){
+  if(!cancellationOrigin)return ppEntryType(type);
+  if(type==="final_qc")return entryStatus==="completed"
+    ?"ตรวจ QC งานคงค้างแล้ว · รอพิจารณาสต็อก"
+    :"ตรวจ QC งานคงค้างเพื่อพิจารณาสต็อก";
+  if(type==="packing"){
+    if(entryStatus==="canceled")return "ยกเลิกการแพ็กเพื่อจัดส่ง";
+    if(entryStatus==="completed")return "แพ็กเสร็จก่อนยกเลิก · ตรวจสอบก่อนเก็บเป็นสต็อก";
+    return "เตรียมจัดเก็บชิ้นงาน (ไม่ใช่แพ็กเพื่อจัดส่ง)";
+  }
+  return ppEntryType(type);
 }
 function ppStatus(value) {
   const labels = {
@@ -1775,6 +1894,8 @@ function renderProductionPlanner() {
   const workpieces = d.production_workpieces || [];
   const stockBatches = d.production_stock_batches || [];
   const finishedStock = d.finished_goods_stock || [];
+  ppRenderReplacementPlans(d);
+  ppRenderProductionAlerts(d);
   ppRenderStockControls();
   document.getElementById("pp-count-orders").textContent = orders.length;
   document.getElementById("pp-count-tasks").textContent = tasks.length;
@@ -1798,14 +1919,18 @@ function renderProductionPlanner() {
     const done=ot.filter(t=>t.task_status==="completed").length;
     const running=ot.filter(t=>t.task_status==="in_progress").length;
     const pct=ot.length?Math.round(done/ot.length*100):0;
+    const canceledCustomerOrder=order.customer_order_status==="canceled";
+    const dueDisplay=canceledCustomerOrder?"ยกเลิกแล้ว · ไม่มีวันส่งลูกค้า":(order.due_date||"ยังไม่กำหนด");
     return '<details class="pp-order-compact"><summary><span><strong>Production #'+ppEscape(order.id)+'</strong><small>'+
       (order.production_kind==="stock"?'สต๊อก · Batch #'+ppEscape(order.stock_batch_id):'Order #'+ppEscape(order.order_id))+
       '</small></span><span class="pp-order-summary-status">'+ppEscape(ppStatus(order.production_status))+'</span></summary>'+
-      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>กำหนดส่ง</span><strong>'+ppEscape(order.due_date||"ยังไม่กำหนด")+'</strong></div>'+
+      '<div class="pp-order-compact-body"><div class="pp-order-meta"><div><span>'+(canceledCustomerOrder?'สถานะออเดอร์':'กำหนดส่ง')+'</span><strong>'+ppEscape(dueDisplay)+'</strong></div>'+
       '<div><span>ความคืบหน้า</span><strong>'+done+'/'+ot.length+' ขั้นตอน</strong></div></div>'+
       '<div class="pp-progress-track"><div class="pp-progress-fill" style="width:'+pct+'%"></div></div>'+
       '<p class="pp-progress-note">เสร็จแล้ว '+done+' · กำลังทำ '+running+' · ทั้งหมด '+ot.length+'</p>'+
-      '<button type="button" onclick="previewProductionSchedule('+Number(order.id)+')">ดูแผน / ตรวจความพร้อม</button></div></details>';
+      (canceledCustomerOrder
+        ? '<button type="button" onclick="ppScrollToScheduleTable(\'ออเดอร์ยกเลิกแล้ว · ดูงานคงค้างที่ต้องทำต่อ\')">ดูงานคงค้างในปฏิทิน</button>'
+        : '<button type="button" onclick="previewProductionSchedule('+Number(order.id)+')">ดูแผน / ตรวจความพร้อม</button>')+'</div></details>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีคำสั่งผลิต</div>';
 
   const stockList = document.getElementById("pp-stock-batches-list");
@@ -1884,7 +2009,12 @@ function renderProductionPlanner() {
             : w.stock_batch_id ? 'งานสต๊อก Batch #' + w.stock_batch_id : 'Order item #' + (w.order_item_id || 'เก็บประวัติแล้ว');
     const pieceTasks = tasks.filter(t => String(t.workpiece_id) === String(w.id));
     const completedStages = pieceTasks.filter(t => t.task_status === "completed").length;
-    const meta = workpieceStatusMeta(w);
+    let meta = workpieceStatusMeta(w);
+    const sourceProductionOrder = orders.find(order => Number(order.id) === Number(w.production_order_id));
+    const cancellationActorLabel = sourceProductionOrder?.cancellation_actor === "customer" ? "ลูกค้า" :
+      sourceProductionOrder?.cancellation_actor === "store" ? "ทางร้าน" : "ผู้ดูแลร้าน";
+    const cancellationOriginNote = sourceProductionOrder?.customer_order_status === "canceled" && ["pending","in_progress","completed"].includes(w.workpiece_status)
+      ? '<small class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิกโดย'+ppEscape(cancellationActorLabel)+' · ต้องทำให้เสร็จ</small>' : '';
     const qcHistory = window.RavveeProductionQuality?.buildQualityHistory(w.id, d.production_workpiece_quality_checks || []) || [];
     const qcHistoryHtml = qcHistory.length
       ? '<details class="pp-qc-history"><summary>ประวัติ QC ' + qcHistory.length + ' ครั้ง</summary><ol>' +
@@ -1896,6 +2026,14 @@ function renderProductionPlanner() {
     const reworkHistory = productionReworkCases.filter(item => String(item.workpiece_id) === String(w.id));
     const activeRework = reworkHistory.some(item => ["planned","in_progress"].includes(item.status));
     const awaitingRecheck = reworkHistory.some(item => item.status === "awaiting_recheck");
+    if (sourceProductionOrder?.customer_order_status === "canceled") {
+      if (activeRework) meta = {...meta,label:"กำลังแก้ไขงานคงค้าง"};
+      else if (awaitingRecheck) meta = {...meta,label:"รอตรวจ QC ซ้ำ"};
+      else if (w.workpiece_status === "pending") meta = {...meta,label:"รอเริ่มงานคงค้าง"};
+    }
+    const canceledStockDecisionLabel = sourceProductionOrder?.customer_order_status === "canceled" &&
+      !["bouquet_component","product_set_component"].includes(w.source_kind)
+      ? "ผ่าน QC · รอเจ้าของร้านตัดสินใจสต็อก" : "";
     const reworkHistoryHtml = reworkHistory.length
       ? '<details class="pp-qc-history pp-rework-history"><summary>ประวัติ Rework ' + reworkHistory.length + ' ครั้ง</summary><ol>' +
         reworkHistory.map(item => {
@@ -1939,7 +2077,7 @@ function renderProductionPlanner() {
     const actions = canSkipStock
       ? '<div class="pp-workpiece-actions"><button type="button" class="pp-stock-skip-button" onclick="skipProductionStockWorkpiece(' + Number(w.id) + ')">ข้ามเวลา · บันทึกเป็นงานดี</button></div>'
       : w.workpiece_status === "completed" && w.qc_status !== "passed" && allParentComponentsReady && !activeRework
-        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">' + (w.source_kind === 'bouquet_component' ? 'ผ่าน QC · พร้อมประกอบช่อ' : w.source_kind === 'product_set_component' ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : (w.source_kind === 'ready_made_bouquet' && w.product_set_parent_name) ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : 'ผ่าน QC · เพิ่มสต๊อก') + '</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
+        ? '<div class="pp-workpiece-actions"><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;passed&quot;)">' + (w.source_kind === 'bouquet_component' ? 'ผ่าน QC · พร้อมประกอบช่อ' : w.source_kind === 'product_set_component' ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : (w.source_kind === 'ready_made_bouquet' && w.product_set_parent_name) ? 'ผ่าน QC · พร้อมประกอบชุดสินค้า' : (canceledStockDecisionLabel || 'ผ่าน QC · เพิ่มสต๊อก')) + '</button><button type="button" onclick="recordProductionWorkpieceQC(' + Number(w.id) + ',&quot;failed&quot;)">ไม่ผ่าน QC</button></div>'
         : w.source_kind === 'ready_made_bouquet' && w.workpiece_status === 'completed' && !bouquetComponentsReady
           ? '<div class="note">รอให้ส่วนประกอบทุกชิ้นผ่าน QC ก่อนตรวจช่อสำเร็จรูป</div>'
           : w.source_kind === 'product_set' && w.workpiece_status === 'completed' && !productSetComponentsReady
@@ -1947,7 +2085,7 @@ function renderProductionPlanner() {
             : '';
     return '<article class="pp-workpiece-card"><button type="button" class="pp-workpiece-card-main" onclick="ppOpenWorkpieceSchedule(' + Number(w.id) + ')" title="ไปยังตารางผลิตของชิ้นงานนี้">' +
       imageMarkupFor(w,title) + '<span class="pp-workpiece-copy"><strong>' + ppEscape(title) + '</strong>' +
-      '<small>' + ppEscape(source) + '</small>' + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
+      '<small>' + ppEscape(source) + '</small>' + cancellationOriginNote + bouquetParentNote + productSetParentNote + '<small>ขั้นตอน ' + completedStages + '/' + pieceTasks.length + ' · ' + ppEscape(qcLabel) + '</small>' +
       '<span class="pp-workpiece-status ' + meta.cls + '">' + ppEscape(meta.label) + '</span></span></button>' +
       bouquetComponentSummary + productSetComponentSummary + qcHistoryHtml + reworkHistoryHtml + actions + reworkButton + '</article>';
   }).join("") : '<div class="pp-orders-empty">ยังไม่มีชิ้นงาน</div>';
@@ -2432,6 +2570,52 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-stock-cancel-button{background:#4b282b!important;color:#ffc3c3!important;border-color:var(--pp-red)!important}
 .pp-stock-offsystem-submit{background:#234333!important;color:#c5f0d1!important}
 @media(max-width:760px){#production-planner-admin table{min-width:760px}#production-planner-admin table{display:block;overflow-x:auto}}
+
+/* ===== CANCELLATION ORIGIN + REPLACEMENT PLANS ===== */
+.pp-schedule-card.is-cancellation-origin{border-left:4px solid #d6a65e;background:#302b24}
+.pp-cancellation-origin-label,.pp-canceled-entry-label{display:inline-flex;align-items:center;margin-top:5px;padding:3px 7px;border-radius:6px;font-size:10px;line-height:1.4}
+.pp-cancellation-origin-label{background:#493c2b;color:#f1cc91}
+.pp-canceled-entry-label{background:#3b3d42;color:#c4c6cb;text-decoration:line-through}
+.pp-schedule-card.is-canceled{background:#272b30;border-color:#45494f;color:#a9adb3;opacity:.82}
+.pp-schedule-card.is-canceled .pp-schedule-step,.pp-schedule-card.is-canceled .pp-schedule-product{text-decoration:line-through;color:#a9adb3}
+.pp-calendar-entry-button.is-canceled{color:#a9adb3;text-decoration:line-through;background:#272b30}
+.pp-calendar-entry-button.is-cancellation-origin{border-left:3px solid #d6a65e;padding-left:12px}
+.pp-replacement-plans-panel{margin:18px 0}
+.pp-replacement-card{display:grid;gap:14px;padding:16px;border:1px solid var(--pp-line);border-radius:14px;background:var(--pp-raised)}
+.pp-replacement-card>header{position:static;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;background:transparent;border:0}
+.pp-replacement-card>header strong,.pp-replacement-card>header small{display:block}
+.pp-replacement-card>header small{margin-top:4px;color:var(--pp-muted);font-size:11px}
+.pp-replacement-card section{padding-top:10px;border-top:1px solid var(--pp-line)}
+.pp-replacement-card h4{margin:0 0 6px;font-size:13px}
+.pp-replacement-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--pp-line);font-size:12px}
+.pp-replacement-row:last-child{border-bottom:0}
+.pp-replacement-row strong,.pp-replacement-row small{display:block}
+.pp-replacement-row small{color:var(--pp-muted);font-size:10px;margin-top:3px}
+.pp-replacement-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pp-replacement-summary span{padding:9px;border-radius:9px;background:var(--pp-paper);font-size:10px;color:var(--pp-muted)}
+.pp-replacement-summary strong{display:block;color:var(--pp-ink);font-size:15px;margin-top:3px}
+.pp-replacement-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pp-replacement-actions button{font-size:12px}
+.pp-replacement-stock-approve{border-color:#7d9a80;color:#a8d0aa}
+.pp-replacement-decision .pp-row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.pp-replacement-decision button{padding:6px 9px;font-size:10px}
+@media(max-width:680px){.pp-replacement-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-replacement-row{align-items:flex-start;flex-direction:column}.pp-replacement-decision .pp-row-actions{width:100%}.pp-replacement-decision button{flex:1}}
+
+.pp-production-alerts-panel{margin:18px 0}
+.pp-production-alert-card{padding:14px;margin:10px 0;border:1px solid var(--pp-line);border-radius:12px;background:var(--pp-raised)}
+.pp-production-alert-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pp-production-alert-card>header strong,.pp-production-alert-card>header small{display:block}
+.pp-production-alert-card>header small{margin-top:4px;color:var(--pp-muted);font-size:10px}
+.pp-production-alert-card p{margin:10px 0;color:var(--pp-ink);font-size:12px;line-height:1.6}
+.pp-production-alert-card>small{color:var(--pp-muted);font-size:10px}
+.pp-production-alert-details{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pp-production-alert-details span{padding:4px 7px;border-radius:6px;background:var(--pp-paper);color:var(--pp-muted);font-size:10px}
+.pp-production-alert-actions{margin-top:10px}
+.pp-production-alert-actions button{font-size:11px}
+.pp-alert-critical{border-left:4px solid #c36c63}
+.pp-alert-urgent{border-left:4px solid #c68a55}
+.pp-alert-warning{border-left:4px solid #b49a68}
+.pp-alert-good{border-left:4px solid #7d9b80}
 </style>
 
 </body></html>

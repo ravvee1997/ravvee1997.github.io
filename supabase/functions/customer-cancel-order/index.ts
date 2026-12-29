@@ -162,7 +162,8 @@ export default {
           console.error('CANCEL ORDER ERROR:', error);
 
           return fail(
-            error.message?.includes('ไม่สามารถยกเลิกได้')
+            (error.message?.includes('ไม่สามารถยกเลิกได้') ||
+              error.message?.includes('ส่งหลักฐานการชำระเงินแล้ว'))
               ? error.message
               : 'ไม่สามารถยกเลิกคำสั่งซื้อได้ กรุณาลองใหม่ค่ะ',
             409
