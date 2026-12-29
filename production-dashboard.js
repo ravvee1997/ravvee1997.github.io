@@ -58,10 +58,30 @@
     const monthEnd = iso(addDays(nextMonth, -1));
     const orders = source.production_orders || [];
     const customerOrders = orders.filter(order => order.production_kind !== "stock");
-    const activeOrders = orders.filter(order =>
-      !["completed", "canceled", "cancelled"].includes(text(order.production_status).toLowerCase()) &&
-      text(order.customer_order_status).toLowerCase() !== "canceled"
+    const terminalStatuses = new Set(["completed", "canceled", "cancelled", "shipped", "delivered", "closed"]);
+    const isActiveCustomerStatus = value => {
+      const status = text(value).toLowerCase();
+      return !!status && !terminalStatuses.has(status);
+    };
+    const activeCustomerOrderIds = new Set(
+      (source.customer_orders || [])
+        .filter(order => isActiveCustomerStatus(order.status))
+        .map(order => String(order.id))
     );
+    const activeProductionOrders = orders.filter(order =>
+      !terminalStatuses.has(text(order.production_status).toLowerCase()) &&
+      (order.production_kind === "stock" ||
+        (order.order_id != null &&
+          (activeCustomerOrderIds.size
+            ? activeCustomerOrderIds.has(String(order.order_id))
+            : isActiveCustomerStatus(order.customer_order_status))))
+    );
+    const activeCustomerOrders = source.customer_orders
+      ? (source.customer_orders || []).filter(order => isActiveCustomerStatus(order.status))
+      : customerOrders.filter(order =>
+          !terminalStatuses.has(text(order.production_status).toLowerCase()) &&
+          isActiveCustomerStatus(order.customer_order_status)
+        );
     const plans = source.production_replacement_plans || [];
     const pieces = source.production_workpieces || [];
     const alerts = (source.production_alerts || []).filter(alert => !alert.status || alert.status === "open");
@@ -69,10 +89,8 @@
       today: countPieces(source, todayKey, todayKey),
       week: countPieces(source, weekStart, weekEnd),
       month: countPieces(source, monthStart, monthEnd),
-      activeQueue: activeOrders.length,
-      totalOrders: Number.isFinite(Number(source.total_order_count))
-        ? Number(source.total_order_count)
-        : new Set(customerOrders.map(order => String(order.order_id || order.id))).size,
+      activeQueue: activeProductionOrders.length,
+      totalOrders: new Set(activeCustomerOrders.map(order => String(order.id || order.order_id))).size,
       pendingReplacement: plans.filter(plan =>
         plan.status === "pending_review" ||
         (plan.status === "partially_applied" &&
