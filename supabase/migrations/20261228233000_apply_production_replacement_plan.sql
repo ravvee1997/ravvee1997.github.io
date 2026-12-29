@@ -1883,37 +1883,6 @@ EXECUTE FUNCTION public.refresh_canceled_production_order_status();
 
 
 
--- Apply the non-destructive calendar/alert follow-up to orders canceled before this migration.
-DO $backfill$
-DECLARE
-  v_order record;
-BEGIN
-  FOR v_order IN
-    SELECT po.order_id
-    FROM public.production_orders po
-    JOIN public.orders o ON o.id = po.order_id
-    WHERE o.status = 'canceled'
-  LOOP
-    PERFORM public.reconcile_canceled_production_order_followup(v_order.order_id);
-  END LOOP;
-END;
-$backfill$;
+-- Existing canceled orders are not backfilled automatically. Reconcile only
+-- explicitly authorized test orders after deployment, avoiding broad live-data writes.
 
-
--- Normalize legacy stock-decision workpiece IDs. Older plan snapshots could
--- contain NULL array elements; keep the valid IDs in deterministic order.
-UPDATE public.production_replacement_plans rp
-SET pending_stock_decision_workpiece_ids = COALESCE(
-  (
-    SELECT array_agg(id ORDER BY id) FILTER (WHERE id IS NOT NULL)
-    FROM unnest(COALESCE(rp.pending_stock_decision_workpiece_ids, ARRAY[]::bigint[])) AS pending_ids(id)
-  ),
-  ARRAY[]::bigint[]
-)
-WHERE rp.pending_stock_decision_workpiece_ids IS DISTINCT FROM COALESCE(
-  (
-    SELECT array_agg(id ORDER BY id) FILTER (WHERE id IS NOT NULL)
-    FROM unnest(COALESCE(rp.pending_stock_decision_workpiece_ids, ARRAY[]::bigint[])) AS pending_ids(id)
-  ),
-  ARRAY[]::bigint[]
-);
