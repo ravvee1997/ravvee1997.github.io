@@ -27,13 +27,6 @@
     const entries = source.production_schedule_entries || [];
     const taskById = new Map(tasks.map(task => [String(task.id), task]));
     const pieceById = new Map(pieces.map(piece => [String(piece.id), piece]));
-    const tasksByPiece = new Map();
-    for (const task of tasks) {
-      if (task.workpiece_id == null) continue;
-      const key = String(task.workpiece_id);
-      if (!tasksByPiece.has(key)) tasksByPiece.set(key, []);
-      tasksByPiece.get(key).push(task);
-    }
     const ids = new Set();
     for (const entry of entries) {
       if ((entry.entry_type || "production") !== "production" || entry.entry_status === "canceled") continue;
