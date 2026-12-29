@@ -3099,4 +3099,29 @@ header button,
 }
 </style>
 
+
+<style id="ravvee-dark-surface-text-contrast-v4">
+/* Use the requested warm gray for text placed on dark planner surfaces.
+   Keep dark-brown text on light cards and inputs for contrast. */
+#production-planner-admin :is(
+  #pp-active-sessions,
+  .pp-active-session-card,
+  .pp-due-date-requests,
+  .pp-mission-order,
+  .pp-missions-panel
+) :is(h1,h2,h3,h4,h5,p,span,strong,small,label,summary,li,td,th,div,a){
+  color:#948E89!important;
+}
+#production-planner-admin #pp-active-sessions :is(button,a),
+#production-planner-admin .pp-active-session-card :is(button,a){
+  color:#F7F7F4!important;
+}
+#production-planner-admin .pp-due-date-requests>summary{
+  color:#948E89!important;
+}
+#production-planner-admin .pp-due-date-requests>summary:after{
+  color:#948E89!important;
+}
+</style>
+
 </body></html>
