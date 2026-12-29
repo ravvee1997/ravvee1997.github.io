@@ -891,9 +891,9 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 <div class="pp-finished-stock-tools"><input id="pp-finished-stock-search" type="search" placeholder="ค้นหาดอกไม้ / สี / ขนาด / รหัสชิ้นงาน" oninput="ppFilterFinishedStock()"><span id="pp-finished-stock-summary" class="note"></span></div>
 <div id="pp-finished-stock-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดสต๊อก…</div></div></section>
 <section id="pp-schedule-details" class="pp-schedule-details">
-<div class="pp-schedule-head"><div><h3 id="pp-schedule-heading">ตารางงานผลิต</h3><p class="note">เลือกดูรายชิ้น หรือจัดกลุ่มตามขั้นตอน · เปลี่ยนมุมมองไม่เปลี่ยนสถานะงานจริง</p></div><p id="pp-schedule-jump-note" hidden aria-live="polite"></p></div>
+<div class="pp-schedule-head"><div><h3 id="pp-schedule-heading">ตารางงานผลิต</h3><p class="note">พับรายการตามวันที่ แล้วเปิดดูงานแยกตามชิ้นงาน · ขั้นตอนและ Timer อยู่ภายในแต่ละชิ้น</p></div><p id="pp-schedule-jump-note" hidden aria-live="polite"></p></div>
 <div class="pp-schedule-controls">
-<div class="pp-view-switch"><button type="button" id="pp-schedule-piece-view" class="is-active" onclick="ppSetScheduleView('piece')">แยกตามชิ้นงาน</button><button type="button" id="pp-schedule-step-view" onclick="ppSetScheduleView('step')">จัดกลุ่มตามขั้นตอน</button></div>
+
 <label>เรียง <select id="pp-schedule-sort" onchange="ppRenderScheduleView()"><option value="date">วันที่</option><option value="stage">ลำดับขั้นตอน</option><option value="status">สถานะ</option></select></label>
 <label>กรอง <select id="pp-schedule-filter" onchange="ppRenderScheduleView()"><option value="all">ทุกสถานะ</option><option value="planned">รอทำ</option><option value="in_progress">กำลังทำ</option><option value="completed">เสร็จแล้ว</option><option value="canceled">ยกเลิกแล้ว</option></select></label></div>
 <div id="pp-schedule-body" class="pp-schedule-groups"><div class="pp-orders-empty">กำลังโหลดตาราง…</div></div></section>
@@ -1453,12 +1453,11 @@ function ppRenderScheduleView(){
   const groups=new Map();
   for(const x of dayRows){const key=x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
   const inner=[...groups.values()].map(items=>{
-   const x=items[0],p=x.piece,t=x.task;
+   const x=items[0],p=x.piece;
    const heading=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id;
    return '<details class="pp-schedule-piece-group"><summary>'+ppEscape(heading)+'</summary><div class="pp-schedule-piece-content">'+items.map(renderCard).join("")+'</div></details>';
   }).join("");
   const pieceCount=new Set(dayRows.map(x=>x.piece?.id).filter(Boolean)).size;
-  const doneCount=dayRows.filter(x=>x.task?.task_status==="completed"||(!x.task&&x.entry.entry_status==="completed")).length;
   return '<details class="pp-schedule-date-group" '+(dayIndex===0?'open':'')+'><summary><strong>'+ppEscape(day)+'</strong><span>'+pieceCount+' ชิ้นงาน</span></summary><div class="pp-schedule-date-content">'+inner+'</div></details>';
  }).join("");
 }
@@ -2008,13 +2007,12 @@ function ppRenderOrderChecklists(data){
   !["completed","canceled","cancelled"].includes(String(order.production_status||"").toLowerCase())&&
   String(order.customer_order_status||"").toLowerCase()!=="canceled");
  const customerOrders=data.customer_orders||[];
- const tasks=data.production_tasks||[],pieces=data.production_workpieces||[],entries=data.production_schedule_entries||[];
+ const tasks=data.production_tasks||[],pieces=data.production_workpieces||[];
  const stateLabel=state=>state==="done"?"เสร็จแล้ว":state==="active"?"กำลังดำเนินการ":"รอดำเนินการ";
  const names=["ดอกไม้","วัสดุ","จัดช่อ","ตรวจสอบ","จัดส่ง"];
  const html=orders.map(order=>{
   const orderTasks=tasks.filter(task=>String(task.production_order_id)===String(order.id));
   const orderPieces=pieces.filter(piece=>String(piece.production_order_id)===String(order.id));
-  const orderEntries=entries.filter(entry=>String(entry.production_order_id)===String(order.id)&&entry.entry_status!=="canceled");
   const flowerTasks=orderTasks.filter(task=>!/เตรียมวัสดุ|ประกอบ|เก็บรายละเอียด|จัดทรง|จัดช่อ|ตรวจ|qc|แพ็ก/i.test(task.stage_name||""));
   const materialTasks=orderTasks.filter(task=>/เตรียมวัสดุ/i.test(task.stage_name||""));
   const bouquetTasks=orderTasks.filter(task=>/ประกอบ|เก็บรายละเอียด|จัดทรง|จัดช่อ/i.test(task.stage_name||""));
