@@ -1010,7 +1010,7 @@ function ppNavigateToSection(id){
   ppCloseHeaderPanels();
   const target=document.getElementById(id);
   if(!target)return;
-  if(id==="pp-history-details"||id==="pp-stock-queue-details"||id==="pp-calendar-day-details")target.open=true;
+  if(id==="pp-history-details"||id==="pp-stock-queue-details"||id==="pp-calendar-day-details"||target.matches?.("details"))target.open=true;
   target.querySelector?.("details")?.setAttribute("open","");
   target.closest?.("details")?.setAttribute("open","");
   target.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1782,6 +1782,7 @@ async function loadProductionPlanner() {
     await loadProductionMaterialReadinessData();
     await loadProductionMaterialUsageData();
     await ppLoadDueDateChangeRequests();
+    ppRenderDashboardWidgets(productionPlannerData);
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
   } catch (error) {
     console.error("Production Planner:", error);
@@ -1804,29 +1805,36 @@ function ppRenderDailyMissions(data) {
     if (ordersBox) ordersBox.innerHTML = '<div class="pp-mission-empty">ยังโหลดข้อมูลภารกิจไม่ได้</div>';
     return;
   }
-  const percent = result.total ? Math.round(result.completed / result.total * 100) : 0;
-  if (progress) progress.textContent = result.completed + " / " + result.total;
-  if (progressLabel) progressLabel.textContent = result.todayState === "complete"
-    ? "ทำครบทุกภารกิจวันนี้แล้ว"
-    : result.todayState === "no_missions" ? "วันนี้ไม่มีภารกิจตามตารางผลิต" : "ภารกิจที่เสร็จแล้ว";
+  const pieceProgress = window.RavveeProductionDashboard?.buildDashboard(data || {}, today)?.today || { completed: 0, total: 0 };
+  const percent = pieceProgress.total ? Math.round(pieceProgress.completed / pieceProgress.total * 100) : 0;
+  if (progress) progress.textContent = pieceProgress.completed + " / " + pieceProgress.total;
+  if (progressLabel) progressLabel.textContent = "ชิ้นงานที่เสร็จจริง";
   if (progressFill) progressFill.style.width = percent + "%";
   if (streak) streak.textContent = result.streak + " วัน";
   if (streakNote) streakNote.textContent = result.streak
     ? "สถิติภารกิจครบต่อเนื่องล่าสุดถึง " + result.streakLastDate + " · นับเฉพาะวันที่มีภารกิจตามแผน"
     : "เริ่มนับ Daily Streak เมื่อทำภารกิจตามแผนครบทั้งวัน";
-  const productHtml = result.products.map(item => {
-    const pct = item.total ? Math.round(item.completed / item.total * 100) : 0;
-    const details = [item.size, item.color, item.stageName].filter(Boolean).map(ppEscape).join(" · ");
-    return '<div class="pp-mission-product"><div class="pp-mission-product-top"><div><strong>' +
-      ppEscape(item.productName) + '</strong><small>' + details + '</small></div><span class="pp-mission-product-count">' +
-      item.completed + '/' + item.total + ' ชิ้น</span></div><div class="pp-progress-track"><div class="pp-progress-fill" style="width:' +
-      pct + '%"></div></div></div>';
+  const tasks = data.production_tasks || [];
+  const pieces = data.production_workpieces || [];
+  const taskById = new Map(tasks.map(task => [String(task.id), task]));
+  const pieceById = new Map(pieces.map(piece => [String(piece.id), piece]));
+  const pieceIds = new Set();
+  for (const entry of data.production_schedule_entries || []) {
+    if ((entry.entry_type || "production") !== "production" || entry.entry_status === "canceled" || String(entry.work_date).slice(0,10) !== today) continue;
+    const task = taskById.get(String(entry.production_task_id));
+    if (task?.workpiece_id != null && pieceById.has(String(task.workpiece_id))) pieceIds.add(String(task.workpiece_id));
+  }
+  const dailyPieces = [...pieceIds].map(id => pieceById.get(id)).filter(piece => piece.workpiece_status !== "canceled");
+  const segments = dailyPieces.map(piece => {
+    const pieceTasks = tasks.filter(task => String(task.workpiece_id) === String(piece.id));
+    const done = piece.workpiece_status === "completed" || (pieceTasks.length > 0 && pieceTasks.every(task => task.task_status === "completed"));
+    const active = pieceTasks.some(task => task.task_status === "in_progress");
+    const state = done ? "is-done" : active ? "is-active" : "";
+    const label = [piece.product_name || piece.product_slug, piece.size, ppColorName(piece.color) || piece.color, "ชิ้นที่ " + piece.unit_no].filter(Boolean).join(" · ");
+    return '<i class="' + state + '" title="' + ppEscape(label) + '" aria-label="' + ppEscape(label) + '"></i>';
   }).join("");
-  const supportCount = result.missions.filter(item => item.type === "final_qc" || item.type === "packing").length;
-  const supportDone = result.missions.filter(item => (item.type === "final_qc" || item.type === "packing") && item.completed).length;
   if (productsBox) {
-    productsBox.innerHTML = productHtml || '<div class="pp-mission-empty">ไม่มีขั้นตอนผลิตสินค้าในตารางวันนี้</div>';
-    if (supportCount) productsBox.innerHTML += '<p class="pp-mission-streak-note">งาน QC / แพ็ก: เสร็จแล้ว ' + supportDone + '/' + supportCount + ' รายการ</p>';
+    productsBox.innerHTML = '<div class="pp-daily-piece-summary"><div><strong>' + dailyPieces.length + ' ชิ้น</strong><small>เสร็จจริง ' + pieceProgress.completed + '/' + pieceProgress.total + '</small></div><div class="pp-daily-piece-bar">' + (segments || '<span class="pp-mission-empty">ไม่มีชิ้นงานตามตารางวันนี้</span>') + '</div></div>';
   }
   const orderHtml = result.orders.map(order => {
     const items = order.missions.map(item => {
@@ -2818,6 +2826,15 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-schedule-piece-content{padding:5px 9px}
 @media(max-width:900px){.pp-dashboard-widgets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.pp-dashboard-widgets{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pp-dashboard-widget{min-height:62px;padding:9px 10px!important}.pp-dashboard-widget strong{font-size:19px}.pp-dashboard-widget small{font-size:9px}.pp-monthly-overview-list{grid-template-columns:1fr}.pp-mission-order>summary{top:68px}.pp-order-detail-slip{grid-template-columns:1fr}}
+
+.pp-daily-piece-summary{display:grid;gap:10px;padding:10px 0}
+.pp-daily-piece-summary>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pp-daily-piece-summary strong{font-size:19px;font-variant-numeric:tabular-nums}
+.pp-daily-piece-summary small{font-size:10px;color:var(--pp-muted)}
+.pp-daily-piece-bar{display:flex;gap:3px;min-height:14px}
+.pp-daily-piece-bar i{display:block;flex:1;min-width:5px;height:13px;border-radius:4px;background:#6c5546}
+.pp-daily-piece-bar i.is-active{background:#6b9fc1}
+.pp-daily-piece-bar i.is-done{background:#5a9b70}
 </style>
 
 </body></html>
