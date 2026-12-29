@@ -210,9 +210,9 @@ await checkPage('index.html', async (page, appRequests, supabaseResponses) => {
 await checkPage('admin.html', async (page, appRequests) => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   const adminPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-  if (adminPanelTheme.background !== 'rgb(32, 39, 46)' || adminPanelTheme.color !== 'rgb(241, 244, 246)') throw new Error('Admin dark login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
+  if (adminPanelTheme.background !== 'rgb(255, 255, 255)' || adminPanelTheme.color !== 'rgb(58, 42, 34)') throw new Error('Admin light login panel contrast failed: ' + JSON.stringify(adminPanelTheme));
   const adminHeaderTheme = await page.locator('.admin-page-header').evaluate(el => getComputedStyle(el).backgroundColor);
-  if (adminHeaderTheme !== 'rgb(32, 39, 46)') throw new Error('Admin dark frame color is missing: ' + adminHeaderTheme);
+  if (adminHeaderTheme !== 'rgba(247, 244, 239, 0.97)') throw new Error('Admin light frame color is missing: ' + adminHeaderTheme);
   const adminDesktopWidth = await page.locator('.admin-page-header').evaluate(el => el.getBoundingClientRect().width);
   if (adminDesktopWidth < 1300) throw new Error('Admin header is not full width on desktop: ' + adminDesktopWidth);
   if (!(await page.locator('#admin-menu-toggle').isHidden())) throw new Error('Quick menu is visible without an owner session');
@@ -233,7 +233,7 @@ await checkPage('admin.html', async (page, appRequests) => {
 await checkPage('production-planner.html', async page => {
   await page.locator('#owner-panel').waitFor({ state: 'visible', timeout: 10000 });
   const plannerPanelTheme = await page.locator('#owner-panel').evaluate(el => ({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-  if (plannerPanelTheme.background !== 'rgb(27, 34, 41)' || plannerPanelTheme.color !== 'rgb(241, 244, 246)') throw new Error('Production Planner dark login panel contrast failed: ' + JSON.stringify(plannerPanelTheme));
+  if (plannerPanelTheme.background !== 'rgb(255, 255, 255)' || plannerPanelTheme.color !== 'rgb(58, 42, 34)') throw new Error('Production Planner light login panel contrast failed: ' + JSON.stringify(plannerPanelTheme));
   const plannerDesktopWidth = await page.locator('main').evaluate(el => el.getBoundingClientRect().width);
   if (plannerDesktopWidth < 1200) throw new Error('Production Planner is not using the available desktop width: ' + plannerDesktopWidth);
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
