@@ -1834,7 +1834,7 @@ function ppRenderDailyMissions(data) {
   const dailyPieces = [...pieceIds].map(id => pieceById.get(id)).filter(piece => piece.workpiece_status !== "canceled");
   const segments = dailyPieces.map(piece => {
     const pieceTasks = tasks.filter(task => String(task.workpiece_id) === String(piece.id));
-    const done = piece.workpiece_status === "completed" || (pieceTasks.length > 0 && pieceTasks.every(task => task.task_status === "completed"));
+    const done = piece.workpiece_status === "completed";
     const active = pieceTasks.some(task => task.task_status === "in_progress");
     const state = done ? "is-done" : active ? "is-active" : "";
     const label = [piece.product_name || piece.product_slug, piece.size, ppColorName(piece.color) || piece.color, "ชิ้นที่ " + piece.unit_no].filter(Boolean).join(" · ");
