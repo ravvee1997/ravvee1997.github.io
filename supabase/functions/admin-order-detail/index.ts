@@ -167,6 +167,7 @@ export default {
             order_id,
             slip_path,
             review_status,
+            amount,
             customer_note,
             admin_note,
             amendment_id,

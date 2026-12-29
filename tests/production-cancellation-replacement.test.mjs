@@ -12,7 +12,7 @@ test("canceled schedule entries are visibly canceled and excluded from active ca
   assert.match(plannerPage, /cancellation_origin\?["']?[^\n]*งานคงค้างจากออเดอร์ที่ยกเลิก/);
   assert.match(plannerPage, /canceledEntry\?"is-canceled"/);
   assert.match(plannerPage, /entry_status!==["']canceled["'].*production_task_id/);
-  assert.match(plannerPage, /activeList=list\.filter\(entry=>entry\.entry_status!==["']canceled["']\)/);
+  assert.match(plannerPage, /activeList=list\.filter\(entry=>\(entry\.entry_type\|\|"production"\)==="production"&&entry\.entry_status!==["']canceled["']\)/);
   assert.match(plannerPage, /ประวัติที่ยกเลิก/);
   assert.match(plannerPage, /option value="canceled"/);
 });

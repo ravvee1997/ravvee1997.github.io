@@ -723,25 +723,38 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     <span id="production-planner-status" class="note" aria-live="polite"></span>
   </div>
   <nav class="pp-quick-nav"><button type="button" onclick="ppNavigateToSection('pp-daily-missions')">✓ ภารกิจวันนี้</button><button type="button" onclick="ppNavigateToSection('pp-performance-section')">▤ ประสิทธิภาพ</button><button type="button" onclick="ppScrollToActiveTimer()">⏱ Timer</button><button type="button" onclick="ppScrollToCalendar()">▦ ปฏิทิน</button><button type="button" onclick="ppShowFinishedStockPage(true)">✿ สินค้าสำเร็จรูป <span id="pp-quick-stock-count">0</span></button></nav>
-  <div id="production-planner-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">
-    <div class="panel"><strong>คิวผลิต</strong><div id="pp-count-orders">—</div></div>
-    <div class="panel"><strong>ขั้นตอนทั้งหมด</strong><div id="pp-count-tasks">—</div></div>
-    <div class="panel"><strong>งานตามตาราง</strong><div id="pp-count-entries">—</div></div>
-    <div class="panel"><strong>Timer ที่กำลังทำงาน</strong><div id="pp-count-active">—</div></div>
-    <div class="panel"><strong>สินค้าสำเร็จรูปในสต๊อก</strong><div id="pp-count-stock">—</div></div>
+  <div id="production-planner-summary" class="pp-dashboard-widgets" aria-label="ภาพรวมการผลิต">
+    <button type="button" class="pp-dashboard-widget pp-widget-approval" onclick="ppNavigateToSection('pp-replacement-plans-panel')"><small>แผนทดแทนรออนุมัติ</small><strong id="pp-widget-replacement">—</strong></button>
+    <button type="button" class="pp-dashboard-widget pp-widget-approval" onclick="ppNavigateToSection('pp-production-alerts-panel')"><small>ปัญหาผลิตรอจัดการ</small><strong id="pp-widget-alerts">—</strong></button>
+    <button type="button" class="pp-dashboard-widget pp-widget-approval" onclick="ppNavigateToSection('pp-replacement-plans-panel')"><small>รอตัดสินใจรับเข้าสต็อก</small><strong id="pp-widget-stock-decisions">—</strong></button>
+    <button type="button" class="pp-dashboard-widget pp-widget-approval" onclick="ppNavigateToSection('pp-due-date-change-requests')"><small>คำขอเปลี่ยนกำหนดส่ง</small><strong id="pp-widget-due-date">—</strong></button>
+    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-daily-missions')"><small>ชิ้นงานวันนี้</small><strong id="pp-widget-today">—</strong></button>
+    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-daily-missions')"><small>ชิ้นงานสัปดาห์นี้</small><strong id="pp-widget-week">—</strong></button>
+    <button type="button" class="pp-dashboard-widget pp-widget-month" onclick="ppOpenMonthlyOverview()"><small id="pp-widget-month-label">ชิ้นงานเดือนนี้</small><strong id="pp-widget-month">—</strong><span>ดูเดือนอื่น ›</span></button>
+    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-orders-section')"><small>คิวผลิตที่ยัง Active</small><strong id="pp-widget-active-queue">—</strong></button>
+    <button type="button" class="pp-dashboard-widget" onclick="ppNavigateToSection('pp-orders-section')"><small>ออเดอร์ทั้งหมด</small><strong id="pp-widget-total-orders">—</strong></button>
+    <button type="button" class="pp-dashboard-widget" onclick="ppShowFinishedStockPage(true)"><small>สินค้าดีในสต็อก</small><strong id="pp-widget-finished-stock">—</strong></button>
   </div>
+  <dialog id="pp-monthly-overview-dialog" class="pp-dashboard-dialog">
+    <div class="pp-dashboard-dialog-head"><div><strong>จำนวนชิ้นงานรายเดือน</strong><p class="note">แสดงจำนวนชิ้นงานเท่านั้น · กดเดือนเพื่อเปิดปฏิทิน</p></div><button type="button" onclick="document.getElementById('pp-monthly-overview-dialog').close()">ปิด</button></div>
+    <div id="pp-monthly-overview-list" class="pp-monthly-overview-list"><p class="note">กำลังโหลดข้อมูลรายเดือน…</p></div>
+  </dialog>
+  <dialog id="pp-order-detail-dialog" class="pp-dashboard-dialog pp-order-detail-dialog">
+    <div class="pp-dashboard-dialog-head"><div><strong id="pp-order-detail-title">รายละเอียดออเดอร์</strong><p id="pp-order-detail-subtitle" class="note"></p></div><button type="button" onclick="document.getElementById('pp-order-detail-dialog').close()">ปิด</button></div>
+    <div id="pp-order-detail-content"><p class="note">กำลังโหลดรายละเอียดออเดอร์…</p></div>
+  </dialog>
   <section id="pp-daily-missions" class="pp-dashboard-panel pp-missions-panel">
     <div class="pp-mission-heading"><div><h3>ภารกิจประจำวัน</h3><p class="note">เช็กลิสต์จากตารางผลิตจริง · แยกตามออเดอร์และสรุปจำนวนชิ้นตามสินค้า</p></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" onclick="ppExportDailyMissionsCsv()">ส่งออก CSV</button><div class="pp-mission-streak"><strong id="pp-mission-streak">0 วัน</strong><small>Daily Streak</small></div></div></div>
     <div class="pp-mission-progress"><div><strong id="pp-mission-progress-count">— / —</strong><small id="pp-mission-progress-label">ภารกิจที่เสร็จแล้ว</small></div><div class="pp-progress-track"><div id="pp-mission-progress-fill" class="pp-progress-fill" style="width:0%"></div></div></div>
     <div class="pp-mission-columns"><div class="pp-mission-column"><h4>สรุปจำนวนชิ้นที่ต้องทำวันนี้</h4><div id="pp-mission-products"><div class="pp-mission-empty">กำลังสรุปภารกิจ…</div></div><p id="pp-mission-streak-note" class="pp-mission-streak-note"></p></div><div class="pp-mission-column"><h4>เช็กลิสต์แยกตามออเดอร์</h4><div id="pp-mission-orders"><div class="pp-mission-empty">กำลังโหลด…</div></div></div></div>
   </section>
-  <section id="pp-performance-section" class="pp-dashboard-panel pp-performance-panel">
+  <details id="pp-performance-collapse" class="pp-performance-collapse"><summary><strong>ประสิทธิภาพการผลิต</strong><span class="note">เปิดดูรายงานเวลาจริงและผลเทียบแผน</span></summary><section id="pp-performance-section" class="pp-dashboard-panel pp-performance-panel">
     <div class="pp-performance-heading"><div><h3>ประสิทธิภาพการผลิต</h3><p class="note">เปรียบเทียบเวลาจริงกับเวลามาตรฐานจากขั้นตอนที่จับเวลาเสร็จแล้ว</p></div><div class="pp-performance-tools"><label for="pp-performance-days">ช่วงเวลา<select id="pp-performance-days" onchange="ppRenderProductionPerformance(productionPlannerData)"><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option><option value="365">365 วันล่าสุด</option></select></label><button type="button" onclick="ppExportProductionPerformanceCsv()">ส่งออก CSV</button></div></div>
     <div class="pp-performance-summary"><div class="pp-performance-stat"><small>ขั้นตอนที่เสร็จ</small><strong id="pp-performance-completed">—</strong></div><div class="pp-performance-stat"><small>ขั้นตอนที่มีเวลาจริง</small><strong id="pp-performance-measured">—</strong></div><div class="pp-performance-stat"><small>เวลาตามแผน (เฉพาะงานที่จับเวลา)</small><strong id="pp-performance-planned">—</strong></div><div class="pp-performance-stat"><small>เวลาที่ใช้จริง</small><strong id="pp-performance-actual">—</strong></div></div>
     <p id="pp-performance-variance" class="pp-performance-note">กำลังคำนวณประสิทธิภาพ…</p>
     <div class="pp-performance-table-wrap"><table class="pp-performance-table"><thead><tr><th>สินค้า</th><th>ขนาด / สี</th><th>ขั้นตอน</th><th>เสร็จ</th><th>มีเวลาจริง</th><th>แผน (นาที)</th><th>จริง (นาที)</th><th>ต่างจากแผน</th><th>เทียบแผน</th></tr></thead><tbody id="pp-performance-rows"><tr><td colspan="9" class="pp-performance-empty">กำลังโหลดรายงาน…</td></tr></tbody></table></div>
     <p class="note" style="margin:9px 0 0;font-size:10px">งานที่บันทึกว่าเสร็จนอกระบบโดยไม่มี Timer จะนับในจำนวนงานเสร็จ แต่ไม่นำไปคำนวณเวลาเทียบแผน</p>
-  </section>
+  </section></details>
   <section id="pp-active-timer-section" class="pp-dashboard-panel pp-active-panel">
     <h3 style="margin-top:4px">Timer ที่กำลังทำงาน</h3>
   <div id="pp-active-sessions" class="panel">ยังไม่มีข้อมูล Timer</div>
@@ -845,12 +858,18 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
     </div>
   </details>
   <section id="pp-replacement-plans-panel" class="pp-dashboard-panel pp-replacement-plans-panel">
-    <div class="pp-section-heading"><div><h3>แผนทดแทนจากออเดอร์ที่ยกเลิก</h3><p class="note">แยกการจัดตารางออเดอร์ลูกค้าออกจากการผลิตเพื่อเติมสต็อก · ต้องอนุมัติก่อนสร้างงานใหม่</p></div></div>
-    <div id="pp-replacement-plans-list"><div class="pp-orders-empty">กำลังโหลดแผนทดแทน…</div></div>
+    <details id="pp-replacement-plans-details" class="pp-collapsible-panel">
+      <summary><span><strong>แผนทดแทนจากออเดอร์ที่ยกเลิก</strong><small>เปิดดูรายละเอียดและอนุมัติแผน</small></span><span id="pp-replacement-pending-count" class="pp-collapse-count">0 รออนุมัติ</span></summary>
+      <div class="pp-collapsible-content"><p class="note">แยกการจัดตารางออเดอร์ลูกค้าออกจากการผลิตเพื่อเติมสต็อก · ต้องอนุมัติก่อนสร้างงานใหม่</p>
+        <div id="pp-replacement-plans-list"><div class="pp-orders-empty">กำลังโหลดแผนทดแทน…</div></div>
+      </div>
+    </details>
   </section>
   <section id="pp-production-alerts-panel" class="pp-dashboard-panel pp-production-alerts-panel">
-    <div class="pp-section-heading"><div><h3>ปัญหาการผลิตที่ยังเปิด</h3><p class="note">แสดงเฉพาะปัญหาที่ยังต้องจัดการ ไม่ใช่จำนวนการแจ้งเตือนที่ยังไม่ได้อ่าน</p></div></div>
-    <div id="pp-production-alerts-list"><div class="pp-orders-empty">กำลังโหลดปัญหาการผลิต…</div></div>
+    <details id="pp-production-alerts-details" class="pp-collapsible-panel">
+      <summary><span><strong>ปัญหาการผลิตที่ยังเปิด</strong><small>เปิดดูเฉพาะปัญหาที่ยังต้องจัดการ</small></span><span id="pp-production-alerts-count" class="pp-collapse-count">0 รายการ</span></summary>
+      <div class="pp-collapsible-content"><div id="pp-production-alerts-list"><div class="pp-orders-empty">กำลังโหลดปัญหาการผลิต…</div></div></div>
+    </details>
   </section>
   <div id="pp-preview-result" class="panel" hidden style="margin:12px 0"></div><div class="pp-calendar-heading">
     <div><h3>ปฏิทินกำลังการผลิต</h3><p class="note">ดูวันทำงาน ภาระงาน และวันที่ปิดรับงาน</p></div>
@@ -862,7 +881,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
       <div class="pp-view-switch"><button type="button" id="pp-month-view" class="is-active" onclick="ppSetCalendarView('month')">เดือน</button><button type="button" id="pp-week-view" onclick="ppSetCalendarView('week')">สัปดาห์</button></div>
     </div>
   </div>
-  <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนรายการในตาราง</span></div>
+  <div class="pp-calendar-legend"><span><i class="dot dot-work"></i>วันทำงาน</span><span><i class="dot dot-off"></i>วันหยุด</span><span><i class="dot dot-lock"></i>ปิด/ล็อกวัน</span><span>ตัวเลข = จำนวนชิ้นงานที่ต้องผลิต</span></div>
   <div id="pp-calendar-grid" class="pp-calendar-grid"><div class="pp-calendar-empty">กำลังเตรียมปฏิทิน…</div></div>
   <details id="pp-calendar-day-details" class="pp-calendar-day-details"><summary>รายละเอียดงานของวันที่เลือก · กดเพื่อเปิด/ปิด</summary><div id="pp-calendar-detail" class="pp-calendar-detail"><span class="note">เลือกวันที่เพื่อดูรายการงานในวันนั้น</span></div></details><section id="pp-workpieces-section" class="pp-workpiece-overview">
 <div class="pp-section-heading"><div><h3>ชิ้นงาน · QC</h3><p class="note">สถานะแยกรายชิ้น กดการ์ดเพื่อดูงานของชิ้นนั้น</p></div></div>
@@ -872,9 +891,9 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
 <div class="pp-finished-stock-tools"><input id="pp-finished-stock-search" type="search" placeholder="ค้นหาดอกไม้ / สี / ขนาด / รหัสชิ้นงาน" oninput="ppFilterFinishedStock()"><span id="pp-finished-stock-summary" class="note"></span></div>
 <div id="pp-finished-stock-list" class="pp-workpiece-grid"><div class="pp-orders-empty">กำลังโหลดสต๊อก…</div></div></section>
 <section id="pp-schedule-details" class="pp-schedule-details">
-<div class="pp-schedule-head"><div><h3 id="pp-schedule-heading">ตารางงานผลิต</h3><p class="note">เลือกดูรายชิ้น หรือจัดกลุ่มตามขั้นตอน · เปลี่ยนมุมมองไม่เปลี่ยนสถานะงานจริง</p></div><p id="pp-schedule-jump-note" hidden aria-live="polite"></p></div>
+<div class="pp-schedule-head"><div><h3 id="pp-schedule-heading">ตารางงานผลิต</h3><p class="note">พับรายการตามวันที่ แล้วเปิดดูงานแยกตามชิ้นงาน · ขั้นตอนและ Timer อยู่ภายในแต่ละชิ้น</p></div><p id="pp-schedule-jump-note" hidden aria-live="polite"></p></div>
 <div class="pp-schedule-controls">
-<div class="pp-view-switch"><button type="button" id="pp-schedule-piece-view" class="is-active" onclick="ppSetScheduleView('piece')">แยกตามชิ้นงาน</button><button type="button" id="pp-schedule-step-view" onclick="ppSetScheduleView('step')">จัดกลุ่มตามขั้นตอน</button></div>
+
 <label>เรียง <select id="pp-schedule-sort" onchange="ppRenderScheduleView()"><option value="date">วันที่</option><option value="stage">ลำดับขั้นตอน</option><option value="status">สถานะ</option></select></label>
 <label>กรอง <select id="pp-schedule-filter" onchange="ppRenderScheduleView()"><option value="all">ทุกสถานะ</option><option value="planned">รอทำ</option><option value="in_progress">กำลังทำ</option><option value="completed">เสร็จแล้ว</option><option value="canceled">ยกเลิกแล้ว</option></select></label></div>
 <div id="pp-schedule-body" class="pp-schedule-groups"><div class="pp-orders-empty">กำลังโหลดตาราง…</div></div></section>
@@ -892,7 +911,7 @@ header{z-index:200;min-height:66px;flex-wrap:nowrap}
   </section>
   <p class="note" style="margin-top:16px">หมายเหตุ: “จบช่วงงานวันนี้” จะปิดเฉพาะรายการตารางของวันนี้ แต่ขั้นตอนเดิมยังเป็นกำลังดำเนินการและสามารถจัดตารางต่อวันถัดไปได้ ส่วน “เสร็จขั้นตอนนี้” จะปิดขั้นตอนผลิตจริง</p></section></div>
 </main>
-<script src="production-missions.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="production-rework.js"></script>
+<script src="production-missions.js"></script><script src="production-dashboard.js"></script><script src="production-performance.js"></script><script src="production-quality.js"></script><script src="production-rework.js"></script>
 <script src="production-material-readiness.js"></script>
 <script src="production-material-usage.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SUPABASE_URL='https://baahpqngdxapttwbdvwt.supabase.co';
@@ -991,7 +1010,9 @@ function ppNavigateToSection(id){
   ppCloseHeaderPanels();
   const target=document.getElementById(id);
   if(!target)return;
-  if(id==="pp-history-details"||id==="pp-stock-queue-details"||id==="pp-calendar-day-details")target.open=true;
+  if(id==="pp-history-details"||id==="pp-stock-queue-details"||id==="pp-calendar-day-details"||target.matches?.("details"))target.open=true;
+  target.querySelector?.("details")?.setAttribute("open","");
+  target.closest?.("details")?.setAttribute("open","");
   target.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function ppAddIsoDays(value,days){
@@ -1135,12 +1156,13 @@ function ppOpenWorkpieceSchedule(workpieceId) {
  const cards=[...document.querySelectorAll('#pp-schedule-body [data-workpiece-id="' + Number(workpieceId) + '"]')];
  const card=cards.find(item=>["planned","in_progress"].includes(item.dataset.entryStatus))||cards[0];
  document.querySelectorAll("#pp-schedule-body .pp-row-workpiece-focused").forEach(item=>item.classList.remove("pp-row-workpiece-focused"));
- if(card){card.classList.add("pp-row-workpiece-focused");card.scrollIntoView({behavior:"smooth",block:"center"});const note=document.getElementById("pp-schedule-jump-note");if(note){note.textContent="กำลังแสดงตารางของชิ้นงาน #"+Number(workpieceId);note.hidden=false;}setTimeout(()=>card.classList.remove("pp-row-workpiece-focused"),3200);}
+ if(card){card.closest("details.pp-schedule-piece-group")?.setAttribute("open","");card.closest("details.pp-schedule-date-group")?.setAttribute("open","");card.classList.add("pp-row-workpiece-focused");card.scrollIntoView({behavior:"smooth",block:"center"});const note=document.getElementById("pp-schedule-jump-note");if(note){note.textContent="กำลังแสดงตารางของชิ้นงาน #"+Number(workpieceId);note.hidden=false;}setTimeout(()=>card.classList.remove("pp-row-workpiece-focused"),3200);}
  else ppScrollToScheduleTable("ชิ้นงาน #"+Number(workpieceId)+" ยังไม่มีรายการจองในช่วงตารางที่แสดง");
 }
 function ppOpenScheduleEntry(entryId){
  const row=document.getElementById("pp-schedule-entry-"+Number(entryId));
  if(!row)return;
+ row.closest("details.pp-schedule-piece-group")?.setAttribute("open","");row.closest("details.pp-schedule-date-group")?.setAttribute("open","");
  row.classList.add("pp-row-focused");
  row.scrollIntoView({behavior:"smooth",block:"center"});
  setTimeout(()=>row.classList.remove("pp-row-focused"),2200);
@@ -1175,6 +1197,8 @@ async function ppSaveCalendarDay(){
 
 function ppRenderCalendar(){
  const d=productionPlannerData||{},days=d.production_calendar_days||[],entries=d.production_schedule_entries||[];
+ const calendarTaskById=new Map((d.production_tasks||[]).map(task=>[String(task.id),task]));
+ const calendarPieceById=new Map((d.production_workpieces||[]).map(piece=>[String(piece.id),piece]));
  const dayMap=new Map(days.map(x=>[String(x.work_date).slice(0,10),x]));
  const entryMap=new Map();entries.forEach(e=>{const key=String(e.work_date||"").slice(0,10);if(!entryMap.has(key))entryMap.set(key,[]);entryMap.get(key).push(e);});
  const title=document.getElementById("pp-calendar-title"),grid=document.getElementById("pp-calendar-grid");
@@ -1198,11 +1222,13 @@ function ppRenderCalendar(){
    const dayType=day?(day.day_type||(working?"regular":"holiday")):"";
    const capacity=day&&day.capacity_minutes!=null?Number(day.capacity_minutes):null;
    const selected=key===ppCalendarSelected;
-   const activeList=list.filter(entry=>entry.entry_status!=="canceled");
-   const canceledCount=list.length-activeList.length;
-   const dots=Math.min(activeList.length,4);
+   const activeList=list.filter(entry=>(entry.entry_type||"production")==="production"&&entry.entry_status!=="canceled");
+   const activePieceIds=new Set();
+   for(const entry of activeList){const task=calendarTaskById.get(String(entry.production_task_id));const piece=task?.workpiece_id!=null?calendarPieceById.get(String(task.workpiece_id)):null;if(piece&&piece.workpiece_status!=="canceled")activePieceIds.add(String(piece.id));}
+   const pieceCount=activePieceIds.size;
+   const dots=Math.min(pieceCount,4);
    html+='<button type="button" class="pp-day'+(!isCurrent&&ppCalendarView==="month"?' is-muted':'')+(selected?' is-selected':'')+(key===today?' is-today':'')+'" onclick="ppSelectCalendarDate(\''+key+'\')">'+
-    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(activeList.length?activeList.length+" งาน":"")+(canceledCount?' · ยกเลิก '+canceledCount:'')+'</span></span>'+
+    '<span class="pp-day-top"><span class="pp-day-number">'+dt.getDate()+'</span><span class="pp-day-count">'+(pieceCount?pieceCount+" ชิ้น":"")+'</span></span>'+
     '<span class="pp-day-capacity">'+(capacity!==null?capacity.toLocaleString("th-TH")+" นาที":(day?"ไม่ระบุเวลา":""))+'</span>'+
     '<span class="pp-day-status '+(locked?'is-locked':'')+'">'+(locked?"ปิด/ล็อก":day?(dayType==="overtime"?"OT":working?"วันทำงาน":"วันหยุด"):"ไม่มีข้อมูล")+'</span>'+
     '<span class="pp-day-bars">'+Array.from({length:dots},()=>'<i></i>').join("")+'</span></button>';
@@ -1289,7 +1315,10 @@ let productionMaterialUsageEditorContext = null;
 let ppScheduleEntries=[],ppScheduleTasks=[],ppScheduleWorkpieces=[],ppScheduleSessions=[],ppScheduleImageSettings=[],ppScheduleView="piece";
 function ppRenderProductionAlerts(data){
  const host=document.getElementById("pp-production-alerts-list");if(!host)return;
- const alerts=data.production_alerts||[];
+ const alerts=[...(data.production_alerts||[])];
+ const pendingAlerts=alerts.filter(alert=>!alert.status||alert.status==="open"||alert.status==="pending");
+ alerts.sort((a,b)=>{const ap=!a.status||a.status==="open"||a.status==="pending"?0:1,bp=!b.status||b.status==="open"||b.status==="pending"?0:1;return ap-bp||String(b.last_seen||b.created_at||"").localeCompare(String(a.last_seen||a.created_at||""));});
+ const count=document.getElementById("pp-production-alerts-count");if(count)count.textContent=pendingAlerts.length+" รอจัดการ";
  if(!alerts.length){host.innerHTML='<div class="pp-orders-empty">ไม่มีปัญหาการผลิตที่ยังเปิดอยู่</div>';return;}
  const productionOrders=data.production_orders||[];
  const severityLabel=value=>({critical:"วิกฤต",urgent:"เร่งด่วน",warning:"คำเตือน",good:"ข้อมูล"})[value]||value||"แจ้งเตือน";
@@ -1309,7 +1338,10 @@ function ppRenderProductionAlerts(data){
 }
 function ppRenderReplacementPlans(data){
  const host=document.getElementById("pp-replacement-plans-list");if(!host)return;
- const plans=data.production_replacement_plans||[],orders=data.production_orders||[],pieces=data.production_workpieces||[];
+ const plans=[...(data.production_replacement_plans||[])],orders=data.production_orders||[],pieces=data.production_workpieces||[];
+ const pendingCount=plans.filter(plan=>["pending_review","partially_applied"].includes(plan.status)&&(plan.status==="pending_review"||plan.customer_replan_status==="pending"||plan.stock_recommendations_status==="pending")).length;
+ const pendingNode=document.getElementById("pp-replacement-pending-count");if(pendingNode)pendingNode.textContent=pendingCount+" รออนุมัติ";
+ plans.sort((a,b)=>{const ap=a.status==="applied"||a.status==="dismissed"?1:0,bp=b.status==="applied"||b.status==="dismissed"?1:0;return ap-bp||Number(b.id)-Number(a.id);});
  if(!plans.length){host.innerHTML='<div class="pp-orders-empty">ยังไม่มีแผนทดแทนที่รอพิจารณา</div>';return;}
  const statusLabel=value=>({pending_review:"รออนุมัติ",partially_applied:"ดำเนินการบางส่วน",applied:"ดำเนินการแล้ว",pending:"รอพิจารณา",completed:"จัดตารางแล้ว",no_work:"ไม่มีงาน",failed:"รอเงื่อนไขพร้อม",created:"สร้างคิวแล้ว",dismissed:"ไม่ผลิตสต็อก"})[value]||value||"—";
  host.innerHTML=plans.map(plan=>{
@@ -1391,7 +1423,7 @@ function ppRenderScheduleView(){
  const tm=new Map(tasks.map(t=>[String(t.id),t])),pm=new Map(pieces.map(p=>[String(p.id),p]));
  const rows=entries.filter(e=>(e.entry_type||"production")!=="safety_buffer"&&(filter==="all"||e.entry_status===filter)).map(entry=>({entry,task:tm.get(String(entry.production_task_id)),piece:tm.get(String(entry.production_task_id))?pm.get(String(tm.get(String(entry.production_task_id)).workpiece_id)):null}));
  const rank={in_progress:0,planned:1,completed:2,canceled:3};
- rows.sort((a,b)=>sort==="stage"?(Number(a.task?.stage_order)||0)-(Number(b.task?.stage_order)||0)||String(a.entry.work_date).localeCompare(String(b.entry.work_date)):sort==="status"?(rank[a.entry.entry_status]??9)-(rank[b.entry.entry_status]??9)||String(a.entry.work_date).localeCompare(String(b.entry.work_date)):String(a.entry.work_date).localeCompare(String(b.entry.work_date))||(Number(a.entry.sequence_no)||0)-(Number(b.entry.sequence_no)||0));
+ rows.sort((a,b)=>sort==="stage"?(Number(a.task?.stage_order)||0)-(Number(b.task?.stage_order)||0)||String(b.entry.work_date).localeCompare(String(a.entry.work_date)):sort==="status"?(rank[a.entry.entry_status]??9)-(rank[b.entry.entry_status]??9)||String(b.entry.work_date).localeCompare(String(a.entry.work_date)):String(b.entry.work_date).localeCompare(String(a.entry.work_date))||(Number(a.entry.sequence_no)||0)-(Number(b.entry.sequence_no)||0));
  if(!rows.length){host.innerHTML='<div class="pp-orders-empty">ไม่มีงานที่ตรงกับตัวกรอง</div>';return;}
  const renderCard=x=>{
   const e=x.entry,t=x.task,p=x.piece,type=e.entry_type||"production",session=active.find(s=>String(s.schedule_entry_id)===String(e.id)),running=!!session;
@@ -1415,8 +1447,19 @@ function ppRenderScheduleView(){
   const cancellationLabel=cancellationOrigin?'<span class="pp-cancellation-origin-label">งานคงค้างจากออเดอร์ที่ยกเลิก</span>':canceledEntry?'<span class="pp-canceled-entry-label">ยกเลิกตามออเดอร์</span>':'';
   return '<article class="pp-schedule-card '+state+(cancellationOrigin?' is-cancellation-origin':'')+'" id="pp-schedule-entry-'+Number(e.id)+'" data-workpiece-id="'+ppEscape(t?.workpiece_id||"")+'" data-entry-status="'+ppEscape(e.entry_status||"")+'"><div class="pp-schedule-card-date">'+ppEscape(e.work_date)+'<small>'+ppEscape(e.planned_minutes||0)+' นาที</small></div><div class="pp-schedule-card-main">'+imageHtml+'<div class="pp-schedule-card-copy"><div class="pp-schedule-product">'+ppEscape(product)+'</div><div class="pp-schedule-step '+(genuinelyDone?'pp-genuinely-done':'')+'">'+ppEscape(name)+'</div><div class="pp-schedule-piece">'+(p?'ชิ้นที่ '+ppEscape(p.unit_no)+' · Workpiece #'+ppEscape(p.id):'รายการระบบ')+'</div><div class="pp-schedule-tags"><span class="pp-schedule-status '+state+'">'+ppEscape(running?"กำลังทำ":ppEntryStatus(e,tasks))+'</span><span class="pp-schedule-type">'+ppEscape(ppEntryDisplayType(type,cancellationOrigin,e.entry_status))+'</span>'+cancellationLabel+'</div></div></div><div class="pp-schedule-card-action">'+action+'</div></article>';
  };
- const groups=new Map();for(const x of rows){const key=ppScheduleView==="piece"?(x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id):"s:"+(x.task?.stage_order||999)+":"+(x.task?.stage_name||x.entry.entry_type);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
- host.innerHTML=[...groups.values()].map(items=>{const x=items[0],p=x.piece,t=x.task;const heading=ppScheduleView==="piece"?(p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id):((t?.stage_order?"ขั้นที่ "+t.stage_order+" · ":"")+(t?.stage_name||ppEntryType(x.entry.entry_type||"production")));return '<section class="pp-schedule-group"><h4>'+ppEscape(heading)+'<small>'+items.length+' รายการตามตาราง</small></h4>'+items.map(renderCard).join("")+'</section>';}).join("");
+ const byDate=new Map();
+ for(const row of rows){const day=String(row.entry.work_date||"ไม่ระบุวันที่").slice(0,10);if(!byDate.has(day))byDate.set(day,[]);byDate.get(day).push(row);}
+ host.innerHTML=[...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([day,dayRows],dayIndex)=>{
+  const groups=new Map();
+  for(const x of dayRows){const key=x.piece?"p:"+x.piece.id:"o:"+x.entry.production_order_id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
+  const inner=[...groups.values()].map(items=>{
+   const x=items[0],p=x.piece;
+   const heading=p?[p.product_name||p.product_slug,p.size,ppColorName(p.color)||p.color,"ชิ้นที่ "+p.unit_no].filter(Boolean).join(" · "):"งานระบบ · Production #"+x.entry.production_order_id;
+   return '<details class="pp-schedule-piece-group"><summary>'+ppEscape(heading)+'</summary><div class="pp-schedule-piece-content">'+items.map(renderCard).join("")+'</div></details>';
+  }).join("");
+  const pieceCount=new Set(dayRows.map(x=>x.piece?.id).filter(Boolean)).size;
+  return '<details class="pp-schedule-date-group" '+(dayIndex===0?'open':'')+'><summary><strong>'+ppEscape(day)+'</strong><span>'+pieceCount+' ชิ้นงาน</span></summary><div class="pp-schedule-date-content">'+inner+'</div></details>';
+ }).join("");
 }
 function ppScrollToCalendar(){document.querySelector(".pp-calendar-heading")?.scrollIntoView({behavior:"smooth",block:"start"});}
 function ppShowFinishedStockPage(show){const p=document.getElementById("pp-finished-stock-page");if(!p)return;p.hidden=!show;window.scrollTo({top:0,behavior:"smooth"});if(show)document.getElementById("pp-finished-stock-search")?.focus();}
@@ -1730,14 +1773,22 @@ async function loadProductionPlanner() {
      productionPlannerData = await callProductionPlanner({
        action: "dashboard", from_date: ppIsoDate(rangeFrom), to_date: ppIsoDate(rangeTo)
      });
+    ppMonthlyOverviewCache = null;
     const reworkResult = await supabaseClient.from("production_rework_cases").select("*").order("created_at", { ascending: false }).limit(1000);
     if (reworkResult.error) throw reworkResult.error;
     productionReworkCases = reworkResult.data || [];
     productionPlannerData.production_rework_cases = productionReworkCases;
+    try {
+      const orderSummary = await supabaseClient.from("orders").select("id,order_number,status,created_at,grand_total",{count:"exact"}).order("created_at",{ascending:false}).limit(500);
+      if (orderSummary.error) throw orderSummary.error;
+      productionPlannerData.customer_orders = orderSummary.data || [];
+      productionPlannerData.total_order_count = orderSummary.count ?? productionPlannerData.customer_orders.length;
+    } catch (orderSummaryError) { console.warn("Production order overview unavailable:", orderSummaryError); }
     renderProductionPlanner();
     await loadProductionMaterialReadinessData();
     await loadProductionMaterialUsageData();
     await ppLoadDueDateChangeRequests();
+    ppRenderDashboardWidgets(productionPlannerData);
     if (status) status.textContent = "อัปเดตข้อมูลแล้ว";
   } catch (error) {
     console.error("Production Planner:", error);
@@ -1760,29 +1811,36 @@ function ppRenderDailyMissions(data) {
     if (ordersBox) ordersBox.innerHTML = '<div class="pp-mission-empty">ยังโหลดข้อมูลภารกิจไม่ได้</div>';
     return;
   }
-  const percent = result.total ? Math.round(result.completed / result.total * 100) : 0;
-  if (progress) progress.textContent = result.completed + " / " + result.total;
-  if (progressLabel) progressLabel.textContent = result.todayState === "complete"
-    ? "ทำครบทุกภารกิจวันนี้แล้ว"
-    : result.todayState === "no_missions" ? "วันนี้ไม่มีภารกิจตามตารางผลิต" : "ภารกิจที่เสร็จแล้ว";
+  const pieceProgress = window.RavveeProductionDashboard?.buildDashboard(data || {}, today)?.today || { completed: 0, total: 0 };
+  const percent = pieceProgress.total ? Math.round(pieceProgress.completed / pieceProgress.total * 100) : 0;
+  if (progress) progress.textContent = pieceProgress.completed + " / " + pieceProgress.total;
+  if (progressLabel) progressLabel.textContent = "ชิ้นงานที่เสร็จจริง";
   if (progressFill) progressFill.style.width = percent + "%";
   if (streak) streak.textContent = result.streak + " วัน";
   if (streakNote) streakNote.textContent = result.streak
     ? "สถิติภารกิจครบต่อเนื่องล่าสุดถึง " + result.streakLastDate + " · นับเฉพาะวันที่มีภารกิจตามแผน"
     : "เริ่มนับ Daily Streak เมื่อทำภารกิจตามแผนครบทั้งวัน";
-  const productHtml = result.products.map(item => {
-    const pct = item.total ? Math.round(item.completed / item.total * 100) : 0;
-    const details = [item.size, item.color, item.stageName].filter(Boolean).map(ppEscape).join(" · ");
-    return '<div class="pp-mission-product"><div class="pp-mission-product-top"><div><strong>' +
-      ppEscape(item.productName) + '</strong><small>' + details + '</small></div><span class="pp-mission-product-count">' +
-      item.completed + '/' + item.total + ' ชิ้น</span></div><div class="pp-progress-track"><div class="pp-progress-fill" style="width:' +
-      pct + '%"></div></div></div>';
+  const tasks = data.production_tasks || [];
+  const pieces = data.production_workpieces || [];
+  const taskById = new Map(tasks.map(task => [String(task.id), task]));
+  const pieceById = new Map(pieces.map(piece => [String(piece.id), piece]));
+  const pieceIds = new Set();
+  for (const entry of data.production_schedule_entries || []) {
+    if ((entry.entry_type || "production") !== "production" || entry.entry_status === "canceled" || String(entry.work_date).slice(0,10) !== today) continue;
+    const task = taskById.get(String(entry.production_task_id));
+    if (task?.workpiece_id != null && pieceById.has(String(task.workpiece_id))) pieceIds.add(String(task.workpiece_id));
+  }
+  const dailyPieces = [...pieceIds].map(id => pieceById.get(id)).filter(piece => piece.workpiece_status !== "canceled");
+  const segments = dailyPieces.map(piece => {
+    const pieceTasks = tasks.filter(task => String(task.workpiece_id) === String(piece.id));
+    const done = piece.workpiece_status === "completed";
+    const active = pieceTasks.some(task => task.task_status === "in_progress");
+    const state = done ? "is-done" : active ? "is-active" : "";
+    const label = [piece.product_name || piece.product_slug, piece.size, ppColorName(piece.color) || piece.color, "ชิ้นที่ " + piece.unit_no].filter(Boolean).join(" · ");
+    return '<i class="' + state + '" title="' + ppEscape(label) + '" aria-label="' + ppEscape(label) + '"></i>';
   }).join("");
-  const supportCount = result.missions.filter(item => item.type === "final_qc" || item.type === "packing").length;
-  const supportDone = result.missions.filter(item => (item.type === "final_qc" || item.type === "packing") && item.completed).length;
   if (productsBox) {
-    productsBox.innerHTML = productHtml || '<div class="pp-mission-empty">ไม่มีขั้นตอนผลิตสินค้าในตารางวันนี้</div>';
-    if (supportCount) productsBox.innerHTML += '<p class="pp-mission-streak-note">งาน QC / แพ็ก: เสร็จแล้ว ' + supportDone + '/' + supportCount + ' รายการ</p>';
+    productsBox.innerHTML = '<div class="pp-daily-piece-summary"><div><strong>' + dailyPieces.length + ' ชิ้น</strong><small>เสร็จจริง ' + pieceProgress.completed + '/' + pieceProgress.total + '</small></div><div class="pp-daily-piece-bar">' + (segments || '<span class="pp-mission-empty">ไม่มีชิ้นงานตามตารางวันนี้</span>') + '</div></div>';
   }
   const orderHtml = result.orders.map(order => {
     const items = order.missions.map(item => {
@@ -1884,6 +1942,131 @@ function ppExportProductionPerformanceCsv() {
   ppCsvDownload("ravvee-production-performance-" + days + "d-" + today + ".csv", rows);
 }
 
+
+function ppRenderDashboardWidgets(data){
+ const today=ppIsoDate(ppBangkokTodayDate());
+ const summary=window.RavveeProductionDashboard?.buildDashboard(data||{},today);
+ if(!summary)return;
+ const set=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=String(value);};
+ const fmt=value=>Number(value?.completed||0)+"/"+Number(value?.total||0);
+ set("pp-widget-replacement",summary.pendingReplacement);
+ set("pp-widget-alerts",summary.openAlerts);
+ set("pp-widget-stock-decisions",summary.pendingStockDecisions);
+ const dueNode=document.getElementById("pp-due-date-change-count");
+ const dueText=dueNode?.textContent||"";const dueMatch=dueText.match(/รออนุมัติ\s+(\d+)/);
+ set("pp-widget-due-date",dueNode?.dataset.pendingCount??(dueMatch?dueMatch[1]:"0"));
+ set("pp-widget-today",fmt(summary.today));
+ set("pp-widget-week",fmt(summary.week));
+ set("pp-widget-month",fmt(summary.month));
+ set("pp-widget-month-label","ชิ้นงานเดือนนี้");
+ set("pp-widget-active-queue",summary.activeQueue);
+ set("pp-widget-total-orders",summary.totalOrders);
+ set("pp-widget-finished-stock",summary.finishedStock);
+}
+let ppMonthlyOverviewCache = null;
+async function ppOpenMonthlyOverview(){
+ const dialog=document.getElementById("pp-monthly-overview-dialog"),host=document.getElementById("pp-monthly-overview-list");
+ if(!dialog||!host)return;
+ dialog.showModal();host.innerHTML='<p class="note">กำลังโหลดจำนวนชิ้นงานรายเดือน…</p>';
+ try{
+  let counts=ppMonthlyOverviewCache;
+  if(!counts){
+   const today=ppBangkokTodayDate();
+   const from=new Date(today.getFullYear(),today.getMonth()-5,1);
+   const to=new Date(today.getFullYear(),today.getMonth()+7,0);
+   const data=await callProductionPlanner({action:"dashboard",from_date:ppIsoDate(from),to_date:ppIsoDate(to)});
+   counts=window.RavveeProductionDashboard?.buildMonthlyCounts(data)||[];
+   ppMonthlyOverviewCache=counts;
+  }
+  const byMonth=new Map(counts.map(item=>[item.month,item]));
+  const months=[];
+  for(let offset=-5;offset<=6;offset++){
+   const d=new Date(today.getFullYear(),today.getMonth()+offset,1),key=ppIsoDate(d).slice(0,7),item=byMonth.get(key)||{completed:0,total:0};
+   months.push('<button type="button" class="pp-monthly-overview-item" onclick="ppGoToCalendarMonth(\''+key+'\')"><span>'+ppEscape(d.toLocaleDateString("th-TH",{month:"long",year:"numeric"}))+'</span><strong>'+item.completed+'/'+item.total+'</strong></button>');
+  }
+  host.innerHTML=months.join("");
+ }catch(error){console.error("MONTHLY PRODUCTION SUMMARY",error);host.innerHTML='<p class="note">โหลดข้อมูลรายเดือนไม่สำเร็จ: '+ppEscape(error.message||error)+'</p>';}
+}
+async function ppGoToCalendarMonth(month){
+ const [year,monthNo]=String(month).split("-").map(Number);
+ if(!year||!monthNo)return;
+ ppCalendarCursor=new Date(year,monthNo-1,1);ppCalendarSelected=ppIsoDate(ppCalendarCursor);ppCalendarView="month";
+ document.getElementById("pp-monthly-overview-dialog")?.close();
+ await loadProductionPlanner();ppScrollToCalendar();
+}
+function ppOrderStageState(tasks){
+ if(!tasks.length)return "pending";
+ const completed=tasks.filter(task=>task.task_status==="completed").length;
+ if(completed===tasks.length)return "done";
+ if(completed>0||tasks.some(task=>task.task_status==="in_progress"))return "active";
+ return "pending";
+}
+function ppRenderOrderChecklists(data){
+ const host=document.getElementById("pp-mission-orders");if(!host)return;
+ const orders=(data.production_orders||[]).filter(order=>order.production_kind!=="stock"&&
+  !["completed","canceled","cancelled"].includes(String(order.production_status||"").toLowerCase())&&
+  String(order.customer_order_status||"").toLowerCase()!=="canceled");
+ const customerOrders=data.customer_orders||[];
+ const tasks=data.production_tasks||[],pieces=data.production_workpieces||[];
+ const stateLabel=state=>state==="done"?"เสร็จแล้ว":state==="active"?"กำลังดำเนินการ":"รอดำเนินการ";
+ const names=["ดอกไม้","วัสดุ","จัดช่อ","ตรวจสอบ","จัดส่ง"];
+ const html=orders.map(order=>{
+  const orderTasks=tasks.filter(task=>String(task.production_order_id)===String(order.id));
+  const orderPieces=pieces.filter(piece=>String(piece.production_order_id)===String(order.id));
+  const flowerTasks=orderTasks.filter(task=>!/เตรียมวัสดุ|ประกอบ|เก็บรายละเอียด|จัดทรง|จัดช่อ|ตรวจ|qc|แพ็ก/i.test(task.stage_name||""));
+  const materialTasks=orderTasks.filter(task=>/เตรียมวัสดุ/i.test(task.stage_name||""));
+  const bouquetTasks=orderTasks.filter(task=>/ประกอบ|เก็บรายละเอียด|จัดทรง|จัดช่อ/i.test(task.stage_name||""));
+  const qcTasks=orderTasks.filter(task=>/ตรวจ|qc/i.test(task.stage_name||""));
+  const readiness=order.material_readiness_status;
+  const materialState=readiness==="ready"?"done":readiness==="blocked"?"active":ppOrderStageState(materialTasks);
+  const qcPassed=orderPieces.length>0&&orderPieces.every(piece=>piece.qc_status==="passed");
+  const qcPartial=orderPieces.some(piece=>piece.qc_status==="passed"||piece.qc_status==="failed");
+  const qcState=qcPassed?"done":qcPartial?"active":ppOrderStageState(qcTasks);
+  const customer=customerOrders.find(row=>String(row.id)===String(order.order_id))||{};
+  const shippingState=["shipped","delivered","completed"].includes(String(customer.status||"").toLowerCase())?"done":
+    String(customer.status||"").toLowerCase()==="preparing"?"active":"pending";
+  const states=[ppOrderStageState(flowerTasks),materialState,ppOrderStageState(bouquetTasks),qcState,shippingState];
+  const label=customer.order_number||order.customer_order_number||("Order #"+order.order_id);
+  const piecesCount=orderPieces.filter(piece=>piece.workpiece_status!=="canceled").length;
+  const due=order.due_date||"ยังไม่กำหนด";
+  const bars=states.map(state=>'<i class="'+(state==="done"?"is-done":state==="active"?"is-active":"")+'" aria-label="'+stateLabel(state)+'"></i>').join("");
+  const detailRows=names.map((name,index)=>'<div class="pp-order-checklist-row"><strong>'+name+'</strong><small>'+stateLabel(states[index])+'</small></div>').join("");
+  return '<details class="pp-mission-order pp-order-checklist"><summary><span><strong>'+ppEscape(label)+'</strong><small>กำหนดส่ง '+ppEscape(due)+' · '+piecesCount+' ชิ้นงาน</small><span class="pp-order-checklist-status">'+bars+'</span><span class="pp-order-checklist-labels">'+names.map(name=>'<small>'+name+'</small>').join("")+'</span></span><span class="pp-mission-order-count">'+(states.filter(state=>state==="done").length)+'/5</span></summary><div class="pp-order-checklist-body">'+detailRows+'<button type="button" onclick="ppOpenOrderDetails('+Number(order.order_id)+')">ดูรายละเอียดออเดอร์และตรวจสลิป</button></div></details>';
+ }).join("");
+ host.innerHTML=html||'<div class="pp-mission-empty">ไม่มีออเดอร์ที่กำลังผลิต</div>';
+}
+async function ppOpenOrderDetails(orderId){
+ const dialog=document.getElementById("pp-order-detail-dialog"),host=document.getElementById("pp-order-detail-content"),title=document.getElementById("pp-order-detail-title"),subtitle=document.getElementById("pp-order-detail-subtitle");
+ if(!dialog||!host)return;
+ dialog.showModal();host.innerHTML='<p class="note">กำลังโหลดข้อมูลออเดอร์และหลักฐานการชำระเงิน…</p>';
+ if(title)title.textContent="กำลังโหลดออเดอร์ #"+orderId;if(subtitle)subtitle.textContent="กำลังดึงข้อมูลจากออเดอร์ต้นฉบับ";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("admin-order-detail",{body:{order_id:Number(orderId)}});
+  if(error)throw error;if(!data?.success)throw new Error(data?.message||"ไม่สามารถโหลดรายละเอียดออเดอร์ได้");
+  const order=data.order||{},items=data.items||[],payments=data.paymentSubmissions||[];
+  if(title)title.textContent=order.order_number||("ออเดอร์ #"+order.id);
+  if(subtitle)subtitle.textContent="สถานะ "+ppText(order.status)+" · สร้างเมื่อ "+ppDate(order.created_at);
+  const address=[order.house_number,order.village,order.soi,order.road,order.subdistrict,order.district,order.province,order.postcode].filter(Boolean).join(" ");
+  const itemTypeLabel=item=>({flower:"ดอกไม้",wrapping:"วัสดุห่อ",ready_made_bouquet:"ช่อสำเร็จรูป",crafted_product:"สินค้าแยกชิ้น",product_set:"เซ็ตสินค้า"})[item.item_type]||item.item_type;
+  const snapshotByItemId=new Map();
+  for(const snapshot of [...(data.readyMadeBouquetSnapshots||[]),...(data.productSetSnapshots||[]),...(data.craftedProductSnapshots||[])])snapshotByItemId.set(String(snapshot.order_item_id),snapshot.recipe_snapshot||snapshot.component_snapshot||snapshot.production_stages||{});
+  const flattenOrderDetails=(value,prefix="",output=[])=>{
+    if(Array.isArray(value)){value.forEach(entry=>flattenOrderDetails(entry,prefix,output));}
+    else if(value&&typeof value==="object"){Object.entries(value).forEach(([key,nested])=>{if(/cost|price|(^|_)id($|_)|version|created_at|image/i.test(key))return;flattenOrderDetails(nested,key,output);});}
+    else if(value!==null&&value!==undefined&&/name|product|flower|material|size|color|quantity|qty|wrapping|component|unit|note/i.test(prefix))output.push(prefix+": "+String(value));
+    return output.slice(0,12);
+  };
+  const itemHtml=items.map(item=>{
+    const snapshot=snapshotByItemId.get(String(item.id))||{};
+    const details=[...flattenOrderDetails(snapshot),...flattenOrderDetails(item.item_details||{})].slice(0,12);
+    const detailHtml=details.length?'<small class="pp-order-detail-components">ส่วนประกอบ: '+details.map(ppEscape).join(" · ")+'</small>':'';
+    return '<div class="pp-order-detail-item"><span><strong>'+ppEscape(item.product_name)+'</strong><br><small>'+ppEscape(itemTypeLabel(item))+' · '+ppEscape([item.size,ppColorName(item.color)||item.color].filter(Boolean).join(" · "))+' · '+Number(item.quantity||0)+' '+ppEscape(item.unit||"ชิ้น")+'</small>'+detailHtml+'</span><strong>฿'+Number(item.line_total||0).toLocaleString("th-TH")+'</strong></div>';
+  }).join("");
+  const paymentStatusLabel=value=>({pending:"รอตรวจ",approved:"อนุมัติแล้ว",rejected:"ไม่ผ่าน",needs_review:"รอตรวจสอบ"})[value]||value||"รอตรวจ";
+  const slipHtml=payments.map(payment=>'<div><strong>หลักฐาน #'+Number(payment.id)+' · '+ppEscape(paymentStatusLabel(payment.review_status))+'</strong><small>ยอดแจ้งโอน ฿'+Number(payment.amount||0).toLocaleString("th-TH")+' · ส่งเมื่อ '+ppEscape(ppDate(payment.submitted_at||payment.created_at))+'</small>'+(payment.customer_note?'<p>'+ppEscape(payment.customer_note)+'</p>':'')+(payment.admin_note?'<p>หมายเหตุร้าน: '+ppEscape(payment.admin_note)+'</p>':'')+(payment.slip_url?'<a href="'+ppEscape(payment.slip_url)+'" target="_blank" rel="noopener noreferrer">เปิดภาพสลิปในแท็บใหม่<img src="'+ppEscape(payment.slip_url)+'" alt="สลิปออเดอร์ '+ppEscape(order.order_number||order.id)+'" loading="lazy"></a>':'<p class="note">ไม่มีลิงก์ภาพสลิปที่เปิดได้</p>')+'</div>').join("");
+  host.innerHTML='<div class="pp-order-detail-section"><h4>ข้อมูลจัดส่ง</h4><p><strong>'+ppEscape(order.recipient_name)+'</strong> · '+ppEscape(order.recipient_phone)+'</p><p>'+ppEscape(address||"ไม่มีที่อยู่")+'</p><p>หมายเหตุลูกค้า: '+ppEscape(order.customer_note||"—")+'</p><p>ยอดรวม ฿'+Number(order.grand_total||0).toLocaleString("th-TH")+' · ขนส่ง '+ppEscape(order.shipping_provider||"—")+'</p></div><div class="pp-order-detail-section"><h4>รายการสินค้าในออเดอร์</h4><div class="pp-order-detail-items">'+(itemHtml||'<p class="note">ไม่พบรายการสินค้า</p>')+'</div></div><div class="pp-order-detail-section"><h4>หลักฐานการชำระเงิน / สลิป</h4><div class="pp-order-detail-slip">'+(slipHtml||'<p class="note">ออเดอร์นี้ยังไม่มีการส่งสลิป</p>')+'</div></div>';
+ }catch(error){console.error("ORDER DETAIL REVIEW",error);host.innerHTML='<p class="note">โหลดรายละเอียดไม่สำเร็จ: '+ppEscape(error.message||error)+'</p>';}
+}
 function renderProductionPlanner() {
   const d = productionPlannerData || {};
   const orders = d.production_orders || [];
@@ -1897,17 +2080,13 @@ function renderProductionPlanner() {
   ppRenderReplacementPlans(d);
   ppRenderProductionAlerts(d);
   ppRenderStockControls();
-  document.getElementById("pp-count-orders").textContent = orders.length;
-  document.getElementById("pp-count-tasks").textContent = tasks.length;
-  document.getElementById("pp-count-entries").textContent = entries.filter(entry => (entry.entry_type || "production") !== "safety_buffer").length;
-  document.getElementById("pp-count-active").textContent = active.length;
-  const stockCount = document.getElementById("pp-count-stock");
-  if (stockCount) stockCount.textContent = finishedStock.filter(x => x.stock_status === "in_stock").length;
+  ppRenderDashboardWidgets(d);
   const qc=document.getElementById("pp-quick-stock-count"); if(qc)qc.textContent=finishedStock.filter(x=>x.stock_status==="in_stock").length;
   const sc=document.getElementById("pp-stock-queue-count"); if(sc)sc.textContent=stockBatches.length+" Batch";
   const fs=document.getElementById("pp-finished-stock-summary"); if(fs)fs.textContent=finishedStock.length+" ชิ้นทั้งหมด · พร้อมขาย "+finishedStock.filter(x=>x.stock_status==="in_stock").length+" ชิ้น";
 
   ppRenderDailyMissions(d);
+  ppRenderOrderChecklists(d);
   ppRenderProductionPerformance(d);
   if (typeof renderProductionMaterialReadiness === "function") renderProductionMaterialReadiness();
   if (typeof renderProductionMaterialUsage === "function") renderProductionMaterialUsage();
@@ -2391,7 +2570,7 @@ async function ppLoadDueDateChangeRequests() {
     const panel=document.getElementById("pp-due-date-change-requests");
     const count=document.getElementById("pp-due-date-change-count");
     const pendingCount=(rows||[]).filter(r=>r.request_status==="pending").length;
-    if(count)count.textContent=rows?.length?(pendingCount?("รออนุมัติ "+pendingCount+" รายการ · ทั้งหมด "+rows.length):("ไม่มีคำขอรออนุมัติ · ประวัติ "+rows.length+" รายการ")):"ไม่มีคำขอ";
+    if(count){count.dataset.pendingCount=String(pendingCount);count.textContent=rows?.length?(pendingCount?("รออนุมัติ "+pendingCount+" รายการ · ทั้งหมด "+rows.length):("ไม่มีคำขอรออนุมัติ · ประวัติ "+rows.length+" รายการ")):"ไม่มีคำขอ";}
     if(!rows?.length){box.innerHTML='<p class="note">ยังไม่มีคำขอเปลี่ยนกำหนดส่ง</p>';if(panel)panel.open=false;return;}
     if(panel)panel.open=pendingCount>0;
     box.innerHTML=rows.map(r=>{
@@ -2616,6 +2795,73 @@ input::placeholder,textarea::placeholder{color:#aab6bf!important;opacity:1}
 .pp-alert-urgent{border-left:4px solid #c68a55}
 .pp-alert-warning{border-left:4px solid #b49a68}
 .pp-alert-good{border-left:4px solid #7d9b80}
+
+/* ===== COMPACT PRODUCTION DASHBOARD + COLLAPSIBLE WORK AREAS ===== */
+.pp-dashboard-widgets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 22px}
+.pp-dashboard-widget{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;min-height:68px;padding:10px 12px!important;text-align:left;border:1px solid var(--pp-line)!important;border-radius:11px!important;background:var(--pp-raised)!important;color:var(--pp-ink)!important;transform:none!important;box-shadow:none!important}
+.pp-dashboard-widget:hover{border-color:#9b8575!important;background:var(--pp-soft)!important}
+.pp-dashboard-widget small{font-size:10px;line-height:1.35;color:var(--pp-muted);font-weight:600}
+.pp-dashboard-widget strong{font-size:21px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--pp-ink)}
+.pp-dashboard-widget span{font-size:9px;color:var(--pp-muted)}
+.pp-dashboard-widget.pp-widget-approval{border-left:3px solid #b59a83!important}
+.pp-dashboard-dialog{width:min(560px,calc(100% - 28px));max-height:min(78vh,720px);padding:18px;border:1px solid var(--pp-line);border-radius:16px;background:var(--pp-white);color:var(--pp-ink);box-shadow:0 20px 60px #0007}
+.pp-dashboard-dialog::backdrop{background:#090807aa;backdrop-filter:blur(3px)}
+.pp-dashboard-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.pp-dashboard-dialog-head strong{font-size:16px}
+.pp-dashboard-dialog-head p{margin:4px 0 0}
+.pp-monthly-overview-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pp-monthly-overview-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px!important;border:1px solid var(--pp-line)!important;border-radius:10px!important;background:var(--pp-raised)!important;color:var(--pp-ink)!important;text-align:left}
+.pp-monthly-overview-item strong{font-size:15px;font-variant-numeric:tabular-nums}
+.pp-collapsible-panel{border:1px solid var(--pp-line);border-radius:12px;background:var(--pp-white);overflow:hidden}
+.pp-collapsible-panel>summary,.pp-performance-collapse>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;cursor:pointer;list-style:none}
+.pp-collapsible-panel>summary::-webkit-details-marker,.pp-performance-collapse>summary::-webkit-details-marker{display:none}
+.pp-collapsible-panel>summary>span:first-child{display:grid;gap:3px}
+.pp-collapsible-panel>summary strong,.pp-performance-collapse>summary strong{font-size:13px}
+.pp-collapsible-panel>summary small{font-size:10px;color:var(--pp-muted);font-weight:400}
+.pp-collapse-count{flex:none;padding:5px 9px;border-radius:20px;background:var(--pp-soft);font-size:11px;font-weight:700;color:var(--pp-ink)}
+.pp-collapsible-content{padding:0 14px 14px;border-top:1px solid var(--pp-line)}
+.pp-collapsible-content>p{margin:11px 0}
+.pp-performance-collapse{margin:14px 0;border:1px solid var(--pp-line);border-radius:12px;overflow:hidden}
+.pp-performance-collapse>summary{background:var(--pp-raised)}
+.pp-performance-collapse[open]>.pp-performance-panel{padding-top:10px}
+.pp-performance-collapse .pp-performance-heading>div:first-child{display:none}
+.pp-mission-order>summary{position:sticky;top:82px;z-index:3;background:var(--pp-raised);border:1px solid var(--pp-line);border-radius:10px}
+.pp-order-checklist-status{display:flex;gap:3px;width:100%;margin-top:8px}
+.pp-order-checklist-status i{display:block;flex:1;height:7px;border-radius:5px;background:#4a4039}
+.pp-order-checklist-status i.is-active{background:#6b9fc1}
+.pp-order-checklist-status i.is-done{background:#5a9b70}
+.pp-order-checklist-status i.is-blocked{background:#b58a55}
+.pp-order-checklist-labels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:4px}
+.pp-order-checklist-labels small{text-align:center;font-size:8px;color:var(--pp-muted)}
+.pp-order-checklist-body{display:grid;gap:8px;padding:12px 4px}
+.pp-order-checklist-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--pp-line);border-radius:8px;font-size:11px}
+.pp-order-checklist-row small{color:var(--pp-muted)}
+.pp-order-detail-dialog{width:min(760px,calc(100% - 24px))}
+.pp-order-detail-section{padding:12px 0;border-top:1px solid var(--pp-line)}
+.pp-order-detail-section h4{margin:0 0 9px;font-size:13px}
+.pp-order-detail-items{display:grid;gap:8px}
+.pp-order-detail-components{display:block;margin-top:5px;line-height:1.5;color:var(--pp-muted)}
+.pp-order-detail-item{display:flex;justify-content:space-between;gap:12px;font-size:11px;padding:8px 0;border-bottom:1px solid var(--pp-line)}
+.pp-order-detail-slip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pp-order-detail-slip a{display:block;color:var(--pp-ink);font-size:11px}
+.pp-order-detail-slip img{display:block;width:100%;max-height:280px;object-fit:contain;margin-top:6px;border:1px solid var(--pp-line);border-radius:8px;background:#211b17}
+.pp-schedule-date-group{margin:8px 0;border:1px solid var(--pp-line);border-radius:12px;overflow:hidden;background:var(--pp-white)}
+.pp-schedule-date-group>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;background:var(--pp-raised);font-size:12px;font-weight:700}
+.pp-schedule-date-content{padding:8px 10px}
+.pp-schedule-piece-group{margin:7px 0;border:1px solid var(--pp-line);border-radius:10px;overflow:hidden}
+.pp-schedule-piece-group>summary{padding:10px 12px;cursor:pointer;list-style-position:inside;background:var(--pp-soft);font-size:11px;font-weight:650}
+.pp-schedule-piece-content{padding:5px 9px}
+@media(max-width:900px){.pp-dashboard-widgets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.pp-dashboard-widgets{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pp-dashboard-widget{min-height:62px;padding:9px 10px!important}.pp-dashboard-widget strong{font-size:19px}.pp-dashboard-widget small{font-size:9px}.pp-monthly-overview-list{grid-template-columns:1fr}.pp-mission-order>summary{top:68px}.pp-order-detail-slip{grid-template-columns:1fr}}
+
+.pp-daily-piece-summary{display:grid;gap:10px;padding:10px 0}
+.pp-daily-piece-summary>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pp-daily-piece-summary strong{font-size:19px;font-variant-numeric:tabular-nums}
+.pp-daily-piece-summary small{font-size:10px;color:var(--pp-muted)}
+.pp-daily-piece-bar{display:flex;gap:3px;min-height:14px}
+.pp-daily-piece-bar i{display:block;flex:1;min-width:5px;height:13px;border-radius:4px;background:#6c5546}
+.pp-daily-piece-bar i.is-active{background:#6b9fc1}
+.pp-daily-piece-bar i.is-done{background:#5a9b70}
 </style>
 
 </body></html>

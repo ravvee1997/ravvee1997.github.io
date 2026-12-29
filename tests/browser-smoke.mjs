@@ -238,6 +238,17 @@ await checkPage('production-planner.html', async page => {
   if (plannerDesktopWidth < 1200) throw new Error('Production Planner is not using the available desktop width: ' + plannerDesktopWidth);
   if (!(await page.locator('#planner-app').isHidden())) throw new Error('Planner content is visible without an owner session');
   if (await page.locator('#pp-daily-missions').count() !== 1) throw new Error('Production Planner daily mission checklist is missing');
+  for (const widget of ['pp-widget-replacement','pp-widget-alerts','pp-widget-stock-decisions','pp-widget-due-date','pp-widget-today','pp-widget-week','pp-widget-month','pp-widget-active-queue','pp-widget-total-orders']) {
+    if (await page.locator('#' + widget).count() !== 1) throw new Error('Production dashboard widget is missing: ' + widget);
+  }
+  if (!(await page.locator('script[src="production-dashboard.js"]').count())) throw new Error('Production dashboard aggregation logic is not loaded');
+  if (await page.evaluate(() => typeof window.RavveeProductionDashboard?.buildDashboard) !== 'function') throw new Error('Production dashboard aggregation builder is unavailable');
+  if (!(await page.locator('#pp-monthly-overview-dialog').count())) throw new Error('Monthly workpiece summary dialog is missing');
+  if (!(await page.locator('#pp-order-detail-dialog').count())) throw new Error('Order and payment slip detail dialog is missing');
+  if (!(await page.locator('#pp-replacement-plans-details').count())) throw new Error('Replacement plan panel is not collapsible');
+  if (!(await page.locator('#pp-production-alerts-details').count())) throw new Error('Production alerts panel is not collapsible');
+  if (!(await page.locator('#pp-schedule-body').count())) throw new Error('Production schedule container is missing');
+  if (!(await page.locator('script').evaluateAll(scripts => scripts.some(script => script.textContent.includes('function ppRenderScheduleView'))))) throw new Error('Date-first collapsible schedule renderer is missing from the page');
   if (await page.locator('#pp-performance-section').count() !== 1) throw new Error('Production performance report is missing');
   if (await page.locator('#pp-performance-days').count() !== 1) throw new Error('Production performance range selector is missing');
   if (await page.locator('button[onclick*="ppExportDailyMissionsCsv"]').count() !== 1) throw new Error('Daily mission CSV export is missing');
