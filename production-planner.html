@@ -1949,8 +1949,9 @@ function ppRenderDashboardWidgets(data){
  set("pp-widget-replacement",summary.pendingReplacement);
  set("pp-widget-alerts",summary.openAlerts);
  set("pp-widget-stock-decisions",summary.pendingStockDecisions);
- const dueText=document.getElementById("pp-due-date-change-count")?.textContent||"";
- const dueMatch=dueText.match(/\d+/);set("pp-widget-due-date",dueMatch?dueMatch[0]:"0");
+ const dueNode=document.getElementById("pp-due-date-change-count");
+ const dueText=dueNode?.textContent||"";const dueMatch=dueText.match(/รออนุมัติ\s+(\d+)/);
+ set("pp-widget-due-date",dueNode?.dataset.pendingCount??(dueMatch?dueMatch[1]:"0"));
  set("pp-widget-today",fmt(summary.today));
  set("pp-widget-week",fmt(summary.week));
  set("pp-widget-month",fmt(summary.month));
@@ -2552,7 +2553,7 @@ async function ppLoadDueDateChangeRequests() {
     const panel=document.getElementById("pp-due-date-change-requests");
     const count=document.getElementById("pp-due-date-change-count");
     const pendingCount=(rows||[]).filter(r=>r.request_status==="pending").length;
-    if(count)count.textContent=rows?.length?(pendingCount?("รออนุมัติ "+pendingCount+" รายการ · ทั้งหมด "+rows.length):("ไม่มีคำขอรออนุมัติ · ประวัติ "+rows.length+" รายการ")):"ไม่มีคำขอ";
+    if(count){count.dataset.pendingCount=String(pendingCount);count.textContent=rows?.length?(pendingCount?("รออนุมัติ "+pendingCount+" รายการ · ทั้งหมด "+rows.length):("ไม่มีคำขอรออนุมัติ · ประวัติ "+rows.length+" รายการ")):"ไม่มีคำขอ";}
     if(!rows?.length){box.innerHTML='<p class="note">ยังไม่มีคำขอเปลี่ยนกำหนดส่ง</p>';if(panel)panel.open=false;return;}
     if(panel)panel.open=pendingCount>0;
     box.innerHTML=rows.map(r=>{
