@@ -4018,5 +4018,82 @@ html[data-page="admin"] .admin-cancellation-meta,html[data-page="admin"] .admin-
 .admin-payment-review-warning{margin-top:10px;padding:10px;border:1px solid #a66a66;border-radius:8px;background:#3d292a;color:#f0cecc;font-size:11px;line-height:1.6}
 </style>
 
+
+<style id="ravvee-admin-light-palette-v1">
+:root{color-scheme:light;--admin-bg:#F7F4EF;--admin-surface:#FFFFFF;--admin-raised:#F1E7D3;--admin-input:#FFFFFF;
+ --admin-line:#DED2C5;--admin-text:#3A2A22;--admin-muted:#6E6259;--admin-blue:#5C3A26;--admin-green:#718B5A;
+ --admin-pink:#B8757E;--admin-brown:#5C3A26;--admin-orange:#C68B59;--admin-red:#A9473B}
+html[data-page="admin"],html[data-page="admin"] body{background:#F7F4EF!important;color:#3A2A22!important}
+html[data-page="admin"] .admin-page-header{background:rgba(247,244,239,.97)!important;color:#3A2A22!important;border-bottom:1px solid #DED2C5!important;box-shadow:0 3px 12px rgba(73,57,44,.07)!important}
+html[data-page="admin"] .admin-page-header *{color:#3A2A22!important}
+html[data-page="admin"] #owner-panel,html[data-page="admin"] #upload-area .admin-window,
+html[data-page="admin"] #upload-area .panel,html[data-page="admin"] #upload-area .admin-menu-group,
+html[data-page="admin"] #upload-area .shipping-rate-card,html[data-page="admin"] #upload-area .shipping-rate-group,
+html[data-page="admin"] #upload-area .shipping-provider-row,html[data-page="admin"] #upload-area .admin-summary-card,
+html[data-page="admin"] #upload-area .admin-inventory-quest-card,html[data-page="admin"] #upload-area .admin-material-list-item,
+html[data-page="admin"] #upload-area .admin-cost-card,html[data-page="admin"] #upload-area .ready-made-recipe-row,
+html[data-page="admin"] #upload-area .ready-made-cost-preview,html[data-page="admin"] #upload-area .ready-made-list-item,
+html[data-page="admin"] #upload-area .ready-made-wrapping-slot,html[data-page="admin"] #upload-area .ready-made-price-setting{
+ background:#FFFFFF!important;color:#3A2A22!important;border-color:#DED2C5!important;box-shadow:0 3px 12px rgba(73,57,44,.055)!important}
+html[data-page="admin"] #upload-area :is(h1,h2,h3,h4,h5,p,label,span,li,td,th,strong,summary,small),
+html[data-page="admin"] #owner-panel :is(h1,h2,h3,p,label,small){color:#3A2A22}
+html[data-page="admin"] #upload-area .note,html[data-page="admin"] #upload-area small,
+html[data-page="admin"] #upload-area .admin-summary-label,html[data-page="admin"] #upload-area .admin-section-note,
+html[data-page="admin"] .admin-page-header .note{color:#6E6259!important}
+html[data-page="admin"] #upload-area input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-page="admin"] #upload-area select,html[data-page="admin"] #upload-area textarea,
+html[data-page="admin"] #owner-panel input{background:#FFFFFF!important;color:#3A2A22!important;border:1px solid #B9A99B!important;font-size:15px!important;font-weight:600!important;padding:9px 11px!important}
+html[data-page="admin"] #upload-area input::placeholder,html[data-page="admin"] #upload-area textarea::placeholder,
+html[data-page="admin"] #owner-panel input::placeholder{color:#756B63!important;opacity:1}
+html[data-page="admin"] #upload-area button,html[data-page="admin"] .admin-menu-toggle,
+html[data-page="admin"] .admin-menu-close{background:#5C3A26!important;color:#F7F4EF!important;border:1px solid #5C3A26!important;font-size:15px!important;font-weight:750!important;padding:8px 11px!important;border-radius:9px}
+html[data-page="admin"] #upload-area button:hover,html[data-page="admin"] .admin-menu-toggle:hover{background:#3E261D!important;color:#FFFFFF!important}
+html[data-page="admin"] #owner-panel button,html[data-page="admin"] #upload-area button.is-active,
+html[data-page="admin"] #upload-area .admin-menu-buttons button.is-active{background:#A9C4D6!important;color:#3A2A22!important;border-color:#A9C4D6!important}
+html[data-page="admin"] #upload-area table{color:#3A2A22!important;border-color:#DED2C5!important;font-size:14px!important}
+html[data-page="admin"] #upload-area th{background:#F1E7D3!important;color:#3A2A22!important;border-color:#DED2C5!important}
+html[data-page="admin"] #upload-area td{background:#FFFFFF!important;color:#3A2A22!important;border-color:#DED2C5!important}
+html[data-page="admin"] #upload-area tr:hover td{background:#F7F4EF!important}
+html[data-page="admin"] .admin-quick-menu{background:#FFFFFF!important;color:#3A2A22!important;border:1px solid #DED2C5!important;box-shadow:0 12px 35px rgba(73,57,44,.16)!important}
+html[data-page="admin"] .admin-quick-menu :is(h2,h3,p,button){color:inherit}
+html[data-page="admin"] .admin-order-status-badge{background:#F1E7D3!important;color:#3A2A22!important;border:1px solid #DED2C5!important}
+html[data-page="admin"] #upload-area .order-bill,html[data-page="admin"] #upload-area .admin-saved-order-bill{background:#FFFFFF!important;color:#3A2A22!important;border-color:#DED2C5!important}
+html[data-page="admin"] #upload-area .order-bill *,html[data-page="admin"] #upload-area .admin-saved-order-bill *{color:inherit!important}
+html[data-page="admin"] button:focus-visible,html[data-page="admin"] a:focus-visible,
+html[data-page="admin"] input:focus-visible,html[data-page="admin"] select:focus-visible,
+html[data-page="admin"] textarea:focus-visible{outline:3px solid #A9C4D6!important;outline-offset:2px}
+html[data-page="admin"] body{font-size:16px;font-weight:500}
+html[data-page="admin"] #upload-area :is(p,span,label,li,td,th,small,.note){font-size:14px!important;line-height:1.5}
+html[data-page="admin"] #upload-area :is(h2,h3,h4,strong){font-weight:800!important}
+html[data-page="admin"] #upload-area h2{font-size:21px!important}
+html[data-page="admin"] #upload-area h3{font-size:18px!important}
+html[data-page="admin"] #upload-area button{min-height:38px;line-height:1.3}
+html[data-page="admin"] .admin-window{padding:18px!important}
+html[data-page="admin"] .admin-summary-grid{gap:8px!important}
+html[data-page="admin"] .admin-summary-card{padding:10px!important;gap:8px!important}
+html[data-page="admin"] .admin-summary-label{font-size:13px!important;font-weight:700!important}
+html[data-page="admin"] .admin-summary-card strong{font-size:24px!important;font-weight:850!important}
+html[data-page="admin"] .admin-alert-widgets{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:calc(100% - 28px)!important;margin:10px auto 16px!important}
+html[data-page="admin"] .admin-alert-widget{padding:10px!important;border-radius:11px!important}
+html[data-page="admin"] .admin-alert-widget>header{margin-bottom:8px!important}
+html[data-page="admin"] .admin-alert-widget h2{font-size:17px!important;font-weight:800!important}
+html[data-page="admin"] .admin-alert-kicker{font-size:11px!important;font-weight:700!important}
+html[data-page="admin"] .admin-alert-count-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+html[data-page="admin"] .admin-alert-count-grid>a,html[data-page="admin"] .admin-alert-count-grid>button{min-height:44px!important;padding:7px 8px!important;border-radius:8px!important;background:#F1E7D3!important;color:#3A2A22!important}
+html[data-page="admin"] .admin-alert-count-grid span{font-size:13px!important;font-weight:700!important;color:#46372D!important}
+html[data-page="admin"] .admin-alert-count-grid strong{font-size:20px!important;font-weight:850!important;color:#3A2A22!important}
+html[data-page="admin"] .admin-alert-footnote{font-size:12px!important}
+@media(max-width:900px){html[data-page="admin"] .admin-alert-widgets{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){
+ html[data-page="admin"] .admin-alert-widgets{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:calc(100% - 20px)!important;gap:7px!important}
+ html[data-page="admin"] .admin-alert-widget{padding:8px!important}
+ html[data-page="admin"] .admin-alert-count-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ html[data-page="admin"] .admin-alert-count-grid>a,html[data-page="admin"] .admin-alert-count-grid>button{min-height:42px!important;padding:6px!important}
+ html[data-page="admin"] .admin-alert-count-grid span{font-size:12px!important}
+ html[data-page="admin"] .admin-alert-count-grid strong{font-size:18px!important}
+ html[data-page="admin"] .admin-window{padding:12px!important}
+}
+</style>
+
 </body>
 </html>
